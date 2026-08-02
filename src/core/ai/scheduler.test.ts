@@ -3,6 +3,7 @@ import { AIScheduler } from './scheduler';
 import { Bot } from '../entities/bot';
 import { NavMesh } from './navmesh';
 import { SpatialHash } from '../physics/spatial-hash';
+import { ControlPoint } from '../capture/control-point';
 import { vec3, aabb } from '../engine/math';
 
 function createBot(id: string, team: 'blue' | 'red'): Bot {
@@ -84,5 +85,29 @@ describe('Bot（Bot 实体）', () => {
     bot.act(1);
     // 向目标移动
     expect(bot.pos.x).toBeGreaterThan(origX);
+  });
+
+  it('空闲 Bot 转向占点（capture 状态可达）', () => {
+    const nav = new NavMesh();
+    nav.build([{ aabb: aabb(vec3(-200, 0, -200), vec3(200, 0, 200)) }]);
+    nav.floodFill([vec3(0, 0, 0)]);
+    const hash = new SpatialHash();
+    const cp = new ControlPoint('A', vec3(50, 0, 50));
+    const bot = new Bot('t', 'red', vec3(0, 0.5, 0), nav, hash, () => Math.random(), [cp]);
+    // 无玩家输入（decide 不带 playerPos）→ 敌方 Bot 走占点分支
+    bot.decide(1 / 60);
+    expect(bot.fsm.current).toBe('capture');
+    expect(bot.path.length).toBeGreaterThan(0);
+  });
+
+  it('队友 Bot（blue）也会转向占点', () => {
+    const nav = new NavMesh();
+    nav.build([{ aabb: aabb(vec3(-200, 0, -200), vec3(200, 0, 200)) }]);
+    nav.floodFill([vec3(0, 0, 0)]);
+    const hash = new SpatialHash();
+    const cp = new ControlPoint('A', vec3(50, 0, 50));
+    const bot = new Bot('t', 'blue', vec3(0, 0.5, 0), nav, hash, () => Math.random(), [cp]);
+    bot.decide(1 / 60);
+    expect(bot.fsm.current).toBe('capture');
   });
 });

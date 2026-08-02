@@ -9,6 +9,7 @@ import { canSee, LOST_TARGET_TIMEOUT } from '../ai/perception';
 import { NavMesh } from '../ai/navmesh';
 import { SpatialHash } from '../physics/spatial-hash';
 import { moveCapsule, PLAYER_RADIUS, PLAYER_HEIGHT } from '../physics/collision';
+import type { ControlPoint } from '../capture/control-point';
 
 export type BotState = 'patrol' | 'seek' | 'combat' | 'capture' | 'respawn';
 
@@ -33,16 +34,24 @@ export class Bot {
   private navmesh: NavMesh;
   private hash: SpatialHash;
   private targetPlayerPos: Vec3 | null = null;
+  private controlPoints: ControlPoint[] = [];
+  private captureTarget: Vec3 | null = null;
 
-  constructor(id: string, team: 'blue' | 'red', pos: Vec3, navmesh: NavMesh, hash: SpatialHash, rng: () => number) {
+  constructor(id: string, team: 'blue' | 'red', pos: Vec3, navmesh: NavMesh, hash: SpatialHash, rng: () => number, controlPoints: ControlPoint[] = []) {
     this.id = id;
     this.team = team;
     this.pos = vec3(pos.x, pos.y, pos.z);
     this.navmesh = navmesh;
     this.hash = hash;
     this.rng = rng;
+    this.controlPoints = controlPoints;
     this.fsm = new FSM<Bot>('patrol');
     this.registerStates();
+  }
+
+  /** 更新据点引用（对局开始/重开时调用） */
+  setControlPoints(cps: ControlPoint[]): void {
+    this.controlPoints = cps;
   }
 
   private registerStates(): void {
@@ -82,8 +91,25 @@ export class Bot {
 
     this.fsm.register('capture', {
       canExitTo: ['patrol', 'seek', 'respawn'],
+      enter: () => {
+        // 走向最近的未满/中立据点
+        const target = this.findCaptureTarget();
+        if (target) {
+          this.captureTarget = vec3(target.pos.x, target.pos.y, target.pos.z);
+          this.path = this.navmesh.findPath(this.pos, this.captureTarget);
+          this.pathIndex = 0;
+        }
+      },
       update: (_ctx, _dt) => {
-        // 占点状态下持续监控感知
+        // 到达据点附近后驻留（占点进度由 control-point 范围判定驱动）
+        if (this.captureTarget) {
+          const dx = this.pos.x - this.captureTarget.x;
+          const dz = this.pos.z - this.captureTarget.z;
+          if (Math.hypot(dx, dz) < 2) {
+            this.path = [];
+            this.pathIndex = 0;
+          }
+        }
       },
     });
 
@@ -113,11 +139,31 @@ export class Bot {
         }
       } else {
         this.lostTargetTimer -= dt;
+        // 未感知到玩家且空闲 → 走向据点占点
+        if (this.fsm.current === 'patrol' && this.findCaptureTarget()) {
+          this.fsm.transition('capture', this);
+        }
       }
+    } else if (this.fsm.current === 'patrol' && this.findCaptureTarget()) {
+      // 队友 Bot（blue）：巡逻 → 占点
+      this.fsm.transition('capture', this);
     }
 
     // 队友 Bot 不交战，仅巡逻/占点
     this.fsm.update(this, dt);
+  }
+
+  /** 寻找最近的未满据点（非本队占领或进度未满） */
+  private findCaptureTarget(): ControlPoint | null {
+    let best: ControlPoint | null = null;
+    let bestDist = Infinity;
+    for (const cp of this.controlPoints) {
+      // 已方完全占领且进度满 → 无需占
+      if (cp.owner === this.team && cp.progress >= 100) continue;
+      const dist = Math.hypot(cp.pos.x - this.pos.x, cp.pos.z - this.pos.z);
+      if (dist < bestDist) { bestDist = dist; best = cp; }
+    }
+    return best;
   }
 
   /** 在交战状态下向玩家开火（返回是否命中） */
