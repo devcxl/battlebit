@@ -69,12 +69,12 @@ export function bootstrap(): void {
     // 敌方 24
     for (let i = 0; i < enemyCount; i++) {
       const sp = match.getSpawnPoint('red', () => i / 24);
-      bots.push(new Bot(`enemy-${i}`, 'red', sp, navmesh, hash, createRng(1000 + i)));
+      bots.push(new Bot(`enemy-${i}`, "red", sp, navmesh, hash, createRng(1000 + i), controlPoints));
     }
     // 队友 8
     for (let i = 0; i < allyCount; i++) {
       const sp = match.getSpawnPoint('blue', () => i / 8);
-      bots.push(new Bot(`ally-${i}`, 'blue', sp, navmesh, hash, createRng(2000 + i)));
+      bots.push(new Bot(`ally-${i}`, "blue", sp, navmesh, hash, createRng(2000 + i), controlPoints));
     }
   }
 
