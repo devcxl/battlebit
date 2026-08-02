@@ -1,0 +1,41 @@
+/**
+ * 实体可视化（技术方案 §4.1）。
+ * 玩家胶囊体 + 色块风格（BattleBit 风格）。
+ */
+
+import { Group, Mesh, CylinderGeometry, MeshBasicMaterial, Color } from 'three';
+
+const PLAYER_COLOR = 0x4477cc; // 蓝色玩家
+const BOT_ENEMY_COLOR = 0xcc4444; // 红色敌方
+const BOT_ALLY_COLOR = 0x44cc44; // 绿色友方
+
+export function createPlayerVisual(): Group {
+  return createCapsule(PLAYER_HEIGHT, PLAYER_RADIUS, PLAYER_COLOR);
+}
+
+export function createBotVisual(team: 'red' | 'blue'): Group {
+  const color = team === 'red' ? BOT_ENEMY_COLOR : BOT_ALLY_COLOR;
+  return createCapsule(PLAYER_HEIGHT, PLAYER_RADIUS, color);
+}
+
+const PLAYER_HEIGHT = 1.7;
+const PLAYER_RADIUS = 0.3;
+
+function createCapsule(height: number, radius: number, color: number): Group {
+  const group = new Group();
+
+  // 身体（圆柱）
+  const bodyGeo = new CylinderGeometry(radius, radius, height * 0.7, 8);
+  const bodyMat = new MeshBasicMaterial({ color });
+  const body = new Mesh(bodyGeo, bodyMat);
+  body.position.y = height * 0.5 + 0.2;
+  group.add(body);
+
+  // 头（小球）
+  const headGeo = new CylinderGeometry(radius * 0.6, radius * 0.6, radius * 1.2, 8);
+  const head = new Mesh(headGeo, bodyMat);
+  head.position.y = height - radius * 0.3;
+  group.add(head);
+
+  return group;
+}
