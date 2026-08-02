@@ -91,7 +91,6 @@ export function bootstrap(): void {
   renderer.scene.add(worldBuilder.group);
 
   const camera = new FPSCamera();
-  camera.enable(renderer.domElement);
 
   const playerVisual = createPlayerVisual();
   renderer.scene.add(playerVisual);
@@ -109,6 +108,28 @@ export function bootstrap(): void {
   function notifyHud() { for (const fn of hudListeners) fn(); }
 
   // ── 战斗结算 ──
+  /** 破坏一个可破坏掩体（碰撞哈希 + NavMesh + 渲染同步移除） */
+  function destroyBox(boxId: string): void {
+    const box = WORLD_LAYOUT.boxes.find((b) => b.id === boxId);
+    if (!box || !box.destructible) return;
+    hash.removeBox(box.id);
+    navmesh.setCellWalkable(box.aabb.min.x, box.aabb.min.z, false);
+    const mesh = worldBuilder.getMesh(box.id);
+    if (mesh) mesh.visible = false;
+  }
+
+  /** 破坏给定位置半径内的所有可破坏掩体 */
+  function destroyBoxesInRadius(center: { x: number; z: number }, radius: number): void {
+    for (const box of WORLD_LAYOUT.boxes) {
+      if (!box.destructible) continue;
+      const cx = (box.aabb.min.x + box.aabb.max.x) / 2;
+      const cz = (box.aabb.min.z + box.aabb.max.z) / 2;
+      if (Math.hypot(cx - center.x, cz - center.z) <= radius) {
+        destroyBox(box.id);
+      }
+    }
+  }
+
   function resolvePlayerShot(origin: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }): void {
     if (weapon.magAmmo <= 0) { weapon.startReload(); return; }
     const shot = fireShot(hash, origin, dir, weapon.spread, 200, createRng(Math.floor(Math.random() * 1e9)));
@@ -116,11 +137,7 @@ export function bootstrap(): void {
       // 命中可破坏掩体 → 破坏
       const box = WORLD_LAYOUT.boxes.find((b) => b.id === shot.boxId);
       if (box?.destructible) {
-        hash.removeBox(box.id);
-        navmesh.setCellWalkable(box.aabb.min.x, box.aabb.min.z, false);
-        // 渲染层：隐藏网格（简化处理：直接移除）
-        const mesh = worldBuilder.getMesh(box.id);
-        if (mesh) mesh.visible = false;
+        destroyBox(box.id);
       }
     }
     // 命中 Bot（简化：仅射线距离判定，交由 Bot 碰撞结算的简化实现）
@@ -230,18 +247,15 @@ export function bootstrap(): void {
     // 玩家移动
     player.moveSpeedMultiplier = weapon.moveMultiplier;
     player.step(dt, hash);
-    camera.syncPosition(player.pos.x, player.pos.y + 1.7, player.pos.z);
+    camera.syncFromPlayer(player.pos, player.yaw, player.pitch);
     playerVisual.position.set(player.pos.x, player.pos.y, player.pos.z);
 
-    // 玩家开火
-    weapon.update(dt, fireHeld);
-    if (fireHeld) {
+    // 玩家开火：weapon.update 返回是否射出一发（内部按 fireRate 门控）
+    const shotFired = weapon.update(dt, fireHeld);
+    if (shotFired) {
       const origin = { x: player.pos.x, y: player.pos.y + 1.5, z: player.pos.z };
       const dir = { x: Math.sin(player.yaw), y: Math.tan(player.pitch) * Math.cos(player.yaw), z: Math.cos(player.yaw) };
-      // 简化：开火与射线结算分离（fireShot 每帧调用，用冷却控制）
-      if (weapon.state !== 'reloading' && weapon.magAmmo > 0) {
-        resolvePlayerShot(origin, dir);
-      }
+      resolvePlayerShot(origin, dir);
     }
 
     // 手雷
@@ -251,6 +265,8 @@ export function bootstrap(): void {
       if (g.exploded) {
         const dmg = g.explode(player.pos);
         if (dmg > 0) player.takeDamage(dmg);
+        // 手雷破坏范围内可破坏掩体
+        destroyBoxesInRadius(g.pos, 6);
         grenades.splice(grenades.indexOf(g), 1);
       }
     }
@@ -315,7 +331,7 @@ export function bootstrap(): void {
     if (Math.floor(matchTime * 10) % 5 === 0) notifyHud();
   };
 
-  core.onRender = () => renderer.render(camera);
+  core.onRender = () => renderer.render(camera.camera);
 
   window.addEventListener('resize', () => { renderer.resize(); camera.resize(); });
 }
