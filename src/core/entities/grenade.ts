@@ -73,6 +73,15 @@ export class Grenade {
     return EXPLOSION_DAMAGE_CENTER + (EXPLOSION_DAMAGE_EDGE - EXPLOSION_DAMAGE_CENTER) * t;
   }
 
+  /** 爆炸半径内指定位置的可破坏盒 id 列表（供装配层调用 removeBox/setCellWalkable） */
+  destructibleInRadius(centers: { id: string; x: number; z: number }[], radius = EXPLOSION_RADIUS): string[] {
+    const hit: string[] = [];
+    for (const c of centers) {
+      if (Math.hypot(c.x - this.pos.x, c.z - this.pos.z) <= radius) hit.push(c.id);
+    }
+    return hit;
+  }
+
   private checkOverlap(hash: SpatialHash): boolean {
     const ids = hash.query({
       min: { x: this.pos.x - 0.2, y: this.pos.y - 0.2, z: this.pos.z - 0.2 },

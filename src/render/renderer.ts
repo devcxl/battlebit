@@ -10,6 +10,7 @@ import {
   DirectionalLight,
   AmbientLight,
   Color,
+  type PerspectiveCamera,
 } from 'three';
 
 export class GameRenderer {
@@ -39,8 +40,8 @@ export class GameRenderer {
     container.appendChild(this.renderer.domElement);
   }
 
-  render(camera: { domElement: HTMLElement }): void {
-    this.renderer.render(this.scene, camera as any);
+  render(camera: PerspectiveCamera): void {
+    this.renderer.render(this.scene, camera);
   }
 
   get domElement(): HTMLCanvasElement {

@@ -52,4 +52,15 @@ describe('Grenade（手雷弹道/爆炸）', () => {
     const ids = hash.query(aabb(vec3(0, -0.5, 0), vec3(1.5, 1.5, 1.5)));
     expect(ids).toContain('indestructible');
   });
+
+  it('爆炸半径内可破坏盒被标记，半径外不受影响', () => {
+    const g = new Grenade(vec3(0, 0, 0), { x: 1, y: 0, z: 0 }, 1);
+    const boxes = [
+      { id: 'near', x: 3, z: 0 },
+      { id: 'far', x: 20, z: 0 },
+    ];
+    const hit = g.destructibleInRadius(boxes);
+    expect(hit).toContain('near');
+    expect(hit).not.toContain('far');
+  });
 });
