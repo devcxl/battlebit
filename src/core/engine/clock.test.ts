@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   FixedTimestepClock,
   FIXED_STEP,
-  MAX_FRAME_DELTA,
   type ClockDriver,
 } from './clock';
 

@@ -34,7 +34,6 @@ describe('hitscan（命中判定）', () => {
     const rng1 = createRng(1);
     const rng2 = createRng(2);
     // 仅检查方向偏移量（不要求命中，无目标时空射也返回 origin 但距离取最远）
-    const aimDir = { x: 1, y: 0, z: 0 };
     // 验证不同种子产生不同散布值
     const u1 = (rng1() - 0.5) * 2 * 0.1;
     const u2 = (rng2() - 0.5) * 2 * 0.1;

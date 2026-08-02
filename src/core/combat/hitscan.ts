@@ -3,9 +3,8 @@
  * 射线 + 散布锥，种子化随机保证确定性。
  */
 
-import { Vec3, aabbRayIntersect, AABB } from '../engine/math';
+import { type Vec3, aabbRayIntersect } from '../engine/math';
 import { SpatialHash } from '../physics/spatial-hash';
-import { WeaponConfig } from '../../config/weapons';
 
 export interface HitscanResult {
   hit: boolean;
@@ -40,7 +39,6 @@ export function fireShot(
   const v = (rng() - 0.5) * 2 * spreadRad;
 
   // 构建切平面基向量
-  const up: Vec3 = { x: 0, y: 1, z: 0 };
   const right: Vec3 = {
     x: aimDir.z,
     y: 0,

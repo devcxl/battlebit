@@ -3,7 +3,7 @@
  * 聚合 FSM + 感知 + 路径 + 武器引用。
  */
 
-import { Vec3, vec3 } from '../engine/math';
+import { type Vec3, vec3 } from '../engine/math';
 import { FSM } from '../ai/fsm';
 import { canSee, LOST_TARGET_TIMEOUT } from '../ai/perception';
 import { NavMesh } from '../ai/navmesh';
@@ -32,7 +32,7 @@ export class Bot {
 
   private navmesh: NavMesh;
   private hash: SpatialHash;
-  private weaponDamage = 24; // 默认 SMG 伤害
+  private targetPlayerPos: Vec3 | null = null;
 
   constructor(id: string, team: 'blue' | 'red', pos: Vec3, navmesh: NavMesh, hash: SpatialHash, rng: () => number) {
     this.id = id;
@@ -49,7 +49,7 @@ export class Bot {
     this.fsm.register('patrol', {
       canExitTo: ['seek', 'capture', 'respawn'],
       enter: () => { this.path = []; this.patrolTimer = 5; },
-      update: (ctx, dt) => {
+      update: (_ctx, dt) => {
         this.patrolTimer -= dt;
         if (this.patrolTimer <= 0 || this.path.length === 0) {
           const pt = this.navmesh.findPath(this.pos, this.randomReachablePoint());
@@ -61,7 +61,7 @@ export class Bot {
 
     this.fsm.register('seek', {
       canExitTo: ['combat', 'patrol', 'respawn'],
-      update: (ctx, dt) => {
+      update: (_ctx, dt) => {
         this.lostTargetTimer -= dt;
         if (this.lostTargetTimer <= 0) {
           this.fsm.transition('patrol', this);
@@ -71,7 +71,7 @@ export class Bot {
 
     this.fsm.register('combat', {
       canExitTo: ['seek', 'patrol', 'respawn'],
-      update: (ctx, dt) => {
+      update: (_ctx, dt) => {
         this.fireCooldown -= dt;
         this.lostTargetTimer -= dt;
         if (this.lostTargetTimer <= 0) {
@@ -82,7 +82,7 @@ export class Bot {
 
     this.fsm.register('capture', {
       canExitTo: ['patrol', 'seek', 'respawn'],
-      update: (ctx, dt) => {
+      update: (_ctx, _dt) => {
         // 占点状态下持续监控感知
       },
     });
@@ -94,21 +94,43 @@ export class Bot {
     });
   }
 
-  /** 决策：更新感知与状态转移 */
-  decide(dt: number): void {
+  /** 决策：更新感知与状态转移（由调度器按轮次调用） */
+  decide(dt: number, playerPos?: Vec3): void {
     if (!this.alive) return;
 
-    // 队友 Bot 不交战
-    if (this.team === 'blue') {
-      this.fsm.update(this, dt);
-      return;
+    if (playerPos) this.targetPlayerPos = vec3(playerPos.x, playerPos.y, playerPos.z);
+
+    // 感知：敌方 Bot 检查是否看到玩家
+    if (this.team === 'red' && this.targetPlayerPos) {
+      const seen = canSee(this.hash, this.pos, this.yaw, this.targetPlayerPos);
+      if (seen) {
+        this.lostTargetTimer = LOST_TARGET_TIMEOUT;
+        if (this.fsm.current === 'patrol' || this.fsm.current === 'capture') {
+          this.fsm.transition('seek', this);
+        } else if (this.fsm.current === 'seek') {
+          // 接近到射程内进入交战（简化：有视线即交战）
+          this.fsm.transition('combat', this);
+        }
+      } else {
+        this.lostTargetTimer -= dt;
+      }
     }
 
-    // 感知（感知到玩家时设为 seek/combat）
-    // 此处暂用简化逻辑——每帧检查视线（实际消耗较大，生产环境应配合调度器降频）
-    // 保留接口：外部可调用 perceive(playerPos) 更新感知状态
-
+    // 队友 Bot 不交战，仅巡逻/占点
     this.fsm.update(this, dt);
+  }
+
+  /** 在交战状态下向玩家开火（返回是否命中） */
+  fireAtPlayer(dt: number, targetPos: Vec3): boolean {
+    if (!this.alive || this.team !== 'red') return false;
+    this.fireCooldown -= dt;
+    if (this.fireCooldown > 0) return false;
+    const dx = targetPos.x - this.pos.x;
+    const dz = targetPos.z - this.pos.z;
+    this.yaw = Math.atan2(dx, dz);
+    this.fireCooldown = 1 / 10; // 步枪射速
+    // 简化：命中判定交给上层（GameCore 用 raycast 结算）
+    return true;
   }
 
   /** 行动：沿路径移动（每帧） */
@@ -130,12 +152,8 @@ export class Bot {
     this.yaw = Math.atan2(dx, dz);
   }
 
-  /** 向玩家开火（每决策周期调用一次，combat 状态） */
-  tryFire(dt: number, targetPos: Vec3): boolean {
-    if (this.fireCooldown > 0) return false;
-    this.fireCooldown = 1 / 15; // SMG fire rate
-    return true;
-  }
+  /** 死亡回调（装配层挂接，用于 match.onKill） */
+  onDeath: ((killerTeam: 'blue' | 'red') => void) | null = null;
 
   takeDamage(amount: number): void {
     if (!this.alive) return;
@@ -144,6 +162,7 @@ export class Bot {
       this.hp = 0;
       this.alive = false;
       this.fsm.transition('respawn', this);
+      this.onDeath?.('blue'); // 默认由玩家（blue）击杀
     }
   }
 

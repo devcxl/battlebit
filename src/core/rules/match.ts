@@ -58,7 +58,6 @@ export class Match {
 
   /** 记录击杀并加入重生队列 */
   onKill(killer: UnitLike, victim: UnitLike, time: number): void {
-    const killCount = (this.kills.get(killer.team === 'blue' ? 'blue' : 'red') ?? 0) + 1;
     if (killer.team === 'blue') this.blueScore++;
     else this.redScore++;
 

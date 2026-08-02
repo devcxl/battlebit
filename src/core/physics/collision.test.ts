@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SpatialHash } from './spatial-hash';
-import { moveCapsule, PLAYER_RADIUS, PLAYER_HEIGHT } from './collision';
+import { moveCapsule, PLAYER_RADIUS } from './collision';
 import { aabb, vec3 } from '../engine/math';
 
 function buildWall(hash: SpatialHash, x0: number, z0: number, x1: number, z1: number, h = 4): void {
