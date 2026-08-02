@@ -182,7 +182,7 @@ export function bootstrap(): void {
   };
   let fireHeld = false;
 
-  const input = new InputBridge(player, commands);
+  const input = new InputBridge(player, commands, renderer.domElement);
 
   // ── 游戏 API ──
   const api: GameAPI = {

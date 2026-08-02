@@ -1,7 +1,7 @@
 /**
  * 输入桥接（技术方案 §2.1）。
  * 键盘 WASD + 鼠标视角 → 玩家输入命令；战斗键位 → 战斗命令回调。
- * 只依赖 core 公开 API，不 import three。
+ * 负责 PointerLock 请求与状态跟踪（点击画布锁定鼠标）。
  */
 
 import type { Player } from '../core/entities/player';
@@ -20,10 +20,12 @@ export class InputBridge {
   private keys = new Set<string>();
   private fireHeld = false;
   private adsHeld = false;
+  private pointerLocked = false;
 
   constructor(
     private player: Player,
     private commands: CombatCommands,
+    private canvas: HTMLElement,
   ) {}
 
   attach(): void {
@@ -32,6 +34,8 @@ export class InputBridge {
     window.addEventListener('mousedown', this.onMouseDown);
     window.addEventListener('mouseup', this.onMouseUp);
     document.addEventListener('mousemove', this.onMouseMove);
+    this.canvas.addEventListener('click', this.onCanvasClick);
+    document.addEventListener('pointerlockchange', this.onPointerLockChange);
   }
 
   detach(): void {
@@ -40,6 +44,8 @@ export class InputBridge {
     window.removeEventListener('mousedown', this.onMouseDown);
     window.removeEventListener('mouseup', this.onMouseUp);
     document.removeEventListener('mousemove', this.onMouseMove);
+    this.canvas.removeEventListener('click', this.onCanvasClick);
+    document.removeEventListener('pointerlockchange', this.onPointerLockChange);
   }
 
   /** 每帧调用：刷新移动输入与战斗状态 */
@@ -81,9 +87,17 @@ export class InputBridge {
     if (e.button === 2) this.adsHeld = false;
   };
 
+  private onCanvasClick = (): void => {
+    this.canvas.requestPointerLock?.();
+  };
+
+  private onPointerLockChange = (): void => {
+    this.pointerLocked = document.pointerLockElement === this.canvas;
+  };
+
   private onMouseMove = (e: MouseEvent): void => {
-    // 仅 PointerLock 激活时生效
-    if (document.pointerLockElement === null) return;
+    // 仅 PointerLock 激活时生效（锁定时 movementX/Y 才有意义）
+    if (!this.pointerLocked) return;
     this.player.look(
       -e.movementX * MOUSE_SENSITIVITY,
       -e.movementY * MOUSE_SENSITIVITY,
