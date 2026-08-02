@@ -40,7 +40,7 @@ export class WeaponController {
       this.state = 'idle';
     }
 
-    if (fireHeld && this.fireCooldown <= 0 && this.magAmmo > 0 && this.state !== 'reloading') {
+    if (fireHeld && this.fireCooldown <= 0 && this.magAmmo > 0) {
       this.magAmmo--;
       this.fireCooldown = 1 / this.config.fireRate;
       this.state = 'firing';

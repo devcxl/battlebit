@@ -3,7 +3,7 @@
  * 玩家胶囊体 + 色块风格（BattleBit 风格）。
  */
 
-import { Group, Mesh, CylinderGeometry, MeshBasicMaterial, Color } from 'three';
+import { Group, Mesh, CylinderGeometry, MeshBasicMaterial } from 'three';
 
 const PLAYER_COLOR = 0x4477cc; // 蓝色玩家
 const BOT_ENEMY_COLOR = 0xcc4444; // 红色敌方

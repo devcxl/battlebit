@@ -24,7 +24,7 @@ export class GameRenderer {
     this.renderer.shadowMap.type = PCFSoftShadowMap;
 
     this.scene.background = new Color(0x87ceeb); // 天蓝色
-    this.scene.fog = undefined;
+    this.scene.fog = null;
 
     // 单方向光（无阴影）+ 环境光
     const sun = new DirectionalLight(0xffffff, 1.2);

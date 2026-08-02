@@ -9,7 +9,6 @@ import {
   Mesh,
   MeshStandardMaterial,
   Group,
-  Color,
 } from 'three';
 import { WORLD_LAYOUT, type StaticBox } from '../config/world';
 

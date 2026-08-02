@@ -1,27 +1,48 @@
 /**
  * 输入桥接（技术方案 §2.1）。
- * 键盘 WASD + 鼠标视角 → 玩家输入命令。
+ * 键盘 WASD + 鼠标视角 → 玩家输入命令；战斗键位 → 战斗命令回调。
  * 只依赖 core 公开 API，不 import three。
  */
 
 import type { Player } from '../core/entities/player';
 
+export interface CombatCommands {
+  setFireHeld: (held: boolean) => void;
+  reload: () => void;
+  switchWeapon: (slot: number) => void;
+  setAds: (ads: boolean) => void;
+  throwGrenade: () => void;
+}
+
+const MOUSE_SENSITIVITY = 0.0022;
+
 export class InputBridge {
   private keys = new Set<string>();
+  private fireHeld = false;
+  private adsHeld = false;
 
-  constructor(private player: Player) {}
+  constructor(
+    private player: Player,
+    private commands: CombatCommands,
+  ) {}
 
   attach(): void {
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('mousedown', this.onMouseDown);
+    window.addEventListener('mouseup', this.onMouseUp);
+    document.addEventListener('mousemove', this.onMouseMove);
   }
 
   detach(): void {
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('mousedown', this.onMouseDown);
+    window.removeEventListener('mouseup', this.onMouseUp);
+    document.removeEventListener('mousemove', this.onMouseMove);
   }
 
-  /** 每帧调用，将键盘状态写入玩家输入 */
+  /** 每帧调用：刷新移动输入与战斗状态 */
   update(): void {
     const forward = (this.keys.has('w') || this.keys.has('W') ? 1 : 0) -
                     (this.keys.has('s') || this.keys.has('S') ? 1 : 0);
@@ -31,13 +52,41 @@ export class InputBridge {
       forward: forward as -1 | 0 | 1,
       strafe: strafe as -1 | 0 | 1,
     });
+    this.commands.setFireHeld(this.fireHeld);
+    this.commands.setAds(this.adsHeld);
   }
 
   private onKeyDown = (e: KeyboardEvent): void => {
     this.keys.add(e.key);
+    switch (e.key) {
+      case 'r': case 'R': this.commands.reload(); break;
+      case 'g': case 'G': this.commands.throwGrenade(); break;
+      case '1': this.commands.switchWeapon(0); break;
+      case '2': this.commands.switchWeapon(1); break;
+      case '3': this.commands.switchWeapon(2); break;
+    }
   };
 
   private onKeyUp = (e: KeyboardEvent): void => {
     this.keys.delete(e.key);
+  };
+
+  private onMouseDown = (e: MouseEvent): void => {
+    if (e.button === 0) this.fireHeld = true;      // 左键开火
+    if (e.button === 2) this.adsHeld = true;       // 右键 ADS
+  };
+
+  private onMouseUp = (e: MouseEvent): void => {
+    if (e.button === 0) this.fireHeld = false;
+    if (e.button === 2) this.adsHeld = false;
+  };
+
+  private onMouseMove = (e: MouseEvent): void => {
+    // 仅 PointerLock 激活时生效
+    if (document.pointerLockElement === null) return;
+    this.player.look(
+      -e.movementX * MOUSE_SENSITIVITY,
+      -e.movementY * MOUSE_SENSITIVITY,
+    );
   };
 }

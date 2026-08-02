@@ -16,6 +16,7 @@ export interface PlayerInput {
 }
 
 export class Player {
+  team: 'blue' | 'red' = 'blue';
   pos: Vec3 = vec3(0, 0, 0);
   yaw = 0;
   pitch = 0;
@@ -29,8 +30,17 @@ export class Player {
   /** 武器移速倍率（T4 接入） */
   moveSpeedMultiplier = 1;
 
+  /** 死亡回调（由装配层挂接 match.onKill/计分） */
+  onDeath: ((killerTeam: 'blue' | 'red') => void) | null = null;
+
   applyInput(cmd: PlayerInput): void {
     this.input = cmd;
+  }
+
+  /** 鼠标视角增量（弧度），由输入桥调用 */
+  look(yawDelta: number, pitchDelta: number): void {
+    this.yaw += yawDelta;
+    this.pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, this.pitch + pitchDelta));
   }
 
   step(dt: number, hash: SpatialHash): void {
@@ -74,6 +84,7 @@ export class Player {
     if (this.hp <= 0) {
       this.hp = 0;
       this.alive = false;
+      this.onDeath?.('red'); // 玩家由敌方（red）击杀
     }
   }
 

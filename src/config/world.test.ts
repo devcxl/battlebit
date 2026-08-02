@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WORLD_LAYOUT, type StaticBox } from './world';
+import { WORLD_LAYOUT } from './world';
 
 describe('world config（地图数据校验）', () => {
   it('地图尺寸正确', () => {

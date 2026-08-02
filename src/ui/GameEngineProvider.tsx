@@ -11,6 +11,12 @@ export interface GameAPI {
   subscribe: (fn: () => void) => () => void;
 }
 
+export interface PointHud {
+  id: string;
+  owner: 'blue' | 'red' | null;
+  progress: number;
+}
+
 export interface HudSnapshot {
   hp: number;
   armor: number;
@@ -19,8 +25,10 @@ export interface HudSnapshot {
   weaponName: string;
   ads: boolean;
   kills: number;
+  deaths: number;
   matchState: string;
   winner: string | null;
+  points: PointHud[];
 }
 
 const GameContext = createContext<GameAPI | null>(null);

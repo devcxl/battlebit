@@ -3,7 +3,7 @@
  * 1m 网格体素化 + BFS flood fill + A* + 路径抽稀/视线捷径。
  */
 
-import { type Vec3, type AABB, aabbOverlaps, vec3, aabbRayIntersect } from '../engine/math';
+import { type Vec3, type AABB, vec3 } from '../engine/math';
 
 const CELL_SIZE = 1;
 const MAP_SIZE = 400;
@@ -132,7 +132,7 @@ export class NavMesh {
       inOpen[current] = 0;
 
       if (current === eIdx) {
-        return this.reconstructPath(cameFrom, current, sx, sz);
+        return this.reconstructPath(cameFrom, current);
       }
 
       const cx = current % gs;
@@ -211,7 +211,7 @@ export class NavMesh {
     return true;
   }
 
-  private reconstructPath(cameFrom: Int32Array, endIdx: number, sx: number, sz: number): Vec3[] {
+  private reconstructPath(cameFrom: Int32Array, endIdx: number): Vec3[] {
     const path: Vec3[] = [];
     let curr = endIdx;
     while (curr !== -1) {

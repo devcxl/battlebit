@@ -3,8 +3,8 @@ import { useGame, type HudSnapshot } from '../GameEngineProvider';
 
 const empty: HudSnapshot = {
   hp: 100, armor: 100, magAmmo: 30, reserveAmmo: 120,
-  weaponName: '步枪', ads: false, kills: 0,
-  matchState: 'menu', winner: null,
+  weaponName: '步枪', ads: false, kills: 0, deaths: 0,
+  matchState: 'menu', winner: null, points: [],
 };
 
 export function Hud() {
@@ -45,7 +45,21 @@ export function Hud() {
 
       {/* 顶部：击杀数 */}
       <div style={{ position: 'absolute', top: 10, right: 20 }}>
-        击杀: {hud.kills}
+        击杀: {hud.kills} | 死亡: {hud.deaths}
+      </div>
+
+      {/* 顶部中央：据点进度 */}
+      <div style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', display: 'flex', gap: 12 }}>
+        {hud.points.map((p) => (
+          <div key={p.id} style={{
+            width: 90, textAlign: 'center', background: 'rgba(0,0,0,0.5)', padding: '4px 8px', borderRadius: 4,
+          }}>
+            <div style={{ fontSize: '0.75em', color: p.owner === 'blue' ? '#48f' : p.owner === 'red' ? '#f44' : '#aaa' }}>
+              {p.id} {p.owner ? (p.owner === 'blue' ? '蓝' : '红') : '中立'}
+            </div>
+            <Bar width={74} value={p.progress} max={100} color={p.owner === 'blue' ? '#48f' : p.owner === 'red' ? '#f44' : '#aaa'} />
+          </div>
+        ))}
       </div>
     </div>
   );

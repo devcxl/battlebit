@@ -4,29 +4,85 @@ import { App } from '../ui/App';
 import { type GameAPI, type HudSnapshot } from '../ui/GameEngineProvider';
 import { GameCore } from '../core/engine/game';
 import { Player } from '../core/entities/player';
+import { Bot } from '../core/entities/bot';
+import { Grenade } from '../core/entities/grenade';
+import { ControlPoint, type UnitLike } from '../core/capture/control-point';
+import { Match } from '../core/rules/match';
+import { AIScheduler } from '../core/ai/scheduler';
+import { NavMesh } from '../core/ai/navmesh';
+import { WeaponController } from '../core/combat/weapons';
+import { fireShot, createRng } from '../core/combat/hitscan';
 import { SpatialHash } from '../core/physics/spatial-hash';
 import { WORLD_LAYOUT } from '../config/world';
 import { GameRenderer } from '../render/renderer';
 import { WorldBuilder } from '../render/world-builder';
 import { FPSCamera } from '../render/camera';
-import { createPlayerVisual } from '../render/entity-visual';
+import { createPlayerVisual, createBotVisual } from '../render/entity-visual';
 import { InputBridge } from '../ui/input-bridge';
 import { vec3 } from '../core/engine/math';
+
+const BLUE_SPAWN = vec3(-180, 0.5, -180);
+const GAME_TIME_LIMIT = 600; // 10 分钟最长对局
 
 export function bootstrap(): void {
   const rootEl = document.getElementById('root');
   if (!rootEl) throw new Error('缺少 #root 挂载节点');
 
+  // ── 核心系统 ──
   const core = new GameCore();
   const player = new Player();
-  player.pos = vec3(-180, 0.5, -180);
+  player.pos = { ...BLUE_SPAWN };
+  let weapon = new WeaponController('rifle');
 
+  // 碰撞世界
   const hash = new SpatialHash();
   for (const box of WORLD_LAYOUT.boxes) {
     hash.addBox(box.id, box.aabb, box.destructible);
   }
 
-  const input = new InputBridge(player);
+  // NavMesh + 可达区
+  const navmesh = new NavMesh();
+  navmesh.build(WORLD_LAYOUT.boxes.map((b) => ({ aabb: b.aabb })));
+  navmesh.floodFill(WORLD_LAYOUT.spawnPoints.map((s) => s.pos));
+
+  // 对局系统
+  const controlPoints = WORLD_LAYOUT.controlPoints.map(
+    (pos, i) => new ControlPoint(`cp-${i + 1}`, pos),
+  );
+  const match = new Match();
+  match.configure({
+    killLimit: 100,
+    respawnDelay: 3,
+    spawnPoints: WORLD_LAYOUT.spawnPoints,
+    controlPoints,
+  });
+
+  // Bot 系统
+  const enemyCount = 24;
+  const allyCount = 8;
+  const bots: Bot[] = [];
+  const scheduler = new AIScheduler();
+  let matchTime = 0;
+
+  function spawnBots(): void {
+    bots.length = 0;
+    // 敌方 24
+    for (let i = 0; i < enemyCount; i++) {
+      const sp = match.getSpawnPoint('red', () => i / 24);
+      bots.push(new Bot(`enemy-${i}`, 'red', sp, navmesh, hash, createRng(1000 + i)));
+    }
+    // 队友 8
+    for (let i = 0; i < allyCount; i++) {
+      const sp = match.getSpawnPoint('blue', () => i / 8);
+      bots.push(new Bot(`ally-${i}`, 'blue', sp, navmesh, hash, createRng(2000 + i)));
+    }
+  }
+
+  // 手雷
+  const grenades: Grenade[] = [];
+  let grenadeCooldown = 0;
+
+  // ── 渲染 ──
   const renderer = new GameRenderer();
   document.body.appendChild(renderer.domElement);
 
@@ -40,16 +96,90 @@ export function bootstrap(): void {
   const playerVisual = createPlayerVisual();
   renderer.scene.add(playerVisual);
 
+  // Bot 可见物（胶囊体）
+  const botVisuals = new Map<string, ReturnType<typeof createBotVisual>>();
+
   // ── HUD 状态 ──
   let hudListeners: (() => void)[] = [];
   let matchState: 'menu' | 'playing' | 'finished' = 'menu';
-  let kills = 0;
+  let winner: 'blue' | 'red' | null = null;
+  let playerKills = 0;
+  let playerDeaths = 0;
 
+  function notifyHud() { for (const fn of hudListeners) fn(); }
+
+  // ── 战斗结算 ──
+  function resolvePlayerShot(origin: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }): void {
+    if (weapon.magAmmo <= 0) { weapon.startReload(); return; }
+    const shot = fireShot(hash, origin, dir, weapon.spread, 200, createRng(Math.floor(Math.random() * 1e9)));
+    if (shot.hit && shot.boxId) {
+      // 命中可破坏掩体 → 破坏
+      const box = WORLD_LAYOUT.boxes.find((b) => b.id === shot.boxId);
+      if (box?.destructible) {
+        hash.removeBox(box.id);
+        navmesh.setCellWalkable(box.aabb.min.x, box.aabb.min.z, false);
+        // 渲染层：隐藏网格（简化处理：直接移除）
+        const mesh = worldBuilder.getMesh(box.id);
+        if (mesh) mesh.visible = false;
+      }
+    }
+    // 命中 Bot（简化：仅射线距离判定，交由 Bot 碰撞结算的简化实现）
+    for (const bot of bots) {
+      if (!bot.alive || bot.team === 'blue') continue;
+      const dx = bot.pos.x - origin.x;
+      const dy = (bot.pos.y + 1) - origin.y;
+      const dz = bot.pos.z - origin.z;
+      const dist = Math.hypot(dx, dy, dz);
+      // 简易命中盒：1m 半径
+      if (dist < 1.5 && shot.hit && shot.distance > dist - 0.5) {
+        bot.takeDamage(weapon.config.damage);
+        if (!bot.alive) {
+          playerKills++;
+          match.onKill(player, bot, matchTime);
+        }
+        break;
+      }
+    }
+  }
+
+  // ── 战斗命令 ──
+  const commands = {
+    setFireHeld: (held: boolean) => { fireHeld = held; },
+    reload: () => weapon.startReload(),
+    switchWeapon: (slot: number) => {
+      const ids = ['rifle', 'smg', 'pistol'];
+      if (ids[slot]) weapon = weapon.switchWeapon(ids[slot]);
+    },
+    setAds: (ads: boolean) => { weapon.ads = ads; camera.setFov(ads ? 60 : 80); },
+    throwGrenade: () => {
+      if (grenadeCooldown <= 0) {
+        const dir = {
+          x: Math.sin(player.yaw),
+          y: 0.3,
+          z: Math.cos(player.yaw),
+        };
+        grenades.push(new Grenade(player.pos, dir));
+        grenadeCooldown = 2;
+      }
+    },
+  };
+  let fireHeld = false;
+
+  const input = new InputBridge(player, commands);
+
+  // ── 游戏 API ──
   const api: GameAPI = {
     startMatch: () => {
       matchState = 'playing';
-      kills = 0;
-      player.respawn(vec3(-180, 0.5, -180));
+      winner = null;
+      playerKills = 0;
+      playerDeaths = 0;
+      matchTime = 0;
+      weapon = new WeaponController('rifle');
+      player.respawn(BLUE_SPAWN);
+      match.reset();
+      spawnBots();
+      grenades.length = 0;
       input.attach();
       core.start();
       notifyHud();
@@ -57,13 +187,15 @@ export function bootstrap(): void {
     getHudSnapshot: (): HudSnapshot => ({
       hp: player.hp,
       armor: player.armor,
-      magAmmo: 30,
-      reserveAmmo: 120,
-      weaponName: '步枪',
-      ads: false,
-      kills,
+      magAmmo: weapon.magAmmo,
+      reserveAmmo: weapon.reserveAmmo,
+      weaponName: weapon.config.name,
+      ads: weapon.ads,
+      kills: playerKills,
+      deaths: playerDeaths,
       matchState,
-      winner: null,
+      winner,
+      points: controlPoints.map((cp) => ({ id: cp.id, owner: cp.owner, progress: cp.progress })),
     }),
     subscribe: (fn: () => void) => {
       hudListeners.push(fn);
@@ -71,19 +203,116 @@ export function bootstrap(): void {
     },
   };
 
-  function notifyHud() { for (const fn of hudListeners) fn(); }
-
   createRoot(rootEl).render(
     <StrictMode>
       <App api={api} onMount={() => {}} onUnmount={() => core.stop()} />
     </StrictMode>,
   );
 
+  // 玩家死亡重生
+  player.onDeath = () => {
+    playerDeaths++;
+    match.onKill({ team: 'red' } as UnitLike, { team: 'blue' } as UnitLike, matchTime);
+    setTimeout(() => {
+      if (matchState !== 'playing') return;
+      player.respawn(match.getSpawnPoint('blue', createRng(Date.now() | 0)));
+      notifyHud();
+    }, 3000);
+  };
+
+  // ── 主循环 ──
   core.onTick = (dt) => {
+    if (matchState !== 'playing') return;
+
+    matchTime += dt;
     input.update();
+
+    // 玩家移动
+    player.moveSpeedMultiplier = weapon.moveMultiplier;
     player.step(dt, hash);
     camera.syncPosition(player.pos.x, player.pos.y + 1.7, player.pos.z);
     playerVisual.position.set(player.pos.x, player.pos.y, player.pos.z);
+
+    // 玩家开火
+    weapon.update(dt, fireHeld);
+    if (fireHeld) {
+      const origin = { x: player.pos.x, y: player.pos.y + 1.5, z: player.pos.z };
+      const dir = { x: Math.sin(player.yaw), y: Math.tan(player.pitch) * Math.cos(player.yaw), z: Math.cos(player.yaw) };
+      // 简化：开火与射线结算分离（fireShot 每帧调用，用冷却控制）
+      if (weapon.state !== 'reloading' && weapon.magAmmo > 0) {
+        resolvePlayerShot(origin, dir);
+      }
+    }
+
+    // 手雷
+    grenadeCooldown = Math.max(0, grenadeCooldown - dt);
+    for (const g of [...grenades]) {
+      g.step(dt, hash);
+      if (g.exploded) {
+        const dmg = g.explode(player.pos);
+        if (dmg > 0) player.takeDamage(dmg);
+        grenades.splice(grenades.indexOf(g), 1);
+      }
+    }
+
+    // Bot 决策 + 行动
+    scheduler.tick(bots, dt, player.pos);
+
+    // Bot 交战：敌方 Bot 对玩家开火
+    for (const bot of bots) {
+      if (!bot.alive || bot.team !== 'red' || bot.fsm.current !== 'combat') continue;
+      if (bot.fireAtPlayer(dt, player.pos)) {
+        // 命中判定（玩家正在移动，简化 30% 命中率）
+        if (Math.random() < 0.3) {
+          player.takeDamage(weapon.config.damage * 0.5);
+        }
+      }
+    }
+
+    // 据点 + 胜负
+    const units: UnitLike[] = [player, ...bots];
+    match.update(dt, matchTime, units);
+
+    // 时间上限
+    if (matchTime >= GAME_TIME_LIMIT) {
+      matchState = 'finished';
+      winner = match.blueScore > match.redScore ? 'blue' : 'red';
+      notifyHud();
+    }
+
+    // 胜负判定
+    if (match.state === 'finished' && matchState === 'playing') {
+      matchState = 'finished';
+      winner = match.winner;
+      notifyHud();
+    }
+
+    // Bot 重生（由 match 重生队列驱动，简化：死亡 Bot 延迟 3s 复活）
+    for (const bot of bots) {
+      if (!bot.alive && bot.fsm.current === 'respawn') {
+        const respawns = match.getReadyRespawns();
+        if (respawns.some((r) => r.team === bot.team)) {
+          bot.respawn(match.getSpawnPoint(bot.team, bot.rng));
+        }
+      }
+    }
+
+    // Bot 渲染同步
+    for (const bot of bots) {
+      let vis = botVisuals.get(bot.id);
+      if (!vis && bot.alive) {
+        vis = createBotVisual(bot.team);
+        botVisuals.set(bot.id, vis);
+        renderer.scene.add(vis);
+      }
+      if (vis) {
+        vis.position.set(bot.pos.x, bot.pos.y, bot.pos.z);
+        vis.visible = bot.alive;
+      }
+    }
+
+    // 低频 HUD 刷新（每 100ms）
+    if (Math.floor(matchTime * 10) % 5 === 0) notifyHud();
   };
 
   core.onRender = () => renderer.render(camera);
