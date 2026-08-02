@@ -1,12 +1,34 @@
+import { useState, useCallback } from 'react';
+import { Hud } from './hud/Hud';
+import { MainMenu, EndScreen } from './menus/Menus';
+import { useGame, GameEngineProvider, type GameAPI, type HudSnapshot } from './GameEngineProvider';
 import './app.css';
 
-/** 占位画面：T1 仅验证工程装配与挂载，渲染层由 T3 替换为 Three.js。 */
-export function App(): JSX.Element {
+function GameView() {
+  const game = useGame();
+  const hud = game?.getHudSnapshot() ?? { matchState: 'menu' as const, winner: null, hp: 100, armor: 100, magAmmo: 30, reserveAmmo: 120, weaponName: '步枪', ads: false, kills: 0 };
+
+  if (hud.matchState === 'menu') {
+    return <MainMenu onStart={() => game?.startMatch()} />;
+  }
+
+  if (hud.matchState === 'finished') {
+    return <EndScreen hud={hud} onRestart={() => game?.startMatch()} />;
+  }
+
+  return <Hud />;
+}
+
+interface Props {
+  api: GameAPI;
+  onMount?: () => void;
+  onUnmount?: () => void;
+}
+
+export function App({ api, onMount, onUnmount }: Props) {
   return (
-    <main className="app-placeholder">
-      <h1>BattleBit 单人复刻</h1>
-      <p>项目骨架已就绪（T1）— 渲染器将在 T3 接入</p>
-      <canvas id="game-canvas" aria-label="游戏画面占位" />
-    </main>
+    <GameEngineProvider api={api} onMount={onMount} onUnmount={onUnmount}>
+      <GameView />
+    </GameEngineProvider>
   );
 }
