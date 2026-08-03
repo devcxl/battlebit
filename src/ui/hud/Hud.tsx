@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react';
 import { useGame, type HudSnapshot } from '../GameEngineProvider';
 
 const empty: HudSnapshot = {
-  hp: 100, armor: 100, stamina: 100, sprinting: false, magAmmo: 30, reserveAmmo: 120,
-  weaponName: '步枪', ads: false, kills: 0, deaths: 0,
+  hp: 100, armor: 100, stamina: 100, sprinting: false, hitMarkerVisible: false, killMessage: null,
+  magAmmo: 30, reserveAmmo: 120, weaponName: '步枪', ads: false, kills: 0, deaths: 0,
   matchState: 'menu', winner: null, points: [],
 };
 
@@ -47,6 +47,26 @@ export function Hud() {
       }}>
         +
       </div>
+
+      {hud.hitMarkerVisible && (
+        <div style={{
+          position: 'absolute', top: '50%', left: '50%',
+          transform: 'translate(-50%, -50%) rotate(45deg)',
+          fontSize: '2.5em', fontWeight: 'bold', color: '#fff',
+          textShadow: '0 0 5px #000',
+        }}>
+          ×
+        </div>
+      )}
+
+      {hud.killMessage && (
+        <div style={{
+          position: 'absolute', top: '18%', left: '50%', transform: 'translateX(-50%)',
+          color: '#ffdb62', fontWeight: 'bold', textShadow: '0 2px 3px #000',
+        }}>
+          {hud.killMessage}
+        </div>
+      )}
 
       {/* 顶部：击杀数 */}
       <div style={{ position: 'absolute', top: 10, right: 20 }}>

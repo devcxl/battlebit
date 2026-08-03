@@ -7,6 +7,7 @@ import './app.css';
 const defaultHud: HudSnapshot = {
   matchState: 'menu', winner: null, hp: 100, armor: 100,
   stamina: 100, sprinting: false,
+  hitMarkerVisible: false, killMessage: null,
   magAmmo: 30, reserveAmmo: 120, weaponName: '步枪',
   ads: false, kills: 0, deaths: 0, points: [],
 };

@@ -1,4 +1,3 @@
-import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '../ui/App';
 import { type GameAPI, type HudSnapshot } from '../ui/GameEngineProvider';
@@ -12,12 +11,14 @@ import { AIScheduler } from '../core/ai/scheduler';
 import { NavMesh } from '../core/ai/navmesh';
 import { WeaponController } from '../core/combat/weapons';
 import { fireShot, createRng } from '../core/combat/hitscan';
+import { CombatFeedback } from '../core/combat/feedback';
 import { SpatialHash } from '../core/physics/spatial-hash';
 import { WORLD_LAYOUT } from '../config/world';
 import { GameRenderer } from '../render/renderer';
 import { WorldBuilder } from '../render/world-builder';
 import { FPSCamera } from '../render/camera';
-import { createPlayerVisual, createBotVisual } from '../render/entity-visual';
+import { createPlayerVisual, createBotVisual, disposeEntityVisual } from '../render/entity-visual';
+import { createFirstPersonWeapon, disposeFirstPersonWeapon, setFirstPersonWeaponType, triggerMuzzleFlash, updateFirstPersonWeapon } from '../render/first-person-weapon';
 import { InputBridge } from '../ui/input-bridge';
 import { vec3, type Vec3 } from '../core/engine/math';
 
@@ -96,6 +97,8 @@ export function bootstrap(): void {
   renderer.scene.add(worldBuilder.group);
 
   const camera = new FPSCamera();
+  const weaponView = createFirstPersonWeapon();
+  camera.camera.add(weaponView);
 
   const playerVisual = createPlayerVisual();
   renderer.scene.add(playerVisual);
@@ -103,12 +106,21 @@ export function bootstrap(): void {
   // Bot 可见物（胶囊体）
   const botVisuals = new Map<string, ReturnType<typeof createBotVisual>>();
 
+  function disposeBotVisuals(): void {
+    for (const visual of botVisuals.values()) {
+      renderer.scene.remove(visual);
+      disposeEntityVisual(visual);
+    }
+    botVisuals.clear();
+  }
+
   // ── HUD 状态 ──
   let hudListeners: (() => void)[] = [];
   let matchState: 'menu' | 'playing' | 'finished' = 'menu';
   let winner: 'blue' | 'red' | null = null;
   let playerKills = 0;
   let playerDeaths = 0;
+  const feedback = new CombatFeedback();
 
   function notifyHud() { for (const fn of hudListeners) fn(); }
 
@@ -119,8 +131,7 @@ export function bootstrap(): void {
     if (!box || !box.destructible) return;
     hash.removeBox(box.id);
     navmesh.setCellWalkable(box.aabb.min.x, box.aabb.min.z, false);
-    const mesh = worldBuilder.getMesh(box.id);
-    if (mesh) mesh.visible = false;
+    worldBuilder.destroyBox(box.id);
   }
 
   /** 破坏给定位置半径内的所有可破坏掩体 */
@@ -155,9 +166,13 @@ export function bootstrap(): void {
       // 简易命中盒：1m 半径
       if (dist < 1.5 && shot.hit && shot.distance > dist - 0.5) {
         bot.takeDamage(weapon.config.damage);
+        feedback.recordHit(matchTime);
+        notifyHud();
         if (!bot.alive) {
           playerKills++;
           match.onKill(player, bot, matchTime);
+          feedback.recordKill(`敌军 ${bot.id}`, matchTime);
+          notifyHud();
         }
         break;
       }
@@ -170,7 +185,10 @@ export function bootstrap(): void {
     reload: () => weapon.startReload(),
     switchWeapon: (slot: number) => {
       const ids = ['rifle', 'smg', 'pistol'];
-      if (ids[slot]) weapon = weapon.switchWeapon(ids[slot]);
+      if (ids[slot]) {
+        weapon = weapon.switchWeapon(ids[slot]);
+        setFirstPersonWeaponType(weaponView, weapon.config.id);
+      }
     },
     setAds: (ads: boolean) => { weapon.ads = ads; camera.setFov(ads ? 60 : 80); },
     throwGrenade: () => {
@@ -196,17 +214,14 @@ export function bootstrap(): void {
       winner = null;
       playerKills = 0;
       playerDeaths = 0;
+      feedback.reset();
       matchTime = 0;
       weapon = new WeaponController('rifle');
       player.respawn(BLUE_SPAWN);
       match.reset();
       spawnBots();
       grenades.length = 0;
-      // 清理旧 Bot 可视对象
-      for (const vis of botVisuals.values()) {
-        renderer.scene.remove(vis);
-      }
-      botVisuals.clear();
+      disposeBotVisuals();
       input.attach();
       core.start();
       notifyHud();
@@ -216,6 +231,7 @@ export function bootstrap(): void {
       armor: player.armor,
       stamina: player.stamina,
       sprinting: player.sprinting,
+      ...feedback.snapshot(matchTime),
       magAmmo: weapon.magAmmo,
       reserveAmmo: weapon.reserveAmmo,
       weaponName: weapon.config.name,
@@ -233,19 +249,34 @@ export function bootstrap(): void {
   };
 
   createRoot(rootEl).render(
-    <StrictMode>
-      <App api={api} onMount={() => {}} onUnmount={() => core.stop()} />
-    </StrictMode>,
+    <App api={api} onMount={() => {}} onUnmount={() => {
+        input.detach();
+        core.stop();
+        window.removeEventListener('resize', onResize);
+        if (playerRespawnTimer) clearTimeout(playerRespawnTimer);
+        disposeBotVisuals();
+        renderer.scene.remove(playerVisual);
+        disposeEntityVisual(playerVisual);
+        camera.camera.remove(weaponView);
+      disposeFirstPersonWeapon(weaponView);
+      worldBuilder.dispose();
+      renderer.dispose();
+    }} />,
   );
 
   // 玩家死亡重生
+  let playerRespawnTimer: ReturnType<typeof setTimeout> | undefined;
   player.onDeath = () => {
     playerDeaths++;
+    feedback.reset();
     match.onKill({ team: 'red' } as UnitLike, { team: 'blue' } as UnitLike, matchTime);
-    setTimeout(() => {
+    notifyHud();
+    if (playerRespawnTimer) clearTimeout(playerRespawnTimer);
+    playerRespawnTimer = setTimeout(() => {
       if (matchState !== 'playing') return;
       player.respawn(match.getSpawnPoint('blue', createRng(Date.now() | 0)));
       notifyHud();
+      playerRespawnTimer = undefined;
     }, 3000);
   };
 
@@ -260,6 +291,13 @@ export function bootstrap(): void {
     player.moveSpeedMultiplier = weapon.moveMultiplier;
     player.step(dt, hash);
     camera.syncFromPlayer(player.pos, player.yaw, player.pitch);
+    renderer.updateLightingFocus(player.pos);
+    updateFirstPersonWeapon(
+      weaponView,
+      matchTime,
+      player.input.forward !== 0 || player.input.strafe !== 0,
+      weapon.ads,
+    );
     playerVisual.position.set(player.pos.x, player.pos.y, player.pos.z);
 
     // 玩家开火：weapon.update 返回是否射出一发（内部按 fireRate 门控）
@@ -268,10 +306,12 @@ export function bootstrap(): void {
       const origin = { x: player.pos.x, y: player.pos.y + 1.5, z: player.pos.z };
       const dir = { x: Math.sin(player.yaw), y: Math.tan(player.pitch) * Math.cos(player.yaw), z: Math.cos(player.yaw) };
       resolvePlayerShot(origin, dir);
+      triggerMuzzleFlash(weaponView, matchTime);
     }
 
     // 手雷
     grenadeCooldown = Math.max(0, grenadeCooldown - dt);
+    worldBuilder.updateEffects(dt);
     for (const g of [...grenades]) {
       g.step(dt, hash);
       if (g.exploded) {
@@ -379,7 +419,8 @@ export function bootstrap(): void {
 
   core.onRender = () => renderer.render(camera.camera);
 
-  window.addEventListener('resize', () => { renderer.resize(); camera.resize(); });
+  const onResize = () => { renderer.resize(); camera.resize(); };
+  window.addEventListener('resize', onResize);
 }
 
 bootstrap();

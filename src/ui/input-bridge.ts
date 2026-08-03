@@ -36,6 +36,7 @@ export class InputBridge {
     window.addEventListener('mouseup', this.onMouseUp);
     document.addEventListener('mousemove', this.onMouseMove);
     this.canvas.addEventListener('click', this.onCanvasClick);
+    this.canvas.addEventListener('contextmenu', this.onContextMenu);
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
   }
 
@@ -46,7 +47,15 @@ export class InputBridge {
     window.removeEventListener('mouseup', this.onMouseUp);
     document.removeEventListener('mousemove', this.onMouseMove);
     this.canvas.removeEventListener('click', this.onCanvasClick);
+    this.canvas.removeEventListener('contextmenu', this.onContextMenu);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);
+    this.keys.clear();
+    this.fireHeld = false;
+    this.adsHeld = false;
+    this.pointerLocked = false;
+    this.player.setSprint(false);
+    this.commands.setFireHeld(false);
+    this.commands.setAds(false);
   }
 
   /** 每帧调用：刷新移动输入与战斗状态 */
@@ -92,6 +101,10 @@ export class InputBridge {
 
   private onCanvasClick = (): void => {
     this.canvas.requestPointerLock?.();
+  };
+
+  private onContextMenu = (event: MouseEvent): void => {
+    event.preventDefault();
   };
 
   private onPointerLockChange = (): void => {

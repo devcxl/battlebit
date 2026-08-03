@@ -22,6 +22,8 @@ export interface HudSnapshot {
   armor: number;
   stamina: number;
   sprinting: boolean;
+  hitMarkerVisible: boolean;
+  killMessage: string | null;
   magAmmo: number;
   reserveAmmo: number;
   weaponName: string;

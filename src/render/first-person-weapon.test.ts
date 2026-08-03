@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { createFirstPersonWeapon, disposeFirstPersonWeapon, setFirstPersonWeaponType } from './first-person-weapon';
+
+describe('第一人称武器可见物', () => {
+  it('包含枪身、枪管与瞄具三个低模部件', () => {
+    const weapon = createFirstPersonWeapon();
+    const partNames = weapon.children.map((part) => part.name);
+
+    expect(partNames).toEqual(expect.arrayContaining(['receiver', 'barrel', 'sight']));
+  });
+
+  it('包含默认隐藏的枪口闪光节点', () => {
+    const weapon = createFirstPersonWeapon();
+    const muzzleFlash = weapon.getObjectByName('muzzle-flash');
+
+    expect(muzzleFlash).toBeDefined();
+    expect(muzzleFlash?.visible).toBe(false);
+  });
+
+  it('切换武器规格时记录当前武器并调整整体比例', () => {
+    const weapon = createFirstPersonWeapon();
+    setFirstPersonWeaponType(weapon, 'pistol');
+
+    expect(weapon.userData.weaponId).toBe('pistol');
+    expect(weapon.scale.z).toBeLessThan(1);
+  });
+
+  it('销毁时移除全部低模部件', () => {
+    const weapon = createFirstPersonWeapon();
+
+    disposeFirstPersonWeapon(weapon);
+
+    expect(weapon.children).toHaveLength(0);
+  });
+});

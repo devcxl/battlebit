@@ -3,7 +3,7 @@
  * 玩家胶囊体 + 色块风格（BattleBit 风格）。
  */
 
-import { Group, Mesh, CylinderGeometry, MeshBasicMaterial } from 'three';
+import { Group, Material, Mesh, CylinderGeometry, MeshBasicMaterial } from 'three';
 import { PLAYER_HEIGHT, PLAYER_RADIUS } from '../core/physics/collision';
 
 const PLAYER_COLOR = 0x4477cc; // 蓝色玩家
@@ -36,4 +36,19 @@ function createCapsule(height: number, radius: number, color: number): Group {
   group.add(head);
 
   return group;
+}
+
+/** 释放实体可视对象拥有的网格几何和材质。 */
+export function disposeEntityVisual(visual: Group): void {
+  const geometries = new Set<CylinderGeometry>();
+  const materials = new Set<Material>();
+  visual.traverse((object) => {
+    if (!(object instanceof Mesh)) return;
+    geometries.add(object.geometry as CylinderGeometry);
+    const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of meshMaterials) materials.add(material);
+  });
+  visual.clear();
+  for (const geometry of geometries) geometry.dispose();
+  for (const material of materials) material.dispose();
 }
