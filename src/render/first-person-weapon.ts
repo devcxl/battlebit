@@ -111,9 +111,9 @@ function getAssetScale(weaponId: unknown): number {
 }
 
 /** 根据移动和 ADS 状态给武器加轻量呼吸/步行摆动。 */
-export function updateFirstPersonWeapon(weapon: Group, elapsed: number, moving: boolean, ads: boolean): void {
+export function updateFirstPersonWeapon(weapon: Group, elapsed: number, moving: boolean, adsProgress: number): void {
   const bob = moving ? Math.sin(elapsed * 10) * 0.014 : Math.sin(elapsed * 2) * 0.003;
-  const adsBlend = ads ? 1 : 0;
+  const adsBlend = Math.max(0, Math.min(1, adsProgress));
   weapon.position.set(0.34 * (1 - adsBlend), -0.31 + bob, -0.62 + adsBlend * 0.18);
   weapon.rotation.set(-0.08 + bob * 0.8, -0.15 * (1 - adsBlend), bob * 0.6);
   const muzzleFlash = weapon.getObjectByName('muzzle-flash');

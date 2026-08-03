@@ -3,7 +3,7 @@ import { useGame, type HudSnapshot } from '../GameEngineProvider';
 
 const empty: HudSnapshot = {
   hp: 100, armor: 100, stamina: 100, sprinting: false, hitMarkerVisible: false, killMessage: null,
-  magAmmo: 30, reserveAmmo: 120, weaponName: '步枪', ads: false, kills: 0, deaths: 0,
+  magAmmo: 30, reserveAmmo: 120, weaponName: '步枪', ads: false, pointerLocked: false, kills: 0, deaths: 0,
   matchState: 'menu', winner: null, points: [],
 };
 
@@ -65,6 +65,15 @@ export function Hud() {
           color: '#ffdb62', fontWeight: 'bold', textShadow: '0 2px 3px #000',
         }}>
           {hud.killMessage}
+        </div>
+      )}
+
+      {!hud.pointerLocked && (
+        <div style={{
+          position: 'absolute', top: '58%', left: '50%', transform: 'translateX(-50%)',
+          padding: '8px 14px', background: 'rgba(0,0,0,0.62)', border: '1px solid #aaa',
+        }}>
+          点击战场以锁定鼠标 · Esc 暂停
         </div>
       )}
 

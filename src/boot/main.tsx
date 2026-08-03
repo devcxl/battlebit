@@ -21,7 +21,7 @@ import { FPSCamera } from '../render/camera';
 import { createPlayerVisual, createBotVisual, disposeEntityVisual, updateBotVisual } from '../render/entity-visual';
 import { disposeVisualAssetLibrary, loadVisualAssetLibrary, type VisualAssetLibrary } from '../render/asset-library';
 import { createFirstPersonWeapon, disposeFirstPersonWeapon, setFirstPersonWeaponAsset, setFirstPersonWeaponType, triggerMuzzleFlash, updateFirstPersonWeapon } from '../render/first-person-weapon';
-import { InputBridge } from '../ui/input-bridge';
+import { DEFAULT_INPUT_SETTINGS, InputBridge, type InputSettings } from '../ui/input-bridge';
 import { vec3, type Vec3 } from '../core/engine/math';
 import { viewDirection } from '../core/engine/view-direction';
 
@@ -129,10 +129,13 @@ export function bootstrap(): void {
 
   // ── HUD 状态 ──
   let hudListeners: (() => void)[] = [];
-  let matchState: 'menu' | 'playing' | 'finished' = 'menu';
+  let matchState: 'menu' | 'playing' | 'paused' | 'finished' = 'menu';
+  let pointerLocked = false;
+  let inputSettings = loadInputSettings();
   let winner: 'blue' | 'red' | null = null;
   let playerKills = 0;
   let playerDeaths = 0;
+  let adsProgress = 0;
   const feedback = new CombatFeedback();
   let renderingDisposed = false;
 
@@ -209,6 +212,26 @@ export function bootstrap(): void {
   }
 
   // ── 战斗命令 ──
+  function pauseMatch(): void {
+    if (matchState !== 'playing') return;
+    matchState = 'paused';
+    core.stop();
+    pausePlayerRespawn();
+    input.detach();
+    document.exitPointerLock?.();
+    notifyHud();
+  }
+
+  function resumeMatch(): void {
+    if (matchState !== 'paused') return;
+    matchState = 'playing';
+    input.attach();
+    core.clock.reset();
+    core.start();
+    resumePlayerRespawn();
+    notifyHud();
+  }
+
   const commands = {
     setFireHeld: (held: boolean) => { fireHeld = held; },
     reload: () => weapon.startReload(),
@@ -220,7 +243,7 @@ export function bootstrap(): void {
         refreshWeaponVisual();
       }
     },
-    setAds: (ads: boolean) => { weapon.ads = ads; camera.setFov(ads ? 60 : 80); },
+    setAds: (ads: boolean) => { weapon.ads = ads; },
     throwGrenade: () => {
       if (grenadeCooldown <= 0) {
         const view = viewDirection(player.yaw);
@@ -229,10 +252,13 @@ export function bootstrap(): void {
         grenadeCooldown = 2;
       }
     },
+    pause: pauseMatch,
+    setPointerLocked: (locked: boolean) => { pointerLocked = locked; notifyHud(); },
   };
   let fireHeld = false;
 
   const input = new InputBridge(player, commands, renderer.domElement);
+  input.setSettings(inputSettings);
 
   // ── 游戏 API ──
   const api: GameAPI = {
@@ -244,12 +270,14 @@ export function bootstrap(): void {
       feedback.reset();
       matchTime = 0;
       weapon = new WeaponController('rifle');
+      adsProgress = 0;
       setFirstPersonWeaponType(weaponView, weapon.config.id);
       refreshWeaponVisual();
       player.respawn(BLUE_SPAWN);
       match.reset();
       spawnBots();
       grenades.length = 0;
+      clearPlayerRespawn();
       disposeBotVisuals();
       input.attach();
       core.start();
@@ -265,12 +293,26 @@ export function bootstrap(): void {
       reserveAmmo: weapon.reserveAmmo,
       weaponName: weapon.config.name,
       ads: weapon.ads,
+      pointerLocked,
       kills: playerKills,
       deaths: playerDeaths,
       matchState,
       winner,
       points: controlPoints.map((cp) => ({ id: cp.id, owner: cp.owner, progress: cp.progress })),
     }),
+    pauseMatch,
+    resumeMatch,
+    getInputSettings: () => inputSettings,
+    setInputSettings: (settings: InputSettings) => {
+      inputSettings = sanitizeInputSettings(settings);
+      input.setSettings(inputSettings);
+      try {
+        localStorage.setItem('battlebit.input-settings', JSON.stringify(inputSettings));
+      } catch {
+        // 存储不可用时继续使用本次会话内设置。
+      }
+      notifyHud();
+    },
     subscribe: (fn: () => void) => {
       hudListeners.push(fn);
       return () => { hudListeners = hudListeners.filter((f) => f !== fn); };
@@ -298,19 +340,51 @@ export function bootstrap(): void {
 
   // 玩家死亡重生
   let playerRespawnTimer: ReturnType<typeof setTimeout> | undefined;
+  let playerRespawnDeadline = 0;
+  let pendingRespawnDelay: number | undefined;
   player.onDeath = () => {
     playerDeaths++;
     feedback.reset();
     match.onKill({ team: 'red' } as UnitLike, { team: 'blue' } as UnitLike, matchTime);
     notifyHud();
-    if (playerRespawnTimer) clearTimeout(playerRespawnTimer);
+    schedulePlayerRespawn(3000);
+  };
+
+  function schedulePlayerRespawn(delay: number): void {
+    clearPlayerRespawn();
+    playerRespawnDeadline = performance.now() + delay;
     playerRespawnTimer = setTimeout(() => {
+      playerRespawnTimer = undefined;
+      if (matchState === 'paused') {
+        pendingRespawnDelay = 0;
+        return;
+      }
       if (matchState !== 'playing') return;
       player.respawn(match.getSpawnPoint('blue', createRng(Date.now() | 0)));
       notifyHud();
-      playerRespawnTimer = undefined;
-    }, 3000);
-  };
+    }, delay);
+  }
+
+  function pausePlayerRespawn(): void {
+    if (!playerRespawnTimer) return;
+    pendingRespawnDelay = Math.max(0, playerRespawnDeadline - performance.now());
+    clearTimeout(playerRespawnTimer);
+    playerRespawnTimer = undefined;
+  }
+
+  function resumePlayerRespawn(): void {
+    if (pendingRespawnDelay === undefined) return;
+    const delay = pendingRespawnDelay;
+    pendingRespawnDelay = undefined;
+    schedulePlayerRespawn(delay);
+  }
+
+  function clearPlayerRespawn(): void {
+    if (playerRespawnTimer) clearTimeout(playerRespawnTimer);
+    playerRespawnTimer = undefined;
+    playerRespawnDeadline = 0;
+    pendingRespawnDelay = undefined;
+  }
 
   // ── 主循环 ──
   core.onTick = (dt) => {
@@ -322,13 +396,17 @@ export function bootstrap(): void {
     // 玩家移动
     player.moveSpeedMultiplier = weapon.moveMultiplier;
     player.step(dt, hash);
+    const targetAdsProgress = weapon.ads ? 1 : 0;
+    const adsStep = dt / (weapon.config.adsSpeed / 1000);
+    adsProgress += Math.sign(targetAdsProgress - adsProgress) * Math.min(Math.abs(targetAdsProgress - adsProgress), adsStep);
+    camera.setFov(80 - adsProgress * 20);
     camera.syncFromPlayer(player.pos, player.yaw, player.pitch);
     renderer.updateLightingFocus(player.pos);
     updateFirstPersonWeapon(
       weaponView,
       matchTime,
       player.input.forward !== 0 || player.input.strafe !== 0,
-      weapon.ads,
+      adsProgress,
     );
     playerVisual.position.set(player.pos.x, player.pos.y, player.pos.z);
 
@@ -448,6 +526,23 @@ export function bootstrap(): void {
 
   const onResize = () => { renderer.resize(); camera.resize(); };
   window.addEventListener('resize', onResize);
+}
+
+function loadInputSettings(): InputSettings {
+  try {
+    const value = localStorage.getItem('battlebit.input-settings');
+    return value ? sanitizeInputSettings(JSON.parse(value)) : { ...DEFAULT_INPUT_SETTINGS };
+  } catch {
+    return { ...DEFAULT_INPUT_SETTINGS };
+  }
+}
+
+function sanitizeInputSettings(value: Partial<InputSettings>): InputSettings {
+  const sensitivity = Number(value.sensitivity);
+  return {
+    sensitivity: Number.isFinite(sensitivity) ? Math.min(0.006, Math.max(0.0005, sensitivity)) : DEFAULT_INPUT_SETTINGS.sensitivity,
+    invertY: Boolean(value.invertY),
+  };
 }
 
 bootstrap();

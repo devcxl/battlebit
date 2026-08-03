@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Hud } from './hud/Hud';
-import { MainMenu, EndScreen } from './menus/Menus';
+import { MainMenu, EndScreen, PauseMenu } from './menus/Menus';
 import { useGame, GameEngineProvider, type GameAPI, type HudSnapshot } from './GameEngineProvider';
 import './app.css';
 
@@ -9,7 +9,7 @@ const defaultHud: HudSnapshot = {
   stamina: 100, sprinting: false,
   hitMarkerVisible: false, killMessage: null,
   magAmmo: 30, reserveAmmo: 120, weaponName: '步枪',
-  ads: false, kills: 0, deaths: 0, points: [],
+  ads: false, pointerLocked: false, kills: 0, deaths: 0, points: [],
 };
 
 function GameView() {
@@ -29,6 +29,14 @@ function GameView() {
 
   if (hud.matchState === 'finished') {
     return <EndScreen hud={hud} onRestart={() => game?.startMatch()} />;
+  }
+
+  if (hud.matchState === 'paused') {
+    return game && <PauseMenu
+      settings={game.getInputSettings()}
+      onResume={() => game.resumeMatch()}
+      onSettingsChange={(settings) => game.setInputSettings(settings)}
+    />;
   }
 
   return <Hud />;

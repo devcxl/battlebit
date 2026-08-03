@@ -1,4 +1,5 @@
 import { type HudSnapshot } from '../GameEngineProvider';
+import type { InputSettings } from '../input-bridge';
 
 interface Props {
   onStart: () => void;
@@ -55,4 +56,31 @@ export function EndScreen({ hud, onRestart }: EndProps) {
       </button>
     </div>
   );
+}
+
+export function PauseMenu({
+  onResume,
+  settings,
+  onSettingsChange,
+}: {
+  onResume: () => void;
+  settings: InputSettings;
+  onSettingsChange: (settings: InputSettings) => void;
+}) {
+  return <div style={{
+    position: 'fixed', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+    gap: 16, background: 'rgba(0,0,0,0.78)', color: '#fff', fontFamily: 'monospace', zIndex: 100, pointerEvents: 'auto',
+  }}>
+    <h1>已暂停</h1>
+    <button onClick={onResume} style={{ padding: '12px 32px', fontSize: '1.1em' }}>继续游戏</button>
+    <label>鼠标灵敏度
+      <input type="range" min="0.0005" max="0.006" step="0.0001" value={settings.sensitivity}
+        onChange={(event) => onSettingsChange({ ...settings, sensitivity: Number(event.target.value) })} />
+      {settings.sensitivity.toFixed(4)}
+    </label>
+    <label>
+      <input type="checkbox" checked={settings.invertY}
+        onChange={(event) => onSettingsChange({ ...settings, invertY: event.target.checked })} /> 反转 Y 轴
+    </label>
+  </div>;
 }

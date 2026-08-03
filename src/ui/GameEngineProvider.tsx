@@ -4,9 +4,14 @@
  */
 
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import type { InputSettings } from './input-bridge';
 
 export interface GameAPI {
   startMatch: () => void;
+  pauseMatch: () => void;
+  resumeMatch: () => void;
+  getInputSettings: () => InputSettings;
+  setInputSettings: (settings: InputSettings) => void;
   getHudSnapshot: () => HudSnapshot;
   subscribe: (fn: () => void) => () => void;
 }
@@ -28,6 +33,7 @@ export interface HudSnapshot {
   reserveAmmo: number;
   weaponName: string;
   ads: boolean;
+  pointerLocked: boolean;
   kills: number;
   deaths: number;
   matchState: string;
