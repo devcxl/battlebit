@@ -3,15 +3,21 @@
  * 射线 + 散布锥，种子化随机保证确定性。
  */
 
-import { type Vec3, aabbRayIntersect } from '../engine/math';
+import { type AABB, type Vec3, aabbRayIntersect } from '../engine/math';
 import { SpatialHash } from '../physics/spatial-hash';
 
 export interface HitscanResult {
   hit: boolean;
   distance: number;
+  direction: Vec3;
   boxId?: string;
   entityId?: string;
   point: Vec3;
+}
+
+export interface RaycastEntity {
+  id: string;
+  aabb: AABB;
 }
 
 /** 简单的种子化伪随机生成器（确定性） */
@@ -81,6 +87,7 @@ export function fireShot(
     return {
       hit: true,
       distance: bestT,
+      direction: dir,
       boxId: bestId,
       point: {
         x: origin.x + dir.x * bestT,
@@ -89,5 +96,23 @@ export function fireShot(
       },
     };
   }
-  return { hit: false, distance: 0, point: origin };
+  return { hit: false, distance: 0, direction: dir, point: origin };
+}
+
+/** 在静态掩体距离之前寻找射线命中的最近动态实体。 */
+export function findNearestEntityHit(
+  origin: Vec3,
+  direction: Vec3,
+  maxDistance: number,
+  entities: RaycastEntity[],
+  blockingDistance = Infinity,
+): { id: string; distance: number } | undefined {
+  let nearest: { id: string; distance: number } | undefined;
+  const limit = Math.min(maxDistance, blockingDistance);
+  for (const entity of entities) {
+    const distance = aabbRayIntersect(entity.aabb, origin, direction);
+    if (distance > limit || (nearest && distance >= nearest.distance)) continue;
+    nearest = { id: entity.id, distance };
+  }
+  return nearest;
 }

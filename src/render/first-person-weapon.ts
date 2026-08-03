@@ -7,6 +7,7 @@ import {
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
+  type Object3D,
   OctahedronGeometry,
 } from 'three';
 
@@ -82,10 +83,37 @@ export function setFirstPersonWeaponType(weapon: Group, weaponId: string): void 
   weapon.scale.set(1, 1, 1);
 }
 
+/** 用本地 CC0 GLB 替换程序化枪身；闪光节点继续由运行时控制。 */
+export function setFirstPersonWeaponAsset(weapon: Group, source?: Object3D): void {
+  const existing = weapon.getObjectByName('asset-weapon');
+  if (existing) weapon.remove(existing);
+
+  for (const child of weapon.children) {
+    if (child.name !== 'muzzle-flash') child.visible = !source;
+  }
+  if (!source) return;
+
+  const asset = source.clone(true);
+  asset.name = 'asset-weapon';
+  const scale = getAssetScale(weapon.userData.weaponId);
+  // Quaternius 枪械源模型沿 +X 指向，需旋转至相机局部 -Z。
+  asset.scale.setScalar(scale);
+  asset.rotation.set(0, Math.PI / 2, 0);
+  asset.position.set(0, -0.02, 0);
+  asset.traverse((object) => { object.userData.sharedAsset = true; });
+  weapon.add(asset);
+}
+
+function getAssetScale(weaponId: unknown): number {
+  if (weaponId === 'pistol') return 0.35;
+  if (weaponId === 'smg') return 0.2;
+  return 0.18;
+}
+
 /** 根据移动和 ADS 状态给武器加轻量呼吸/步行摆动。 */
-export function updateFirstPersonWeapon(weapon: Group, elapsed: number, moving: boolean, ads: boolean): void {
+export function updateFirstPersonWeapon(weapon: Group, elapsed: number, moving: boolean, adsProgress: number): void {
   const bob = moving ? Math.sin(elapsed * 10) * 0.014 : Math.sin(elapsed * 2) * 0.003;
-  const adsBlend = ads ? 1 : 0;
+  const adsBlend = Math.max(0, Math.min(1, adsProgress));
   weapon.position.set(0.34 * (1 - adsBlend), -0.31 + bob, -0.62 + adsBlend * 0.18);
   weapon.rotation.set(-0.08 + bob * 0.8, -0.15 * (1 - adsBlend), bob * 0.6);
   const muzzleFlash = weapon.getObjectByName('muzzle-flash');
@@ -103,6 +131,7 @@ export function disposeFirstPersonWeapon(weapon: Group): void {
   const materials = new Set<Material>();
   weapon.traverse((object) => {
     if (!(object instanceof Mesh)) return;
+    if (object.userData.sharedAsset) return;
     geometries.add(object.geometry);
     const meshMaterials = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of meshMaterials) materials.add(material);

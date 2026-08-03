@@ -1,0 +1,67 @@
+[
+  {
+    "id": "quaternius-ultimate-modular-men-swat",
+    "path": "src/assets/models/characters/enemy-swat.glb",
+    "type": "model",
+    "source": "Quaternius Ultimate Modular Men Pack via Poly Pizza",
+    "sourceUrl": "https://poly.pizza/bundle/Ultimate-Modular-Men-Pack-ZiH8muWqwQ",
+    "author": "Quaternius",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloadedAt": "2026-08-03",
+    "sha256": "a835107bac833eb916c494e10997ae1709e85957ea6f6c59ace3c9a66f6d1fec",
+    "modified": "运行时缩放、阵营着色与朝向调整。"
+  },
+  {
+    "id": "quaternius-ultimate-modular-men-worker",
+    "path": "src/assets/models/characters/ally-worker.glb",
+    "type": "model",
+    "source": "Quaternius Ultimate Modular Men Pack via Poly Pizza",
+    "sourceUrl": "https://poly.pizza/bundle/Ultimate-Modular-Men-Pack-ZiH8muWqwQ",
+    "author": "Quaternius",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloadedAt": "2026-08-03",
+    "sha256": "9c28614f465b7dc105f908c20c22fc045f4b07caf8c5ef0e9f8049eceb6dd38d",
+    "modified": "运行时缩放、阵营着色与朝向调整。"
+  },
+  {
+    "id": "quaternius-ultimate-guns-rifle",
+    "path": "src/assets/models/weapons/rifle.glb",
+    "type": "model",
+    "source": "Quaternius Ultimate Guns Pack via Poly Pizza",
+    "sourceUrl": "https://poly.pizza/bundle/Ultimate-Guns-Pack-cpgUfI4t2F",
+    "author": "Quaternius",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloadedAt": "2026-08-03",
+    "sha256": "5cdb78109f81e2f31cd657bbd133c2c63c3bc0d55a4e7ba4264f09456452a5d7",
+    "modified": "运行时缩放、旋转与第一人称持枪位置调整。"
+  },
+  {
+    "id": "quaternius-ultimate-guns-smg",
+    "path": "src/assets/models/weapons/smg.glb",
+    "type": "model",
+    "source": "Quaternius Ultimate Guns Pack via Poly Pizza",
+    "sourceUrl": "https://poly.pizza/bundle/Ultimate-Guns-Pack-cpgUfI4t2F",
+    "author": "Quaternius",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloadedAt": "2026-08-03",
+    "sha256": "69df22d1aa8603d66366d20c46755cca2a19e1cabe8c1db1b72edb491ae48699",
+    "modified": "运行时缩放、旋转与第一人称持枪位置调整。"
+  },
+  {
+    "id": "quaternius-ultimate-guns-pistol",
+    "path": "src/assets/models/weapons/pistol.glb",
+    "type": "model",
+    "source": "Quaternius Ultimate Guns Pack via Poly Pizza",
+    "sourceUrl": "https://poly.pizza/bundle/Ultimate-Guns-Pack-cpgUfI4t2F",
+    "author": "Quaternius",
+    "license": "CC0-1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "downloadedAt": "2026-08-03",
+    "sha256": "267c2dc0652798aeac335e89c739111ace0ba1090a361c1de16d7bf09ab1b472",
+    "modified": "运行时缩放、旋转与第一人称持枪位置调整。"
+  }
+]

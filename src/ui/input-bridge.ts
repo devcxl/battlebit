@@ -12,15 +12,26 @@ export interface CombatCommands {
   switchWeapon: (slot: number) => void;
   setAds: (ads: boolean) => void;
   throwGrenade: () => void;
+  pause: () => void;
+  setPointerLocked: (locked: boolean) => void;
 }
 
-const MOUSE_SENSITIVITY = 0.0022;
+export interface InputSettings {
+  sensitivity: number;
+  invertY: boolean;
+}
+
+export const DEFAULT_INPUT_SETTINGS: InputSettings = {
+  sensitivity: 0.0022,
+  invertY: false,
+};
 
 export class InputBridge {
   private keys = new Set<string>();
   private fireHeld = false;
   private adsHeld = false;
   private pointerLocked = false;
+  private settings: InputSettings = { ...DEFAULT_INPUT_SETTINGS };
 
   constructor(
     private player: Player,
@@ -38,6 +49,8 @@ export class InputBridge {
     this.canvas.addEventListener('click', this.onCanvasClick);
     this.canvas.addEventListener('contextmenu', this.onContextMenu);
     document.addEventListener('pointerlockchange', this.onPointerLockChange);
+    window.addEventListener('blur', this.onFocusLost);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   detach(): void {
@@ -49,17 +62,26 @@ export class InputBridge {
     this.canvas.removeEventListener('click', this.onCanvasClick);
     this.canvas.removeEventListener('contextmenu', this.onContextMenu);
     document.removeEventListener('pointerlockchange', this.onPointerLockChange);
-    this.keys.clear();
-    this.fireHeld = false;
-    this.adsHeld = false;
+    window.removeEventListener('blur', this.onFocusLost);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.pointerLocked = false;
-    this.player.setSprint(false);
-    this.commands.setFireHeld(false);
-    this.commands.setAds(false);
+    this.commands.setPointerLocked(false);
+    this.releaseInputs();
+  }
+
+  setSettings(settings: InputSettings): void {
+    this.settings = { ...settings };
   }
 
   /** 每帧调用：刷新移动输入与战斗状态 */
   update(): void {
+    if (!this.pointerLocked) {
+      this.player.applyInput({ forward: 0, strafe: 0 });
+      this.player.setSprint(false);
+      this.commands.setFireHeld(false);
+      this.commands.setAds(false);
+      return;
+    }
     const forward = (this.keys.has('w') || this.keys.has('W') ? 1 : 0) -
                     (this.keys.has('s') || this.keys.has('S') ? 1 : 0);
     const strafe = (this.keys.has('d') || this.keys.has('D') ? 1 : 0) -
@@ -74,6 +96,8 @@ export class InputBridge {
   }
 
   private onKeyDown = (e: KeyboardEvent): void => {
+    if (!this.pointerLocked && e.key !== 'Escape') return;
+    if (e.repeat) return;
     this.keys.add(e.key);
     switch (e.key) {
       case 'r': case 'R': this.commands.reload(); break;
@@ -82,6 +106,7 @@ export class InputBridge {
       case '2': this.commands.switchWeapon(1); break;
       case '3': this.commands.switchWeapon(2); break;
       case ' ': this.player.queueJump(); e.preventDefault(); break;
+      case 'Escape': this.commands.pause(); break;
     }
   };
 
@@ -90,6 +115,7 @@ export class InputBridge {
   };
 
   private onMouseDown = (e: MouseEvent): void => {
+    if (!this.pointerLocked) return;
     if (e.button === 0) this.fireHeld = true;      // 左键开火
     if (e.button === 2) this.adsHeld = true;       // 右键 ADS
   };
@@ -108,15 +134,42 @@ export class InputBridge {
   };
 
   private onPointerLockChange = (): void => {
+    const wasLocked = this.pointerLocked;
     this.pointerLocked = document.pointerLockElement === this.canvas;
+    this.commands.setPointerLocked(this.pointerLocked);
+    if (!this.pointerLocked) {
+      this.releaseInputs();
+      if (wasLocked) this.commands.pause();
+    }
+  };
+
+  private onFocusLost = (): void => {
+    const wasLocked = this.pointerLocked;
+    this.pointerLocked = false;
+    this.commands.setPointerLocked(false);
+    this.releaseInputs();
+    if (wasLocked) this.commands.pause();
+  };
+
+  private onVisibilityChange = (): void => {
+    if (document.visibilityState !== 'visible') this.onFocusLost();
   };
 
   private onMouseMove = (e: MouseEvent): void => {
     // 仅 PointerLock 激活时生效（锁定时 movementX/Y 才有意义）
     if (!this.pointerLocked) return;
     this.player.look(
-      -e.movementX * MOUSE_SENSITIVITY,
-      -e.movementY * MOUSE_SENSITIVITY,
+      -e.movementX * this.settings.sensitivity,
+      (this.settings.invertY ? 1 : -1) * e.movementY * this.settings.sensitivity,
     );
   };
+
+  private releaseInputs(): void {
+    this.keys.clear();
+    this.fireHeld = false;
+    this.adsHeld = false;
+    this.player.setSprint(false);
+    this.commands.setFireHeld(false);
+    this.commands.setAds(false);
+  }
 }

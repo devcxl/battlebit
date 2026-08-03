@@ -12,6 +12,7 @@ const EXPLOSION_DAMAGE_CENTER = 100;
 const EXPLOSION_DAMAGE_EDGE = 30;
 const FUSE_TIME = 3;
 const BOUNCE_DAMPING = 0.4;
+const THROW_ANGLE = Math.PI / 12;
 
 export class Grenade {
   pos: Vec3;
@@ -21,14 +22,12 @@ export class Grenade {
 
   constructor(origin: Vec3, direction: Vec3, speed = 25) {
     this.pos = vec3(origin.x, origin.y + 1.5, origin.z);
-    const dx = direction.x;
-    const dy = direction.y + 0.25; // 上抛角 15°
-    const dz = direction.z;
-    const mag = Math.hypot(dx, dy, dz);
+    const horizontalLength = Math.hypot(direction.x, direction.z) || 1;
+    const horizontalSpeed = speed * Math.cos(THROW_ANGLE);
     this.vel = {
-      x: (dx / mag) * speed,
-      y: (dy / mag) * speed,
-      z: (dz / mag) * speed,
+      x: (direction.x / horizontalLength) * horizontalSpeed,
+      y: speed * Math.sin(THROW_ANGLE),
+      z: (direction.z / horizontalLength) * horizontalSpeed,
     };
   }
 
