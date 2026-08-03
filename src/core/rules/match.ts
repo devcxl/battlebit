@@ -49,9 +49,6 @@ export class Match {
       cp.update(units, dt);
     }
 
-    // 重生
-    this.processRespawns(time);
-
     // 胜负判定
     this.checkVictory();
   }
@@ -96,10 +93,6 @@ export class Match {
     this.kills.clear();
     this.respawnQueue = [];
     for (const cp of this.controlPoints) cp.reset();
-  }
-
-  private processRespawns(_time: number): void {
-    // 由 getReadyRespawns 消费
   }
 
   private checkVictory(): void {

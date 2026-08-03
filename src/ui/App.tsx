@@ -1,11 +1,26 @@
+import { useState, useEffect } from 'react';
 import { Hud } from './hud/Hud';
 import { MainMenu, EndScreen } from './menus/Menus';
-import { useGame, GameEngineProvider, type GameAPI } from './GameEngineProvider';
+import { useGame, GameEngineProvider, type GameAPI, type HudSnapshot } from './GameEngineProvider';
 import './app.css';
+
+const defaultHud: HudSnapshot = {
+  matchState: 'menu', winner: null, hp: 100, armor: 100,
+  stamina: 100, sprinting: false,
+  magAmmo: 30, reserveAmmo: 120, weaponName: '步枪',
+  ads: false, kills: 0, deaths: 0, points: [],
+};
 
 function GameView() {
   const game = useGame();
-  const hud = game?.getHudSnapshot() ?? { matchState: 'menu' as const, winner: null, hp: 100, armor: 100, magAmmo: 30, reserveAmmo: 120, weaponName: '步枪', ads: false, kills: 0, deaths: 0, points: [] };
+  const [hud, setHud] = useState<HudSnapshot>(() => game?.getHudSnapshot() ?? defaultHud);
+
+  useEffect(() => {
+    if (!game) return;
+    return game.subscribe(() => {
+      setHud(game.getHudSnapshot());
+    });
+  }, [game]);
 
   if (hud.matchState === 'menu') {
     return <MainMenu onStart={() => game?.startMatch()} />;

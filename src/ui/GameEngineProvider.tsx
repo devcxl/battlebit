@@ -20,6 +20,8 @@ export interface PointHud {
 export interface HudSnapshot {
   hp: number;
   armor: number;
+  stamina: number;
+  sprinting: boolean;
   magAmmo: number;
   reserveAmmo: number;
   weaponName: string;

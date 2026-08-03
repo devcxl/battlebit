@@ -8,7 +8,6 @@ import { PerspectiveCamera } from 'three';
 
 export class FPSCamera {
   readonly camera: PerspectiveCamera;
-  readonly domElement: HTMLElement = document.body;
 
   constructor() {
     this.camera = new PerspectiveCamera(

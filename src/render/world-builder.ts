@@ -61,6 +61,24 @@ export class WorldBuilder {
   }
 
   dispose(): void {
+    for (const mesh of this.meshMap.values()) {
+      mesh.geometry.dispose();
+      if (Array.isArray(mesh.material)) {
+        mesh.material.forEach((m) => m.dispose());
+      } else {
+        mesh.material.dispose();
+      }
+    }
+    // 地面是第一个 child，也要释放
+    const ground = this.group.children[0] as Mesh | undefined;
+    if (ground) {
+      ground.geometry.dispose();
+      if (Array.isArray(ground.material)) {
+        ground.material.forEach((m) => m.dispose());
+      } else {
+        ground.material.dispose();
+      }
+    }
     this.group.clear();
     this.meshMap.clear();
   }

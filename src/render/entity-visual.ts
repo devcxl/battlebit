@@ -4,6 +4,7 @@
  */
 
 import { Group, Mesh, CylinderGeometry, MeshBasicMaterial } from 'three';
+import { PLAYER_HEIGHT, PLAYER_RADIUS } from '../core/physics/collision';
 
 const PLAYER_COLOR = 0x4477cc; // 蓝色玩家
 const BOT_ENEMY_COLOR = 0xcc4444; // 红色敌方
@@ -17,9 +18,6 @@ export function createBotVisual(team: 'red' | 'blue'): Group {
   const color = team === 'red' ? BOT_ENEMY_COLOR : BOT_ALLY_COLOR;
   return createCapsule(PLAYER_HEIGHT, PLAYER_RADIUS, color);
 }
-
-const PLAYER_HEIGHT = 1.7;
-const PLAYER_RADIUS = 0.3;
 
 function createCapsule(height: number, radius: number, color: number): Group {
   const group = new Group();

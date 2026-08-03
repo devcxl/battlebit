@@ -19,7 +19,7 @@ import { WorldBuilder } from '../render/world-builder';
 import { FPSCamera } from '../render/camera';
 import { createPlayerVisual, createBotVisual } from '../render/entity-visual';
 import { InputBridge } from '../ui/input-bridge';
-import { vec3 } from '../core/engine/math';
+import { vec3, type Vec3 } from '../core/engine/math';
 
 const BLUE_SPAWN = vec3(-180, 0.5, -180);
 const GAME_TIME_LIMIT = 600; // 10 分钟最长对局
@@ -69,12 +69,16 @@ export function bootstrap(): void {
     // 敌方 24
     for (let i = 0; i < enemyCount; i++) {
       const sp = match.getSpawnPoint('red', () => i / 24);
-      bots.push(new Bot(`enemy-${i}`, "red", sp, navmesh, hash, createRng(1000 + i), controlPoints));
+      const bot = new Bot(`enemy-${i}`, "red", sp, navmesh, hash, createRng(1000 + i), controlPoints);
+      bot.onDeath = (killerTeam) => match.onKill({ team: killerTeam } as UnitLike, bot, matchTime);
+      bots.push(bot);
     }
     // 队友 8
     for (let i = 0; i < allyCount; i++) {
       const sp = match.getSpawnPoint('blue', () => i / 8);
-      bots.push(new Bot(`ally-${i}`, "blue", sp, navmesh, hash, createRng(2000 + i), controlPoints));
+      const bot = new Bot(`ally-${i}`, "blue", sp, navmesh, hash, createRng(2000 + i), controlPoints);
+      bot.onDeath = (killerTeam) => match.onKill({ team: killerTeam } as UnitLike, bot, matchTime);
+      bots.push(bot);
     }
   }
 
@@ -84,7 +88,8 @@ export function bootstrap(): void {
 
   // ── 渲染 ──
   const renderer = new GameRenderer();
-  document.body.appendChild(renderer.domElement);
+  // 将 canvas 插入 #root 之前，确保 React UI 层覆盖在 canvas 上方
+  document.body.insertBefore(renderer.domElement, rootEl);
 
   const worldBuilder = new WorldBuilder();
   worldBuilder.build();
@@ -197,6 +202,11 @@ export function bootstrap(): void {
       match.reset();
       spawnBots();
       grenades.length = 0;
+      // 清理旧 Bot 可视对象
+      for (const vis of botVisuals.values()) {
+        renderer.scene.remove(vis);
+      }
+      botVisuals.clear();
       input.attach();
       core.start();
       notifyHud();
@@ -204,6 +214,8 @@ export function bootstrap(): void {
     getHudSnapshot: (): HudSnapshot => ({
       hp: player.hp,
       armor: player.armor,
+      stamina: player.stamina,
+      sprinting: player.sprinting,
       magAmmo: weapon.magAmmo,
       reserveAmmo: weapon.reserveAmmo,
       weaponName: weapon.config.name,
@@ -263,8 +275,19 @@ export function bootstrap(): void {
     for (const g of [...grenades]) {
       g.step(dt, hash);
       if (g.exploded) {
-        const dmg = g.explode(player.pos);
-        if (dmg > 0) player.takeDamage(dmg);
+        const playerDmg = g.explode(player.pos);
+        if (playerDmg > 0) player.takeDamage(playerDmg);
+        // 手雷对 Bot 的伤害
+        for (const bot of bots) {
+          if (!bot.alive) continue;
+          const botDmg = g.explode(bot.pos);
+          if (botDmg > 0) {
+            bot.takeDamage(botDmg);
+            if (!bot.alive) {
+              match.onKill({ team: 'red' } as UnitLike, bot, matchTime);
+            }
+          }
+        }
         // 手雷破坏范围内可破坏掩体
         destroyBoxesInRadius(g.pos, 6);
         grenades.splice(grenades.indexOf(g), 1);
@@ -274,13 +297,36 @@ export function bootstrap(): void {
     // Bot 决策 + 行动
     scheduler.tick(bots, dt, player.pos);
 
-    // Bot 交战：敌方 Bot 对玩家开火
+    // Bot 交战：敌方 Bot 对玩家开火（真实射线命中）
     for (const bot of bots) {
       if (!bot.alive || bot.team !== 'red' || bot.fsm.current !== 'combat') continue;
       if (bot.fireAtPlayer(dt, player.pos)) {
-        // 命中判定（玩家正在移动，简化 30% 命中率）
-        if (Math.random() < 0.3) {
-          player.takeDamage(weapon.config.damage * 0.5);
+        // Bot 向玩家方向做 hitscan 射线检测
+        const botEye: Vec3 = { x: bot.pos.x, y: bot.pos.y + 1.5, z: bot.pos.z };
+        const dx = player.pos.x - bot.pos.x;
+        const dz = player.pos.z - bot.pos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < 0.1) continue;
+        const aimDir: Vec3 = { x: dx / dist, y: 0, z: dz / dist };
+        // Bot 散布（比玩家大，模拟 AI 精度）
+        const botSpread = 0.04;
+        const shot = fireShot(hash, botEye, aimDir, botSpread, 200, bot.rng);
+        // 检查是否命中玩家（射线经过玩家胶囊体附近）
+        if (shot.hit) {
+          const hitDist = Math.hypot(
+            shot.point.x - player.pos.x,
+            shot.point.z - player.pos.z,
+          );
+          // 命中点在玩家 1m 范围内视为命中
+          if (hitDist < 1.0) {
+            player.takeDamage(weapon.config.damage * 0.5);
+          }
+        } else {
+          // 无遮挡直射，按距离衰减命中概率
+          const hitChance = Math.max(0.1, 0.6 - dist * 0.005);
+          if (bot.rng() < hitChance) {
+            player.takeDamage(weapon.config.damage * 0.5);
+          }
         }
       }
     }

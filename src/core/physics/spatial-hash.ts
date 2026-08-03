@@ -15,9 +15,11 @@ interface BoxEntry {
 export class SpatialHash {
   private cellSize = 2;
   private grid = new Map<number, BoxEntry[]>();
+  private boxLookup = new Map<string, BoxEntry>();
 
   addBox(id: string, aabb: AABB, destructible = false): void {
     const entry: BoxEntry = { id, aabb, destructible };
+    this.boxLookup.set(id, entry);
     this.forEachCell(aabb, (key) => {
       if (!this.grid.has(key)) this.grid.set(key, []);
       this.grid.get(key)!.push(entry);
@@ -25,6 +27,7 @@ export class SpatialHash {
   }
 
   removeBox(id: string): void {
+    this.boxLookup.delete(id);
     for (const [, entries] of this.grid) {
       const idx = entries.findIndex((e) => e.id === id);
       if (idx !== -1) entries.splice(idx, 1);
@@ -75,14 +78,9 @@ export class SpatialHash {
     return ids;
   }
 
-  /** 获取盒条目（用于射线/碰撞精确计算） */
+  /** 获取盒条目（O(1) 查找） */
   getBox(id: string): BoxEntry | undefined {
-    for (const [, entries] of this.grid) {
-      for (const e of entries) {
-        if (e.id === id) return e;
-      }
-    }
-    return undefined;
+    return this.boxLookup.get(id);
   }
 
   get boxCount(): number {

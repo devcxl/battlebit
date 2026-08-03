@@ -1,18 +1,22 @@
-import { useSyncExternalStore } from 'react';
+import { useState, useEffect } from 'react';
 import { useGame, type HudSnapshot } from '../GameEngineProvider';
 
 const empty: HudSnapshot = {
-  hp: 100, armor: 100, magAmmo: 30, reserveAmmo: 120,
+  hp: 100, armor: 100, stamina: 100, sprinting: false, magAmmo: 30, reserveAmmo: 120,
   weaponName: '步枪', ads: false, kills: 0, deaths: 0,
   matchState: 'menu', winner: null, points: [],
 };
 
 export function Hud() {
   const game = useGame();
-  const hud = useSyncExternalStore<HudSnapshot>(
-    game?.subscribe ?? (() => () => {}),
-    () => game?.getHudSnapshot() ?? empty,
-  );
+  const [hud, setHud] = useState<HudSnapshot>(() => game?.getHudSnapshot() ?? empty);
+
+  useEffect(() => {
+    if (!game) return;
+    return game.subscribe(() => {
+      setHud(game.getHudSnapshot());
+    });
+  }, [game]);
 
   if (hud.matchState === 'menu') return null;
 
@@ -20,10 +24,11 @@ export function Hud() {
     <div style={{
       position: 'fixed', inset: 0, pointerEvents: 'none', fontFamily: 'monospace', color: '#fff',
     }}>
-      {/* 左下：血量/护甲 */}
+      {/* 左下：血量/护甲/耐力 */}
       <div style={{ position: 'absolute', bottom: 20, left: 20 }}>
         <div>HP: {Math.round(hud.hp)} <Bar width={100} value={hud.hp} max={100} color="#4f4" /></div>
         <div>AP: {Math.round(hud.armor)} <Bar width={100} value={hud.armor} max={100} color="#48f" /></div>
+        <div>ST: {Math.round(hud.stamina)} <Bar width={100} value={hud.stamina} max={100} color={hud.sprinting ? '#fa0' : '#aa4'} /></div>
       </div>
 
       {/* 右下：弹药 */}

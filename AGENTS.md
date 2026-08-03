@@ -1,3 +1,10 @@
+
+## 前端调试
+
+使用这个 chromium --remote-debugging-port 9222
+加上 这个 playwright-cli 一起进行调试
+
+
 ## Project Profile
 
 - test command: `npm test -- run`

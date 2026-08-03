@@ -138,7 +138,6 @@ export class Bot {
           this.fsm.transition('combat', this);
         }
       } else {
-        this.lostTargetTimer -= dt;
         // 未感知到玩家且空闲 → 走向据点占点
         if (this.fsm.current === 'patrol' && this.findCaptureTarget()) {
           this.fsm.transition('capture', this);

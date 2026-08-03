@@ -29,6 +29,7 @@ export class InputBridge {
   ) {}
 
   attach(): void {
+    this.detach(); // 确保先清理旧监听器，防止重复绑定
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('mousedown', this.onMouseDown);
@@ -58,6 +59,7 @@ export class InputBridge {
       forward: forward as -1 | 0 | 1,
       strafe: strafe as -1 | 0 | 1,
     });
+    this.player.setSprint(this.keys.has('Shift'));
     this.commands.setFireHeld(this.fireHeld);
     this.commands.setAds(this.adsHeld);
   }
@@ -70,6 +72,7 @@ export class InputBridge {
       case '1': this.commands.switchWeapon(0); break;
       case '2': this.commands.switchWeapon(1); break;
       case '3': this.commands.switchWeapon(2); break;
+      case ' ': this.player.queueJump(); e.preventDefault(); break;
     }
   };
 
