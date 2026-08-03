@@ -17,8 +17,9 @@
 
 | 用途 | 来源 | 授权 |
 | --- | --- | --- |
-| 低模枪械 | Quaternius 50+ LowPoly Guns | CC0-1.0 |
+| 敌方/友方角色 | Quaternius Ultimate Modular Men Pack | CC0-1.0 |
+| 低模枪械 | Quaternius Ultimate Guns Pack | CC0-1.0 |
 | 备选手枪与环境资源 | Poly Haven | CC0-1.0 |
 | HUD 图标 | Kenney | CC0-1.0 |
 
-实际下载前必须重新核对资源页面的授权说明并写入清单；未落盘的预选来源不得视为已集成资源。
+已集成资源与 SHA-256 位于 `src/assets/licenses/ASSET_MANIFEST.json`。其余预选来源在实际下载前必须重新核对授权并写入清单。

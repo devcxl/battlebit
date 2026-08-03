@@ -83,6 +83,19 @@ describe('NavMesh（导航网格 + A*）', () => {
     expect(path.length).toBeGreaterThan(0);
   });
 
+  it('清除被破坏掩体的完整覆盖范围后重新可达', () => {
+    const nav = new NavMesh();
+    const cover = makeBox(-2, -2, 4, 4);
+    nav.build([{ aabb: cover }]);
+    const spawn = vec3(-10, 0, 0);
+    nav.floodFill([spawn]);
+    expect(nav.findPath(spawn, vec3(0, 0, 0))).toHaveLength(0);
+
+    nav.clearBlockedBox(cover, [spawn]);
+
+    expect(nav.findPath(spawn, vec3(0, 0, 0)).length).toBeGreaterThan(0);
+  });
+
   it('单次 findPath 在正常范围内有结果', () => {
     const nav = new NavMesh();
     nav.build([{ aabb: aabb(vec3(-200,0,-200), vec3(200,0,200)) }]);

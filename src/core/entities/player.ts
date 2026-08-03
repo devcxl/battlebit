@@ -5,6 +5,7 @@
  */
 
 import { type Vec3, vec3 } from '../engine/math';
+import { viewDirection } from '../engine/view-direction';
 import { moveCapsule, PLAYER_RADIUS, PLAYER_HEIGHT } from '../physics/collision';
 import type { SpatialHash } from '../physics/spatial-hash';
 
@@ -89,13 +90,12 @@ export class Player {
 
     const speed = (this.sprinting ? SPRINT_SPEED : BASE_MOVE_SPEED) * this.moveSpeedMultiplier;
 
-    const forwardX = Math.sin(this.yaw);
-    const forwardZ = Math.cos(this.yaw);
+    const forward = viewDirection(this.yaw);
     const strafeX = Math.cos(this.yaw);
     const strafeZ = -Math.sin(this.yaw);
 
-    let vx = (forwardX * this.input.forward + strafeX * this.input.strafe) * speed;
-    let vz = (forwardZ * this.input.forward + strafeZ * this.input.strafe) * speed;
+    let vx = (forward.x * this.input.forward + strafeX * this.input.strafe) * speed;
+    let vz = (forward.z * this.input.forward + strafeZ * this.input.strafe) * speed;
 
     // 归一化（对抗斜向加速）
     const mag = Math.hypot(vx, vz);

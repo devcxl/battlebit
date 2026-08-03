@@ -14,6 +14,14 @@ describe('Grenade（手雷弹道/爆炸）', () => {
     expect(g.pos.y).toBeLessThan(initialY);
   });
 
+  it('以固定约 15° 仰角沿输入水平方向投掷', () => {
+    const g = new Grenade(vec3(0, 0, 0), { x: 0, y: 0, z: -1 }, 10);
+    const horizontalSpeed = Math.hypot(g.vel.x, g.vel.z);
+
+    expect(g.vel.z).toBeLessThan(0);
+    expect(g.vel.y / horizontalSpeed).toBeCloseTo(Math.tan(Math.PI / 12), 4);
+  });
+
   it('3 秒后爆炸', () => {
     const hash = new SpatialHash();
     const g = new Grenade(vec3(0, 0, 0), { x: 1, y: 0, z: 0 }, 1);

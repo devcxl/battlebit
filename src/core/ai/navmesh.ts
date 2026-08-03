@@ -83,6 +83,21 @@ export class NavMesh {
     this.walkable[this.idx(gx, gz)] = blocked ? 1 : 0;
   }
 
+  /** 清除一个已破坏盒体覆盖的全部网格，并重新计算出生点可达区。 */
+  clearBlockedBox(box: AABB, spawnPoints: Vec3[]): void {
+    const minX = this.toGridX(box.min.x - CELL_SIZE / 2);
+    const maxX = this.toGridX(box.max.x + CELL_SIZE / 2);
+    const minZ = this.toGridZ(box.min.z - CELL_SIZE / 2);
+    const maxZ = this.toGridZ(box.max.z + CELL_SIZE / 2);
+    for (let z = minZ; z <= maxZ; z++) {
+      for (let x = minX; x <= maxX; x++) {
+        if (x < 0 || x >= this.gridSize || z < 0 || z >= this.gridSize) continue;
+        this.walkable[this.idx(x, z)] = 0;
+      }
+    }
+    this.floodFill(spawnPoints);
+  }
+
   /** 网格是否可通行 */
   isCellWalkable(gx: number, gz: number): boolean {
     if (gx < 0 || gx >= this.gridSize || gz < 0 || gz >= this.gridSize) return false;

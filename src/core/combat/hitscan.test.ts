@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fireShot, createRng } from './hitscan';
+import { fireShot, createRng, findNearestEntityHit } from './hitscan';
 import { SpatialHash } from '../physics/spatial-hash';
 import { aabb, vec3 } from '../engine/math';
 
@@ -47,5 +47,15 @@ describe('hitscan（命中判定）', () => {
     const result = fireShot(hash, vec3(0, 1, 0.5), { x: 1, y: 0, z: 0 }, 0, 50, rng);
     expect(result.hit).toBe(true);
     expect(result.point.x).toBeCloseTo(5, 1);
+  });
+
+  it('动态实体取射线上的最近命中且会被掩体距离阻止', () => {
+    const entities = [
+      { id: 'near', aabb: aabb(vec3(-1, 0, -6), vec3(1, 2, -4)) },
+      { id: 'far', aabb: aabb(vec3(-1, 0, -12), vec3(1, 2, -10)) },
+    ];
+
+    expect(findNearestEntityHit(vec3(0, 1, 0), vec3(0, 0, -1), 50, entities)).toEqual({ id: 'near', distance: 4 });
+    expect(findNearestEntityHit(vec3(0, 1, 0), vec3(0, 0, -1), 50, entities, 3)).toBeUndefined();
   });
 });

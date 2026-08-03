@@ -17,15 +17,15 @@ describe('Player（玩家实体）', () => {
     expect(p.input.forward).toBe(1);
   });
 
-  it('W 键向前移动（沿视角方向）', () => {
+  it('W 键向前移动（相机 yaw=0 时沿 -Z）', () => {
     const p = new Player();
-    p.yaw = 0; // 面向 +Z
+    p.yaw = 0; // Three.js 相机默认看向 -Z
     p.pos = vec3(0, 0.5, 0);
     p.applyInput({ forward: 1, strafe: 0 });
 
     const hash = makeHash();
     p.step(1 / 60, hash);
-    expect(p.pos.z).toBeGreaterThan(0);
+    expect(p.pos.z).toBeLessThan(0);
   });
 
   it('A 键向左平移（-X 方向，视角 0）', () => {

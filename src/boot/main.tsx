@@ -10,17 +10,20 @@ import { Match } from '../core/rules/match';
 import { AIScheduler } from '../core/ai/scheduler';
 import { NavMesh } from '../core/ai/navmesh';
 import { WeaponController } from '../core/combat/weapons';
-import { fireShot, createRng } from '../core/combat/hitscan';
+import { findNearestEntityHit, fireShot, createRng } from '../core/combat/hitscan';
+import { capsuleAABB, PLAYER_HEIGHT, PLAYER_RADIUS } from '../core/physics/collision';
 import { CombatFeedback } from '../core/combat/feedback';
 import { SpatialHash } from '../core/physics/spatial-hash';
 import { WORLD_LAYOUT } from '../config/world';
 import { GameRenderer } from '../render/renderer';
 import { WorldBuilder } from '../render/world-builder';
 import { FPSCamera } from '../render/camera';
-import { createPlayerVisual, createBotVisual, disposeEntityVisual } from '../render/entity-visual';
-import { createFirstPersonWeapon, disposeFirstPersonWeapon, setFirstPersonWeaponType, triggerMuzzleFlash, updateFirstPersonWeapon } from '../render/first-person-weapon';
+import { createPlayerVisual, createBotVisual, disposeEntityVisual, updateBotVisual } from '../render/entity-visual';
+import { disposeVisualAssetLibrary, loadVisualAssetLibrary, type VisualAssetLibrary } from '../render/asset-library';
+import { createFirstPersonWeapon, disposeFirstPersonWeapon, setFirstPersonWeaponAsset, setFirstPersonWeaponType, triggerMuzzleFlash, updateFirstPersonWeapon } from '../render/first-person-weapon';
 import { InputBridge } from '../ui/input-bridge';
 import { vec3, type Vec3 } from '../core/engine/math';
+import { viewDirection } from '../core/engine/view-direction';
 
 const BLUE_SPAWN = vec3(-180, 0.5, -180);
 const GAME_TIME_LIMIT = 600; // 10 分钟最长对局
@@ -97,13 +100,23 @@ export function bootstrap(): void {
   renderer.scene.add(worldBuilder.group);
 
   const camera = new FPSCamera();
+  // 相机子节点（第一人称武器）需要随场景遍历才能参与渲染。
+  renderer.scene.add(camera.camera);
   const weaponView = createFirstPersonWeapon();
   camera.camera.add(weaponView);
+  let visualAssets: VisualAssetLibrary | null = null;
+
+  function refreshWeaponVisual(): void {
+    const weaponId = weapon.config.id as 'rifle' | 'smg' | 'pistol';
+    setFirstPersonWeaponAsset(weaponView, visualAssets?.weapons[weaponId]);
+  }
 
   const playerVisual = createPlayerVisual();
+  // 第一人称相机位于玩家自身位置，不能渲染第三人称胶囊体。
+  playerVisual.visible = false;
   renderer.scene.add(playerVisual);
 
-  // Bot 可见物（胶囊体）
+  // Bot 可见物（资源未加载时回退为胶囊体）
   const botVisuals = new Map<string, ReturnType<typeof createBotVisual>>();
 
   function disposeBotVisuals(): void {
@@ -121,6 +134,18 @@ export function bootstrap(): void {
   let playerKills = 0;
   let playerDeaths = 0;
   const feedback = new CombatFeedback();
+  let renderingDisposed = false;
+
+  void loadVisualAssetLibrary().then((assets) => {
+    if (renderingDisposed) {
+      disposeVisualAssetLibrary(assets);
+      return;
+    }
+    visualAssets = assets;
+    refreshWeaponVisual();
+    // 下一帧用已加载的角色模型重建 Bot 可见物。
+    if (matchState === 'playing') disposeBotVisuals();
+  });
 
   function notifyHud() { for (const fn of hudListeners) fn(); }
 
@@ -130,7 +155,13 @@ export function bootstrap(): void {
     const box = WORLD_LAYOUT.boxes.find((b) => b.id === boxId);
     if (!box || !box.destructible) return;
     hash.removeBox(box.id);
-    navmesh.setCellWalkable(box.aabb.min.x, box.aabb.min.z, false);
+    // 从仍存在的碰撞盒重建，避免移除物与不可破坏物重叠时误开通网格。
+    navmesh.build(
+      WORLD_LAYOUT.boxes
+        .filter((item) => hash.getBox(item.id))
+        .map((item) => ({ aabb: item.aabb })),
+    );
+    navmesh.floodFill(WORLD_LAYOUT.spawnPoints.map((spawn) => spawn.pos));
     worldBuilder.destroyBox(box.id);
   }
 
@@ -149,32 +180,30 @@ export function bootstrap(): void {
   function resolvePlayerShot(origin: { x: number; y: number; z: number }, dir: { x: number; y: number; z: number }): void {
     if (weapon.magAmmo <= 0) { weapon.startReload(); return; }
     const shot = fireShot(hash, origin, dir, weapon.spread, 200, createRng(Math.floor(Math.random() * 1e9)));
-    if (shot.hit && shot.boxId) {
+    const liveEnemies = bots.filter((bot) => bot.alive && bot.team === 'red');
+    const entityHit = findNearestEntityHit(
+      origin,
+      shot.direction,
+      200,
+      liveEnemies.map((bot) => ({ id: bot.id, aabb: capsuleAABB(bot.pos, PLAYER_RADIUS, PLAYER_HEIGHT) })),
+      shot.hit ? shot.distance : Infinity,
+    );
+    const hitBot = entityHit ? liveEnemies.find((bot) => bot.id === entityHit.id) : undefined;
+    if (hitBot) {
+      hitBot.takeDamage(weapon.config.damage);
+      feedback.recordHit(matchTime);
+      notifyHud();
+      if (!hitBot.alive) {
+        playerKills++;
+        match.onKill(player, hitBot, matchTime);
+        feedback.recordKill(`敌军 ${hitBot.id}`, matchTime);
+        notifyHud();
+      }
+    } else if (shot.hit && shot.boxId) {
       // 命中可破坏掩体 → 破坏
       const box = WORLD_LAYOUT.boxes.find((b) => b.id === shot.boxId);
       if (box?.destructible) {
         destroyBox(box.id);
-      }
-    }
-    // 命中 Bot（简化：仅射线距离判定，交由 Bot 碰撞结算的简化实现）
-    for (const bot of bots) {
-      if (!bot.alive || bot.team === 'blue') continue;
-      const dx = bot.pos.x - origin.x;
-      const dy = (bot.pos.y + 1) - origin.y;
-      const dz = bot.pos.z - origin.z;
-      const dist = Math.hypot(dx, dy, dz);
-      // 简易命中盒：1m 半径
-      if (dist < 1.5 && shot.hit && shot.distance > dist - 0.5) {
-        bot.takeDamage(weapon.config.damage);
-        feedback.recordHit(matchTime);
-        notifyHud();
-        if (!bot.alive) {
-          playerKills++;
-          match.onKill(player, bot, matchTime);
-          feedback.recordKill(`敌军 ${bot.id}`, matchTime);
-          notifyHud();
-        }
-        break;
       }
     }
   }
@@ -188,16 +217,14 @@ export function bootstrap(): void {
       if (ids[slot]) {
         weapon = weapon.switchWeapon(ids[slot]);
         setFirstPersonWeaponType(weaponView, weapon.config.id);
+        refreshWeaponVisual();
       }
     },
     setAds: (ads: boolean) => { weapon.ads = ads; camera.setFov(ads ? 60 : 80); },
     throwGrenade: () => {
       if (grenadeCooldown <= 0) {
-        const dir = {
-          x: Math.sin(player.yaw),
-          y: 0.3,
-          z: Math.cos(player.yaw),
-        };
+        const view = viewDirection(player.yaw);
+        const dir = { x: view.x, y: 0.3, z: view.z };
         grenades.push(new Grenade(player.pos, dir));
         grenadeCooldown = 2;
       }
@@ -217,6 +244,8 @@ export function bootstrap(): void {
       feedback.reset();
       matchTime = 0;
       weapon = new WeaponController('rifle');
+      setFirstPersonWeaponType(weaponView, weapon.config.id);
+      refreshWeaponVisual();
       player.respawn(BLUE_SPAWN);
       match.reset();
       spawnBots();
@@ -249,7 +278,8 @@ export function bootstrap(): void {
   };
 
   createRoot(rootEl).render(
-    <App api={api} onMount={() => {}} onUnmount={() => {
+      <App api={api} onMount={() => {}} onUnmount={() => {
+        renderingDisposed = true;
         input.detach();
         core.stop();
         window.removeEventListener('resize', onResize);
@@ -258,9 +288,11 @@ export function bootstrap(): void {
         renderer.scene.remove(playerVisual);
         disposeEntityVisual(playerVisual);
         camera.camera.remove(weaponView);
-      disposeFirstPersonWeapon(weaponView);
-      worldBuilder.dispose();
-      renderer.dispose();
+        renderer.scene.remove(camera.camera);
+        disposeFirstPersonWeapon(weaponView);
+        disposeVisualAssetLibrary(visualAssets);
+        worldBuilder.dispose();
+        renderer.dispose();
     }} />,
   );
 
@@ -304,7 +336,7 @@ export function bootstrap(): void {
     const shotFired = weapon.update(dt, fireHeld);
     if (shotFired) {
       const origin = { x: player.pos.x, y: player.pos.y + 1.5, z: player.pos.z };
-      const dir = { x: Math.sin(player.yaw), y: Math.tan(player.pitch) * Math.cos(player.yaw), z: Math.cos(player.yaw) };
+      const dir = viewDirection(player.yaw, player.pitch);
       resolvePlayerShot(origin, dir);
       triggerMuzzleFlash(weaponView, matchTime);
     }
@@ -351,22 +383,15 @@ export function bootstrap(): void {
         // Bot 散布（比玩家大，模拟 AI 精度）
         const botSpread = 0.04;
         const shot = fireShot(hash, botEye, aimDir, botSpread, 200, bot.rng);
-        // 检查是否命中玩家（射线经过玩家胶囊体附近）
-        if (shot.hit) {
-          const hitDist = Math.hypot(
-            shot.point.x - player.pos.x,
-            shot.point.z - player.pos.z,
-          );
-          // 命中点在玩家 1m 范围内视为命中
-          if (hitDist < 1.0) {
-            player.takeDamage(weapon.config.damage * 0.5);
-          }
-        } else {
-          // 无遮挡直射，按距离衰减命中概率
-          const hitChance = Math.max(0.1, 0.6 - dist * 0.005);
-          if (bot.rng() < hitChance) {
-            player.takeDamage(weapon.config.damage * 0.5);
-          }
+        const playerHit = findNearestEntityHit(
+          botEye,
+          shot.direction,
+          200,
+          [{ id: 'player', aabb: capsuleAABB(player.pos, PLAYER_RADIUS, PLAYER_HEIGHT) }],
+          shot.hit ? shot.distance : Infinity,
+        );
+        if (playerHit) {
+          player.takeDamage(weapon.config.damage * 0.5);
         }
       }
     }
@@ -403,13 +428,15 @@ export function bootstrap(): void {
     for (const bot of bots) {
       let vis = botVisuals.get(bot.id);
       if (!vis && bot.alive) {
-        vis = createBotVisual(bot.team);
+        vis = createBotVisual(bot.team, visualAssets?.characters[bot.team]);
         botVisuals.set(bot.id, vis);
         renderer.scene.add(vis);
       }
       if (vis) {
         vis.position.set(bot.pos.x, bot.pos.y, bot.pos.z);
+        vis.rotation.y = bot.yaw;
         vis.visible = bot.alive;
+        updateBotVisual(vis, dt, bot.path.length > bot.pathIndex);
       }
     }
 
