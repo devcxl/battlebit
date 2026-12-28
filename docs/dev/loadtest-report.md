@@ -70,3 +70,16 @@ npm run typecheck && npm test -- run && npm run build
 ```
 
 已知本机短测结论：32c WS/WT 与 256c room-sim 预算/稳定性断言 PASS；256c WS 30s 在 400m 小图上预算断言 FAIL（CPU/出口带宽），报告已保留原始数据并在此说明原因，未伪造为通过。
+
+## 6. M4 2km 新图 / 256 人房复测（T41 / Issue #93，2026-12-29）
+
+环境同 §1（本机 Ryzen 7 5700X，直跑临时 game/loadtest 二进制）。新图房为 `conquest-256`（`saltline-2km` / 256 人），headless 默认 `-auto-respawn -steer-objectives` 按全图控制点分散移动。原始报告均归档在 `docs/dev/loadtest-reports/`，未手工修改。
+
+| 运行 | 命令关键参数 | 时长 | 结果/关键指标 | 归档文件 |
+| --- | --- | --- | --- | --- |
+| 旧 400m 32c smoke | `--profile smoke --preset debug-400m` | 5.03s | 32/32 入房；重连/错误 0；tick p95 2.25ms；CPU 0.367 核；内存 peak 37.6MB；出口 4.38Mbps；**预算/稳定性 PASS** | `loadtest-headless-32c-20261228T181743Z.{json,md}` |
+| 2km 256c headless WS | `--clients 256 --duration 120s --ramp 10s --preset conquest-256` | 120.06s | 256/256；重连/连接/错误/解码错误 0；input p95 77.95ms；tick p95 27.87ms；CPU 2.700 avg / 3.349 peak 核；内存 106.3MB peak，增长 0.00MB；出口 114.21 / 158.35Mbps；AOI avg 1526B；activeSessions 末值 0；**稳定性 PASS，预算 FAIL（CPU/出口）** | `loadtest-headless-256c-20261228T181408Z.{json,md}` |
+| 2km 256c headless WT | 同上 `--transport wt --duration 30s --ramp 5s` | 30.06s | 256/256；重连/错误 0；input p95 85.47ms；tick p95 29.23ms；CPU 3.526 avg / 4.283 peak 核；内存 160.3MB peak，增长 34.09MB（<64MB）；出口 119.93 / 159.16Mbps；**稳定性 PASS，预算 FAIL（CPU/出口）** | `loadtest-headless-256c-20261228T181610Z.{json,md}` |
+| 2km 256 bots room-sim | `--mode room-sim --sim-bots 256 --preset conquest-256 --duration 60s` | 60.01s | 单房 256 bots；tick p95 49.84ms；CPU 0.709 / 0.882 核；内存 118.7MB peak，增长 1.66MB；AOI avg 2666B；**预算/稳定性 PASS** | `loadtest-room-sim-32c-20261228T181750Z.{json,md}`（文件名沿用脚本按客户端数命名） |
+
+结论：2km 新图下 256 并发短时稳定（0 崩溃/0 错误/0 重连/内存稳定），`room-sim` 仿真成本在预算内；但含真实会话的 CPU 与出口带宽仍超每 Room 预算（直接原因为每客户端 10–20Hz 多状态广播 + AOI 快照）。30 分钟/24 小时/4C8G 与真 256 浏览器仍未跑满，完整分析与复测命令见 `docs/dev/m4-acceptance-report.md` §4。

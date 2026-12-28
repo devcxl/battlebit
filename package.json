@@ -28,6 +28,7 @@
     "test:e2e:special": "npm run test:e2e:special --workspace client",
     "test:e2e:recon": "npm run test:e2e:recon --workspace client",
     "test:e2e:beacon": "npm run test:e2e:beacon --workspace client",
-    "test:e2e:apc": "npm run test:e2e:apc --workspace client"
+    "test:e2e:apc": "npm run test:e2e:apc --workspace client",
+    "test:e2e:m4": "npm run test:e2e:m4 --workspace client"
   }
 }

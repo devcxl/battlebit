@@ -14,7 +14,7 @@
 | `scripts/loadtest.sh` | 自动化脚本：本地拉起临时 `game`（为新 Ed25519 密钥签发 JWT）、按 profile 运行 32c smoke / 256c 30m / 24h soak / room-sim、输出报告并做预算/稳定性断言 |
 | `game /internal/stats` | 服务令牌保护的 JSON 指标端点 |
 | `game /internal/debug/pprof/*` | 服务令牌保护的 `net/http/pprof` 端点（不额外暴露公网端口） |
-| Room 内模拟模式 | `GAME_SIM_BOTS=N`（`game` 环境变量）或 `cmd/loadtest -mode room-sim -sim-bots N`：Room 内直接生成 N 个本地 bot/输入生成器，不走网络，只测仿真与快照编码 CPU 成本；默认 `0` 不影响正常模式，有 bots 的房间不会被空房回收 |
+| Room 内模拟模式 | `GAME_SIM_BOTS=N`（`game` 环境变量）或 `cmd/loadtest -mode room-sim -sim-bots N`：Room 内直接生成 N 个本地 bot/输入生成器，不走网络，只测仿真与快照编码 CPU 成本；默认 `0` 不影响正常模式，有 bots 的房间不会被空房回收；bots > 32 时自动使用 `conquest-256`/`saltline-2km` 预设（`-preset` 可显式指定） |
 
 ## 2. 监控端点
 
@@ -83,7 +83,18 @@ curl -H "X-Service-Token: $SERVICE_TOKEN" -o heap.pprof 'http://127.0.0.1:8081/i
 
 ## 5. 常用命令
 
+> 2km 新图（`saltline-2km` / `conquest-256`）：`--preset conquest-256` 会让脚本以 `GAME_ROOM_PRESET=conquest-256` 启动本地/房内模拟（256 人房，地图 `saltline-2km`），不再使用 `training-400m`（旧图硬限制 ≤32 人）。clients > 32 或使用 `30m`/`24h`/`sim` profile 时自动选择该预设；`--preset debug-400m` 保留旧 400m ≤32 调试房回归。headless 客户端默认 `-auto-respawn`，并在 2km 预设下启用 `-map saltline-2km -steer-objectives`（按全图网格分散移动模拟 256 人稀疏分布）。
+
 ```bash
+# 2km 新图 256 并发 30 分钟（M4 验收/里程碑）
+./scripts/loadtest.sh --profile 30m --preset conquest-256 --out reports/loadtest-2km-30m
+
+# 2km 新图 256 并发短时验证（60s）
+./scripts/loadtest.sh --clients 256 --duration 60s --ramp 10s --preset conquest-256 --out reports/loadtest-2km-60s
+
+# 旧 400m ≤32 调试房 smoke 回归
+./scripts/loadtest.sh --profile smoke --preset debug-400m --out reports/loadtest-400m-smoke
+
 # CI 32 并发 smoke（5s，跑真实 game 网关 + 32 headless 同 Room，断言 tick/无泄漏/会话清理）
 cd server && BATTLEBIT_SMOKE_DURATION=5s go test ./internal/loadtest -run '^TestSmoke32ConcurrentClients$' -v -count=1
 

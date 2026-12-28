@@ -116,19 +116,26 @@ type cellKey struct {
 }
 
 type listenerState struct {
-	subs map[uint32]struct{}
-	near bool
+	subs        map[uint32]struct{}
+	always      map[uint32]struct{}
+	sorted      []uint32
+	sortedDirty bool
+	near        bool
+	seenTick    uint64
 }
 
 // Manager maintains the spatial grid and per-listener subscriptions.
 type Manager struct {
-	cfg       Config
-	entities  map[uint32]Entity
-	grid      map[cellKey][]uint32
-	listeners map[uint32]*listenerState
-	enterR2   float64
-	exitR2    float64
-	nearR2    float64
+	cfg        Config
+	entities   map[uint32]Entity
+	grid       map[cellKey][]uint32
+	listeners  map[uint32]*listenerState
+	enterR2    float64
+	exitR2     float64
+	nearR2     float64
+	updateSeq  uint64
+	gridKeys   []cellKey
+	candidates []uint32
 }
 
 // New creates an AOI manager with normalized configuration.
@@ -156,12 +163,29 @@ func (m *Manager) cellCoord(v float64) int32 {
 }
 
 func (m *Manager) rebuildGrid(entities []Entity) {
-	m.entities = make(map[uint32]Entity, len(entities))
-	m.grid = make(map[cellKey][]uint32)
+	if m.entities == nil {
+		m.entities = make(map[uint32]Entity, len(entities))
+	} else {
+		clear(m.entities)
+	}
+	if m.grid == nil {
+		m.grid = make(map[cellKey][]uint32)
+	}
+	// Reuse the per-cell slices from the previous update to avoid per-tick
+	// map/slice allocations in 256-player rooms.
+	for _, k := range m.gridKeys {
+		m.grid[k] = m.grid[k][:0]
+	}
+	m.gridKeys = m.gridKeys[:0]
 	for _, e := range entities {
 		m.entities[e.ID] = e
 		k := cellKey{x: m.cellCoord(e.Pos.X), z: m.cellCoord(e.Pos.Z)}
-		m.grid[k] = append(m.grid[k], e.ID)
+		ids := m.grid[k]
+		if len(ids) == 0 {
+			m.gridKeys = append(m.gridKeys, k)
+		}
+		ids = append(ids, e.ID)
+		m.grid[k] = ids
 	}
 }
 
@@ -176,16 +200,8 @@ func dist2(a, b Vec3) float64 {
 // listener's subscription set with hysteresis.
 func (m *Manager) Update(entities []Entity, listeners []uint32) {
 	m.rebuildGrid(entities)
-
-	active := make(map[uint32]bool, len(listeners))
-	for _, id := range listeners {
-		active[id] = true
-	}
-	for id := range m.listeners {
-		if !active[id] {
-			delete(m.listeners, id)
-		}
-	}
+	m.updateSeq++
+	seq := m.updateSeq
 
 	for _, lid := range listeners {
 		lEntity, ok := m.entities[lid]
@@ -195,11 +211,13 @@ func (m *Manager) Update(entities []Entity, listeners []uint32) {
 		}
 		st := m.listeners[lid]
 		if st == nil {
-			st = &listenerState{subs: make(map[uint32]struct{})}
+			st = &listenerState{subs: make(map[uint32]struct{}), always: make(map[uint32]struct{}), sortedDirty: true}
 			m.listeners[lid] = st
 		}
+		st.seenTick = seq
 
-		always := make(map[uint32]struct{})
+		always := st.always
+		clear(always)
 		if m.cfg.AlwaysSend != nil {
 			for _, id := range m.cfg.AlwaysSend(lid) {
 				if _, exists := m.entities[id]; exists {
@@ -210,10 +228,14 @@ func (m *Manager) Update(entities []Entity, listeners []uint32) {
 		for id := range st.subs {
 			if _, exists := m.entities[id]; !exists {
 				delete(st.subs, id)
+				st.sortedDirty = true
 			}
 		}
 		for id := range always {
-			st.subs[id] = struct{}{}
+			if _, ok := st.subs[id]; !ok {
+				st.subs[id] = struct{}{}
+				st.sortedDirty = true
+			}
 		}
 
 		exitR := m.cfg.Radius + m.cfg.Hysteresis
@@ -221,14 +243,13 @@ func (m *Manager) Update(entities []Entity, listeners []uint32) {
 		maxX := m.cellCoord(lEntity.Pos.X + exitR)
 		minZ := m.cellCoord(lEntity.Pos.Z - exitR)
 		maxZ := m.cellCoord(lEntity.Pos.Z + exitR)
-		candidates := make(map[uint32]struct{})
+		candidates := m.candidates[:0]
 		for cx := minX; cx <= maxX; cx++ {
 			for cz := minZ; cz <= maxZ; cz++ {
-				for _, id := range m.grid[cellKey{x: cx, z: cz}] {
-					candidates[id] = struct{}{}
-				}
+				candidates = append(candidates, m.grid[cellKey{x: cx, z: cz}]...)
 			}
 		}
+		m.candidates = candidates
 
 		// Remove subscriptions beyond the exit radius (hysteresis keeps
 		// entities between Radius and Radius+Hysteresis subscribed).
@@ -239,20 +260,24 @@ func (m *Manager) Update(entities []Entity, listeners []uint32) {
 			e, exists := m.entities[id]
 			if !exists {
 				delete(st.subs, id)
+				st.sortedDirty = true
 				continue
 			}
 			if dist2(e.Pos, lEntity.Pos) > m.exitR2 {
 				delete(st.subs, id)
+				st.sortedDirty = true
 			}
 		}
-		// New entries require entering inside Radius.
-		for id := range candidates {
+		// New entries require entering inside Radius. Grid cells are disjoint,
+		// so candidate IDs are already unique.
+		for _, id := range candidates {
 			if _, already := st.subs[id]; already {
 				continue
 			}
 			e := m.entities[id]
 			if dist2(e.Pos, lEntity.Pos) <= m.enterR2 {
 				st.subs[id] = struct{}{}
+				st.sortedDirty = true
 			}
 		}
 
@@ -269,6 +294,11 @@ func (m *Manager) Update(entities []Entity, listeners []uint32) {
 		}
 		st.near = near
 	}
+	for id, st := range m.listeners {
+		if st.seenTick != seq {
+			delete(m.listeners, id)
+		}
+	}
 }
 
 // RemoveListener drops all state for a disconnected listener.
@@ -282,11 +312,16 @@ func (m *Manager) Subscriptions(listenerID uint32) []uint32 {
 	if st == nil {
 		return nil
 	}
-	out := make([]uint32, 0, len(st.subs))
-	for id := range st.subs {
-		out = append(out, id)
+	if st.sortedDirty || len(st.sorted) != len(st.subs) {
+		st.sorted = st.sorted[:0]
+		for id := range st.subs {
+			st.sorted = append(st.sorted, id)
+		}
+		sort.Slice(st.sorted, func(i, j int) bool { return st.sorted[i] < st.sorted[j] })
+		st.sortedDirty = false
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i] < out[j] })
+	out := make([]uint32, len(st.sorted))
+	copy(out, st.sorted)
 	return out
 }
 

@@ -211,6 +211,10 @@ func (r *Room) MatchStateForPlayer(playerID uint32) (protocol.MatchState, bool) 
 }
 
 func (r *Room) matchStateLocked(p *Player) protocol.MatchState {
+	return r.matchStateWithBaseLocked(p, nil)
+}
+
+func (r *Room) matchStateWithBaseLocked(p *Player, base *SpawnContext) protocol.MatchState {
 	res := r.rules.Result()
 	points := r.rules.Points()
 	out := protocol.MatchState{
@@ -244,7 +248,7 @@ func (r *Room) matchStateLocked(p *Player) protocol.MatchState {
 			Radius:       pt.Radius,
 		})
 	}
-	options := r.spawnOptionsLocked(p)
+	options := r.spawnOptionsWithBaseLocked(p, base)
 	for _, opt := range options {
 		out.Spawns = append(out.Spawns, protocol.SpawnOption{
 			ID:        opt.ID,
@@ -281,6 +285,10 @@ func secondsToMs(seconds float64) uint32 {
 // locked), then registered providers (squad members / beacon / vehicle /
 // custom extension providers).
 func (r *Room) spawnOptionsLocked(p *Player) []SpawnOption {
+	return r.spawnOptionsWithBaseLocked(p, nil)
+}
+
+func (r *Room) spawnOptionsWithBaseLocked(p *Player, spawnBase *SpawnContext) []SpawnOption {
 	team := p.Team
 	options := make([]SpawnOption, 0, 4+len(r.rules.Points()))
 	base := SpawnOption{
@@ -319,7 +327,7 @@ func (r *Room) spawnOptionsLocked(p *Player) []SpawnOption {
 			options = append(options, opt)
 		}
 	}
-	options = append(options, r.providerSpawnOptionsLocked(p, team, seen)...)
+	options = append(options, r.providerSpawnOptionsWithBaseLocked(p, team, seen, spawnBase)...)
 	return options
 }
 

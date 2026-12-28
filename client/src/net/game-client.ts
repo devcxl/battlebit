@@ -244,7 +244,7 @@ export class GameSession {
 
   private readonly token: string;
   private readonly clientVersion: string;
-  private readonly roomId: string;
+  private roomId: string;
   private readonly attachKeyboardEnabled: boolean;
   private ws: WebSocket | null = null;
   private status: GameSessionStatus = 'idle';
@@ -1183,6 +1183,7 @@ export class GameSession {
         }
         this.status = 'connected';
         this.error = null;
+        if (ack.roomId) this.roomId = ack.roomId;
         if (this.attachKeyboardEnabled) this.attachKeyboard();
         this.installDebugWindow();
         this.startLoop();

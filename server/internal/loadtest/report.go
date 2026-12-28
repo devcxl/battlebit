@@ -108,6 +108,7 @@ type Report struct {
 	URL             string         `json:"url,omitempty"`
 	RoomIDRequested string         `json:"roomIdRequested,omitempty"`
 	AuthMode        string         `json:"authMode"`
+	RoomPreset      string         `json:"roomPreset,omitempty"`
 	ClientVersion   string         `json:"clientVersion,omitempty"`
 	ClientsTarget   int            `json:"clientsTarget"`
 	ClientsPeak     int            `json:"clientsPeak"`
@@ -205,6 +206,9 @@ func (r *Report) RenderMarkdown(limits BudgetLimits) string {
 		fmt.Fprintf(&b, "- Requested room: `%s`\n", r.RoomIDRequested)
 	}
 	fmt.Fprintf(&b, "- Auth: `%s`\n", r.AuthMode)
+	if r.RoomPreset != "" {
+		fmt.Fprintf(&b, "- Room preset: `%s`\n", r.RoomPreset)
+	}
 	if r.Mode == "room-sim" {
 		fmt.Fprintf(&b, "- Sim bots (in-room, no network): %d\n", r.SimBots)
 	} else {

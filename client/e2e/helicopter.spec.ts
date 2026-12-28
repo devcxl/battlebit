@@ -317,6 +317,7 @@ test.describe('T32 helicopter browser + headless E2E', () => {
 
       // Browser joins first (blue team).
       await page.goto('/?quality=low');
+      await page.addStyleTag({ content: '[data-testid="world-debug"]{display:none !important;}' });
       await expect(page.getByTestId('api-health')).toHaveText('正常');
       await page.getByLabel('用户名').fill(username);
       await page.getByLabel('密码').fill(password);
