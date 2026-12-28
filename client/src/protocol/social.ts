@@ -74,6 +74,7 @@ export interface Marker {
   yaw: number;
   createdTick: number;
   expireTick: number;
+  bonus?: boolean;
 }
 
 export interface MarkerState {
@@ -254,6 +255,7 @@ function encodeMarker(m: Marker): Uint8Array {
   w.double(10, m.yaw);
   w.uint32(11, m.createdTick);
   w.uint32(12, m.expireTick);
+  if (m.bonus) w.bool(13, true);
   return w.finish();
 }
 
@@ -323,6 +325,10 @@ function decodeMarker(data: Uint8Array): Marker {
       case 12:
         expectWire(field, wire, WIRE_VARINT);
         out.expireTick = r.readVarint();
+        break;
+      case 13:
+        expectWire(field, wire, WIRE_VARINT);
+        out.bonus = r.readVarint() !== 0;
         break;
       default:
         r.skip(wire);

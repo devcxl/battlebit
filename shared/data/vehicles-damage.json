@@ -16,6 +16,7 @@
     "rpg_heat": { "L-Armor": 1.0, "H-Armor": 1.6 },
     "rpg_frag": { "L-Armor": 0.6, "H-Armor": 0.3 },
     "rpg_tandem": { "L-Armor": 1.0, "H-Armor": 2.4 },
-    "explosive": { "L-Armor": 1.0, "H-Armor": 1.0 }
+    "explosive": { "L-Armor": 1.0, "H-Armor": 1.0 },
+    "sniper": { "L-Armor": 1.0, "H-Armor": 1.0 }
   }
 }

@@ -438,6 +438,10 @@ func (r *Room) requestSpecialCommand(playerID uint32, cmd protocol.SpecialComman
 	return r.sim.RequestSpecialCommand(playerID, cmd)
 }
 
+func (r *Room) requestReconCommand(playerID uint32, cmd protocol.ReconCommand) error {
+	return r.sim.RequestReconCommand(playerID, cmd)
+}
+
 func (r *Room) memberCount() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()

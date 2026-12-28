@@ -27,6 +27,7 @@ export interface WorldMarker {
   markerScope?: number;
   expireTick?: number;
   remainingSeconds?: number;
+  markerBonus?: boolean;
 }
 
 export interface SquadMarkerInput {
@@ -198,8 +199,9 @@ export function computeWorldMarkers(options: ComputeWorldMarkersOptions): WorldM
         kind: 'ping',
         id: String(marker.id),
         pos,
-        text: `${markerTypeName(marker.type)} · 玩家#${marker.ownerId}`,
+        text: `${markerTypeName(marker.type)}${marker.bonus ? ' [侦察加成]' : ''} · 玩家#${marker.ownerId}`,
         subtext: `${markerScopeName(marker.scope)}${marker.squadId && marker.scope === MarkerScope.Squad ? ` ${marker.squadId}` : ''} · ${remainingSeconds}s`,
+        markerBonus: Boolean(marker.bonus),
         team: marker.team,
         markerType: marker.type,
         markerScope: marker.scope,

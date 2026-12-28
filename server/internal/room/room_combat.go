@@ -212,6 +212,20 @@ func (r *Room) spawnProjectileLocked(p *Player, act combat.Action) {
 			Height: r.cfg.Move.Height,
 		}
 	}
+	// T26: capture enemy vehicle AABBs at fire time so player bullets
+	// (including Recon sniper/DMR) can hit vehicles through the shared
+	// combat projectile path.
+	proj.VehicleTargets = make(map[uint32]combat.TargetPose)
+	for _, ov := range r.sortedVehiclesLocked() {
+		if !ov.Alive || ov.Team == p.Team || ov.Team == 0 {
+			continue
+		}
+		proj.VehicleTargets[ov.ID] = combat.TargetPose{
+			ID: ov.ID, Team: ov.Team,
+			Pos:    mapbake.Vec3{ov.State.Pos[0], ov.State.Pos[1], ov.State.Pos[2]},
+			Radius: ov.Def.Physics.CollisionHalfWidth, Height: ov.Def.Physics.CollisionHeight,
+		}
+	}
 	r.projectiles = append(r.projectiles, proj)
 	r.totalShots++
 	r.pendingEvents = append(r.pendingEvents, protocol.Event{
@@ -333,8 +347,14 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 			if weapon == nil {
 				weapon, _ = r.combatCfg.Registry.WeaponByID(proj.WeaponID)
 			}
-			raw := combat.RawDamage(weapon, hit.Distance, false)
-			_, _ = r.applyVehicleDamageLocked(ov, proj.OwnerID, raw, "small_arms", proj.WeaponID)
+			if raw, ammoType, reconRule := r.sniperVehicleDamageLocked(weapon, ov, hit.Distance); reconRule {
+				if raw > 0 {
+					_, _ = r.applyVehicleDamageLocked(ov, proj.OwnerID, raw, ammoType, proj.WeaponID)
+				}
+			} else {
+				raw := combat.RawDamage(weapon, hit.Distance, false)
+				_, _ = r.applyVehicleDamageLocked(ov, proj.OwnerID, raw, "small_arms", proj.WeaponID)
+			}
 		}
 		r.pendingEvents = append(r.pendingEvents, protocol.Event{
 			Kind:     protocol.EventBulletImpact,

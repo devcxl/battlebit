@@ -71,6 +71,7 @@ type Marker struct {
 	Yaw         float64
 	CreatedTick uint32
 	ExpireTick  uint32
+	Bonus       bool
 }
 
 type directFrame struct {
@@ -83,7 +84,7 @@ func (m Marker) toProtocol() protocol.Marker {
 		ID: m.ID, OwnerID: m.OwnerID, Team: uint32(m.Team), SquadID: m.SquadID,
 		Type: m.Type, Scope: m.Scope,
 		PosX: m.Pos[0], PosY: m.Pos[1], PosZ: m.Pos[2], Yaw: m.Yaw,
-		CreatedTick: m.CreatedTick, ExpireTick: m.ExpireTick,
+		CreatedTick: m.CreatedTick, ExpireTick: m.ExpireTick, Bonus: m.Bonus,
 	}
 }
 
@@ -445,7 +446,12 @@ func (r *Room) placeMarkerLocked(p *Player, req protocol.MarkerRequest) error {
 	if math.Abs(req.PosX) > half+0.001 || math.Abs(req.PosZ) > half+0.001 || req.PosY < -100 || req.PosY > 1000 {
 		return ErrMarkerInvalidPos
 	}
-	if maxRange := r.cfg.Marker.MaxRange; maxRange > 0 {
+	bonusCfg, isRecon := r.reconMarkerBonusLocked(p)
+	maxRange := r.cfg.Marker.MaxRange
+	if isRecon && bonusCfg.RangeMultiplier > 0 && maxRange > 0 {
+		maxRange *= bonusCfg.RangeMultiplier
+	}
+	if maxRange > 0 {
 		dx := req.PosX - p.Move.Pos[0]
 		dy := req.PosY - p.Move.Pos[1]
 		dz := req.PosZ - p.Move.Pos[2]
@@ -453,8 +459,16 @@ func (r *Room) placeMarkerLocked(p *Player, req protocol.MarkerRequest) error {
 			return ErrMarkerOutOfRange
 		}
 	}
-	if p.hasMarkerTick && r.tick < p.lastMarkerTick+r.cfg.Marker.CooldownTicks {
+	cooldownTicks := r.cfg.Marker.CooldownTicks
+	if isRecon && bonusCfg.CooldownMultiplier > 0 {
+		cooldownTicks = uint32(math.Max(1, math.Ceil(float64(cooldownTicks)*bonusCfg.CooldownMultiplier)))
+	}
+	if p.hasMarkerTick && r.tick < p.lastMarkerTick+cooldownTicks {
 		return ErrMarkerCooldown
+	}
+	maxPerPlayer := r.cfg.Marker.MaxPerPlayer
+	if isRecon && bonusCfg.MaxPerPlayer > 0 {
+		maxPerPlayer = bonusCfg.MaxPerPlayer
 	}
 	// Overwrite the oldest owned marker when the per-player cap is reached.
 	owned := 0
@@ -469,8 +483,8 @@ func (r *Room) placeMarkerLocked(p *Player, req protocol.MarkerRequest) error {
 		}
 	}
 	removeCount := 0
-	if owned >= r.cfg.Marker.MaxPerPlayer {
-		removeCount = owned - r.cfg.Marker.MaxPerPlayer + 1
+	if owned >= maxPerPlayer {
+		removeCount = owned - maxPerPlayer + 1
 	}
 	if len(r.markers)-removeCount >= r.cfg.Marker.MaxActive {
 		return ErrMarkerLimit
@@ -502,7 +516,8 @@ func (r *Room) placeMarkerLocked(p *Player, req protocol.MarkerRequest) error {
 		Pos:         [3]float64{req.PosX, req.PosY, req.PosZ},
 		Yaw:         req.Yaw,
 		CreatedTick: r.tick,
-		ExpireTick:  r.tick + r.markerTTLTicks(),
+		ExpireTick:  r.tick + r.markerTTLTicksForLocked(p),
+		Bonus:       isRecon,
 	}
 	r.markers = append(r.markers, m)
 	p.lastMarkerTick = r.tick

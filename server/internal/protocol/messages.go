@@ -156,6 +156,12 @@ const (
 	EventAmmoKitResupplied EventKind = 72
 	EventAmmoKitRemoved    EventKind = 73
 	EventSpecialDenied     EventKind = 74
+	// T26 recon Air Drone events (append-only numbering after T25).
+	EventDroneDeployed  EventKind = 75
+	EventDroneDetected  EventKind = 76
+	EventDroneDetonated EventKind = 77
+	EventDroneRemoved   EventKind = 78
+	EventDroneDenied    EventKind = 79
 )
 
 // Event is a reliable event/control message.

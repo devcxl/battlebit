@@ -532,6 +532,56 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 	eventSpecialDenied := Event{
 		Kind: EventSpecialDenied, Tick: 964, ActorID: 7, Text: "cooldown", Param1: SpecialActionGrappleFire,
 	}
+	reconCmdDeploy := ReconCommand{Action: ReconActionDeploy}
+	reconCmdControl := ReconCommand{Action: ReconActionControl, MoveX: 0.5, MoveZ: -1, Vertical: 0.25, Yaw: 1.25}
+	reconCmdDetonate := ReconCommand{Action: ReconActionDetonate}
+	reconDetected := []DroneDetectionState{
+		{PlayerID: 9, Team: 2, PosX: 12, PosY: 0.5, PosZ: -8, Distance: 14.5, LastSeenTick: 1301},
+	}
+	reconState := ReconState{
+		Accepted: true, ClassID: "recon",
+		DroneActive: true, DroneID: 4, DroneX: 5.5, DroneY: 8.25, DroneZ: -12.5, DroneYaw: 0.75,
+		DroneHealth: 60, DroneMaxHealth: 60, DroneExpireMs: 21000,
+		DroneCooldown: 1.5, DroneUses: 1, DroneMaxUses: 2, DroneMaxActive: 1,
+		DroneScanRadius: 22, DroneScanEnabled: true, DroneDetonateEnabled: true, DroneAutoMark: true,
+		Detected:    reconDetected,
+		MarkerBonus: true, MarkerTTLMultiplier: 1.5, MarkerCooldownMultiplier: 0.5,
+		MarkerMaxPerPlayer: 6, MarkerRangeMultiplier: 1.5,
+		Drones: []DroneState{{
+			ID: 4, OwnerID: 7, Team: 1, PosX: 5.5, PosY: 8.25, PosZ: -12.5, Yaw: 0.75,
+			Health: 60, MaxHealth: 60, ExpireMs: 21000, Detected: reconDetected,
+		}},
+	}
+	markerStateReconBonus := MarkerState{
+		Tick: 1237,
+		Markers: []Marker{{
+			ID: 11, OwnerID: 7, Team: 1, SquadID: "blue-1", Type: MarkerTypeEnemy,
+			Scope: MarkerScopeTeam, PosX: 12, PosY: 0.5, PosZ: -8, Yaw: 0,
+			CreatedTick: 1230, ExpireTick: 2580, Bonus: true,
+		}},
+	}
+	eventDroneDeployed := Event{
+		Kind: EventDroneDeployed, Tick: 1300, ActorID: 7, TargetID: 4,
+		Text: "air_drone", Param1: 60, Param2: 1, Value: 30,
+		PosX: 5.5, PosY: 1.5, PosZ: -12.5,
+	}
+	eventDroneDetected := Event{
+		Kind: EventDroneDetected, Tick: 1301, ActorID: 7, TargetID: 9,
+		Text: "air_drone", Param1: 4, Value: 14.5,
+		PosX: 12, PosY: 0.5, PosZ: -8,
+	}
+	eventDroneDetonated := Event{
+		Kind: EventDroneDetonated, Tick: 1302, ActorID: 7, TargetID: 4,
+		Text: "detonate", Param1: 6, Value: 70,
+		PosX: 5.5, PosY: 8.25, PosZ: -12.5,
+	}
+	eventDroneRemoved := Event{
+		Kind: EventDroneRemoved, Tick: 1303, ActorID: 7, TargetID: 4,
+		Text: "recalled", PosX: 5.5, PosY: 8.25, PosZ: -12.5,
+	}
+	eventDroneDenied := Event{
+		Kind: EventDroneDenied, Tick: 1304, ActorID: 7, Text: "cooldown", Param1: ReconActionDeploy,
+	}
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
@@ -616,6 +666,16 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "event_grapple_fired", Kind: "event", Value: mustRaw(t, eventGrappleFired), EncodedHex: hex.EncodeToString(EncodeEvent(eventGrappleFired))},
 		{Name: "event_ammo_kit_resupplied", Kind: "event", Value: mustRaw(t, eventAmmoResupplied), EncodedHex: hex.EncodeToString(EncodeEvent(eventAmmoResupplied))},
 		{Name: "event_special_denied", Kind: "event", Value: mustRaw(t, eventSpecialDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventSpecialDenied))},
+		{Name: "recon_command_deploy", Kind: "recon_command", Value: mustRaw(t, reconCmdDeploy), EncodedHex: hex.EncodeToString(EncodeReconCommand(reconCmdDeploy))},
+		{Name: "recon_command_control", Kind: "recon_command", Value: mustRaw(t, reconCmdControl), EncodedHex: hex.EncodeToString(EncodeReconCommand(reconCmdControl))},
+		{Name: "recon_command_detonate", Kind: "recon_command", Value: mustRaw(t, reconCmdDetonate), EncodedHex: hex.EncodeToString(EncodeReconCommand(reconCmdDetonate))},
+		{Name: "recon_state", Kind: "recon_state", Value: mustRaw(t, reconState), EncodedHex: hex.EncodeToString(EncodeReconState(reconState))},
+		{Name: "marker_state_recon_bonus", Kind: "marker_state", Value: mustRaw(t, markerStateReconBonus), EncodedHex: hex.EncodeToString(EncodeMarkerState(markerStateReconBonus))},
+		{Name: "event_drone_deployed", Kind: "event", Value: mustRaw(t, eventDroneDeployed), EncodedHex: hex.EncodeToString(EncodeEvent(eventDroneDeployed))},
+		{Name: "event_drone_detected", Kind: "event", Value: mustRaw(t, eventDroneDetected), EncodedHex: hex.EncodeToString(EncodeEvent(eventDroneDetected))},
+		{Name: "event_drone_detonated", Kind: "event", Value: mustRaw(t, eventDroneDetonated), EncodedHex: hex.EncodeToString(EncodeEvent(eventDroneDetonated))},
+		{Name: "event_drone_removed", Kind: "event", Value: mustRaw(t, eventDroneRemoved), EncodedHex: hex.EncodeToString(EncodeEvent(eventDroneRemoved))},
+		{Name: "event_drone_denied", Kind: "event", Value: mustRaw(t, eventDroneDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventDroneDenied))},
 	}
 }
 
@@ -1229,6 +1289,33 @@ func TestGoldenVectors(t *testing.T) {
 				if got := EncodeSpecialState(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
+			case "recon_command":
+				var v ReconCommand
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeReconCommand(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeReconCommand(wantBytes)
+				if err != nil {
+					t.Fatalf("decode recon command: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded recon command = %+v, want %+v", dec, v)
+				}
+			case "recon_state":
+				var v ReconState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeReconState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeReconState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode recon state: %v", err)
+				}
+				assertReconStateEqual(t, dec, v)
+				if got := EncodeReconState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
 			case "destruction_state":
 				var gv goldenDestructionValue
 				mustUnmarshal(t, vec.Value, &gv)
@@ -1577,8 +1664,45 @@ func assertMarkerStateEqual(t *testing.T, got, want MarkerState) {
 		g, w := got.Markers[i], want.Markers[i]
 		if g.ID != w.ID || g.OwnerID != w.OwnerID || g.Team != w.Team || g.SquadID != w.SquadID ||
 			g.Type != w.Type || g.Scope != w.Scope || g.PosX != w.PosX || g.PosY != w.PosY ||
-			g.PosZ != w.PosZ || g.Yaw != w.Yaw || g.CreatedTick != w.CreatedTick || g.ExpireTick != w.ExpireTick {
+			g.PosZ != w.PosZ || g.Yaw != w.Yaw || g.CreatedTick != w.CreatedTick || g.ExpireTick != w.ExpireTick || g.Bonus != w.Bonus {
 			t.Fatalf("marker[%d] = %+v, want %+v", i, g, w)
+		}
+	}
+}
+
+func assertReconStateEqual(t *testing.T, got, want ReconState) {
+	t.Helper()
+	if got.Accepted != want.Accepted || got.Reason != want.Reason || got.ClassID != want.ClassID ||
+		got.DroneActive != want.DroneActive || got.DroneID != want.DroneID ||
+		!approx(got.DroneX, want.DroneX) || !approx(got.DroneY, want.DroneY) || !approx(got.DroneZ, want.DroneZ) ||
+		!approx(got.DroneYaw, want.DroneYaw) || got.DroneHealth != want.DroneHealth ||
+		got.DroneMaxHealth != want.DroneMaxHealth || got.DroneExpireMs != want.DroneExpireMs ||
+		!approx(got.DroneCooldown, want.DroneCooldown) || got.DroneUses != want.DroneUses ||
+		got.DroneMaxUses != want.DroneMaxUses || got.DroneMaxActive != want.DroneMaxActive ||
+		!approx(got.DroneScanRadius, want.DroneScanRadius) || got.DroneScanEnabled != want.DroneScanEnabled ||
+		got.DroneDetonateEnabled != want.DroneDetonateEnabled || got.DroneAutoMark != want.DroneAutoMark ||
+		got.MarkerBonus != want.MarkerBonus || !approx(got.MarkerTTLMultiplier, want.MarkerTTLMultiplier) ||
+		!approx(got.MarkerCooldownMultiplier, want.MarkerCooldownMultiplier) ||
+		got.MarkerMaxPerPlayer != want.MarkerMaxPerPlayer ||
+		!approx(got.MarkerRangeMultiplier, want.MarkerRangeMultiplier) ||
+		len(got.Detected) != len(want.Detected) || len(got.Drones) != len(want.Drones) {
+		t.Fatalf("recon state = %+v, want %+v", got, want)
+	}
+	for i := range want.Detected {
+		g, w := got.Detected[i], want.Detected[i]
+		if g.PlayerID != w.PlayerID || g.Team != w.Team || !approx(g.PosX, w.PosX) ||
+			!approx(g.PosY, w.PosY) || !approx(g.PosZ, w.PosZ) || !approx(g.Distance, w.Distance) ||
+			g.LastSeenTick != w.LastSeenTick {
+			t.Fatalf("recon detected[%d] = %+v, want %+v", i, g, w)
+		}
+	}
+	for i := range want.Drones {
+		g, w := got.Drones[i], want.Drones[i]
+		if g.ID != w.ID || g.OwnerID != w.OwnerID || g.Team != w.Team ||
+			!approx(g.PosX, w.PosX) || !approx(g.PosY, w.PosY) || !approx(g.PosZ, w.PosZ) ||
+			!approx(g.Yaw, w.Yaw) || g.Health != w.Health || g.MaxHealth != w.MaxHealth ||
+			g.ExpireMs != w.ExpireMs || len(g.Detected) != len(w.Detected) {
+			t.Fatalf("recon drone[%d] = %+v, want %+v", i, g, w)
 		}
 	}
 }

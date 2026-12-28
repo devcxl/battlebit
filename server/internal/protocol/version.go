@@ -62,6 +62,9 @@ const (
 	// T25 append-only assault/support special equipment state/command messages (after T28).
 	MessageSpecialState   MessageType = 31
 	MessageSpecialCommand MessageType = 32
+	// T26 append-only recon (Air Drone) state/command messages (after T25).
+	MessageReconState   MessageType = 33
+	MessageReconCommand MessageType = 34
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

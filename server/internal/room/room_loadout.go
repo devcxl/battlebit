@@ -111,6 +111,7 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 	r.initPlaceablesLocked()
 	r.placeablesPending[slot] = true
 	r.specialDirty[slot] = true
+	r.reconDirty[slot] = true
 	r.loadoutDirty[slot] = true
 	r.forceVehiclesState = true
 	if userID > 0 {

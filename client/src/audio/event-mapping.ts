@@ -398,6 +398,23 @@ export function mapServerEventToSounds(ev: Event, ctx: SoundEventContext = {}): 
     case EventKind.SpecialDenied: {
       return isLocalActor ? [{ key: 'ui_error', volume: 0.6 }] : [];
     }
+    case EventKind.DroneDeployed: {
+      return [{ key: 'ui_confirm', volume: 0.7, actorId: ev.actorId }];
+    }
+    case EventKind.DroneDetected: {
+      return isLocalActor
+        ? [{ key: 'future_marker_ping', volume: 0.8, position: hasEventPos(ev) ? eventPos(ev) : lookup(ev.targetId) }]
+        : [];
+    }
+    case EventKind.DroneDetonated: {
+      return [{ key: 'explosion', position: hasEventPos(ev) ? eventPos(ev) : lookup(ev.actorId) }];
+    }
+    case EventKind.DroneRemoved: {
+      return isLocalActor ? [{ key: 'weapon_switch', volume: 0.5 }] : [];
+    }
+    case EventKind.DroneDenied: {
+      return isLocalActor ? [{ key: 'ui_error', volume: 0.6 }] : [];
+    }
     default:
       return [];
   }

@@ -101,6 +101,7 @@ type MarkerRequest struct {
 //	10 yaw double
 //	11 created_tick uint32
 //	12 expire_tick uint32
+//	13 recon_bonus bool (T26 append-only: Recon enhanced marker)
 type Marker struct {
 	ID          uint32  `json:"id"`
 	OwnerID     uint32  `json:"ownerId"`
@@ -114,6 +115,7 @@ type Marker struct {
 	Yaw         float64 `json:"yaw"`
 	CreatedTick uint32  `json:"createdTick"`
 	ExpireTick  uint32  `json:"expireTick"`
+	Bonus       bool    `json:"bonus,omitempty"`
 }
 
 // MarkerState is the personalized authoritative snapshot of all markers
@@ -343,6 +345,7 @@ func encodeMarker(m Marker) []byte {
 	payload = appendDoubleField(payload, 10, m.Yaw)
 	payload = appendUint32Field(payload, 11, m.CreatedTick)
 	payload = appendUint32Field(payload, 12, m.ExpireTick)
+	payload = appendBoolField(payload, 13, m.Bonus)
 	return payload
 }
 
@@ -380,6 +383,15 @@ func decodeMarker(data []byte) (Marker, error) {
 			case 12:
 				m.ExpireTick = u
 			}
+		case 13:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return m, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return m, err
+			}
+			m.Bonus = v != 0
 		case 4:
 			if err := expectWire(field, wire, wireBytes); err != nil {
 				return m, err

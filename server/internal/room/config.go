@@ -18,6 +18,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/medical"
 	"github.com/devcxl/battlebit/server/internal/placeables"
+	"github.com/devcxl/battlebit/server/internal/recon"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/special"
 	"github.com/devcxl/battlebit/server/internal/vehicles"
@@ -295,6 +296,10 @@ type Config struct {
 	SpecialEquipmentPath string
 	// Special optionally overrides the loaded T25 special equipment config.
 	Special *special.Config
+	// ReconPath optionally overrides shared/data/recon.json (T26 Recon).
+	ReconPath string
+	// Recon optionally overrides the loaded T26 recon config.
+	Recon *recon.Config
 	// Engineer optionally overrides the loaded engineer tool configuration.
 	Engineer *engineer.Config
 	// VehicleDamage optionally overrides the loaded vehicle damage table.
@@ -462,6 +467,22 @@ func (c Config) normalize() (Config, error) {
 			}
 			c.Special = loaded
 			c.SpecialEquipmentPath = path
+		}
+	}
+	if c.Recon == nil {
+		path := c.ReconPath
+		if path == "" {
+			path = recon.FindConfigPath()
+		}
+		if path == "" {
+			c.Recon = recon.DefaultConfig()
+		} else {
+			loaded, err := recon.LoadConfigFile(path)
+			if err != nil {
+				return c, fmt.Errorf("room.Recon: %w", err)
+			}
+			c.Recon = loaded
+			c.ReconPath = path
 		}
 	}
 	vehicleCfg, err := c.Vehicles.Normalize()

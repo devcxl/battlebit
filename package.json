@@ -26,6 +26,7 @@
     "test:e2e:medical": "npm run test:e2e:medical --workspace client",
     "test:e2e:placeables": "npm run test:e2e:placeables --workspace client",
     "test:e2e:special": "npm run test:e2e:special --workspace client",
+    "test:e2e:recon": "npm run test:e2e:recon --workspace client",
     "test:e2e:beacon": "npm run test:e2e:beacon --workspace client"
   }
 }

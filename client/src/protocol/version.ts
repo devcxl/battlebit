@@ -35,6 +35,8 @@ export enum MessageType {
   BeaconState = 30,
   SpecialState = 31,
   SpecialCommand = 32,
+  ReconState = 33,
+  ReconCommand = 34,
 }
 
 export enum ErrorCode {

@@ -99,6 +99,12 @@ import {
   encodeBeaconRequest,
   type BeaconState,
   type BeaconRequest,
+  decodeReconCommand,
+  encodeReconCommand,
+  decodeReconState,
+  encodeReconState,
+  type ReconCommand,
+  type ReconState,
 } from './index';
 
 interface GoldenVector {
@@ -554,6 +560,71 @@ describe('shared protocol golden vectors', () => {
             expect(g.remainingMs).toBe(w.remainingMs);
           }
           expect(bytesToHex(encodeSpecialState(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'recon_command': {
+          const v = vec.value as ReconCommand;
+          expect(bytesToHex(encodeReconCommand(v))).toBe(vec.encodedHex);
+          const dec = decodeReconCommand(wantBytes);
+          expect(dec.action).toBe(v.action);
+          expectApprox(dec.moveX ?? 0, v.moveX ?? 0, 'recon.moveX');
+          expectApprox(dec.moveZ ?? 0, v.moveZ ?? 0, 'recon.moveZ');
+          expectApprox(dec.vertical ?? 0, v.vertical ?? 0, 'recon.vertical');
+          expectApprox(dec.yaw ?? 0, v.yaw ?? 0, 'recon.yaw');
+          expect(bytesToHex(encodeReconCommand(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'recon_state': {
+          const v = vec.value as ReconState;
+          expect(bytesToHex(encodeReconState(v))).toBe(vec.encodedHex);
+          const dec = decodeReconState(wantBytes);
+          expect(dec.accepted).toBe(v.accepted);
+          expect(dec.reason).toBe(v.reason);
+          expect(dec.classId).toBe(v.classId);
+          expect(dec.droneActive).toBe(v.droneActive);
+          expect(dec.droneId).toBe(v.droneId);
+          expectApprox(dec.droneX, v.droneX, 'recon.droneX');
+          expectApprox(dec.droneY, v.droneY, 'recon.droneY');
+          expectApprox(dec.droneZ, v.droneZ, 'recon.droneZ');
+          expectApprox(dec.droneYaw, v.droneYaw, 'recon.droneYaw');
+          expect(dec.droneHealth).toBe(v.droneHealth);
+          expect(dec.droneMaxHealth).toBe(v.droneMaxHealth);
+          expect(dec.droneExpireMs).toBe(v.droneExpireMs);
+          expectApprox(dec.droneCooldown, v.droneCooldown, 'recon.droneCooldown');
+          expect(dec.droneUses).toBe(v.droneUses);
+          expect(dec.droneMaxUses).toBe(v.droneMaxUses);
+          expect(dec.droneMaxActive).toBe(v.droneMaxActive);
+          expectApprox(dec.droneScanRadius, v.droneScanRadius, 'recon.droneScanRadius');
+          expect(dec.droneScanEnabled).toBe(v.droneScanEnabled);
+          expect(dec.droneDetonateEnabled).toBe(v.droneDetonateEnabled);
+          expect(dec.droneAutoMark).toBe(v.droneAutoMark);
+          expect(dec.markerBonus).toBe(v.markerBonus);
+          expectApprox(dec.markerTtlMultiplier, v.markerTtlMultiplier, 'recon.markerTtl');
+          expectApprox(dec.markerCooldownMultiplier, v.markerCooldownMultiplier, 'recon.markerCooldown');
+          expect(dec.markerMaxPerPlayer).toBe(v.markerMaxPerPlayer);
+          expectApprox(dec.markerRangeMultiplier, v.markerRangeMultiplier, 'recon.markerRange');
+          expect(dec.detected.length).toBe(v.detected.length);
+          expect(dec.drones.length).toBe(v.drones.length);
+          for (let i = 0; i < v.detected.length; i += 1) {
+            const g = dec.detected[i];
+            const w = v.detected[i];
+            expect(g.playerId).toBe(w.playerId);
+            expect(g.team).toBe(w.team);
+            expectApprox(g.distance, w.distance, `recon.detected[${i}].distance`);
+            expect(g.lastSeenTick).toBe(w.lastSeenTick);
+          }
+          for (let i = 0; i < v.drones.length; i += 1) {
+            const g = dec.drones[i];
+            const w = v.drones[i];
+            expect(g.id).toBe(w.id);
+            expect(g.ownerId).toBe(w.ownerId);
+            expect(g.team).toBe(w.team);
+            expectApprox(g.posY, w.posY, `recon.drone[${i}].posY`);
+            expect(g.health).toBe(w.health);
+            expect(g.expireMs).toBe(w.expireMs);
+            expect(g.detected.length).toBe(w.detected.length);
+          }
+          expect(bytesToHex(encodeReconState(dec))).toBe(vec.encodedHex);
           break;
         }
         case 'vehicles_state': {

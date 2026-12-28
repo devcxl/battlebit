@@ -165,6 +165,7 @@ export interface HudMarker {
   remainingText: string;
   canDelete: boolean;
   isSelf: boolean;
+  bonus: boolean;
 }
 
 export interface HudMarkerModel {
@@ -211,6 +212,7 @@ export function buildMarkerModel(debug: GameSessionDebug | null): HudMarkerModel
         remainingText: `${remainingSeconds}s`,
         canDelete: m.ownerId === localId,
         isSelf: m.ownerId === localId,
+        bonus: Boolean(m.bonus),
       };
     });
   const rejected = debug?.markerRejected ?? null;

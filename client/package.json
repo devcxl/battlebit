@@ -23,6 +23,7 @@
     "test:e2e:medical": "playwright test --config playwright.medical.config.ts",
     "test:e2e:placeables": "playwright test --config playwright.placeables.config.ts",
     "test:e2e:special": "playwright test --config playwright.special.config.ts",
+    "test:e2e:recon": "playwright test --config playwright.recon.config.ts",
     "test:e2e:beacon": "playwright test --config playwright.beacon.config.ts"
   },
   "dependencies": {
