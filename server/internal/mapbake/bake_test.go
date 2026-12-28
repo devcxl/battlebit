@@ -18,6 +18,11 @@ const (
 	expectedLegacySourceHash    = "746128ea75cfb9749716ce5406f91ce441affe8ae2d925220ddcc8826ca55d99"
 	expectedLegacyCollisionHash = "c72eb33cd665b6dbdf7475248e53460c63add1afdf166e128544023df268b356"
 	expectedLegacyRenderHash    = "2b61ad720901ac368f49a26b32c8bb2a65e823d9516c3e04ac95bf23faf7ff45"
+
+	// Hash gate constants for shared/maps/saltline-2km/source.json + prefabs-2km.json.
+	expectedSaltlineSourceHash    = "fc60fc908a6035980776039016c10ea7cc3e32c3857091393522015d93ae7291"
+	expectedSaltlineCollisionHash = "8ab51e764faaa37b3a2fb0ca85940aebb8dac93d4a3c35871ccd09a70eb3a24b"
+	expectedSaltlineRenderHash    = "539a2236cd394efd5e4896b1306dc01f2b29e36995171e8de3c6db3be0dc1b2d"
 )
 
 func sharedMapsDir() string {
@@ -84,6 +89,178 @@ func TestLegacyDeterministicBakeAndHashGate(t *testing.T) {
 		if !bytes.Equal(got, want) {
 			t.Errorf("committed %s is stale; re-bake with map-tool", name)
 		}
+	}
+}
+
+func saltlineSourcePath() string {
+	return filepath.Join(sharedMapsDir(), "saltline-2km", "source.json")
+}
+
+func bakeSaltline(t *testing.T) (*LoadedSource, *BakeResult) {
+	t.Helper()
+	ls, err := LoadSourceFile(saltlineSourcePath())
+	if err != nil {
+		t.Fatalf("load saltline source: %v", err)
+	}
+	res, err := Bake(ls)
+	if err != nil {
+		t.Fatalf("bake saltline source: %v", err)
+	}
+	return ls, res
+}
+
+func TestSaltlineDeterministicBakeAndHashGate(t *testing.T) {
+	ls, res1 := bakeSaltline(t)
+	_, res2 := bakeSaltline(t)
+
+	if !bytes.Equal(res1.CollisionBytes, res2.CollisionBytes) {
+		t.Fatal("saltline collision bytes differ between repeated bakes")
+	}
+	if !bytes.Equal(res1.RenderBytes, res2.RenderBytes) {
+		t.Fatal("saltline render bytes differ between repeated bakes")
+	}
+	if res1.SourceHash != res2.SourceHash ||
+		res1.Collision.ContentHash != res2.Collision.ContentHash ||
+		res1.Render.ContentHash != res2.Render.ContentHash {
+		t.Fatal("saltline hashes differ between repeated bakes")
+	}
+	if res1.SourceHash != expectedSaltlineSourceHash {
+		t.Errorf("saltline sourceHash = %s, want %s", res1.SourceHash, expectedSaltlineSourceHash)
+	}
+	if res1.Collision.ContentHash != expectedSaltlineCollisionHash {
+		t.Errorf("saltline collision contentHash = %s, want %s", res1.Collision.ContentHash, expectedSaltlineCollisionHash)
+	}
+	if res1.Render.ContentHash != expectedSaltlineRenderHash {
+		t.Errorf("saltline render contentHash = %s, want %s", res1.Render.ContentHash, expectedSaltlineRenderHash)
+	}
+	if got := ContentHashOfCollisionPackage(*res1.Collision); got != res1.Collision.ContentHash {
+		t.Errorf("collision contentHash recompute = %s, want %s", got, res1.Collision.ContentHash)
+	}
+	if got := ContentHashOfRenderPackage(*res1.Render); got != res1.Render.ContentHash {
+		t.Errorf("render contentHash recompute = %s, want %s", got, res1.Render.ContentHash)
+	}
+
+	if ls.Prefabs.FormatVersion != 1 || len(ls.Prefabs.Prefabs) < 8 {
+		t.Fatalf("unexpected prefab library: %+v", ls.Prefabs)
+	}
+	bakedDir := filepath.Join(sharedMapsDir(), "saltline-2km", "baked")
+	for name, want := range map[string][]byte{
+		"collision.json": res1.CollisionBytes,
+		"render.json":    res1.RenderBytes,
+	} {
+		got, err := os.ReadFile(filepath.Join(bakedDir, name))
+		if err != nil {
+			t.Fatalf("read committed %s: %v", name, err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("committed saltline %s is stale; re-bake with map-tool", name)
+		}
+	}
+}
+
+func TestSaltlineMapContentCompleteness(t *testing.T) {
+	_, res := bakeSaltline(t)
+	coll := res.Collision
+	render := res.Render
+
+	if coll.MapID != "saltline-2km" || render.MapID != "saltline-2km" {
+		t.Errorf("mapId = %q/%q, want saltline-2km", coll.MapID, render.MapID)
+	}
+	if coll.Terrain.Size != 2048 || render.Terrain.Size != 2048 {
+		t.Errorf("terrain size = %v/%v, want 2048", coll.Terrain.Size, render.Terrain.Size)
+	}
+	if coll.PlayableSize != 1536 || render.PlayableSize != 1536 {
+		t.Errorf("playable size = %v/%v, want 1536", coll.PlayableSize, render.PlayableSize)
+	}
+	if coll.Terrain.Resolution != 2 || coll.Terrain.SamplesPerSide != 1025 || len(coll.Terrain.Heights) != 1025*1025 {
+		t.Errorf("collision heightfield = res %v samples %d len %d", coll.Terrain.Resolution, coll.Terrain.SamplesPerSide, len(coll.Terrain.Heights))
+	}
+	if render.Terrain.RenderResolution != 4 {
+		t.Errorf("renderResolution = %v, want 4", render.Terrain.RenderResolution)
+	}
+	if render.ChunkSize != 128 || render.ChunkGrid != (ChunkGrid{MinX: -8, MinZ: -8, CountX: 16, CountZ: 16}) || len(render.Chunks) != 256 {
+		t.Errorf("chunk coverage = size %v grid %+v chunks %d", render.ChunkSize, render.ChunkGrid, len(render.Chunks))
+	}
+
+	minH, maxH := coll.Terrain.Heights[0], coll.Terrain.Heights[0]
+	for _, h := range coll.Terrain.Heights {
+		if h < minH {
+			minH = h
+		}
+		if h > maxH {
+			maxH = h
+		}
+	}
+	if maxH-minH < 1 {
+		t.Errorf("hills heightfield should vary, min=%v max=%v", minH, maxH)
+	}
+
+	if len(coll.StaticBoxes) < 100 {
+		t.Fatalf("missing static collision boxes: %d", len(coll.StaticBoxes))
+	}
+	destructible := 0
+	for _, b := range coll.StaticBoxes {
+		if b.Destructible {
+			destructible++
+			if b.HP <= 0 {
+				t.Errorf("destructible box %s has hp %d", b.ID, b.HP)
+			}
+		}
+	}
+	if destructible == 0 {
+		t.Error("saltline map should include destructible parts")
+	}
+
+	if len(coll.ControlPoints) != 5 || len(render.ControlPoints) != 5 {
+		t.Fatalf("control points = %d/%d, want 5", len(coll.ControlPoints), len(render.ControlPoints))
+	}
+	owners := map[string]string{}
+	for _, cp := range coll.ControlPoints {
+		owners[cp.ID] = cp.InitialOwner
+		if cp.Name == "" || cp.Radius <= 0 {
+			t.Errorf("incomplete control point %+v", cp)
+		}
+	}
+	if owners["A"] != "blue" || owners["E"] != "red" || owners["B"] != "neutral" {
+		t.Errorf("unexpected initial owners: %+v", owners)
+	}
+
+	if len(coll.SpawnZones) != 2 || len(render.SpawnZones) != 2 {
+		t.Fatalf("spawn zones = %d/%d, want 2", len(coll.SpawnZones), len(render.SpawnZones))
+	}
+	for _, z := range coll.SpawnZones {
+		if (z.Team != "blue" && z.Team != "red") || len(z.Points) < 4 {
+			t.Errorf("incomplete spawn zone %+v", z)
+		}
+	}
+
+	if len(coll.VehicleSpawns) != 8 || len(render.VehicleSpawns) != 8 {
+		t.Fatalf("vehicle spawns = %d/%d, want 8", len(coll.VehicleSpawns), len(render.VehicleSpawns))
+	}
+	kinds := map[string]int{}
+	for _, vs := range coll.VehicleSpawns {
+		kinds[vs.Vehicle]++
+		if vs.CooldownSeconds <= 0 {
+			t.Errorf("vehicle spawn %s missing cooldown", vs.ID)
+		}
+	}
+	for _, want := range []string{"apc", "truck", "helicopter"} {
+		if kinds[want] == 0 {
+			t.Errorf("missing vehicle type %q in %v", want, kinds)
+		}
+	}
+
+	prefabIDs := map[string]bool{}
+	for _, p := range render.Prefabs {
+		prefabIDs[p.ID] = true
+	}
+	for _, inst := range render.Chunks[0].Instances {
+		if !prefabIDs[inst.PrefabID] {
+			t.Errorf("instance %s references prefab %q missing from render package", inst.ID, inst.PrefabID)
+		}
+	}
+	if !prefabIDs["tree-pine"] || !prefabIDs["warehouse-24x8x16"] {
+		t.Errorf("render package missing expected prefabs: %v", prefabIDs)
 	}
 }
 

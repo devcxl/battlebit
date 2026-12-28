@@ -16,6 +16,8 @@ export interface TerrainPackage {
   samplesPerSide: number;
   /** 行主序高度场（z 外层、x 内层），长度 = samplesPerSide^2。 */
   heights: number[];
+  /** 渲染网格采样间距（米）；缺省等于 resolution（碰撞仍使用 resolution）。 */
+  renderResolution?: number;
 }
 
 export interface PartDebris extends Box3Tuple {}
@@ -60,11 +62,14 @@ export interface ChunkGrid {
   countZ: number;
 }
 
+export type TeamOwner = 'blue' | 'red' | 'neutral';
+
 export interface ControlPointDef {
   id: string;
   name: string;
   position: Vec3Tuple;
   radius: number;
+  initialOwner?: TeamOwner;
 }
 
 export interface SpawnZoneDef {
@@ -81,6 +86,7 @@ export interface VehicleSpawnDef {
   vehicle: string;
   position: Vec3Tuple;
   yawDeg?: number;
+  cooldownSeconds?: number;
 }
 
 export interface RenderPackage {
@@ -237,6 +243,22 @@ export function validateWorldPackage(raw: unknown): RenderPackage {
     );
   }
   const heights = raw.terrain.heights.map((h, i) => expectFiniteNumber(h, `terrain.heights[${i}]`));
+  let renderResolution: number | undefined;
+  if (raw.terrain.renderResolution !== undefined) {
+    renderResolution = expectPositive(raw.terrain.renderResolution, 'terrain.renderResolution');
+    const stride = renderResolution / resolution;
+    if (Math.abs(stride - Math.round(stride)) > 1e-9 || Math.round(stride) < 1) {
+      throw new WorldPackageError('terrain.renderResolution 必须是 resolution 的正整数倍');
+    }
+    const renderCells = terrainSize / renderResolution;
+    if (Math.abs(renderCells - Math.round(renderCells)) > 1e-9) {
+      throw new WorldPackageError('terrain.size / terrain.renderResolution 必须是整数');
+    }
+  }
+  const terrain: TerrainPackage =
+    renderResolution === undefined
+      ? { size: terrainSize, resolution, samplesPerSide, heights }
+      : { size: terrainSize, resolution, samplesPerSide, heights, renderResolution };
 
   const bounds = expectBox3(raw.bounds, 'bounds');
   const playableSize = expectPositive(raw.playableSize, 'playableSize');
@@ -333,12 +355,25 @@ export function validateWorldPackage(raw: unknown): RenderPackage {
   const controlPoints: ControlPointDef[] = controlPointsRaw.map((cpRaw, i) => {
     const path = `controlPoints[${i}]`;
     if (!isRecord(cpRaw)) throw new WorldPackageError(`${path} 必须是对象`);
-    return {
+    let initialOwner: TeamOwner | undefined;
+    if (cpRaw.initialOwner !== undefined) {
+      if (
+        cpRaw.initialOwner !== 'blue' &&
+        cpRaw.initialOwner !== 'red' &&
+        cpRaw.initialOwner !== 'neutral'
+      ) {
+        throw new WorldPackageError(`${path}.initialOwner 必须是 blue/red/neutral`);
+      }
+      initialOwner = cpRaw.initialOwner;
+    }
+    const cp: ControlPointDef = {
       id: expectString(cpRaw.id, `${path}.id`),
       name: expectString(cpRaw.name, `${path}.name`),
       position: expectVec3(cpRaw.position, `${path}.position`),
       radius: expectPositive(cpRaw.radius, `${path}.radius`),
     };
+    if (initialOwner !== undefined) cp.initialOwner = initialOwner;
+    return cp;
   });
 
   const spawnZonesRaw = raw.spawnZones ?? [];
@@ -380,6 +415,13 @@ export function validateWorldPackage(raw: unknown): RenderPackage {
     if (vRaw.yawDeg !== undefined) {
       vehicle.yawDeg = expectFiniteNumber(vRaw.yawDeg, `${path}.yawDeg`);
     }
+    if (vRaw.cooldownSeconds !== undefined) {
+      const cooldown = expectFiniteNumber(vRaw.cooldownSeconds, `${path}.cooldownSeconds`);
+      if (cooldown < 0) {
+        throw new WorldPackageError(`${path}.cooldownSeconds 不能为负数`);
+      }
+      vehicle.cooldownSeconds = cooldown;
+    }
     return vehicle;
   });
 
@@ -388,7 +430,7 @@ export function validateWorldPackage(raw: unknown): RenderPackage {
     mapId,
     sourceHash,
     contentHash,
-    terrain: { size: terrainSize, resolution, samplesPerSide, heights },
+    terrain,
     bounds,
     playableSize,
     chunkSize,

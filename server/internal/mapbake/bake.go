@@ -22,10 +22,11 @@ func Bake(ls *LoadedSource) (*BakeResult, error) {
 		return nil, fmt.Errorf("map %q: heightfield needs at least 2 samples per side", ls.Source.ID)
 	}
 	terrain := BakedTerrain{
-		Size:           ls.Source.Terrain.Size,
-		Resolution:     ls.Source.Terrain.Resolution,
-		SamplesPerSide: samplesPerSide,
-		Heights:        heights,
+		Size:             ls.Source.Terrain.Size,
+		Resolution:       ls.Source.Terrain.Resolution,
+		SamplesPerSide:   samplesPerSide,
+		Heights:          heights,
+		RenderResolution: ls.Source.Terrain.RenderResolution,
 	}
 
 	staticBoxes := make([]StaticBox, 0)
