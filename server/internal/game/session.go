@@ -122,19 +122,31 @@ func (s *Session) Close() {
 func (s *Session) sendReliable(frame []byte) error {
 	ctx, cancel := context.WithTimeout(s.ctx, s.server.cfg.WriteTimeout)
 	defer cancel()
-	return s.transport.SendReliable(ctx, frame)
+	if err := s.transport.SendReliable(ctx, frame); err != nil {
+		return err
+	}
+	s.server.countTx(frame)
+	return nil
 }
 
 func (s *Session) sendReliableTimeout(frame []byte, timeout time.Duration) error {
 	ctx, cancel := context.WithTimeout(s.ctx, timeout)
 	defer cancel()
-	return s.transport.SendReliable(ctx, frame)
+	if err := s.transport.SendReliable(ctx, frame); err != nil {
+		return err
+	}
+	s.server.countTx(frame)
+	return nil
 }
 
 func (s *Session) sendDatagramTimeout(frame []byte, timeout time.Duration) error {
 	ctx, cancel := context.WithTimeout(s.ctx, timeout)
 	defer cancel()
-	return s.transport.SendDatagram(ctx, frame)
+	if err := s.transport.SendDatagram(ctx, frame); err != nil {
+		return err
+	}
+	s.server.countTx(frame)
+	return nil
 }
 
 func (s *Session) sendError(code protocol.ErrorCode, msg string) {
@@ -145,7 +157,9 @@ func (s *Session) sendError(code protocol.ErrorCode, msg string) {
 func (s *Session) sendHeartbeat() {
 	ctx, cancel := context.WithTimeout(s.ctx, s.server.cfg.WriteTimeout)
 	defer cancel()
-	_ = s.transport.SendDatagram(ctx, nil)
+	if err := s.transport.SendDatagram(ctx, nil); err == nil {
+		s.server.countTx(nil)
+	}
 }
 
 func (s *Session) loop() {
@@ -223,6 +237,7 @@ func (s *Session) handleRoomInput(input protocol.ClientInput) bool {
 // stay alive.
 func (s *Session) handleInbound(in inbound) bool {
 	s.lastSeen.Store(time.Now().UnixNano())
+	s.server.countRx(in.data)
 
 	if len(in.data) == 0 {
 		// Heartbeat / pong frame; activity already recorded above.

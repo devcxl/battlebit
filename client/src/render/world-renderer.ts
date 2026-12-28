@@ -122,6 +122,12 @@ export interface WorldDebugApi {
   getBenchmarkReport(): BenchmarkReport | null;
   exportBenchmarkJson(): string | null;
   isWeaponLayerIsolated(): boolean;
+  getModelInfo(): {
+    characters: { name: string; fallback: boolean; vatHeight: number; animations: string[] };
+    vehicles: { name: string; fallback: boolean; vatHeight: number; animations: string[] };
+    weapon: { name: string; fallback: boolean; vertexCount: number; triangleCount: number };
+    errors: string[];
+  };
 }
 
 interface OrbitControllerOptions {
@@ -871,6 +877,18 @@ export class WorldRenderer {
       getBenchmarkReport: () => this.benchmarkReport,
       exportBenchmarkJson: () => this.benchmarkJson,
       isWeaponLayerIsolated: () => isWeaponLayerIsolated(this.weaponLayer, this.scene),
+      getModelInfo: () => {
+        const entityModels = this.entitiesRenderer.getModelInfo();
+        return {
+          characters: entityModels.characters,
+          vehicles: entityModels.vehicles,
+          weapon: this.weaponLayer.getModelInfo(),
+          errors: [
+            ...this.entitiesRenderer.modelErrors,
+            ...this.weaponLayer.modelErrors,
+          ],
+        };
+      },
     };
     (window as unknown as { __worldDebug?: WorldDebugApi }).__worldDebug = debug;
   }
@@ -931,7 +949,9 @@ export class WorldRenderer {
 
     if (this.benchmarkActive && this.benchmarkScenario) {
       const entities = this.benchmarkScenario.sample(this.benchmarkElapsedMs);
-      this.entitiesRenderer.update(entities);
+      this.entitiesRenderer.update(entities, {
+        elapsedSeconds: this.benchmarkElapsedMs / 1000,
+      });
       this.benchmarkElapsedMs += Math.max(rawFrameMs, 0);
     } else {
       const sampled = this.interpolator.sampleAt(now);
