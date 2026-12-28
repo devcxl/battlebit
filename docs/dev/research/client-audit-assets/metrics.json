@@ -1,0 +1,1136 @@
+{
+  "date": "2026-12-29",
+  "issue": "devcxl/battlebit#141",
+  "environment": {
+    "stack": "docker compose local https://localhost (Caddy tls internal), GAME_ROOM_PRESET=conquest-256, GAME_ROOM_NAME=room-1, GAME_SIM_BOTS=0, GAME_PLACEHOLDERS=0",
+    "browser": "Playwright 1.66 chromium executable /usr/bin/chromium headless",
+    "viewport": "1440x900 DPR1 (加测 1024x600)",
+    "webgl": {
+      "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+      "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+      "vendor": "Google Inc. (Google)",
+      "maxTexture": 8192
+    },
+    "note": "本机无独立 GPU，WebGL 由 SwiftShader (Vulkan/ANGLE) 软件渲染；所有 FPS 仅代表软件渲染基线，不代表真实 GPU 目标。"
+  },
+  "load": {
+    "timingMs": {
+      "domContent": 188,
+      "authVisible": 397,
+      "sceneReady": 979
+    },
+    "resources": {
+      "count": 57,
+      "transferBytes": 3666049,
+      "decodedBytes": 18859061,
+      "jsTransferBytes": 2892458,
+      "wavCount": 50,
+      "wavTransferBytes": 768014,
+      "top": [
+        {
+          "name": "render-C8CZIH5x.js",
+          "type": "script",
+          "transfer": 2452169,
+          "decoded": 15511404,
+          "ms": 257
+        },
+        {
+          "name": "index-_hfbmuk-.js",
+          "type": "script",
+          "transfer": 436371,
+          "decoded": 2547344,
+          "ms": 34
+        },
+        {
+          "name": "structure_collapsed-COYjoCS8.wav",
+          "type": "fetch",
+          "transfer": 62084,
+          "decoded": 61784,
+          "ms": 60
+        },
+        {
+          "name": "vehicle_engine-BTQC9CXI.wav",
+          "type": "fetch",
+          "transfer": 44444,
+          "decoded": 44144,
+          "ms": 36
+        },
+        {
+          "name": "ambience_wind-B9bSB4H3.wav",
+          "type": "fetch",
+          "transfer": 44444,
+          "decoded": 44144,
+          "ms": 36
+        },
+        {
+          "name": "rubble_debris-CJe8e2Ff.wav",
+          "type": "fetch",
+          "transfer": 44444,
+          "decoded": 44144,
+          "ms": 59
+        },
+        {
+          "name": "vehicle_engine_heli-Ck8pPSsq.wav",
+          "type": "fetch",
+          "transfer": 44444,
+          "decoded": 44144,
+          "ms": 60
+        },
+        {
+          "name": "explosion-Qb5H9OlZ.wav",
+          "type": "fetch",
+          "transfer": 35624,
+          "decoded": 35324,
+          "ms": 35
+        }
+      ]
+    },
+    "dist": {
+      "total": "23MB",
+      "files": [
+        {
+          "name": "assets/render-*.js (saltline render.json raw chunk)",
+          "bytes": 15511404,
+          "gzipBytes": 2115540
+        },
+        {
+          "name": "assets/index-*.js",
+          "bytes": 2547344,
+          "gzipBytes": 421910
+        },
+        {
+          "name": "assets/rnnoise-*.js (动态)",
+          "bytes": 4819392,
+          "gzipBytes": 3175100
+        }
+      ]
+    }
+  },
+  "joinAndUi": {
+    "serverListAfterLogin": {
+      "loginMs": 3625,
+      "serversText": "官方服务器\n刷新\n\n暂无可用房间\n\n快速加入"
+    },
+    "quickJoin": {
+      "joinMs": 1482,
+      "empty": true,
+      "serversText": "官方服务器\n刷新\n\n已加入服务器 room-4\n\n离开房间\nroom-4\nsaltline-2km · conquest-256\n人数 1 / 256\n状态 开放\n加入",
+      "row": "room-4\nsaltline-2km · conquest-256\n人数 1 / 256\n状态 开放\n加入"
+    },
+    "netConnect": {
+      "connectMs": 2640,
+      "firstPersonDefault": false,
+      "hudText": "据点\nA\n蓝方\n0%\nB\n中立\n0%\nC\n中立\n0%\nD\n中立\n0%\nE\n红方\n0%\n征服模式（Conquest）\n蓝队票数：500\n红队票数：500\n剩余时间：29:49\n\n对局进行中 · 你的队伍：蓝队\n\nA Harbor · 蓝方 · 进度 0%\nB Quarry · 中立 · 进度 0%\nC Crossroads · 中立 · 进度 0%\nD Ridge · 中立 · 进度 0%\nE Airfield · 红方 · 进度 0%\n医疗与倒地\n\n存活 · HP 100/100\n\n绷带 6/6\n绷带自疗 (H +40)\n拖拽附近倒地队友 (F)\n取消动作\n\n靠近倒地队友按 F 拖拽/释放\n\nMedic Kit（医疗兵专属）\n\n当前兵种无 Medic Kit\n\n小队（最多 8 人）\n\n未加入小队 · 蓝队\n\n创建小队\n同队小队\n\n暂无小队，可创建或自动加入\n\n小队重生信标（T28）\n\n未加入小队，无法放置信标\n\n冷却：0.0s / 120.0s\n\n放置小队信标 (N)\n生命\n100\n护甲\n50\n\n存活\n\n突击兵\n队长\n绷带 6/6\nM4A1\n30 / 120\n就绪\n击杀 0\n死亡 0\n得分 0\n—\n语音 / 说话指示\n无人说话\n世界标记\n敌情\n地点\n进攻\n防守\n队伍可见\n小队可见\n标记前方\n快捷键：Z\n改键\n暂无标记\n文字聊天\n全部\n队伍\n小队\n暂无消息\n发送\n更新 100ms · 准星间距 17px",
+      "netDebugBrief": {
+        "status": "connected",
+        "roomId": "room-4",
+        "playerId": 1,
+        "entities": 1,
+        "latencyMs": 20,
+        "match": {
+          "team": 1,
+          "points": 5,
+          "blue": 500,
+          "red": 500
+        },
+        "displayedPos": {
+          "x": -199.64999999999392,
+          "y": 1.9818047898719435,
+          "z": -89.90625
+        }
+      },
+      "stats": {
+        "drawCalls": 383,
+        "triangles": 529321,
+        "entities": {
+          "characters": 1,
+          "vehicles": 8,
+          "instancedMeshes": 4,
+          "drawCalls": 5,
+          "triangles": 881
+        }
+      }
+    },
+    "overlap1440": {
+      "panel": {
+        "x": 48,
+        "y": 48,
+        "w": 420,
+        "h": 804,
+        "right": 468,
+        "bottom": 852
+      },
+      "debug": {
+        "x": 1096,
+        "y": 24,
+        "w": 320,
+        "h": 852,
+        "right": 1416,
+        "bottom": 876
+      },
+      "social": {
+        "x": 1084,
+        "y": 532,
+        "w": 340,
+        "h": 352,
+        "right": 1424,
+        "bottom": 884
+      },
+      "matchPanel": {
+        "x": 503,
+        "y": 80,
+        "w": 435,
+        "h": 700,
+        "right": 937,
+        "bottom": 780
+      },
+      "objectives": {
+        "x": 398,
+        "y": 16,
+        "w": 644,
+        "h": 56,
+        "right": 1042,
+        "bottom": 72
+      },
+      "weapon": {
+        "x": 670,
+        "y": 786,
+        "w": 170,
+        "h": 83,
+        "right": 840,
+        "bottom": 869
+      },
+      "vitals": {
+        "x": 478,
+        "y": 786,
+        "w": 180,
+        "h": 83,
+        "right": 658,
+        "bottom": 869
+      },
+      "toggle": {
+        "x": 1113,
+        "y": 891,
+        "w": 136,
+        "h": 39,
+        "right": 1249,
+        "bottom": 930
+      },
+      "overlaps": {
+        "debugSocial": true,
+        "panelObjectives": true,
+        "matchPanelOutOfView": false,
+        "panelOutOfView": false
+      },
+      "firstPerson": false,
+      "viewport": {
+        "w": 1440,
+        "h": 900
+      }
+    },
+    "firstPersonToggleBlocked": {
+      "clicked": false,
+      "err": "locator.click: Timeout 2500ms exceeded. | Call log: | \u001b[2m  - waiting for getByTestId('first-person-toggle')\u001b[22m | \u001b[2m    - locator resolved to <button type=\"button\" class=\"btn secondary\" data-testid=\"first-person-toggle\">第一人称 / 武器层</button>\u001b[22m | \u001b[2m  - attempting click action\u001b[22m | \u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m | \u001b[2m    - element is visible, enabled and stable\u001b[22m | \u001b[2m    - scrolling into view if needed\u001b[22m | \u001b[2m    - done scrolling\u001b[22m | \u001b[2m    - <button disabled type=\"button\" aria-pressed=\"false\" title=\"加入小队后可放置小队标记\" class=\"btn secondary\" data-testid=\"marker-scope-squad\">小队可见</button> from <div class=\"battle-hud\" data-testid=\"battle-hud\">…</div> subtree intercepts pointer events\u001b[22m | \u001b[2m  - retrying click action\u001b[22m | \u001b[2m    - waiting for element to be visible, enabled and stable\u001b[22m"
+    },
+    "shortViewport": {
+      "panel": {
+        "x": 48,
+        "y": 48,
+        "w": 420,
+        "h": 504,
+        "bottom": 552
+      },
+      "debug": {
+        "x": 680,
+        "y": 24,
+        "w": 320,
+        "h": 552,
+        "bottom": 576
+      },
+      "social": {
+        "x": 668,
+        "y": 174,
+        "w": 340,
+        "h": 410,
+        "bottom": 584
+      },
+      "matchPanel": {
+        "x": 249,
+        "y": 80,
+        "w": 526,
+        "h": 752,
+        "bottom": 832
+      },
+      "objectives": {
+        "x": 196,
+        "y": 16,
+        "w": 632,
+        "h": 56,
+        "bottom": 72
+      },
+      "weapon": {
+        "x": 463,
+        "y": 470,
+        "w": 168,
+        "h": 99,
+        "bottom": 569
+      },
+      "vitals": {
+        "x": 271,
+        "y": 470,
+        "w": 180,
+        "h": 99,
+        "bottom": 569
+      },
+      "crosshair": {
+        "x": 512,
+        "y": 300,
+        "w": 0,
+        "h": 0,
+        "bottom": 300
+      },
+      "feed": {
+        "x": 869,
+        "y": 456,
+        "w": 131,
+        "h": 24,
+        "bottom": 480
+      }
+    },
+    "panelScroll": {
+      "panelScrollHeight": {
+        "scrollHeight": 7402,
+        "clientHeight": 802
+      }
+    }
+  },
+  "positionMismatch": {
+    "firstPersonState": {
+      "before": false,
+      "fp": true,
+      "camera": {
+        "position": [
+          -199.64999999996718,
+          3.950894585191694,
+          89.875
+        ],
+        "target": [
+          0,
+          0,
+          0
+        ]
+      },
+      "quality": {
+        "tier": "low",
+        "preference": "auto",
+        "detectedTier": "low",
+        "degradationLevel": 1,
+        "resolutionScale": 0.95
+      },
+      "stats": {
+        "draws": 98,
+        "tris": 161052,
+        "chunks": {
+          "total": 256,
+          "visible": 78
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 8,
+          "instancedMeshes": 3,
+          "drawCalls": 3,
+          "triangles": 696
+        },
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": true
+        }
+      },
+      "fps": {
+        "frames": 19,
+        "fps": 7.6,
+        "p50": 133.4,
+        "p95": 233.3,
+        "p99": 233.3
+      },
+      "hud": {
+        "pos": {
+          "x": -199.64999999996718,
+          "y": 2.3662500000001665,
+          "z": 89.875
+        },
+        "auth": {
+          "x": -700.3125,
+          "y": 2.78125,
+          "z": 89.875
+        },
+        "latency": 24,
+        "corrections": 205,
+        "entities": 1,
+        "weapon": {
+          "health": 100,
+          "armor": 50,
+          "dead": false,
+          "downed": false,
+          "ammo": 30,
+          "reserve": 120,
+          "weaponNumericId": 110,
+          "reloading": false,
+          "switching": false,
+          "ads": false,
+          "kills": 0,
+          "deaths": 0,
+          "toolId": "",
+          "rpgVariant": "heat",
+          "rpgAmmo": 0,
+          "rpgReserve": 0,
+          "repairActive": false,
+          "repairTargetId": 0,
+          "repairHealth": 0,
+          "repairMaxHealth": 0,
+          "toolNotice": ""
+        },
+        "yaw": 0,
+        "pitch": 0
+      }
+    },
+    "reconcileSamples": [
+      {
+        "pos": {
+          "x": -199.65000000001538,
+          "y": 2.0531250000000076,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 217,
+        "lastCorr": 500.30329712062223
+      },
+      {
+        "pos": {
+          "x": -199.65000000001538,
+          "y": 2.0531250000000076,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 225,
+        "lastCorr": 500.30329712062223
+      },
+      {
+        "pos": {
+          "x": -199.64999999997724,
+          "y": 2.0072396084915174,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 233,
+        "lastCorr": 0.050355414808472165
+      },
+      {
+        "pos": {
+          "x": -199.65000000001538,
+          "y": 2.0531250000000076,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 241,
+        "lastCorr": 500.30329712062223
+      },
+      {
+        "pos": {
+          "x": -199.64999999998375,
+          "y": 1.9926400892539262,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 255,
+        "lastCorr": 0.06048491074608142
+      }
+    ],
+    "inputCheck": {
+      "afterShoot": {
+        "h": {
+          "health": 100,
+          "armor": 50,
+          "dead": false,
+          "downed": false,
+          "ammo": 28,
+          "reserve": 120,
+          "weaponNumericId": 110,
+          "reloading": false,
+          "switching": false,
+          "ads": false,
+          "kills": 0,
+          "deaths": 0,
+          "toolId": "",
+          "rpgVariant": "heat",
+          "rpgAmmo": 0,
+          "rpgReserve": 0,
+          "repairActive": false,
+          "repairTargetId": 0,
+          "repairHealth": 0,
+          "repairMaxHealth": 0,
+          "toolNotice": ""
+        },
+        "pos": {
+          "x": -199.65,
+          "y": 2.0481250000000077,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 43,
+        "lastCorr": 500.30329712062223,
+        "playerId": 1
+      },
+      "afterQuickR": {
+        "h": {
+          "health": 100,
+          "armor": 50,
+          "dead": false,
+          "downed": false,
+          "ammo": 28,
+          "reserve": 120,
+          "weaponNumericId": 110,
+          "reloading": false,
+          "switching": false,
+          "ads": false,
+          "kills": 0,
+          "deaths": 0,
+          "toolId": "",
+          "rpgVariant": "heat",
+          "rpgAmmo": 0,
+          "rpgReserve": 0,
+          "repairActive": false,
+          "repairTargetId": 0,
+          "repairHealth": 0,
+          "repairMaxHealth": 0,
+          "toolNotice": ""
+        },
+        "pos": {
+          "x": -199.64999999998986,
+          "y": 2.0282363905470016,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 49,
+        "lastCorr": 0.01499999999999968,
+        "playerId": 1
+      },
+      "afterHoldR": {
+        "h": {
+          "health": 100,
+          "armor": 50,
+          "dead": false,
+          "downed": false,
+          "ammo": 28,
+          "reserve": 120,
+          "weaponNumericId": 110,
+          "reloading": true,
+          "switching": false,
+          "ads": false,
+          "kills": 0,
+          "deaths": 0,
+          "toolId": "",
+          "rpgVariant": "heat",
+          "rpgAmmo": 0,
+          "rpgReserve": 0,
+          "repairActive": false,
+          "repairTargetId": 0,
+          "repairHealth": 0,
+          "repairMaxHealth": 0,
+          "toolNotice": ""
+        },
+        "pos": {
+          "x": -199.65,
+          "y": 2.038125000000008,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 62,
+        "lastCorr": 0.01499999999999968,
+        "playerId": 1
+      },
+      "afterReloadWait": {
+        "h": {
+          "health": 100,
+          "armor": 50,
+          "dead": false,
+          "downed": false,
+          "ammo": 30,
+          "reserve": 118,
+          "weaponNumericId": 110,
+          "reloading": false,
+          "switching": false,
+          "ads": false,
+          "kills": 0,
+          "deaths": 0,
+          "toolId": "",
+          "rpgVariant": "heat",
+          "rpgAmmo": 0,
+          "rpgReserve": 0,
+          "repairActive": false,
+          "repairTargetId": 0,
+          "repairHealth": 0,
+          "repairMaxHealth": 0,
+          "toolNotice": ""
+        },
+        "pos": {
+          "x": -199.64999999998375,
+          "y": 1.9926400892539262,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 142,
+        "lastCorr": 0.06048491074608142,
+        "playerId": 1
+      },
+      "adsHeld": {
+        "h": {
+          "health": 100,
+          "armor": 50,
+          "dead": false,
+          "downed": false,
+          "ammo": 30,
+          "reserve": 118,
+          "weaponNumericId": 110,
+          "reloading": false,
+          "switching": false,
+          "ads": true,
+          "kills": 0,
+          "deaths": 0,
+          "toolId": "",
+          "rpgVariant": "heat",
+          "rpgAmmo": 0,
+          "rpgReserve": 0,
+          "repairActive": false,
+          "repairTargetId": 0,
+          "repairHealth": 0,
+          "repairMaxHealth": 0,
+          "toolNotice": ""
+        },
+        "pos": {
+          "x": -199.65,
+          "y": 2.0481250000000077,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 156,
+        "lastCorr": 500.3032889255932,
+        "playerId": 1
+      },
+      "afterQuickQ": {
+        "h": {
+          "health": 100,
+          "armor": 50,
+          "dead": false,
+          "downed": false,
+          "ammo": 30,
+          "reserve": 118,
+          "weaponNumericId": 110,
+          "reloading": false,
+          "switching": false,
+          "ads": false,
+          "kills": 0,
+          "deaths": 0,
+          "toolId": "",
+          "rpgVariant": "heat",
+          "rpgAmmo": 0,
+          "rpgReserve": 0,
+          "repairActive": false,
+          "repairTargetId": 0,
+          "repairHealth": 0,
+          "repairMaxHealth": 0,
+          "toolNotice": ""
+        },
+        "pos": {
+          "x": -199.65,
+          "y": 2.0481250000000077,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 170,
+        "lastCorr": 500.30329712062223,
+        "playerId": 1
+      },
+      "afterHoldQ": {
+        "h": {
+          "health": 100,
+          "armor": 50,
+          "dead": false,
+          "downed": false,
+          "ammo": 15,
+          "reserve": 60,
+          "weaponNumericId": 142,
+          "reloading": false,
+          "switching": false,
+          "ads": false,
+          "kills": 0,
+          "deaths": 0,
+          "toolId": "",
+          "rpgVariant": "heat",
+          "rpgAmmo": 0,
+          "rpgReserve": 0,
+          "repairActive": false,
+          "repairTargetId": 0,
+          "repairHealth": 0,
+          "repairMaxHealth": 0,
+          "toolNotice": ""
+        },
+        "pos": {
+          "x": -199.64999999998986,
+          "y": 2.0282363905470016,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 192,
+        "lastCorr": 0.01499999999999968,
+        "playerId": 1
+      },
+      "afterDigit1": {
+        "h": {
+          "health": 100,
+          "armor": 50,
+          "dead": false,
+          "downed": false,
+          "ammo": 30,
+          "reserve": 118,
+          "weaponNumericId": 110,
+          "reloading": false,
+          "switching": false,
+          "ads": false,
+          "kills": 0,
+          "deaths": 0,
+          "toolId": "",
+          "rpgVariant": "heat",
+          "rpgAmmo": 0,
+          "rpgReserve": 0,
+          "repairActive": false,
+          "repairTargetId": 0,
+          "repairHealth": 0,
+          "repairMaxHealth": 0,
+          "toolNotice": ""
+        },
+        "pos": {
+          "x": -199.65000000001538,
+          "y": 2.0531250000000076,
+          "z": -89.671875
+        },
+        "auth": {
+          "x": -699.953125,
+          "y": 2.453125,
+          "z": -89.671875
+        },
+        "corr": 209,
+        "lastCorr": 500.30329712062223,
+        "playerId": 1
+      }
+    },
+    "adsCrosshairGap": "7",
+    "weaponIdAfterSwitch": "m9"
+  },
+  "quality": {
+    "overview": {
+      "low": {
+        "quality": {
+          "tier": "low",
+          "preference": "low",
+          "detectedTier": "low",
+          "degradationLevel": 0,
+          "resolutionScale": 1
+        },
+        "stats": {
+          "drawCalls": 383,
+          "triangles": 529321,
+          "post": null,
+          "gpu": {
+            "calls": 388,
+            "triangles": 529331
+          },
+          "quality": {
+            "tier": "low",
+            "preference": "low",
+            "resolutionScale": 1,
+            "pixelRatio": 0.8784104611578831,
+            "degradationLevel": 0
+          },
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          }
+        },
+        "fps": {
+          "frames": 9,
+          "fps": 3,
+          "p50": 366.6,
+          "p95": 383.4,
+          "p99": 383.4,
+          "mean": 364.8
+        }
+      },
+      "medium": {
+        "quality": {
+          "tier": "medium",
+          "preference": "medium",
+          "detectedTier": "low",
+          "degradationLevel": 0,
+          "resolutionScale": 1
+        },
+        "stats": {
+          "drawCalls": 383,
+          "triangles": 529321,
+          "post": {
+            "ms": 4.300000011920929,
+            "budgetMs": 2,
+            "withinBudget": false
+          },
+          "gpu": {
+            "calls": 389,
+            "triangles": 529333
+          },
+          "quality": {
+            "tier": "medium",
+            "preference": "medium",
+            "resolutionScale": 1,
+            "pixelRatio": 1,
+            "degradationLevel": 0
+          },
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": false
+          }
+        },
+        "fps": {
+          "frames": 16,
+          "fps": 5.3,
+          "p50": 199.9,
+          "p95": 200,
+          "p99": 200,
+          "mean": 193.8
+        }
+      },
+      "high": {
+        "quality": {
+          "tier": "high",
+          "preference": "high",
+          "detectedTier": "low",
+          "degradationLevel": 0,
+          "resolutionScale": 1
+        },
+        "stats": {
+          "drawCalls": 383,
+          "triangles": 529321,
+          "post": {
+            "ms": 4.099999964237213,
+            "budgetMs": 2,
+            "withinBudget": false
+          },
+          "gpu": {
+            "calls": 394,
+            "triangles": 530214
+          },
+          "quality": {
+            "tier": "high",
+            "preference": "high",
+            "resolutionScale": 1,
+            "pixelRatio": 1,
+            "degradationLevel": 0
+          },
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": false
+          }
+        },
+        "fps": {
+          "frames": 16,
+          "fps": 5.3,
+          "p50": 200,
+          "p95": 216.7,
+          "p99": 216.7,
+          "mean": 194
+        }
+      }
+    },
+    "firstPerson": {
+      "low": {
+        "quality": {
+          "tier": "low",
+          "preference": "low",
+          "detectedTier": "low",
+          "degradationLevel": 0,
+          "resolutionScale": 1
+        },
+        "stats": {
+          "drawCalls": 105,
+          "triangles": 161304,
+          "post": null,
+          "quality": {
+            "tier": "low",
+            "preference": "low",
+            "resolutionScale": 1,
+            "pixelRatio": 0.8784104611578831,
+            "degradationLevel": 0
+          },
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          }
+        },
+        "fps": {
+          "frames": 22,
+          "fps": 7.3,
+          "p50": 150,
+          "p95": 233.4,
+          "p99": 383.3
+        }
+      },
+      "medium": {
+        "quality": {
+          "tier": "medium",
+          "preference": "medium",
+          "detectedTier": "low",
+          "degradationLevel": 0,
+          "resolutionScale": 1
+        },
+        "stats": {
+          "drawCalls": 98,
+          "triangles": 169364,
+          "post": {
+            "ms": 2.199999988079071,
+            "budgetMs": 2,
+            "withinBudget": false
+          },
+          "quality": {
+            "tier": "medium",
+            "preference": "medium",
+            "resolutionScale": 1,
+            "pixelRatio": 1,
+            "degradationLevel": 0
+          },
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": false
+          }
+        },
+        "fps": {
+          "frames": 28,
+          "fps": 9.3,
+          "p50": 100,
+          "p95": 250.1,
+          "p99": 266.6
+        }
+      },
+      "high": {
+        "quality": {
+          "tier": "high",
+          "preference": "high",
+          "detectedTier": "low",
+          "degradationLevel": 0,
+          "resolutionScale": 1
+        },
+        "stats": {
+          "drawCalls": 98,
+          "triangles": 169364,
+          "post": {
+            "ms": 1.399999976158142,
+            "budgetMs": 2,
+            "withinBudget": true
+          },
+          "quality": {
+            "tier": "high",
+            "preference": "high",
+            "resolutionScale": 1,
+            "pixelRatio": 1,
+            "degradationLevel": 0
+          },
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          }
+        },
+        "fps": {
+          "frames": 27,
+          "fps": 9,
+          "p50": 116.6,
+          "p95": 133.4,
+          "p99": 300
+        }
+      }
+    },
+    "benchmark256_640x360": {
+      "low": {
+        "fps": 8.1,
+        "p50Ms": 105.10000002384186,
+        "p95Ms": 402.80000001192093,
+        "drawCallsMax": 81,
+        "trianglesMax": 125584,
+        "postP95Ms": 0,
+        "withinBudget": true,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "medium": {
+        "fps": 13.3,
+        "p50Ms": 60,
+        "p95Ms": 197.39999997615814,
+        "drawCallsMax": 81,
+        "trianglesMax": 125584,
+        "postP95Ms": 6.5,
+        "withinBudget": false,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      },
+      "high": {
+        "fps": 11.8,
+        "p50Ms": 70,
+        "p95Ms": 217.39999997615814,
+        "drawCallsMax": 81,
+        "trianglesMax": 125584,
+        "postP95Ms": 9.600000023841858,
+        "withinBudget": false,
+        "gpu": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"
+      }
+    }
+  },
+  "visuals": {
+    "worldStatsFirstPerson": {
+      "draws": 98,
+      "tris": 161052,
+      "chunks": {
+        "total": 256,
+        "visible": 78
+      },
+      "entities": {
+        "characters": 0,
+        "vehicles": 8,
+        "instancedMeshes": 3,
+        "drawCalls": 3,
+        "triangles": 696
+      },
+      "budget": {
+        "maxDrawCalls": 400,
+        "maxTriangles": 600000,
+        "withinBudget": true
+      }
+    },
+    "destruction": {
+      "partCount": 261,
+      "intact": 260,
+      "debris": {
+        "capacity": 256,
+        "active": 0,
+        "peakActive": 0,
+        "allocated": 0,
+        "reused": 0,
+        "spawned": 0,
+        "runtimeObjectAllocations": 0,
+        "lifetimeSeconds": 1.4,
+        "gravity": 9.8
+      }
+    },
+    "audioStatus": "音效上下文：running · 关键音 5/5 · 活跃声音 0/24 · 程序化兜底 0",
+    "chatAndMarker": {
+      "sent": true,
+      "chat": "[全部] 你 05:53:43：hello audit",
+      "marker": true,
+      "markerList": "敌情\n· 你\n· 队伍\n· 距离 12m\n· 15s\n删除",
+      "squad": true,
+      "voiceVisible": true,
+      "audioStatus": "音效上下文：running · 关键音 5/5 · 活跃声音 0/24 · 程序化兜底 0"
+    }
+  },
+  "errors": {
+    "initialLoad": {
+      "console": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 401 ()"
+        },
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 401 ()"
+        }
+      ],
+      "pageErrors": [],
+      "failed": [],
+      "httpErrors": [
+        {
+          "url": "https://localhost/api/auth/refresh",
+          "status": 401
+        },
+        {
+          "url": "https://localhost/api/auth/refresh",
+          "status": 401
+        }
+      ]
+    },
+    "gameplay": {
+      "console": [
+        {
+          "type": "error",
+          "text": "Failed to load resource: the server responded with a status of 401 ()"
+        }
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "httpErrors": [
+        {
+          "url": "https://localhost/api/auth/refresh",
+          "status": 401
+        }
+      ],
+      "requests": 80
+    }
+  }
+}
