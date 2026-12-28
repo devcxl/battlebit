@@ -7,6 +7,7 @@ import {
 import {
   AVAILABLE_MAPS,
   buildWorldHref,
+  loadMapSourceOrderById,
   loadWorldPackageById,
   parseWorldQuery,
 } from '../render/map-registry';
@@ -104,7 +105,10 @@ export function App() {
     const debugQuery = parseDebugQuery(window.location.search);
     async function initWorld() {
       try {
-        const pkg = await loadWorldPackageById(query.mapId);
+        const [pkg, sourceOrder] = await Promise.all([
+          loadWorldPackageById(query.mapId),
+          loadMapSourceOrderById(query.mapId).catch(() => null),
+        ]);
         if (cancelled || !mountRef.current) return;
         renderer = new WorldRenderer(mountRef.current, pkg, {
           store,
@@ -112,6 +116,7 @@ export function App() {
           initialPreset: 'overview',
           debug: debugQuery.enabled,
           debugLayers: debugQuery.layers,
+          sourceOrder,
         });
         rendererRef.current = renderer;
       } catch (err) {
@@ -127,6 +132,7 @@ export function App() {
           quality: null,
           benchmark: null,
           firstPerson: false,
+          destruction: null,
         });
         store.flushNow();
       }
@@ -700,6 +706,18 @@ export function App() {
               <dd data-testid="stat-budget">
                 {world.stats.budget.withinBudget ? '达标' : '超预算'}
               </dd>
+              {world.destruction && (
+                <>
+                  <dt>破坏</dt>
+                  <dd data-testid="stat-destruction">
+                    完好 {world.destruction.intact} · 受损 {world.destruction.damaged} · 被毁{' '}
+                    {world.destruction.destroyed} · 废墟部件 {world.destruction.rubbleParts} · 废墟盒{' '}
+                    {world.destruction.rubbleBoxes} · 坍塌 {world.destruction.collapsedInstances} ·
+                    碎块 {world.destruction.debris.active}/{world.destruction.debris.capacity}
+                    （复用 {world.destruction.debris.reused}）
+                  </dd>
+                </>
+              )}
             </dl>
           ) : (
             <p className="muted" data-testid="stats-pending">

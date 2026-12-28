@@ -5,6 +5,7 @@ import {
   MessageType,
   PROTOCOL_VERSION,
   decodeAuthorityState,
+  decodeDestructionState,
   decodeErrorMessage,
   decodeEvent,
   decodeHandshakeAck,
@@ -18,6 +19,8 @@ import {
   SnapshotAckFlags,
   type AuthorityState,
   type ClientInput,
+  type DestructionState,
+  type Event,
   type MatchState,
   type Snapshot,
 } from '../protocol';
@@ -135,6 +138,9 @@ export class GameSession {
   private keyboardAttached = false;
   private debugInstalled = false;
   private snapshotListeners = new Set<(snapshot: Snapshot) => void>();
+  private destructionKeyframe: DestructionState | null = null;
+  private destructionStateListeners = new Set<(state: DestructionState) => void>();
+  private destructionEventListeners = new Set<(ev: Event) => void>();
   private entityPositions = new Map<number, Vec3Position>();
   private suppressServerSound = false;
   private wasGrounded = true;
@@ -282,6 +288,27 @@ export class GameSession {
     return this.snapshot;
   }
 
+  /** 订阅服务器下发的破坏全量关键帧（新加入/重连/周期/坍塌）。 */
+  onDestructionState(listener: (state: DestructionState) => void): () => void {
+    this.destructionStateListeners.add(listener);
+    return () => {
+      this.destructionStateListeners.delete(listener);
+    };
+  }
+
+  /** 最近一次收到的破坏关键帧（无则为 null）。 */
+  getLatestDestructionState(): DestructionState | null {
+    return this.destructionKeyframe;
+  }
+
+  /** 订阅破坏增量事件（PartDamaged/PartDestroyed/StructureCollapsed）。 */
+  onDestructionEvent(listener: (ev: Event) => void): () => void {
+    this.destructionEventListeners.add(listener);
+    return () => {
+      this.destructionEventListeners.delete(listener);
+    };
+  }
+
   /** 最近一次服务器下发的 Conquest 状态（无则为 null）。 */
   getMatchState(): MatchState | null {
     return this.matchState;
@@ -415,6 +442,19 @@ export class GameSession {
         if (ev.kind === EventKind.PlayerJoined && this.combat.getLocalPlayerId() === 0) {
           this.combat.setLocalPlayerId(ev.actorId);
         }
+        if (
+          ev.kind === EventKind.PartDamaged ||
+          ev.kind === EventKind.PartDestroyed ||
+          ev.kind === EventKind.StructureCollapsed
+        ) {
+          for (const listener of Array.from(this.destructionEventListeners)) {
+            try {
+              listener(ev);
+            } catch {
+              // 破坏表现订阅者异常不应中断网络循环。
+            }
+          }
+        }
         const localPosition = this.getLocalPose()?.pos;
         this.audioRouter.handleServerEvent(ev, {
           localPlayerId: this.combat.getLocalPlayerId(),
@@ -428,6 +468,18 @@ export class GameSession {
           this.suppressServerSound = false;
         }
         this.feed.apply(ev, this.combat.getLocalPlayerId());
+        break;
+      }
+      case MessageType.DestructionState: {
+        const state = decodeDestructionState(data);
+        this.destructionKeyframe = state;
+        for (const listener of Array.from(this.destructionStateListeners)) {
+          try {
+            listener(state);
+          } catch {
+            // 破坏表现订阅者异常不应中断网络循环。
+          }
+        }
         break;
       }
       case MessageType.Error: {
