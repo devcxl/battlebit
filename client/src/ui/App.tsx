@@ -8,6 +8,7 @@ import { loadDefaultWorldPackage } from '../render/world-loader';
 import { CommandBus } from '../state/command-bus';
 import { WorldStore } from '../state/world-store';
 import { useWorldStore } from '../state/use-world-store';
+import { NetPanel } from './NetPanel';
 import {
   beginOAuthBind,
   changePassword,
@@ -26,6 +27,7 @@ import {
   type IdentityInfo,
   type User,
 } from '../auth/api';
+import { AudioControls } from '../audio/AudioControls';
 
 type HealthState = 'checking' | 'ok' | 'unavailable';
 type AuthState =
@@ -601,6 +603,9 @@ export function App() {
             </div>
           )}
         </div>
+
+        <NetPanel authenticated={auth.status === 'authenticated'} />
+        <AudioControls />
       </section>
 
       {world.status === 'ready' && (

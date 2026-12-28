@@ -59,6 +59,7 @@
 | 4 | `Event` | Protobuf | S → C（少量 C → S） | 可靠流 |
 | 5 | `ClientInput` | 位压缩二进制 | C → S | datagram（WS 回退走可靠） |
 | 6 | `Snapshot` | 位压缩二进制 | S → C | datagram（关键帧/WS 走可靠） |
+| 7 | `AuthorityState` | 位压缩二进制 | S → C | datagram（仅本国玩家，20Hz） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -124,7 +125,28 @@ per entity (232 bit):
 
 实体在编码前按 `id` 升序排序，保证跨端字节确定性。
 
-### 4.3 `Snapshot` delta（类型 6，`baselineTick != 0`）
+### 4.3 `AuthorityState`（类型 7，仅本地玩家，35 字节 = 280 bit）
+
+服务器在固定 tick 内完成移动/碰撞后，按 `StateAckInterval`（默认 3 tick = 20Hz）向每个连接发送其对应的权威移动状态，用于客户端预测和解。
+
+| 顺序 | 位宽 | 字段 | 说明 |
+| --- | --- | --- | --- |
+| 1 | 8 | type | 固定 7 |
+| 2 | 32 | `tick` | 服务端 tick |
+| 3 | 32 | `playerId` | 接收者自己的实体槽位 id |
+| 4 | 32 | `lastProcessedSeq` | 服务端已处理的最后客户端输入 seq |
+| 5 | 24×3 | `posX/posY/posZ` | 权威脚底位置（1/64m 量化） |
+| 6 | 16×3 | `velX/velY/velZ` | 权威速度（1/128m/s 量化） |
+| 7 | 16 | `yaw` | 朝向（量化同输入） |
+| 8 | 16 | `pitch` | 俯仰（量化同输入） |
+| 9 | 16 | `flags` | bit0 `Grounded`，bit1 `Sprinting` |
+| 10 | 8 | `stamina` | 冲刺耐力（0–100，四舍五入） |
+
+- 客户端按 `lastProcessedSeq` 丢弃已确认输入，回滚到权威状态并重放未确认输入，再平滑校正视觉位置。
+- 服务器只接受输入（无位置字段），忽略重复/过期 seq；超速输入（房间 tick 时间令牌桶）与非法参数返回 `Error`（`RateLimited` / `InvalidMessage`）并断开。
+- 关键帧 `Snapshot` 仍按 `SnapshotInterval`（默认 6 tick = 10Hz）走可靠通道发送，`EntityState.Flags` 复用相同 bit 定义。
+
+### 4.4 `Snapshot` delta（类型 6，`baselineTick != 0`）
 
 ```
 type 8 | tick 32 | baselineTick 32
@@ -191,7 +213,7 @@ per updated entity:
 
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天事件、两条输入、关键帧快照、delta 快照。每个向量记录规范化输入值（`value`，delta 另含 `baseline`）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天事件、两条输入、关键帧快照、AuthorityState、delta 快照。每个向量记录规范化输入值（`value`，delta 另含 `baseline`）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。

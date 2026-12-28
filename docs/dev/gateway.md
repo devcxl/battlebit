@@ -42,11 +42,23 @@
 2. 网关严格校验协议版本：`version != PROTOCOL_VERSION` → 回 `HandshakeAck{accepted=false, errorCode=ProtocolVersionMismatch, protocolVersion=服务端版本, message=...}` 并关闭连接。
 3. 协议版本一致后，用 `JWT_PUBLIC_KEY` 验签 `accessToken`：必须为 EdDSA（Ed25519）JWT，校验签名、`alg`/`typ`、issuer（`JWT_ISSUER`，默认 `battlebit-api`）、audience（`battlebit`）、过期时间，以及非空 `sub`/`sid`（`sub` 须为数字账号 id）。失败 → 回 `HandshakeAck{accepted=false, errorCode=AuthenticationFailed}` 并关闭。
 4. 成功 → 回 `HandshakeAck{accepted=true, errorCode=OK, protocolVersion=1}`，服务端将会话加入最小 Room（当前单房间，默认 `room-1`），并向房间成员广播 `Event{kind=PlayerJoined, actorId=玩家 id}`。
-5. 最小会话：服务端接收并解码 `ClientInput`（记录到 Room，T8 接入权威仿真与快照）；收到未知/非法消息回 `Error` 并断开；离开时广播 `PlayerLeft`。
+5. 会话：服务端接收并解码 `ClientInput` 并提交给 Room 权威仿真（见下节）；收到未知/非法消息回 `Error` 并断开；离开时广播 `PlayerLeft`。
+6. Room 每 tick 在 AOI/快照阶段向每个连接发送 `AuthorityState`（默认 20Hz，datagram/WS 二进制）与全员关键帧 `Snapshot`（默认 10Hz，可靠通道），客户端解析见 `docs/dev/protocol.md`。
 
 拒绝与错误帧发出后服务端会短暂半关闭可靠通道（WebTransport FIN / WebSocket Close）以便对端读到原因再关闭连接。
 
-## 4. 限制与超时（默认值，可配置）
+## 4. Room 权威仿真（T8）
+
+实现：`server/internal/room`（纯确定性仿真）+ `server/internal/game/room.go`（每 Room 独立 goroutine）。
+
+- 每 Room 一个独立 goroutine，固定 60Hz tick；每 tick 串行执行固定阶段：
+  `input → movement_collision → weapons_damage → projectiles_vehicles → capture_rules → aoi_snapshot`；后四个阶段当前为可扩展占位（`Room.AddHook` 可注册阶段钩子）。
+- 移动/碰撞消费 `shared/maps/<map>/baked/collision.json`（`mapcollision` 高度场 + 静态盒体空间哈希）。参数来自 `room.MoveConfig`（默认步行 4.5m/s、冲刺 7m/s、跳跃初速 6m/s、重力 18m/s²、胶囊半径 0.35m、高 1.7m、最大上步 0.4m、耐力）；地图尺寸/出生区由碰撞包读取（`terrain.size` / `playableSize` / `spawnZones`），不硬编码 400m。
+- 实体使用 Room 内稳定 `uint32` 槽位（最低空闲槽位复用，按 id 升序模拟）；确定性 RNG 使用房间种子（`GAME_SIM_SEED`，默认 1），同种子 + 同输入序列得到完全一致状态（可回放）。
+- 输入校验：协议输入不含位置/速度；拒绝 seq=0、重复/倒退 seq（`ErrStaleInput`，网关静默忽略）、非法移动轴向/NaN/Inf/未知按键位/俯仰超限/clientTick 异常跳变；每玩家输入令牌桶按 tick 时间补充（默认 burst 90、75/s），超速返回 `Error{RateLimited}` 并断开；服务端速度始终由物理参数裁剪，客户端无法超速或改位置。
+- 服务端默认配置：`GAME_MAP_PATH`（缺省自动定位 `shared/maps/training-400m/baked/collision.json`，容器镜像位于 `/app/shared/maps/...`）、`GAME_SIM_SEED`。断线/超时/超限路径会释放槽位并广播 `PlayerLeft`。
+
+## 5. 限制与超时（默认值，可配置）
 
 | 配置项 | 环境变量 | 默认 | 行为 |
 | --- | --- | --- | --- |
@@ -61,7 +73,7 @@
 
 所有断线/超时/超限路径都会关闭传输、注销会话、移出 Room 并回收 goroutine；`Server.Close()` 等待所有会话 goroutine 退出。
 
-## 5. 错误码（新增，追加式）
+## 6. 错误码（新增，追加式）
 
 `protocol.ErrorCode` 在原有 0–2 基础上追加（TS 侧 `client/src/protocol/version.ts` 同步）：
 
@@ -76,7 +88,7 @@
 | 6 | `InvalidMessage` | 非法帧/消息类型/解码失败 |
 | 7 | `ServerFull` | 并发会话已满（HandshakeAck） |
 
-## 6. Headless 客户端
+## 7. Headless 客户端
 
 Go 包：`github.com/devcxl/battlebit/server/internal/game/client`
 
@@ -106,7 +118,7 @@ go run ./cmd/headless-client -transport ws -url ws://localhost:8081/ws -token "$
 go run ./cmd/headless-client -transport wt -url https://localhost:4433/webtransport -token "$TOKEN" -insecure
 ```
 
-## 7. 测试与验证
+## 8. 测试与验证
 
 ```bash
 cd server

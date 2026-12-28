@@ -265,3 +265,22 @@ body,
   background: rgba(92, 157, 237, 0.16);
   color: #e8eef5;
 }
+
+.net-panel {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #2a3644;
+}
+
+.net-panel h2 {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.net-panel dl {
+  margin-top: 8px;
+}
+
+.net-actions {
+  margin-bottom: 8px;
+}

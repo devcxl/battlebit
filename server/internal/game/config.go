@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/devcxl/battlebit/server/internal/auth"
+	simroom "github.com/devcxl/battlebit/server/internal/room"
 )
 
 // TokenVerifier validates an EdDSA access token. *auth.TokenVerifier is the
@@ -93,6 +94,13 @@ type Config struct {
 	WebTransportPath string
 	// WriteTimeout bounds reliable writes to a peer. Default 5s.
 	WriteTimeout time.Duration
+	// MapPath overrides the baked collision package used by the room. Defaults
+	// to the repository's training-400m collision package.
+	MapPath string
+	// SimSeed seeds the deterministic room simulation. Default 1.
+	SimSeed int64
+	// RoomInputLimits overrides per-player room input validation limits.
+	RoomInputLimits simroom.InputLimits
 }
 
 func (c Config) normalize() (Config, error) {
@@ -124,6 +132,15 @@ func (c Config) normalize() (Config, error) {
 	}
 	if c.WriteTimeout <= 0 {
 		c.WriteTimeout = 5 * time.Second
+	}
+	if c.MapPath == "" {
+		c.MapPath = simroom.DefaultMapPath()
+	}
+	if c.MapPath == "" {
+		return c, errors.New("game.Config.MapPath: default collision map not found")
+	}
+	if c.SimSeed == 0 {
+		c.SimSeed = 1
 	}
 	return c, nil
 }

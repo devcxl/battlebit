@@ -11,3 +11,8 @@ playwright-report/
 # Local offline raw game unpacks (never commit)
 tools/model-import/raw/
 tools/model-import/unpacked/
+
+# Local offline raw audio / unpacked game audio (never commit)
+tools/audio-import/raw/
+tools/audio-import/unpacked/
+tools/audio-import/tmp/

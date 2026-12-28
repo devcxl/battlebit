@@ -42,6 +42,8 @@ func main() {
 		AllowedOrigins:    splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
 		RoomName:          getenv("GAME_ROOM_NAME", "room-1"),
 		WebTransportPath:  getenv("GAME_WT_PATH", "/webtransport"),
+		MapPath:           os.Getenv("GAME_MAP_PATH"),
+		SimSeed:           int64Env("GAME_SIM_SEED", 1),
 	})
 	if err != nil {
 		log.Fatalf("init game server: %v", err)
@@ -110,6 +112,19 @@ func getenv(key, fallback string) string {
 		return v
 	}
 	return fallback
+}
+
+func int64Env(key string, fallback int64) int64 {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.ParseInt(v, 10, 64)
+	if err != nil {
+		log.Printf("invalid %s=%q, using %d", key, v, fallback)
+		return fallback
+	}
+	return n
 }
 
 func intEnv(key string, fallback int) int {

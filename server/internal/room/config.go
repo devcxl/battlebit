@@ -1,0 +1,240 @@
+// Package room implements the authoritative 60Hz room simulation: fixed tick
+// stages, deterministic RNG, stable entity slots, server-side movement and
+// collision, input validation and prediction reconciliation messages.
+package room
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+
+	"github.com/devcxl/battlebit/server/internal/mapbake"
+	"github.com/devcxl/battlebit/server/internal/mapcollision"
+)
+
+// MoveConfig carries all player movement physics parameters. Every value is
+// configurable so map size and physics are never hardcoded.
+type MoveConfig struct {
+	WalkSpeed    float64
+	SprintSpeed  float64
+	JumpVelocity float64
+	Gravity      float64
+	Radius       float64
+	Height       float64
+	MaxStep      float64
+	StaminaMax   float64
+	StaminaDrain float64 // per second while sprinting
+	StaminaRegen float64 // per second while not sprinting
+}
+
+// DefaultMoveConfig returns the baseline movement parameters (shared with the
+// TypeScript client predictor).
+func DefaultMoveConfig() MoveConfig {
+	return MoveConfig{
+		WalkSpeed:    4.5,
+		SprintSpeed:  7.0,
+		JumpVelocity: 6.0,
+		Gravity:      18.0,
+		Radius:       mapcollision.DefaultRadius,
+		Height:       mapcollision.DefaultHeight,
+		MaxStep:      mapcollision.DefaultMaxStep,
+		StaminaMax:   100,
+		StaminaDrain: 25,
+		StaminaRegen: 15,
+	}
+}
+
+func (m MoveConfig) normalize() MoveConfig {
+	d := DefaultMoveConfig()
+	if m.WalkSpeed == 0 {
+		m.WalkSpeed = d.WalkSpeed
+	}
+	if m.SprintSpeed == 0 {
+		m.SprintSpeed = d.SprintSpeed
+	}
+	if m.JumpVelocity == 0 {
+		m.JumpVelocity = d.JumpVelocity
+	}
+	if m.Gravity == 0 {
+		m.Gravity = d.Gravity
+	}
+	if m.Radius == 0 {
+		m.Radius = d.Radius
+	}
+	if m.Height == 0 {
+		m.Height = d.Height
+	}
+	if m.MaxStep == 0 {
+		m.MaxStep = d.MaxStep
+	}
+	if m.StaminaMax == 0 {
+		m.StaminaMax = d.StaminaMax
+	}
+	if m.StaminaDrain == 0 {
+		m.StaminaDrain = d.StaminaDrain
+	}
+	if m.StaminaRegen == 0 {
+		m.StaminaRegen = d.StaminaRegen
+	}
+	return m
+}
+
+func (m MoveConfig) validate() error {
+	if m.WalkSpeed <= 0 || m.SprintSpeed <= 0 || m.JumpVelocity <= 0 || m.Gravity <= 0 {
+		return errors.New("room: movement speeds and gravity must be positive")
+	}
+	if m.Radius <= 0 || m.Height <= 0 {
+		return errors.New("room: player collision dimensions must be positive")
+	}
+	if m.MaxStep < 0 {
+		return errors.New("room: max step must not be negative")
+	}
+	if m.StaminaMax <= 0 || m.StaminaDrain < 0 || m.StaminaRegen < 0 {
+		return errors.New("room: invalid stamina parameters")
+	}
+	return nil
+}
+
+// InputLimits configures per-player input validation. All limits are evaluated
+// in room-tick time so deterministic replays do not depend on wall clock.
+type InputLimits struct {
+	Burst             float64
+	PerSecond         float64
+	QueueCap          int
+	MaxSeqJump        uint32
+	MaxClientTickLead uint32
+	MaxClientTickBack uint32
+}
+
+// DefaultInputLimits returns default anti-cheat/input constraints.
+func DefaultInputLimits() InputLimits {
+	return InputLimits{
+		Burst:             90,
+		PerSecond:         75,
+		QueueCap:          64,
+		MaxSeqJump:        10000,
+		MaxClientTickLead: 3600,
+		MaxClientTickBack: 60,
+	}
+}
+
+func (l InputLimits) normalize() InputLimits {
+	d := DefaultInputLimits()
+	if l.Burst == 0 {
+		l.Burst = d.Burst
+	}
+	if l.PerSecond == 0 {
+		l.PerSecond = d.PerSecond
+	}
+	if l.QueueCap == 0 {
+		l.QueueCap = d.QueueCap
+	}
+	if l.MaxSeqJump == 0 {
+		l.MaxSeqJump = d.MaxSeqJump
+	}
+	if l.MaxClientTickLead == 0 {
+		l.MaxClientTickLead = d.MaxClientTickLead
+	}
+	if l.MaxClientTickBack == 0 {
+		l.MaxClientTickBack = d.MaxClientTickBack
+	}
+	return l
+}
+
+// Config configures a Room simulation instance.
+type Config struct {
+	Name    string
+	Seed    int64
+	MapPath string
+	// World overrides MapPath when non-nil (used by tests/custom maps).
+	World *mapcollision.World
+
+	Move  MoveConfig
+	Input InputLimits
+
+	TickRate         int
+	StateAckInterval uint32 // ticks between authority state frames per player
+	SnapshotInterval uint32 // ticks between full snapshot keyframes
+}
+
+func (c Config) normalize() (Config, error) {
+	if c.Name == "" {
+		c.Name = "room-1"
+	}
+	if c.TickRate == 0 {
+		c.TickRate = 60
+	}
+	if c.TickRate < 1 || c.TickRate > 240 {
+		return c, fmt.Errorf("room: tick rate %d out of range", c.TickRate)
+	}
+	c.Move = c.Move.normalize()
+	if err := c.Move.validate(); err != nil {
+		return c, err
+	}
+	c.Input = c.Input.normalize()
+	if c.Input.Burst < 1 || c.Input.PerSecond <= 0 || c.Input.QueueCap < 1 {
+		return c, errors.New("room: invalid input limits")
+	}
+	if c.StateAckInterval == 0 {
+		c.StateAckInterval = 3
+	}
+	if c.SnapshotInterval == 0 {
+		c.SnapshotInterval = 6
+	}
+	if c.World == nil {
+		path := c.MapPath
+		if path == "" {
+			path = DefaultMapPath()
+		}
+		if path == "" {
+			return c, errors.New("room: collision map path not found")
+		}
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return c, fmt.Errorf("room: read collision map %s: %w", path, err)
+		}
+		w, err := mapcollision.LoadCollision(data)
+		if err != nil {
+			return c, fmt.Errorf("room: load collision map %s: %w", path, err)
+		}
+		c.MapPath = path
+		c.World = w
+	}
+	return c, nil
+}
+
+// DefaultMapPath locates the baked training-400m collision package across
+// common working directories and source-tree layouts.
+func DefaultMapPath() string {
+	rel := filepath.Join("shared", "maps", "training-400m", "baked", "collision.json")
+	candidates := []string{
+		rel,
+		filepath.Join("..", rel),
+		filepath.Join("..", "..", rel),
+		filepath.Join("..", "..", "..", rel),
+		filepath.Join("/app", rel),
+	}
+	if _, file, _, ok := runtime.Caller(0); ok {
+		root := filepath.Dir(file)
+		for i := 0; i < 4; i++ {
+			root = filepath.Dir(root)
+		}
+		candidates = append(candidates, filepath.Join(root, rel))
+	}
+	for _, candidate := range candidates {
+		if info, err := os.Stat(candidate); err == nil && !info.IsDir() {
+			return candidate
+		}
+	}
+	return ""
+}
+
+// SpawnZone is a normalized spawn description derived from the baked package.
+type SpawnZone struct {
+	Team   uint8
+	Min    mapbake.Vec3
+	Max    mapbake.Vec3
+	Points []mapbake.Vec3
+}

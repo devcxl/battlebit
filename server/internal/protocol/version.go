@@ -19,12 +19,13 @@ const ProtocolVersion uint32 = 1
 type MessageType uint8
 
 const (
-	MessageHandshake    MessageType = 1
-	MessageHandshakeAck MessageType = 2
-	MessageError        MessageType = 3
-	MessageEvent        MessageType = 4
-	MessageClientInput  MessageType = 5
-	MessageSnapshot     MessageType = 6
+	MessageHandshake      MessageType = 1
+	MessageHandshakeAck   MessageType = 2
+	MessageError          MessageType = 3
+	MessageEvent          MessageType = 4
+	MessageClientInput    MessageType = 5
+	MessageSnapshot       MessageType = 6
+	MessageAuthorityState MessageType = 7
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.
