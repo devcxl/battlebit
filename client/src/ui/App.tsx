@@ -9,6 +9,7 @@ import { CommandBus } from '../state/command-bus';
 import { WorldStore } from '../state/world-store';
 import { useWorldStore } from '../state/use-world-store';
 import { NetPanel } from './NetPanel';
+import { ServersPanel } from './ServersPanel';
 import {
   beginOAuthBind,
   changePassword,
@@ -612,6 +613,7 @@ export function App() {
           )}
         </div>
 
+        {auth.status === 'authenticated' && <ServersPanel />}
         <NetPanel
           authenticated={auth.status === 'authenticated'}
           onSessionChange={(session) => rendererRef.current?.attachSession(session)}

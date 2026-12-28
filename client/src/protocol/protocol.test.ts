@@ -2,12 +2,15 @@ import {
   Button,
   ErrorCode,
   ErrorMessage,
+  EventKind,
   Handshake,
+  HandshakeAck,
   MessageType,
   PROTOCOL_VERSION,
   ProtocolError,
   Snapshot,
   decodeErrorMessage,
+  decodeHandshake,
   decodeHandshakeAck,
   decodeInput,
   decodeSnapshot,
@@ -176,5 +179,33 @@ describe('snapshots', () => {
     expect(() => decodeInput(full.slice(0, full.length - 1))).toThrow();
     expect(() => decodeSnapshot(new Uint8Array([MessageType.Snapshot, 0]))).toThrow();
     expect(() => decodeErrorMessage(encodeErrorMessage(errMsg).slice(0, 2))).toThrow();
+  });
+});
+
+describe('room join handshake extensions', () => {
+  it('round-trips requested room and queued acknowledgement fields', () => {
+    const req: Handshake = {
+      version: PROTOCOL_VERSION,
+      accessToken: 'test-access-token',
+      clientVersion: '0.2.0',
+      capabilities: 0,
+      nonce: 0,
+      roomId: 'room-1',
+    };
+    expect(decodeHandshake(encodeHandshake(req))).toEqual(req);
+
+    const ack: HandshakeAck = {
+      accepted: true,
+      errorCode: ErrorCode.OK,
+      protocolVersion: PROTOCOL_VERSION,
+      message: 'queued',
+      serverTimeMs: 1704067200000,
+      roomId: '',
+      queued: true,
+      queuePosition: 3,
+    };
+    expect(decodeHandshakeAck(encodeHandshakeAck(ack))).toEqual(ack);
+    expect(EventKind.RoomAssigned).toBe(13);
+    expect(ErrorCode.RoomNotFound).toBe(8);
   });
 });

@@ -8,6 +8,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/auth"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
+	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
 // TokenVerifier validates an EdDSA access token. *auth.TokenVerifier is the
@@ -105,8 +106,14 @@ type Config struct {
 	// RoomAOI overrides room interest management/snapshot settings.
 	RoomAOI aoi.Config
 	// Placeholders spawns deterministic non-session placeholder entities in
-	// the initial room for the T12 256-entity render wind tunnel.
+	// each pool room for the T12 256-entity render wind tunnel.
 	Placeholders int
+	// RoomPool configures the official room pool (map, mode, max players,
+	// full-room policy, empty-room reclaim delay).
+	RoomPool RoomPoolConfig
+	// ServiceToken authenticates /internal/* requests (X-Service-Token header).
+	// Defaults to servicetoken.DefaultDevToken when empty.
+	ServiceToken string
 }
 
 func (c Config) normalize() (Config, error) {
@@ -160,5 +167,13 @@ func (c Config) normalize() (Config, error) {
 			c.Limits.MaxReliableMessage = needed
 		}
 	}
+	if c.ServiceToken == "" {
+		c.ServiceToken = servicetoken.DefaultDevToken
+	}
+	poolCfg, err := c.RoomPool.normalize()
+	if err != nil {
+		return c, fmt.Errorf("game.Config.RoomPool: %w", err)
+	}
+	c.RoomPool = poolCfg
 	return c, nil
 }

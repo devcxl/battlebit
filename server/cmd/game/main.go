@@ -15,6 +15,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/game"
+	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
 func main() {
@@ -32,6 +33,16 @@ func main() {
 	limits.RateBurst = floatEnv("GAME_RATE_BURST", limits.RateBurst)
 	limits.RatePerSecond = floatEnv("GAME_RATE_PER_SEC", limits.RatePerSecond)
 
+	roomPool := game.DefaultRoomPoolConfig()
+	roomPool.IDPrefix = getenv("GAME_ROOM_PREFIX", roomPool.IDPrefix)
+	roomPool.Template.Map = getenv("GAME_ROOM_MAP", roomPool.Template.Map)
+	roomPool.Template.Mode = getenv("GAME_ROOM_MODE", roomPool.Template.Mode)
+	roomPool.Template.MaxPlayers = intEnv("GAME_ROOM_MAX_PLAYERS", roomPool.Template.MaxPlayers)
+	roomPool.Template.FullPolicy = game.FullPolicy(getenv("GAME_ROOM_FULL_POLICY", string(roomPool.Template.FullPolicy)))
+	roomPool.Template.MaxRooms = intEnv("GAME_ROOM_MAX_ROOMS", roomPool.Template.MaxRooms)
+	roomPool.Template.InitialRooms = intEnv("GAME_ROOM_INITIAL_ROOMS", roomPool.Template.InitialRooms)
+	roomPool.Template.EmptyReclaimDelay = durationEnv("GAME_ROOM_EMPTY_RECLAIM_DELAY", roomPool.Template.EmptyReclaimDelay)
+
 	srv, err := game.NewServer(game.Config{
 		Verifier:          verifier,
 		Limits:            limits,
@@ -45,6 +56,8 @@ func main() {
 		MapPath:           os.Getenv("GAME_MAP_PATH"),
 		SimSeed:           int64Env("GAME_SIM_SEED", 1),
 		Placeholders:      nonNegativeIntEnv("GAME_PLACEHOLDERS", 0),
+		RoomPool:          roomPool,
+		ServiceToken:      getenv("SERVICE_TOKEN", servicetoken.DefaultDevToken),
 	})
 	if err != nil {
 		log.Fatalf("init game server: %v", err)

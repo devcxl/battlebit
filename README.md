@@ -28,7 +28,7 @@ go build ./...
 - Access token：EdDSA（Ed25519）JWT，15 分钟；Refresh token：30 天不透明随机串，`HttpOnly`/`SameSite=Lax`/可配 `Secure` cookie（`bb_refresh`，Path `/api/auth`），DB 仅存 SHA-256 哈希，登录按设备创建 token family，刷新时轮换（`replaced_by_id` 链），旧令牌复用会撤销整个 family。
 - 密钥仅来自环境变量：`JWT_PRIVATE_KEY`（必需，base64 的 PKCS8 PEM 或 32 字节 seed）、`JWT_PUBLIC_KEY`（可选，`api` 可由私钥推导）。生成方式见 `.env.example`。
 - 认证端点按 IP + 账号令牌桶限流；登录失败与非法/弱密码统一返回 `{"error":"invalid credentials"}`；昵称全局唯一（冲突返回 409 `nickname_taken`）；CORS/Origin 限定为 `CORS_ALLOWED_ORIGINS` 中的前端 origin。
-- API：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/refresh`、`POST /api/auth/logout`、`GET /api/me`（`Authorization: Bearer <accessToken>`）。
+- API：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/refresh`、`POST /api/auth/logout`、`GET /api/me`、`GET /api/servers`（均使用 `Authorization: Bearer <accessToken>`；`/api/servers` 带服务令牌查询 game `/internal/rooms` 并缓存 1.5s 可配）。
 - GitHub OAuth2（provider 抽象，首版仅 GitHub）：`GET /oauth2/authorize/{provider}`、`GET /oauth2/callback/{provider}`（state + PKCE S256、state cookie 校验、`OAUTH_REDIRECT_URIS` host:port 白名单）、`POST /api/auth/oauth/exchange`（一次性 code，60s TTL，存 API 内存，重放/过期拒绝；回调只带 code，JWT 不进入 URL/历史）。回调成功后按 provider+subject（`t_user_identity` 中 `provider=github` + subject 哈希）匹配身份，不按邮箱自动合并。
 - 登录态账号管理：`GET /api/me/identities`、`POST /api/me/identities/{provider}/bind`、`DELETE /api/me/identities/{provider}`（至少保留一种登录身份）、`POST /api/me/password`（修改密码）、`POST /api/auth/reset-password`（近期 OAuth 登录会话可免旧密码重设本地密码）。
 - OAuth 配置仅来自环境变量（见 `.env.example`）：`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`GITHUB_OAUTH_CALLBACK_URL`、`OAUTH_PUBLIC_URL`、`OAUTH_REDIRECT_URIS`；本地开发/E2E 可设 `GITHUB_OAUTH_MOCK=true` 启用内置 mock GitHub provider（authorize/token/user 端点，校验 PKCE）。
@@ -43,7 +43,8 @@ go build ./...
 - 权威仿真：`server/internal/room` 每 Room 独立 goroutine、60Hz 固定阶段、确定性 RNG、稳定实体槽位、服务端移动/碰撞（消费地图碰撞包、≤0.4m 台阶上步、输入校验），向客户端发送 `AuthorityState`（已处理 seq + 权威状态）与按 AOI 裁剪的 `Snapshot`（64m 网格、128m+16m 滞回、近距 20Hz/远距 10Hz、基于客户端确认基线的 delta + 周期关键帧、常发实体不裁剪；`server/internal/aoi`）；`SnapshotAck` 与协议 7/8 号消息见 `docs/dev/protocol.md`、`docs/dev/aoi.md`、`docs/dev/aoi-report.md`。
 - 渲染性能基座（T12）：按快照插值渲染 256 占位角色/载具（`InstancedMesh` 单批）、三档画质（low/medium/high + 自动检测/覆盖，像素预算 1M/1.5M/2.3M、DPR≤2、动态分辨率 0.6–1.0、降档顺序 Bloom→阴影→粒子→分辨率→关阴影）、第一人称相机/独立武器层、`?benchmark=1&quality=high&entities=256` 基准报告与 draw calls/三角形/后处理预算统计；`GAME_PLACEHOLDERS=256` 可在真实 Room 中生成占位实体供联调，详见 `docs/dev/render-benchmark.md`。
 - 客户端预测：`client/src/net/`（碰撞/移动物理与 Go 对齐、预测器回滚重放与平滑校正、WebSocket 会话）；登录后可在 UI「联机移动」面板加入房间并用 WASD/Shift/Space 移动，面板显示本地/权威位置、延迟与未确认输入。
-- Headless 客户端：`server/internal/game/client`（`DialWebSocket` / `DialWebTransport`），CLI 示例 `cd server && go run ./cmd/headless-client -transport wt -url https://localhost:4433/webtransport -token "$TOKEN" -insecure`。
+- 官方房间池：配置化 `training-400m` / `conquest` / 32 人调试房（`GAME_ROOM_*` 可配），空房 30s 延迟回收（可配），满员可排队或自动开新房（`GAME_ROOM_FULL_POLICY=queue|new_room`）；`/internal/rooms` 返回实时房间列表并要求 `X-Service-Token`（`SERVICE_TOKEN`，开发默认 `battlebit-dev-service-token`）。
+- Headless 客户端：`server/internal/game/client`（`DialWebSocket` / `DialWebTransport`、`Options.RoomID`、`ListServers`），CLI 示例 `cd server && go run ./cmd/headless-client -transport ws -url ws://localhost:8081/ws -token "$TOKEN" -room room-1`；`-list-servers -api-url https://localhost -token "$TOKEN" -insecure` 查询服务器列表；`-wait-room 10s` 排队等待分配。
 
 ## Docker Compose 部署
 
@@ -65,6 +66,7 @@ cd server
 BATTLEBIT_API_URL=https://localhost go test ./internal/api -run TestAuthIntegrationFlow -v
 
 # Playwright 浏览器 E2E（需先启动 Compose 栈；OAuth E2E 依赖 GITHUB_OAUTH_MOCK=true；配置见 client/playwright.config.ts）
+# 覆盖本地账号认证、OAuth 与 登录→服务器列表→加入/排队（servers.spec.ts）
 cd ..
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 ```

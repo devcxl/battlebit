@@ -10,20 +10,27 @@ import (
 )
 
 // Room wraps the authoritative simulation with session membership, the fixed
-// 60Hz tick goroutine and reliable event broadcasts.
+// 60Hz tick goroutine and reliable event broadcasts, plus official room pool
+// capacity/lifecycle metadata.
 type Room struct {
-	name string
-	sim  *simroom.Room
+	name       string
+	mapName    string
+	mode       string
+	maxPlayers int
 
-	mu      sync.Mutex
-	members map[uint32]*Session
-	started bool
-	closed  bool
-	stopCh  chan struct{}
-	doneCh  chan struct{}
+	sim *simroom.Room
+
+	mu         sync.Mutex
+	members    map[uint32]*Session
+	joined     map[uint32]bool
+	emptySince time.Time
+	started    bool
+	closed     bool
+	stopCh     chan struct{}
+	doneCh     chan struct{}
 }
 
-func newRoom(name, mapPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
+func newRoom(tmpl RoomTemplate, name, mapPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
 	sim, err := simroom.New(simroom.Config{
 		Name:         name,
 		Seed:         seed,
@@ -36,11 +43,16 @@ func newRoom(name, mapPath string, seed int64, placeholders int, inputLimits sim
 		return nil, err
 	}
 	return &Room{
-		name:    name,
-		sim:     sim,
-		members: make(map[uint32]*Session),
-		stopCh:  make(chan struct{}),
-		doneCh:  make(chan struct{}),
+		name:       name,
+		mapName:    tmpl.Map,
+		mode:       tmpl.Mode,
+		maxPlayers: tmpl.MaxPlayers,
+		sim:        sim,
+		members:    make(map[uint32]*Session),
+		joined:     make(map[uint32]bool),
+		emptySince: time.Now(),
+		stopCh:     make(chan struct{}),
+		doneCh:     make(chan struct{}),
 	}, nil
 }
 
@@ -77,7 +89,9 @@ func (r *Room) dispatch(frames []simroom.Outbound) {
 	r.mu.Lock()
 	targets := make(map[uint32]*Session, len(r.members))
 	for id, s := range r.members {
-		targets[id] = s
+		if r.joined[id] {
+			targets[id] = s
+		}
 	}
 	r.mu.Unlock()
 	const sendTimeout = 100 * time.Millisecond
@@ -94,70 +108,88 @@ func (r *Room) dispatch(frames []simroom.Outbound) {
 	}
 }
 
-// join allocates a stable entity slot, registers the session and broadcasts a
-// PlayerJoined event to all members.
-func (r *Room) join(s *Session) bool {
+// reserve adds a session if capacity allows: it allocates a stable entity slot
+// from the simulation and reserves the room member without broadcasting
+// PlayerJoined. Callers must hold the pool lock so capacity and queue decisions
+// are atomic.
+func (r *Room) reserve(s *Session) bool {
 	r.mu.Lock()
-	if r.closed {
-		r.mu.Unlock()
-		return false
-	}
-	if _, exists := r.members[s.PlayerID()]; s.PlayerID() != 0 && exists {
-		r.mu.Unlock()
+	defer r.mu.Unlock()
+	if r.closed || len(r.members) >= r.maxPlayers {
 		return false
 	}
 	id, err := r.sim.Join()
 	if err != nil {
-		r.mu.Unlock()
 		return false
 	}
 	s.playerID.Store(id)
 	r.members[id] = s
+	r.joined[id] = false
+	r.emptySince = time.Time{}
 	r.ensureStartedLocked()
-	members := make([]*Session, 0, len(r.members))
-	for _, m := range r.members {
-		members = append(members, m)
-	}
-	r.mu.Unlock()
-
-	frame := protocol.EncodeEvent(protocol.Event{
-		Kind:    protocol.EventPlayerJoined,
-		ActorID: id,
-	})
-	for _, m := range members {
-		_ = m.sendReliable(frame)
-	}
 	return true
 }
 
-// leave removes a session, frees its slot and broadcasts a PlayerLeft event.
-func (r *Room) leave(playerID uint32) {
-	if playerID == 0 {
-		return
-	}
+func (r *Room) hasSpace() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return !r.closed && len(r.members) < r.maxPlayers
+}
+
+// announceJoin marks a reserved member as joined and broadcasts PlayerJoined to
+// all joined members. Members reserved before their HandshakeAck is written are
+// not exposed to broadcasts until they are announced.
+func (r *Room) announceJoin(playerID uint32) {
 	r.mu.Lock()
 	if _, ok := r.members[playerID]; !ok {
 		r.mu.Unlock()
 		return
 	}
-	delete(r.members, playerID)
+	r.joined[playerID] = true
 	members := make([]*Session, 0, len(r.members))
-	for _, m := range r.members {
-		members = append(members, m)
+	for id, m := range r.members {
+		if r.joined[id] {
+			members = append(members, m)
+		}
 	}
 	r.mu.Unlock()
 
-	r.sim.Leave(playerID)
-	if len(members) == 0 {
-		return
-	}
 	frame := protocol.EncodeEvent(protocol.Event{
-		Kind:    protocol.EventPlayerLeft,
+		Kind:    protocol.EventPlayerJoined,
 		ActorID: playerID,
 	})
 	for _, m := range members {
 		_ = m.sendReliable(frame)
 	}
+}
+
+// removeMember removes a session, frees its simulation slot and returns the
+// remaining joined members. The caller broadcasts PlayerLeft after releasing
+// locks.
+func (r *Room) removeMember(playerID uint32, now time.Time) ([]*Session, bool) {
+	if playerID == 0 {
+		return nil, false
+	}
+	r.mu.Lock()
+	if _, ok := r.members[playerID]; !ok {
+		r.mu.Unlock()
+		return nil, false
+	}
+	delete(r.members, playerID)
+	delete(r.joined, playerID)
+	if len(r.members) == 0 {
+		r.emptySince = now
+	}
+	members := make([]*Session, 0, len(r.members))
+	for id, m := range r.members {
+		if r.joined[id] {
+			members = append(members, m)
+		}
+	}
+	r.mu.Unlock()
+
+	r.sim.Leave(playerID)
+	return members, true
 }
 
 func (r *Room) recordInput(playerID uint32, in protocol.ClientInput) error {
@@ -174,17 +206,35 @@ func (r *Room) memberCount() int {
 	return len(r.members)
 }
 
+func (r *Room) emptySinceTime() time.Time {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.emptySince
+}
+
 func (r *Room) stats() roomStats {
 	simStats := r.sim.Stats()
 	r.mu.Lock()
 	players := len(r.members)
+	status := "open"
+	switch {
+	case players == 0:
+		status = "empty"
+	case players >= r.maxPlayers:
+		status = "full"
+	}
 	r.mu.Unlock()
 	return roomStats{
-		Name:     r.name,
-		Players:  players,
-		Inputs:   simStats.Inputs,
-		Rejected: simStats.Rejected,
-		Tick:     simStats.Tick,
+		ID:         r.name,
+		Name:       r.name,
+		Map:        r.mapName,
+		Mode:       r.mode,
+		Players:    players,
+		MaxPlayers: r.maxPlayers,
+		Status:     status,
+		Inputs:     simStats.Inputs,
+		Rejected:   simStats.Rejected,
+		Tick:       simStats.Tick,
 	}
 }
 
@@ -207,9 +257,15 @@ func (r *Room) close() {
 }
 
 type roomStats struct {
-	Name     string `json:"name"`
-	Players  int    `json:"players"`
-	Inputs   uint64 `json:"inputs"`
-	Rejected uint64 `json:"rejected,omitempty"`
-	Tick     uint32 `json:"tick,omitempty"`
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	Map        string `json:"map"`
+	Mode       string `json:"mode"`
+	Players    int    `json:"players"`
+	MaxPlayers int    `json:"maxPlayers"`
+	Status     string `json:"status"`
+	Queue      int    `json:"queue"`
+	Inputs     uint64 `json:"inputs"`
+	Rejected   uint64 `json:"rejected,omitempty"`
+	Tick       uint32 `json:"tick,omitempty"`
 }

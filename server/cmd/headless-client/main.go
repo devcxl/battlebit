@@ -20,6 +20,10 @@ func main() {
 	clientVersion := flag.String("client-version", "headless-0.1.0", "client version string")
 	insecure := flag.Bool("insecure", false, "skip TLS verification (WebTransport self-signed dev certs)")
 	inputs := flag.Int("inputs", 3, "number of test ClientInput frames to send")
+	roomID := flag.String("room", os.Getenv("BATTLEBIT_ROOM_ID"), "optional official room id to join (empty = any/queue)")
+	apiURL := flag.String("api-url", os.Getenv("BATTLEBIT_API_URL"), "optional API base URL to list servers")
+	listServers := flag.Bool("list-servers", false, "query GET /api/servers with the access token and exit")
+	waitRoom := flag.Duration("wait-room", 0, "when queued, wait up to this duration for a room assignment")
 	flag.Parse()
 
 	if *token == "" {
@@ -40,9 +44,24 @@ func main() {
 	opts := client.Options{
 		AccessToken:   *token,
 		ClientVersion: *clientVersion,
+		RoomID:        *roomID,
 	}
 	if *transport == "wt" {
 		opts.TLSConfig = &tls.Config{InsecureSkipVerify: *insecure}
+	}
+
+	if *listServers {
+		if *apiURL == "" {
+			log.Fatal("-api-url is required with -list-servers")
+		}
+		servers, err := client.ListServers(context.Background(), *apiURL, *token, opts.TLSConfig)
+		if err != nil {
+			log.Fatalf("list servers: %v", err)
+		}
+		for _, s := range servers {
+			fmt.Printf("server id=%s map=%s mode=%s players=%d/%d status=%s queue=%d\n", s.ID, s.Map, s.Mode, s.Players, s.MaxPlayers, s.Status, s.Queue)
+		}
+		return
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -60,9 +79,45 @@ func main() {
 		log.Fatalf("connect: %v", err)
 	}
 	defer c.Close()
-	fmt.Printf("handshake accepted=%v transport=%s protocol=%d\n", c.Ack().Accepted, c.TransportName(), c.Ack().ProtocolVersion)
+	ack := c.Ack()
+	fmt.Printf("handshake accepted=%v transport=%s protocol=%d room=%q queued=%v queuePosition=%d\n", ack.Accepted, c.TransportName(), ack.ProtocolVersion, ack.RoomID, ack.Queued, ack.QueuePosition)
 
 	joined := false
+	if !ack.Queued && ack.RoomID != "" {
+		// Assigned immediately; consume used later for input send; still wait
+		// for the PlayerJoined event below.
+	}
+	if ack.Queued {
+		fmt.Printf("queued position=%d\n", ack.QueuePosition)
+		if *waitRoom > 0 {
+			waitCtx, waitCancel := context.WithTimeout(context.Background(), *waitRoom)
+			defer waitCancel()
+			for {
+				frame, err := c.Recv(waitCtx)
+				if err != nil {
+					log.Fatalf("wait for room: %v", err)
+				}
+				if protocol.MessageTypeOf(frame) != protocol.MessageEvent {
+					continue
+				}
+				ev, err := protocol.DecodeEvent(frame)
+				if err != nil {
+					log.Fatalf("decode event: %v", err)
+				}
+				if ev.Kind == protocol.EventRoomAssigned {
+					joined = true
+					fmt.Printf("assigned room=%s\n", ev.Text)
+					break
+				}
+			}
+		}
+		if joined {
+			fmt.Println("session ready")
+			return
+		}
+		fmt.Println("queued; exiting without waiting")
+		return
+	}
 	for i := 0; i < *inputs; i++ {
 		sendCtx, sendCancel := context.WithTimeout(context.Background(), 2*time.Second)
 		err := c.SendInput(sendCtx, protocol.ClientInput{Seq: uint32(i + 1), ClientTick: uint32(i + 1), MoveZ: -1})

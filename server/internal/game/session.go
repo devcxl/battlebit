@@ -19,7 +19,11 @@ import (
 type Session struct {
 	server    *Server
 	transport transport
-	room      *Room
+
+	roomMu            sync.Mutex
+	room              *Room
+	announced         bool
+	queuedAtHandshake bool
 
 	id       string
 	playerID atomic.Uint32
@@ -42,7 +46,6 @@ func newSession(parent context.Context, srv *Server, tr transport, claims *auth.
 	sess := &Session{
 		server:    srv,
 		transport: tr,
-		room:      srv.room,
 		id:        fmt.Sprintf("s%d", srv.nextSessionID.Add(1)),
 		userID:    claims.Subject,
 		tokenSID:  claims.SessionID,
@@ -57,6 +60,35 @@ func newSession(parent context.Context, srv *Server, tr transport, claims *auth.
 
 // PlayerID returns the session's room entity id.
 func (s *Session) PlayerID() uint32 { return s.playerID.Load() }
+
+func (s *Session) setRoom(room *Room) {
+	s.roomMu.Lock()
+	if s.room != room {
+		s.announced = false
+	}
+	s.room = room
+	s.roomMu.Unlock()
+}
+
+func (s *Session) getRoom() *Room {
+	s.roomMu.Lock()
+	defer s.roomMu.Unlock()
+	return s.room
+}
+
+// announceJoin broadcasts PlayerJoined exactly once for the current room.
+func (s *Session) announceJoin() {
+	s.roomMu.Lock()
+	room := s.room
+	if room == nil || s.announced {
+		s.roomMu.Unlock()
+		return
+	}
+	s.announced = true
+	playerID := s.playerID.Load()
+	s.roomMu.Unlock()
+	room.announceJoin(playerID)
+}
 
 // UserID returns the authenticated account id (JWT subject).
 func (s *Session) UserID() string { return s.userID }
@@ -82,7 +114,7 @@ func (s *Session) Close() {
 			_ = s.transport.Close()
 		}
 		s.server.unregister(s)
-		s.room.leave(s.playerID.Load())
+		s.server.pool.release(s)
 		close(s.done)
 	})
 }
@@ -163,7 +195,12 @@ func (s *Session) loop() {
 // handleRoomInput submits a decoded input to the authoritative room and maps
 // validation failures to protocol errors. Stale duplicates are ignored.
 func (s *Session) handleRoomInput(input protocol.ClientInput) bool {
-	err := s.room.recordInput(s.playerID.Load(), input)
+	room := s.getRoom()
+	if room == nil {
+		// Queued sessions may send inputs before assignment; ignore them.
+		return true
+	}
+	err := room.recordInput(s.playerID.Load(), input)
 	if err == nil {
 		return true
 	}
@@ -234,11 +271,13 @@ func (s *Session) handleInbound(in inbound) bool {
 			s.sendError(protocol.ErrorInvalidMessage, "invalid snapshot ack")
 			return false
 		}
-		s.room.ackSnapshot(
-			s.playerID.Load(),
-			ack.Tick,
-			ack.Flags&protocol.SnapshotAckFlagKeyframeRequest != 0,
-		)
+		if room := s.getRoom(); room != nil {
+			room.ackSnapshot(
+				s.playerID.Load(),
+				ack.Tick,
+				ack.Flags&protocol.SnapshotAckFlagKeyframeRequest != 0,
+			)
+		}
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.
 	default:
@@ -303,49 +342,71 @@ func (s *Server) acceptHandshake(tr transport, firstFrame []byte) (*Session, boo
 		return nil, false
 	}
 
-	sess, ok := s.reserveSession(tr, claims)
-	if !ok {
-		writeAck(protocol.HandshakeAck{
+	sess, roomID, queued, queuePos, rejectCode := s.reserveSession(tr, claims, req.RoomID)
+	if sess == nil {
+		ack := protocol.HandshakeAck{
 			Accepted:        false,
-			ErrorCode:       protocol.ErrorServerFull,
+			ErrorCode:       rejectCode,
 			ProtocolVersion: protocol.ProtocolVersion,
 			Message:         "server full",
 			ServerTimeMs:    uint64(now.UnixMilli()),
-		})
+		}
+		if rejectCode == protocol.ErrorRoomNotFound {
+			ack.Message = "room not found"
+		}
+		writeAck(ack)
 		s.totalRejected.Add(1)
 		return nil, false
+	}
+	message := "ok"
+	if queued {
+		message = "queued"
 	}
 	accepted := protocol.HandshakeAck{
 		Accepted:        true,
 		ErrorCode:       protocol.ErrorOK,
 		ProtocolVersion: protocol.ProtocolVersion,
-		Message:         "ok",
+		Message:         message,
 		ServerTimeMs:    uint64(now.UnixMilli()),
+		RoomID:          roomID,
+		Queued:          queued,
+		QueuePosition:   queuePos,
 	}
 	writeAck(accepted)
 	return sess, true
 }
 
-// reserveSession adds the session to the active set before the ack is sent so
-// capacity is enforced strictly.
-func (s *Server) reserveSession(tr transport, claims *auth.Claims) (*Session, bool) {
+// reserveSession adds the session to the active set and assigns it to a room
+// (or the queue) before the ack is sent so capacity is enforced strictly.
+func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom string) (*Session, string, bool, uint32, protocol.ErrorCode) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || len(s.sessions) >= s.cfg.MaxSessions {
-		return nil, false
+		return nil, "", false, 0, protocol.ErrorServerFull
 	}
 	sess := newSession(context.Background(), s, tr, claims)
+	roomID, queued, queuePos, err := s.pool.assign(sess, requestedRoom)
+	if err != nil {
+		if errors.Is(err, ErrRoomNotFound) {
+			return nil, "", false, 0, protocol.ErrorRoomNotFound
+		}
+		log.Printf("gateway: room assign failed: %v", err)
+		return nil, "", false, 0, protocol.ErrorServerFull
+	}
+	sess.queuedAtHandshake = queued
 	s.sessions[sess.id] = sess
 	s.totalAccepted.Add(1)
 	s.wg.Add(1)
-	log.Printf("gateway: session %s accepted user=%s transport=%s", sess.id, sess.userID, tr.Name())
-	return sess, true
+	log.Printf("gateway: session %s accepted user=%s transport=%s player=%d room=%q queued=%v", sess.id, sess.userID, tr.Name(), sess.PlayerID(), roomID, queued)
+	return sess, roomID, queued, queuePos, protocol.ErrorOK
 }
 
 func (s *Server) runSession(sess *Session) {
 	defer s.wg.Done()
 	sess.transport.Start()
-	sess.room.join(sess)
+	if !sess.queuedAtHandshake {
+		sess.announceJoin()
+	}
 	sess.loop()
 	sess.Close()
 	log.Printf("gateway: session %s closed user=%s transport=%s", sess.id, sess.userID, sess.transport.Name())
