@@ -13,6 +13,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/api"
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/db"
+	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
 func main() {
@@ -106,11 +107,14 @@ func main() {
 	})
 
 	cfg := api.Config{
-		Auth:           service,
-		RefreshTTL:     refreshTTL,
-		CookieSecure:   boolEnv("COOKIE_SECURE", true),
-		AllowedOrigins: splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
-		OAuthMock:      oauthMock,
+		Auth:            service,
+		RefreshTTL:      refreshTTL,
+		CookieSecure:    boolEnv("COOKIE_SECURE", true),
+		AllowedOrigins:  splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
+		OAuthMock:       oauthMock,
+		ServersGameURL:  getenv("GAME_INTERNAL_URL", "http://game:8081"),
+		ServiceToken:    getenv("SERVICE_TOKEN", servicetoken.DefaultDevToken),
+		ServersCacheTTL: durationEnv("SERVERS_CACHE_TTL", 1500*time.Millisecond),
 		RateLimits: auth.RateLimitConfig{
 			IPBurst:          floatEnv("AUTH_RATE_IP_BURST", 100),
 			IPRefillPerSec:   floatEnv("AUTH_RATE_IP_REFILL_PER_SEC", 1),

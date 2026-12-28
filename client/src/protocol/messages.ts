@@ -16,6 +16,7 @@ export interface Handshake {
   clientVersion: string;
   capabilities: number;
   nonce: number;
+  roomId?: string;
 }
 
 export interface HandshakeAck {
@@ -24,6 +25,9 @@ export interface HandshakeAck {
   protocolVersion: number;
   message: string;
   serverTimeMs: number;
+  roomId: string;
+  queued: boolean;
+  queuePosition: number;
 }
 
 export interface ErrorMessage {
@@ -44,6 +48,7 @@ export enum EventKind {
   CaptureProgress = 10,
   Chat = 11,
   KillFeed = 12,
+  RoomAssigned = 13,
 }
 
 export interface Event {
@@ -64,6 +69,7 @@ export function encodeHandshake(h: Handshake): Uint8Array {
   w.string(3, h.clientVersion);
   w.uint64(4, h.capabilities);
   w.uint64(5, h.nonce);
+  w.string(6, h.roomId ?? '');
   return frame(MessageType.Handshake, w.finish());
 }
 
@@ -75,6 +81,7 @@ export function decodeHandshake(data: Uint8Array): Handshake {
     clientVersion: '',
     capabilities: 0,
     nonce: 0,
+    roomId: '',
   };
   const r = new ProtoReader(payload);
   while (!r.done) {
@@ -100,6 +107,10 @@ export function decodeHandshake(data: Uint8Array): Handshake {
         expectWire(field, wire, WIRE_VARINT);
         out.nonce = r.readVarint();
         break;
+      case 6:
+        expectWire(field, wire, WIRE_BYTES);
+        out.roomId = r.readString();
+        break;
       default:
         r.skip(wire);
     }
@@ -114,6 +125,9 @@ export function encodeHandshakeAck(a: HandshakeAck): Uint8Array {
   w.uint32(3, a.protocolVersion);
   w.string(4, a.message);
   w.uint64(5, a.serverTimeMs);
+  w.string(6, a.roomId ?? '');
+  w.bool(7, a.queued ?? false);
+  w.uint32(8, a.queuePosition ?? 0);
   return frame(MessageType.HandshakeAck, w.finish());
 }
 
@@ -125,6 +139,9 @@ export function decodeHandshakeAck(data: Uint8Array): HandshakeAck {
     protocolVersion: 0,
     message: '',
     serverTimeMs: 0,
+    roomId: '',
+    queued: false,
+    queuePosition: 0,
   };
   const r = new ProtoReader(payload);
   while (!r.done) {
@@ -149,6 +166,18 @@ export function decodeHandshakeAck(data: Uint8Array): HandshakeAck {
       case 5:
         expectWire(field, wire, WIRE_VARINT);
         out.serverTimeMs = r.readVarint();
+        break;
+      case 6:
+        expectWire(field, wire, WIRE_BYTES);
+        out.roomId = r.readString();
+        break;
+      case 7:
+        expectWire(field, wire, WIRE_VARINT);
+        out.queued = r.readVarint() !== 0;
+        break;
+      case 8:
+        expectWire(field, wire, WIRE_VARINT);
+        out.queuePosition = r.readVarint();
         break;
       default:
         r.skip(wire);
@@ -270,6 +299,9 @@ export function negotiateHandshake(
       protocolVersion: PROTOCOL_VERSION,
       message,
       serverTimeMs,
+      roomId: '',
+      queued: false,
+      queuePosition: 0,
     };
     return { ack, error: new ProtocolError(ErrorCode.ProtocolVersionMismatch, message) };
   }
@@ -281,6 +313,9 @@ export function negotiateHandshake(
       protocolVersion: PROTOCOL_VERSION,
       message,
       serverTimeMs,
+      roomId: '',
+      queued: false,
+      queuePosition: 0,
     };
     return { ack, error: new ProtocolError(ErrorCode.AuthenticationFailed, message) };
   }
@@ -290,6 +325,9 @@ export function negotiateHandshake(
     protocolVersion: PROTOCOL_VERSION,
     message: 'ok',
     serverTimeMs,
+    roomId: '',
+    queued: false,
+    queuePosition: 0,
   };
   return { ack, error: null };
 }

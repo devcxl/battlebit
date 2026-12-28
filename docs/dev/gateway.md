@@ -136,3 +136,14 @@ go build ./...
 - 握手超时、反复连接/断线、原始 WebSocket 突然断开后服务不崩溃、会话与房间计数归零，且可继续接受新会话。
 
 不依赖 MySQL 或外部网络。
+
+## 8. 官方房间池与服务器发现（T7）
+
+- 配置化官方房间池：`game.Config.RoomPool`（环境变量 `GAME_ROOM_*`）定义单个官方房间模板：`Map`（默认 `training-400m`）、`Mode`（默认 `conquest`）、`MaxPlayers`（默认 32）、`FullPolicy`（`queue` 排队或 `new_room` 满员自动开新房，默认 `queue`）、`MaxRooms`、`InitialRooms`（默认 1）、`EmptyReclaimDelay`（默认 30s 空房延迟回收）。
+- 生命周期：启动时创建 `InitialRooms` 个房间；玩家握手携带 `Handshake.roomId` 时只能加入指定房间（不存在/已回收返回 `HandshakeAck{errorCode=RoomNotFound}`）；未指定时按顺序选择有容量的房间，满员按策略进入 FIFO 排队或新建房间（达到 `MaxRooms` 后排队）。空房在后台 janitor goroutine 中超过 `EmptyReclaimDelay` 后从池中移除，之后的新玩家按需创建新房间（id 递增如 `room-2`）。
+- 排队：满员时 `HandshakeAck{accepted=true, queued=true, queuePosition=N}`；有玩家离开/房间腾出容量时按 FIFO 自动分配，并向该会话发送 `Event{RoomAssigned, text=roomId}`，随后广播 `PlayerJoined`。所有容量判断在 RoomPool 互斥锁 + Room 保留成员下串行，避免并发超员。
+- `GET /internal/rooms` 返回实时 `{rooms:[{id,map,mode,players,maxPlayers,status,queue}]}`（`status`: `empty` / `open` / `full`）；`/internal/rooms` 与 `/internal/session` 均要求 `X-Service-Token` 头，值来自 `SERVICE_TOKEN`（未配置时使用开发默认 `battlebit-dev-service-token`，生产必须显式设置，api 与 game 使用同一值）。
+- `api` 的 `GET /api/servers` 需要玩家 JWT（`Authorization: Bearer`），带服务令牌查询 `GAME_INTERNAL_URL/internal/rooms`，并按 `SERVERS_CACHE_TTL`（默认 1.5s，1–2s）缓存；`game` 不直连数据库。
+- 服务间 `game → api`（后续 `POST /internal/matches`）同样约定使用 `X-Service-Token` 与 `SERVICE_TOKEN`。
+- 浏览器客户端登录后在服务器列表展示地图/模式/人数/状态/排队，点击加入通过 `/ws` 握手携带房间 id；满员显示排队位置并在被分配后自动进入房间。
+- Go headless：`client.Options.RoomID` 指定房间；`client.ListServers(ctx, apiURL, token, tlsConfig)` 查询服务器列表；`cmd/headless-client` 支持 `-list-servers -api-url`、`-room`、`-wait-room`。

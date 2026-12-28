@@ -22,6 +22,7 @@ export enum ErrorCode {
   IdleTimeout = 5,
   InvalidMessage = 6,
   ServerFull = 7,
+  RoomNotFound = 8,
 }
 
 export class ProtocolError extends Error {
