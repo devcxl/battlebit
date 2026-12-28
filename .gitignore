@@ -1,6 +1,9 @@
 node_modules/
 dist/
-.opencode/
+.opencode/*
+!.opencode/skills/
+.opencode/skills/*
+!.opencode/skills/gamedev/
 .worktree/
 *.log
 test-results/
