@@ -44,6 +44,7 @@ type LoadoutRequest struct {
 //	14 player_id uint32
 //	15 applied bool
 //	16 attachments string (T18 append-only canonical selection)
+//	17 effective_stats string (T19 append-only JSON effective weapon params)
 type LoadoutState struct {
 	Accepted            bool    `json:"accepted"`
 	Reason              string  `json:"reason"`
@@ -61,6 +62,7 @@ type LoadoutState struct {
 	PlayerID            uint32  `json:"playerId"`
 	Applied             bool    `json:"applied"`
 	Attachments         string  `json:"attachments"`
+	EffectiveStats      string  `json:"effectiveStats,omitempty"`
 }
 
 // EncodeLoadoutRequest encodes a LoadoutRequest frame (including type byte).
@@ -139,6 +141,7 @@ func EncodeLoadoutState(s LoadoutState) []byte {
 	payload = appendUint32Field(payload, 14, s.PlayerID)
 	payload = appendBoolField(payload, 15, s.Applied)
 	payload = appendStringField(payload, 16, s.Attachments)
+	payload = appendStringField(payload, 17, s.EffectiveStats)
 	return frame(MessageLoadoutState, payload)
 }
 
@@ -172,7 +175,7 @@ func DecodeLoadoutState(data []byte) (LoadoutState, error) {
 			case 15:
 				s.Applied = v != 0
 			}
-		case 2, 3, 4, 5, 6, 7, 16:
+		case 2, 3, 4, 5, 6, 7, 16, 17:
 			if err := expectWire(field, wire, wireBytes); err != nil {
 				return s, err
 			}
@@ -195,6 +198,8 @@ func DecodeLoadoutState(data []byte) (LoadoutState, error) {
 				s.Armor = string(b)
 			case 16:
 				s.Attachments = string(b)
+			case 17:
+				s.EffectiveStats = string(b)
 			}
 		case 8, 9, 10, 14:
 			if err := expectWire(field, wire, wireVarint); err != nil {

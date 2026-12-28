@@ -36,6 +36,8 @@ export interface LoadoutState {
   playerId: number;
   applied: boolean;
   attachments: string;
+  /** T19 append-only JSON effective weapon stats (omit when absent). */
+  effectiveStats?: string;
 }
 
 export function encodeLoadoutRequest(req: LoadoutRequest): Uint8Array {
@@ -105,6 +107,7 @@ export function encodeLoadoutState(s: LoadoutState): Uint8Array {
   w.uint32(14, s.playerId);
   w.bool(15, s.applied);
   w.string(16, s.attachments);
+  w.string(17, s.effectiveStats ?? '');
   return frame(MessageType.LoadoutState, w.finish());
 }
 
@@ -128,6 +131,7 @@ export function decodeLoadoutState(data: Uint8Array): LoadoutState {
     applied: false,
     attachments: '',
   };
+  let effectiveStats = '';
   const r = new ProtoReader(payload);
   while (!r.done) {
     const { field, wire } = r.readTag();
@@ -196,9 +200,14 @@ export function decodeLoadoutState(data: Uint8Array): LoadoutState {
         expectWire(field, wire, WIRE_BYTES);
         out.attachments = r.readString();
         break;
+      case 17:
+        expectWire(field, wire, WIRE_BYTES);
+        effectiveStats = r.readString();
+        break;
       default:
         r.skip(wire);
     }
   }
+  if (effectiveStats) out.effectiveStats = effectiveStats;
   return out;
 }

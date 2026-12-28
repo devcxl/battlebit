@@ -48,7 +48,9 @@ import {
   getWeaponById,
   getWeaponByNumericId,
   weaponAudioSlot,
+  type WeaponConfig,
 } from '../combat/weapons';
+import { resolveServerEffectiveWeapon } from '../combat/effective-stats';
 import type { PlayerLoadout } from '../classes/loadout';
 import type { CollisionWorld, Vec3 } from './collision';
 import { loadDefaultCollisionWorld } from './default-world';
@@ -216,8 +218,43 @@ export class GameSession {
           if (this.suppressServerSound) return;
           this.audioRouter.triggerSlot(slotId, opts);
         },
-        weaponAudioSlot,
+        weaponAudioSlot: (numericId) =>
+          this.resolveWeaponByNumericId(numericId)?.audioSlot ?? weaponAudioSlot(numericId),
       });
+  }
+
+  /** Server-confirmed effective weapon config for a numeric id (falls back to base). */
+  resolveWeaponByNumericId(numericId: number): WeaponConfig | undefined {
+    const base = getWeaponByNumericId(numericId);
+    if (!base) return undefined;
+    return resolveServerEffectiveWeapon(this.loadoutState, base);
+  }
+
+  /** Server-confirmed effective config for the currently active weapon. */
+  getActiveWeaponConfig(): WeaponConfig {
+    const hudId = this.combat.getState().hud.weaponNumericId;
+    if (hudId !== 0) {
+      const resolved = this.resolveWeaponByNumericId(hudId);
+      if (resolved) return resolved;
+    }
+    const primary = this.loadoutState?.primary
+      ? getWeaponById(this.loadoutState.primary)
+      : undefined;
+    const base = primary ?? defaultPrimaryWeapon();
+    return resolveServerEffectiveWeapon(this.loadoutState, base);
+  }
+
+  /** First-person weapon id for the applied weapon (authority-first). */
+  getLocalWeaponId(): string | null {
+    const hudId = this.combat.getState().hud.weaponNumericId;
+    if (hudId !== 0) {
+      const base = getWeaponByNumericId(hudId);
+      if (base) return base.id;
+    }
+    if (this.loadoutState?.primary && getWeaponById(this.loadoutState.primary)) {
+      return this.loadoutState.primary;
+    }
+    return null;
   }
 
   connect(): Promise<void> {
@@ -608,7 +645,9 @@ export class GameSession {
           const primary = this.loadoutState?.primary
             ? getWeaponById(this.loadoutState.primary)
             : undefined;
-          this.combat.initializeLocalWeapon(primary ?? defaultPrimaryWeapon());
+          this.combat.initializeLocalWeapon(
+            resolveServerEffectiveWeapon(this.loadoutState, primary ?? defaultPrimaryWeapon()),
+          );
         }
         this.predictor.applyAuthority(auth);
         const t = this.sentAt.get(auth.lastProcessedSeq);
@@ -892,8 +931,7 @@ export class GameSession {
             y: Math.sin(input.pitch),
             z: -Math.cos(input.yaw) * cp,
           };
-          const weapon =
-            getWeaponByNumericId(this.combat.getState().hud.weaponNumericId) ?? defaultPrimaryWeapon();
+          const weapon = this.getActiveWeaponConfig();
           this.combat.onLocalFire({ x: st.pos.x, y: st.pos.y + 1.4, z: st.pos.z }, dir, weapon);
         }
         this.predictor.applyLocalInput(input);

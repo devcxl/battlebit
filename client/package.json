@@ -15,6 +15,7 @@
     "test:e2e:audio": "playwright test --config playwright.audio.config.ts",
     "test:e2e:voice": "playwright test --config playwright.voice.config.ts",
     "test:e2e:playable": "playwright test --config playwright.playable.config.ts",
+    "test:e2e:loadout": "playwright test --config playwright.loadout.config.ts",
     "test:e2e:squad": "playwright test --config playwright.squad.config.ts",
     "test:e2e:vehicles": "playwright test --config playwright.vehicles.config.ts"
   },

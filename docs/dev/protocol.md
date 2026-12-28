@@ -423,6 +423,7 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 | `playerId` | 14 | uint32 | 接收者玩家实体 id |
 | `applied` | 15 | bool | 配装是否已生效（false 表示下次重生生效） |
 | `attachments` | 16 | string | T18 追加：当前/待生效附件选择规范字符串 |
+| `effectiveStats` | 17 | string | T19 追加：当前/待生效配装的服务器有效武器参数 JSON（`{primary,secondary}`，空值省略；旧 golden 向量字节不变） |
 
 ### 5.8 小队系统（T27）：`SquadState`（类型 15）、`SquadRequest`（类型 16）与小队事件
 

@@ -57,6 +57,34 @@ export interface WeaponsData {
   weapons: WeaponConfig[];
 }
 
+export const WEAPON_CATEGORY_ORDER = [
+  'ar',
+  'carbine',
+  'pdw',
+  'smg',
+  'lsg',
+  'lmg',
+  'dmr',
+  'sniper',
+  'pistol',
+] as const;
+
+export const WEAPON_CATEGORY_LABELS: Record<string, string> = {
+  ar: '突击步枪',
+  carbine: '卡宾枪',
+  pdw: '个人防卫武器',
+  smg: '冲锋枪',
+  lsg: '霰弹枪',
+  lmg: '轻机枪',
+  dmr: '精确射手步枪',
+  sniper: '狙击步枪',
+  pistol: '手枪',
+};
+
+export function weaponCategoryLabel(category: string): string {
+  return WEAPON_CATEGORY_LABELS[category] ?? category;
+}
+
 const data = weaponsJson as unknown as WeaponsData;
 const byNumeric = new Map<number, WeaponConfig>();
 const byId = new Map<string, WeaponConfig>();
@@ -84,4 +112,9 @@ export function defaultPrimaryWeapon(): WeaponConfig {
 
 export function weaponAudioSlot(numericId: number): string {
   return getWeaponByNumericId(numericId)?.audioSlot ?? 'weapon_fire_rifle';
+}
+
+/** All 47 official T18 weapons (numericId 100–146), excluding trial compat entries. */
+export function officialWeapons(): WeaponConfig[] {
+  return data.weapons.filter((w) => w.numericId >= 100);
 }
