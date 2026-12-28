@@ -103,6 +103,11 @@ export enum EventKind {
   PlaceableRepairCompleted = 57,
   PlaceableCleared = 58,
   PlaceableDenied = 59,
+  BeaconPlaced = 60,
+  BeaconDamaged = 61,
+  BeaconDestroyed = 62,
+  BeaconRemoved = 63,
+  BeaconDenied = 64,
 }
 
 export interface Event {

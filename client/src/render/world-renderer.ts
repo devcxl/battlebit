@@ -23,6 +23,7 @@ import {
   computeWorldMarkers,
   type WorldMarkersDebug,
 } from './world-markers';
+import { BeaconView } from './beacon-view';
 import {
   AutoQualityController,
   DynamicResolutionController,
@@ -383,6 +384,7 @@ export class WorldRenderer {
   private readonly vehicleInterpolator!: VehicleInterpolator;
   private unsubscribeVehicles: (() => void) | null = null;
   private readonly markersView!: WorldMarkersView;
+  private readonly beaconView!: BeaconView;
   private readonly weaponLayer!: WeaponLayer;
   private readonly destructionView!: DestructionView;
   private readonly placeablesView!: PlaceablesView;
@@ -505,6 +507,8 @@ export class WorldRenderer {
       this.vehicleInterpolator = new VehicleInterpolator();
       this.markersView = new WorldMarkersView();
       this.scene.add(this.markersView.group);
+      this.beaconView = new BeaconView();
+      this.scene.add(this.beaconView.group);
       this.weaponLayer = new WeaponLayer({
         fov: this.camera.fov,
         aspect: width / height,
@@ -668,6 +672,7 @@ export class WorldRenderer {
     this.session = session;
     this.destructionView.reset();
     this.placeablesView.reset();
+    this.beaconView.update(null);
     if (!session) {
       this.publishState();
       return;
@@ -1160,6 +1165,7 @@ export class WorldRenderer {
       match,
       origin,
       markerState: this.session?.getMarkerState() ?? null,
+      beaconState: this.session?.getBeaconState() ?? null,
     });
     this.markersView.update(markers);
   }
@@ -1264,6 +1270,7 @@ export class WorldRenderer {
         elapsedSeconds: now / 1000,
       });
       this.syncWorldMarkers(withClasses, localId, now);
+      this.beaconView.update(this.session?.getBeaconState() ?? null);
     }
     this.destructionView.update(dt);
     this.placeablesView.update(dt);
@@ -1409,6 +1416,7 @@ export class WorldRenderer {
     this.destructionView.dispose();
     this.placeablesView.dispose();
     this.markersView.dispose();
+    this.beaconView.dispose();
     disposeBuiltWorld(this.built);
     this.renderer.dispose();
     this.renderer.domElement.remove();

@@ -39,6 +39,10 @@ function spawnUnavailableReason(reason?: string): string {
       return '信标已被摧毁';
     case 'beacon_expired':
       return '信标已过期';
+    case 'beacon_not_owned':
+      return '信标不属于你的小队';
+    case 'not_squad_member':
+      return '不是你的小队成员';
     case 'vehicle_unavailable':
       return '载具不可用';
     default:

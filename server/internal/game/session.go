@@ -49,11 +49,11 @@ type Session struct {
 func newSession(parent context.Context, srv *Server, tr transport, claims *auth.Claims) *Session {
 	ctx, cancel := context.WithCancel(parent)
 	sess := &Session{
-		server:    srv,
-		transport: tr,
-		id:        fmt.Sprintf("s%d", srv.nextSessionID.Add(1)),
-		userID:    claims.Subject,
-		tokenSID:  claims.SessionID,
+		server:       srv,
+		transport:    tr,
+		id:           fmt.Sprintf("s%d", srv.nextSessionID.Add(1)),
+		userID:       claims.Subject,
+		tokenSID:     claims.SessionID,
 		limiter:      newTokenBucket(srv.cfg.Limits.RateBurst, srv.cfg.Limits.RatePerSecond, time.Now()),
 		voiceLimiter: newTokenBucket(srv.cfg.Voice.RateBurst, srv.cfg.Voice.RatePerSecond, time.Now()),
 		voiceOut:     make(chan []byte, srv.cfg.Voice.QueueSize),
@@ -353,6 +353,17 @@ func (s *Session) handleInbound(in inbound) bool {
 			// Squad rejections are audited by the room and returned as
 			// EventSquadRequestDenied; they never disconnect the session.
 			_ = room.requestSquad(s.playerID.Load(), req.Action, req.SquadID)
+		}
+	case protocol.MessageBeaconRequest:
+		req, err := protocol.DecodeBeaconRequest(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid beacon request")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Beacon rejections are audited by the room and returned as
+			// EventBeaconDenied; they never disconnect the session.
+			_ = room.requestSquadBeacon(s.playerID.Load(), req)
 		}
 	case protocol.MessageVehicleCommand:
 		cmd, err := protocol.DecodeVehicleCommand(in.data)

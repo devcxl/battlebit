@@ -23,6 +23,12 @@
   "medicKitHealth": 100,
   "squadSpawnCombatBlockSeconds": 0,
   "squadSpawnBlockWhileBusy": true,
+  "squadBeaconCooldownSeconds": 120,
+  "squadBeaconHealth": 150,
+  "squadBeaconLifetimeSeconds": 0,
+  "squadBeaconPlaceRange": 3.0,
+  "squadBeaconRadius": 0.5,
+  "squadBeaconHeight": 1.5,
   "beaconDemo": false,
   "vehicleDemo": false
 }

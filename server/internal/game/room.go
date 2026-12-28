@@ -45,9 +45,9 @@ type Room struct {
 	txBytes    atomic.Uint64
 	txMessages atomic.Uint64
 
-	voiceMu       sync.Mutex
-	voiceActive   map[uint32]time.Time
-	voiceCfg      voice.Config
+	voiceMu     sync.Mutex
+	voiceActive map[uint32]time.Time
+	voiceCfg    voice.Config
 
 	reporter      *matchReporter
 	matchStartMu  sync.Mutex
@@ -83,20 +83,20 @@ func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, ru
 		return nil, err
 	}
 	room := &Room{
-		name:       name,
-		mapName:    tmpl.Map,
-		mode:       tmpl.Mode,
-		maxPlayers: tmpl.MaxPlayers,
-		sim:        sim,
-		members:    make(map[uint32]*Session),
+		name:        name,
+		mapName:     tmpl.Map,
+		mode:        tmpl.Mode,
+		maxPlayers:  tmpl.MaxPlayers,
+		sim:         sim,
+		members:     make(map[uint32]*Session),
 		joined:      make(map[uint32]bool),
 		voiceActive: make(map[uint32]time.Time),
 		voiceCfg:    voice.NormalizeConfig(voiceCfg),
 		emptySince:  time.Now(),
-		stopCh:     make(chan struct{}),
-		doneCh:     make(chan struct{}),
-		tickStats:  newTickHistogram(4096),
-		reporter:   reporter,
+		stopCh:      make(chan struct{}),
+		doneCh:      make(chan struct{}),
+		tickStats:   newTickHistogram(4096),
+		reporter:    reporter,
 	}
 	for i := 0; i < tmpl.Bots; i++ {
 		id, err := sim.Join()
@@ -408,6 +408,10 @@ func (r *Room) requestSquad(playerID uint32, action uint32, squadID string) erro
 
 func (r *Room) requestMedicalAction(playerID uint32, action, targetID uint32) error {
 	return r.sim.RequestMedicalAction(playerID, action, targetID)
+}
+
+func (r *Room) requestSquadBeacon(playerID uint32, req protocol.BeaconRequest) error {
+	return r.sim.RequestSquadBeacon(playerID, req)
 }
 
 func (r *Room) requestVehicleCommand(playerID uint32, cmd protocol.VehicleCommand) error {

@@ -247,6 +247,29 @@ func (r *Room) stageProjectilesLocked() {
 				Alive:  true,
 			})
 		}
+		// T28 active beacon AABB targets (only enemies can hit due to team check
+		// inside StepProjectile; friendly bullets pass through).
+		for _, b := range r.activeBeaconsLocked() {
+			if b.Destroyed || b.Health <= 0 || b.Team == 0 {
+				continue
+			}
+			radius := r.medicalCfg.SquadBeaconRadius
+			height := r.medicalCfg.SquadBeaconHeight
+			if radius <= 0 {
+				radius = 0.5
+			}
+			if height <= 0 {
+				height = 1.5
+			}
+			targets = append(targets, combat.Target{
+				Team:     b.Team,
+				Pos:      mapbake.Vec3{b.Pos[0], r.world.HeightAt(b.Pos[0], b.Pos[2]), b.Pos[2]},
+				Radius:   radius,
+				Height:   height,
+				Alive:    true,
+				BeaconID: b.ID,
+			})
+		}
 		if len(proj.VehicleTargets) > 0 {
 			vids := make([]uint32, 0, len(proj.VehicleTargets))
 			for vid := range proj.VehicleTargets {
@@ -314,6 +337,31 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 			PosX:     hit.Point[0],
 			PosY:     hit.Point[1],
 			PosZ:     hit.Point[2],
+		})
+		return
+	}
+	if hit.Kind == "beacon" {
+		weapon := proj.Weapon
+		if weapon == nil {
+			weapon, _ = r.combatCfg.Registry.WeaponByID(proj.WeaponID)
+		}
+		if weapon != nil && hit.BeaconID != "" {
+			raw := combat.RawDamage(weapon, hit.Distance, false)
+			damage := int(math.Round(raw))
+			if damage > 0 {
+				r.damageBeaconLocked(hit.BeaconID, damage, proj.OwnerID)
+			}
+		}
+		r.pendingEvents = append(r.pendingEvents, protocol.Event{
+			Kind:    protocol.EventBulletImpact,
+			Tick:    r.tick,
+			ActorID: proj.OwnerID,
+			Text:    "beacon",
+			Param1:  4,
+			Value:   hit.Distance,
+			PosX:    hit.Point[0],
+			PosY:    hit.Point[1],
+			PosZ:    hit.Point[2],
 		})
 		return
 	}

@@ -56,6 +56,8 @@ type Target struct {
 	Alive  bool
 	// VehicleID is non-zero for vehicle AABB targets (T32 M134/vehicle guns).
 	VehicleID uint32
+	// BeaconID is non-empty for T28 deployable spawn beacon AABB targets.
+	BeaconID string
 }
 
 // HitResult describes a projectile termination event.
@@ -66,7 +68,9 @@ type HitResult struct {
 	Distance float64
 	TargetID uint32
 	// VehicleID is non-zero when Kind == "vehicle".
-	VehicleID  uint32
+	VehicleID uint32
+	// BeaconID is non-empty when Kind == "beacon".
+	BeaconID   string
 	Headshot   bool
 	WorldBoxID string
 }
@@ -176,12 +180,13 @@ func StepProjectile(world CollisionWorld, p *Projectile, targets []Target, cfg C
 		bestT := math.Inf(1)
 		var bestTarget uint32
 		var bestVehicle uint32
+		var bestBeacon string
 		bestHead := false
 		for _, t := range targets {
 			if !t.Alive || t.Team == p.Team {
 				continue
 			}
-			if t.VehicleID == 0 && t.ID == p.OwnerID {
+			if t.VehicleID == 0 && t.BeaconID == "" && t.ID == p.OwnerID {
 				continue
 			}
 			if t.Radius <= 0 || t.Height <= 0 {
@@ -193,6 +198,7 @@ func StepProjectile(world CollisionWorld, p *Projectile, targets []Target, cfg C
 				bestT = bt
 				bestTarget = t.ID
 				bestVehicle = t.VehicleID
+				bestBeacon = t.BeaconID
 				// Head is the top zone of the player AABB; determine after
 				// computing the exact hit point so a narrower head box cannot
 				// be shadowed by the wider body front face.
@@ -205,7 +211,7 @@ func StepProjectile(world CollisionWorld, p *Projectile, targets []Target, cfg C
 			}
 		}
 		playerDist := math.Inf(1)
-		if bestTarget != 0 {
+		if bestTarget != 0 || bestVehicle != 0 || bestBeacon != "" {
 			playerDist = bestT * length
 		}
 		if !math.IsInf(playerDist, 1) && (!hasWorld || playerDist <= worldHit.T) {
@@ -220,6 +226,9 @@ func StepProjectile(world CollisionWorld, p *Projectile, targets []Target, cfg C
 			if bestVehicle != 0 {
 				kind = "vehicle"
 				surface = "vehicle"
+			} else if bestBeacon != "" {
+				kind = "beacon"
+				surface = "beacon"
 			}
 			return HitResult{
 				Kind:      kind,
@@ -228,6 +237,7 @@ func StepProjectile(world CollisionWorld, p *Projectile, targets []Target, cfg C
 				Distance:  p.Traveled,
 				TargetID:  bestTarget,
 				VehicleID: bestVehicle,
+				BeaconID:  bestBeacon,
 				Headshot:  bestHead,
 			}, false
 		}

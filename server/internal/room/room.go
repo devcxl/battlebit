@@ -257,6 +257,13 @@ type Room struct {
 	medicalForceAll          bool
 	spawnProviders           []SpawnProvider
 	beacons                  []SpawnBeacon
+	squadBeacons             []SquadBeacon
+	beaconCooldowns          map[string]uint32
+	nextBeaconSeq            uint64
+	beaconForceAll           bool
+	beaconForceByPlayer      map[uint32]bool
+	beaconRejectCounts       map[string]uint64
+	beaconRejectLog          []BeaconRejectRecord
 	vehicleSpawns            []VehicleSpawnPoint
 	projectiles              []*combat.Projectile
 	nextProjectileID         uint64
@@ -368,6 +375,9 @@ func New(cfg Config) (*Room, error) {
 		medicalRejectCounts:     make(map[string]uint64),
 		medicalDirty:            make(map[uint32]bool),
 		spawnProviders:          []SpawnProvider{squadSpawnProvider(), beaconSpawnProvider(), vehicleSpawnProvider()},
+		beaconCooldowns:         make(map[string]uint32),
+		beaconForceByPlayer:     make(map[uint32]bool),
+		beaconRejectCounts:      make(map[string]uint64),
 		destructionPending:      make(map[uint32]bool),
 		matchParticipants:       make(map[int64]*MatchParticipant),
 		chatRejectCounts:        make(map[string]uint64),
@@ -1020,6 +1030,7 @@ func (r *Room) buildOutboundLocked() []Outbound {
 	frames = r.appendDestructionFramesLocked(frames, real)
 	frames = r.appendPlaceablesFramesLocked(frames, real)
 	frames = r.appendSquadFramesLocked(frames, real)
+	frames = r.appendBeaconFramesLocked(frames, real)
 	frames = r.appendMedicalFramesLocked(frames, real)
 	frames = r.appendMarkerFramesLocked(frames, real)
 	frames = append(frames, r.flushDirectFramesLocked()...)
@@ -1538,6 +1549,35 @@ func (r *Room) Digest() string {
 		writeU32(kit.ExpireTick)
 		writeF64(kit.HealAccum)
 		writeU32(kit.CreatedTick)
+	}
+	// T28 squad spawn beacon state + cooldowns.
+	writeU32(uint32(len(r.squadBeacons)))
+	for _, b := range r.squadBeacons {
+		h.Write([]byte(b.ID))
+		h.Write([]byte{0})
+		h.Write([]byte(b.SquadID))
+		h.Write([]byte{0})
+		h.Write([]byte{b.Team})
+		writeU32(b.OwnerID)
+		for k := 0; k < 3; k++ {
+			writeF64(b.Pos[k])
+		}
+		writeF64(b.Yaw)
+		writeU32(uint32(b.Health))
+		writeU32(uint32(b.MaxHealth))
+		writeU32(b.CreatedTick)
+		writeU32(b.ExpireTick)
+	}
+	squadIDs := make([]string, 0, len(r.beaconCooldowns))
+	for id := range r.beaconCooldowns {
+		squadIDs = append(squadIDs, id)
+	}
+	sort.Strings(squadIDs)
+	writeU32(uint32(len(squadIDs)))
+	for _, id := range squadIDs {
+		h.Write([]byte(id))
+		h.Write([]byte{0})
+		writeU32(r.beaconCooldowns[id])
 	}
 	reasons := make([]string, 0, len(r.combatRejectCounts))
 	for reason := range r.combatRejectCounts {

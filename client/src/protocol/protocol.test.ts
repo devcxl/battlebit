@@ -21,6 +21,10 @@ import {
   decodeRespawnRequest,
   decodeSquadRequest,
   decodeSquadState,
+  decodeBeaconState,
+  decodeBeaconRequest,
+  encodeBeaconState,
+  encodeBeaconRequest,
   encodeMatchState,
   encodeRespawnRequest,
   encodeSquadRequest,
@@ -463,5 +467,47 @@ describe('T18 attachment selection protocol', () => {
     const wire = encodeLoadoutState(withStats);
     expect(decodeLoadoutState(wire)).toEqual(withStats);
     expect(wire.length).toBeGreaterThan(emptyWire.length);
+  });
+});
+
+describe('T28 squad spawn beacon protocol', () => {
+  it('round-trips BeaconRequest/BeaconState and keeps append-only numbering', () => {
+    const req = { action: 0, hasPos: true, posX: 1.5, posY: 0, posZ: -2.25 };
+    const reqWire = encodeBeaconRequest(req);
+    expect(reqWire[0]).toBe(MessageType.BeaconRequest);
+    expect(decodeBeaconRequest(reqWire)).toEqual(req);
+    const state = {
+      tick: 321,
+      cooldownRemainingMs: 60000,
+      cooldownTotalMs: 120000,
+      canPlace: false,
+      hasActiveBeacon: true,
+      activeBeaconId: 'blue-1-1',
+      beacons: [
+        {
+          id: 'blue-1-1',
+          squadId: 'blue-1',
+          team: 1,
+          ownerId: 7,
+          posX: 1.5,
+          posY: 0,
+          posZ: -2.25,
+          yaw: 0.5,
+          health: 120,
+          maxHealth: 150,
+          remainingMs: 0,
+        },
+      ],
+    };
+    const stateWire = encodeBeaconState(state);
+    expect(stateWire[0]).toBe(MessageType.BeaconState);
+    expect(decodeBeaconState(stateWire)).toEqual(state);
+    expect(MessageType.BeaconRequest).toBe(29);
+    expect(MessageType.BeaconState).toBe(30);
+    expect(EventKind.BeaconPlaced).toBe(60);
+    expect(EventKind.BeaconDamaged).toBe(61);
+    expect(EventKind.BeaconDestroyed).toBe(62);
+    expect(EventKind.BeaconRemoved).toBe(63);
+    expect(EventKind.BeaconDenied).toBe(64);
   });
 });

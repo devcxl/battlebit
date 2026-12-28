@@ -31,6 +31,8 @@ export enum MessageType {
   MedicalState = 26,
   PlaceablesState = 27,
   PlaceablesCommand = 28,
+  BeaconRequest = 29,
+  BeaconState = 30,
 }
 
 export enum ErrorCode {

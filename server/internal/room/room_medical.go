@@ -1154,22 +1154,20 @@ func (r *Room) RemoveSpawnBeacon(id string) bool {
 	return false
 }
 
-// DamageSpawnBeacon damages/destroys a spawn beacon (T28 reuse).
+// DamageSpawnBeacon damages/destroys an explicit or T28 squad spawn beacon.
+// Squad beacon destruction removes the beacon and restarts the squad cooldown.
 func (r *Room) DamageSpawnBeacon(id string, damage int) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	for i := range r.beacons {
-		if r.beacons[i].ID == id {
-			r.beacons[i].Health -= damage
-			if r.beacons[i].Health <= 0 {
-				r.beacons[i].Health = 0
-				r.beacons[i].Destroyed = true
-			}
-			r.forceMatchState = true
-			return true
-		}
-	}
-	return false
+	return r.damageBeaconLocked(id, damage, 0)
+}
+
+// DamageSquadBeacon applies actor-attributed damage to a spawn beacon (used by
+// projectiles/explosions) and returns true when the beacon existed.
+func (r *Room) DamageSquadBeacon(id string, damage int, actorID uint32) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.damageBeaconLocked(id, damage, actorID)
 }
 
 // SetVehicleSpawnPoints registers vehicle spawn anchors for a team (T30
@@ -1205,6 +1203,18 @@ func (r *Room) RegisterSpawnProvider(provider SpawnProvider) {
 
 func (r *Room) activeBeaconsLocked() []SpawnBeacon {
 	out := append([]SpawnBeacon(nil), r.beacons...)
+	for _, b := range r.squadBeacons {
+		out = append(out, SpawnBeacon{
+			ID:         b.ID,
+			Team:       b.Team,
+			SquadID:    b.SquadID,
+			Pos:        b.Pos,
+			Yaw:        b.Yaw,
+			Health:     b.Health,
+			MaxHealth:  b.MaxHealth,
+			ExpireTick: b.ExpireTick,
+		})
+	}
 	if len(out) == 0 && r.medicalCfg.BeaconDemo {
 		for _, team := range []uint8{TeamBlue, TeamRed} {
 			pos, yaw := r.baseSpawnPoseLocked(team, 99, 0)

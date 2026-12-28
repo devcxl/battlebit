@@ -139,6 +139,12 @@ const (
 	EventPlaceableRepairCompleted EventKind = 57
 	EventPlaceableCleared         EventKind = 58
 	EventPlaceableDenied          EventKind = 59
+	// T28 append-only squad spawn beacon events (after T24).
+	EventBeaconPlaced    EventKind = 60
+	EventBeaconDamaged   EventKind = 61
+	EventBeaconDestroyed EventKind = 62
+	EventBeaconRemoved   EventKind = 63
+	EventBeaconDenied    EventKind = 64
 )
 
 // Event is a reliable event/control message.
