@@ -17,6 +17,8 @@ export enum MessageType {
   DestructionState = 12,
   LoadoutRequest = 13,
   LoadoutState = 14,
+  SquadState = 15,
+  SquadRequest = 16,
 }
 
 export enum ErrorCode {

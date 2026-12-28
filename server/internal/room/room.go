@@ -18,6 +18,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	"github.com/devcxl/battlebit/server/internal/rules"
+	"github.com/devcxl/battlebit/server/internal/squad"
 )
 
 const (
@@ -191,6 +192,11 @@ type Room struct {
 	respawnRejectLog         []RespawnRejectRecord
 	forceMatchState          bool
 	forceMatchStateByPlayer  map[uint32]bool
+	squad                    *squad.Manager
+	squadForceAll            bool
+	squadForceByPlayer       map[uint32]bool
+	squadRejectCounts        map[string]uint64
+	squadRejectLog           []SquadRejectRecord
 	projectiles              []*combat.Projectile
 	nextProjectileID         uint64
 	pendingEvents            []protocol.Event
@@ -249,6 +255,9 @@ func New(cfg Config) (*Room, error) {
 		loadoutRejected:         make(map[uint32]string),
 		respawnRejectCounts:     make(map[string]uint64),
 		forceMatchStateByPlayer: make(map[uint32]bool),
+		squad:                   squad.NewManager(normalized.SquadMaxMembers),
+		squadForceByPlayer:      make(map[uint32]bool),
+		squadRejectCounts:       make(map[string]uint64),
 		destructionPending:      make(map[uint32]bool),
 	}
 	classesPath := normalized.ClassesPath
@@ -277,6 +286,9 @@ func New(cfg Config) (*Room, error) {
 	aoiCfg := normalized.AOI
 	aoiCfg.AlwaysSend = func(listenerID uint32) []uint32 {
 		ids := []uint32{listenerID}
+		if r.squad != nil {
+			ids = append(ids, r.squad.MemberIDs(listenerID)...)
+		}
 		if r.alwaysSendFn != nil {
 			ids = append(ids, r.alwaysSendFn(listenerID)...)
 		}
@@ -516,6 +528,7 @@ func (r *Room) Leave(playerID uint32) {
 	}
 	team := p.Team
 	wasCaptain := p.IsCaptain
+	r.cleanupSquadOnRemovalLocked(playerID)
 	delete(r.players, playerID)
 	delete(r.slots, playerID)
 	delete(r.snapStates, playerID)
@@ -820,6 +833,7 @@ func (r *Room) buildOutboundLocked() []Outbound {
 		}
 	}
 	frames = r.appendDestructionFramesLocked(frames, real)
+	frames = r.appendSquadFramesLocked(frames, real)
 	if r.rules != nil {
 		dueAll := r.forceMatchState || r.tick%r.cfg.MatchStateInterval == 0
 		for _, p := range real {
@@ -1249,6 +1263,11 @@ func (r *Room) Digest() string {
 	}
 	if r.destruction != nil {
 		d := r.destruction.Digest()
+		writeU32(uint32(len(d)))
+		h.Write([]byte(d))
+	}
+	if r.squad != nil {
+		d := r.squad.DigestString()
 		writeU32(uint32(len(d)))
 		h.Write([]byte(d))
 	}

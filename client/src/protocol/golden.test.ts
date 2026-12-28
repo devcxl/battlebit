@@ -45,6 +45,12 @@ import {
   encodeLoadoutState,
   type LoadoutRequest,
   type LoadoutState,
+  decodeSquadState,
+  encodeSquadState,
+  decodeSquadRequest,
+  encodeSquadRequest,
+  type SquadState,
+  type SquadRequest,
 } from './index';
 
 interface GoldenVector {
@@ -282,6 +288,22 @@ describe('shared protocol golden vectors', () => {
           const dec = decodeLoadoutState(wantBytes);
           expect(dec).toEqual(v);
           expect(bytesToHex(encodeLoadoutState(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'squad_state': {
+          const v = vec.value as SquadState;
+          expect(bytesToHex(encodeSquadState(v))).toBe(vec.encodedHex);
+          const dec = decodeSquadState(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeSquadState(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'squad_request': {
+          const v = vec.value as SquadRequest;
+          expect(bytesToHex(encodeSquadRequest(v))).toBe(vec.encodedHex);
+          const dec = decodeSquadRequest(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeSquadRequest(dec))).toBe(vec.encodedHex);
           break;
         }
         case 'destruction_state': {

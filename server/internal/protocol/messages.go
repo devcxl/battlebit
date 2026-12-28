@@ -94,6 +94,11 @@ const (
 	// param1=primary numeric weapon id, param2=secondary numeric weapon id,
 	// value=current armor points).
 	EventPlayerLoadoutChanged EventKind = 21
+	// T27 squad events (append-only numbering, after T17).
+	EventSquadJoined        EventKind = 22
+	EventSquadLeft          EventKind = 23
+	EventSquadLeaderChanged EventKind = 24
+	EventSquadRequestDenied EventKind = 25
 )
 
 // Event is a reliable event/control message.

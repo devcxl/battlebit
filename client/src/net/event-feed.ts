@@ -1,6 +1,6 @@
 import { EventKind, type Event } from '../protocol';
 
-export type FeedKind = 'kill' | 'capture' | 'match' | 'spawn' | 'denied' | 'system';
+export type FeedKind = 'kill' | 'capture' | 'match' | 'spawn' | 'denied' | 'squad' | 'system';
 
 export interface FeedEntry {
   id: number;
@@ -57,6 +57,25 @@ function reasonLabel(reason: string): string {
       return '未阵亡';
     case 'match_finished':
       return '对局已结束';
+    default:
+      return reason || '未知原因';
+  }
+}
+
+export function squadReasonLabel(reason: string): string {
+  switch (reason) {
+    case 'already_in_squad':
+      return '你已在小队中，请先离队';
+    case 'squad_not_found':
+      return '小队不存在';
+    case 'squad_full':
+      return '小队已满员（最多 8 人）';
+    case 'cross_team':
+      return '不能加入其他队伍的小队';
+    case 'not_in_squad':
+      return '你当前不在小队中';
+    case 'invalid_action':
+      return '无效的小队操作';
     default:
       return reason || '未知原因';
   }
@@ -134,6 +153,62 @@ export function eventToFeedEntry(event: Event, localPlayerId: number): Omit<Feed
         headshot: false,
         team: 0,
         important: false,
+      };
+    }
+    case EventKind.SquadJoined: {
+      const who = event.actorId === localPlayerId ? '你' : playerLabel(event.actorId);
+      return {
+        kind: 'squad',
+        text: `${who} 加入了小队 ${event.text}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
+        weaponNumericId: 0,
+        headshot: false,
+        team: event.param1,
+        important: event.actorId === localPlayerId,
+      };
+    }
+    case EventKind.SquadLeft: {
+      const who = event.actorId === localPlayerId ? '你' : playerLabel(event.actorId);
+      const suffix = event.param2 === 1 ? '（小队解散）' : '';
+      return {
+        kind: 'squad',
+        text: `${who} 离开了小队 ${event.text}${suffix}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: event.actorId === localPlayerId,
+      };
+    }
+    case EventKind.SquadLeaderChanged: {
+      const who = event.actorId === localPlayerId ? '你' : playerLabel(event.actorId);
+      return {
+        kind: 'squad',
+        text: `${who} 成为小队 ${event.text} 队长`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: event.targetId,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: event.actorId === localPlayerId || event.targetId === localPlayerId,
+      };
+    }
+    case EventKind.SquadRequestDenied: {
+      return {
+        kind: 'squad',
+        text: `小队操作被拒绝：${squadReasonLabel(event.text)}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: true,
       };
     }
     default:

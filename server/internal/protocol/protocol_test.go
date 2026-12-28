@@ -70,6 +70,20 @@ func TestHandshakeAcceptAndAuthPlaceholder(t *testing.T) {
 	}
 }
 
+func TestSquadMessageAndEventNumbersAppendOnly(t *testing.T) {
+	if MessageDestructionState != 12 || MessageLoadoutRequest != 13 || MessageLoadoutState != 14 ||
+		MessageSquadState != 15 || MessageSquadRequest != 16 {
+		t.Fatalf("message numbers changed: %d %d %d %d %d",
+			MessageDestructionState, MessageLoadoutRequest, MessageLoadoutState, MessageSquadState, MessageSquadRequest)
+	}
+	if EventStructureCollapsed != 20 || EventPlayerLoadoutChanged != 21 || EventSquadJoined != 22 ||
+		EventSquadLeft != 23 || EventSquadLeaderChanged != 24 || EventSquadRequestDenied != 25 {
+		t.Fatalf("event numbers changed: %d %d %d %d %d %d",
+			EventStructureCollapsed, EventPlayerLoadoutChanged, EventSquadJoined, EventSquadLeft,
+			EventSquadLeaderChanged, EventSquadRequestDenied)
+	}
+}
+
 func TestErrorCodesAreStable(t *testing.T) {
 	if ErrorOK != 0 || ErrorProtocolVersionMismatch != 1 || ErrorAuthenticationFailed != 2 {
 		t.Fatalf("error codes changed: %d %d %d", ErrorOK, ErrorProtocolVersionMismatch, ErrorAuthenticationFailed)

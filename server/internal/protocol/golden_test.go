@@ -255,6 +255,27 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 	if err != nil {
 		t.Fatalf("encode destruction state: %v", err)
 	}
+	squadState := SquadState{
+		Tick:     1234,
+		SquadID:  "blue-1",
+		Team:     1,
+		LeaderID: 7,
+		Members: []SquadMember{
+			{
+				PlayerID: 7, Team: 1, Leader: true, Alive: true, Health: 100,
+				PosX: 12.5, PosY: 0.5, PosZ: -33.25, Yaw: 0.75, ClassID: "medic",
+			},
+			{
+				PlayerID: 9, Team: 1, Leader: false, Alive: false, Downed: true, Health: 0,
+				PosX: -4, PosY: 1, PosZ: 8, Yaw: -1.5, ClassID: "assault",
+			},
+		},
+		Squads: []SquadSummary{
+			{ID: "blue-1", Team: 1, LeaderID: 7, MemberCount: 2, MaxMembers: 8, Full: false},
+			{ID: "blue-2", Team: 1, LeaderID: 11, MemberCount: 8, MaxMembers: 8, Full: true},
+		},
+	}
+	squadRequest := SquadRequest{Action: SquadActionJoin, SquadID: "blue-1"}
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
@@ -292,6 +313,8 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "event_part_destroyed", Kind: "event", Value: mustRaw(t, eventPartDestroyed), EncodedHex: hex.EncodeToString(EncodeEvent(eventPartDestroyed))},
 		{Name: "event_structure_collapsed", Kind: "event", Value: mustRaw(t, eventCollapsed), EncodedHex: hex.EncodeToString(EncodeEvent(eventCollapsed))},
 		{Name: "destruction_state", Kind: "destruction_state", Value: mustRaw(t, goldenDestructionValueFrom(destructionState)), EncodedHex: hex.EncodeToString(destructionBytes)},
+		{Name: "squad_state", Kind: "squad_state", Value: mustRaw(t, squadState), EncodedHex: hex.EncodeToString(EncodeSquadState(squadState))},
+		{Name: "squad_request", Kind: "squad_request", Value: mustRaw(t, squadRequest), EncodedHex: hex.EncodeToString(EncodeSquadRequest(squadRequest))},
 	}
 }
 
@@ -632,6 +655,36 @@ func TestGoldenVectors(t *testing.T) {
 				if got := EncodeLoadoutState(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
+			case "squad_state":
+				var v SquadState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeSquadState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeSquadState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode squad state: %v", err)
+				}
+				assertSquadStateEqual(t, dec, v)
+				if got := EncodeSquadState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "squad_request":
+				var v SquadRequest
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeSquadRequest(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeSquadRequest(wantBytes)
+				if err != nil {
+					t.Fatalf("decode squad request: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded squad request = %+v, want %+v", dec, v)
+				}
+				if got := EncodeSquadRequest(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
 			case "destruction_state":
 				var gv goldenDestructionValue
 				mustUnmarshal(t, vec.Value, &gv)
@@ -779,6 +832,29 @@ func assertSnapshotApprox(t *testing.T, got, want Snapshot) {
 		assertVecApprox(t, fmt.Sprintf("entity[%d].vel", i), g.Vel, w.Vel)
 		if !approx(g.Yaw, w.Yaw) || !approx(g.Pitch, w.Pitch) {
 			t.Fatalf("entity[%d] angles = (%f,%f), want (%f,%f)", i, g.Yaw, g.Pitch, w.Yaw, w.Pitch)
+		}
+	}
+}
+
+func assertSquadStateEqual(t *testing.T, got, want SquadState) {
+	t.Helper()
+	if got.Tick != want.Tick || got.SquadID != want.SquadID || got.Team != want.Team || got.LeaderID != want.LeaderID {
+		t.Fatalf("squad state header = %+v, want %+v", got, want)
+	}
+	if len(got.Members) != len(want.Members) {
+		t.Fatalf("squad members = %d, want %d", len(got.Members), len(want.Members))
+	}
+	for i := range want.Members {
+		if got.Members[i] != want.Members[i] {
+			t.Fatalf("squad member[%d] = %+v, want %+v", i, got.Members[i], want.Members[i])
+		}
+	}
+	if len(got.Squads) != len(want.Squads) {
+		t.Fatalf("squad summaries = %d, want %d", len(got.Squads), len(want.Squads))
+	}
+	for i := range want.Squads {
+		if got.Squads[i] != want.Squads[i] {
+			t.Fatalf("squad summary[%d] = %+v, want %+v", i, got.Squads[i], want.Squads[i])
 		}
 	}
 }

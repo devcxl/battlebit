@@ -54,6 +54,14 @@ go build ./...
 - 调试房隔离：`debug-400m` 预设 `training-400m`/`conquest`/最多 32 人；官方 256 预设 `conquest-256` 仅允许 `saltline-2km`（配置校验拒绝旧图混入 256 池/调试房超 32 人，测试见 `server/internal/game/pool_validation_test.go`）；修复 `server/Dockerfile` 补齐 `shared/data`，Compose 栈可正常启动对局。
 - E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:playable`（真实 Compose 栈，需设置短对局时长如 `GAME_MATCH_DURATION_SECONDS=75`）覆盖登录→列表→进房→移动/射击→占点→世界标记→32 人容量/第 33 人排队→对局结算。详见 `docs/dev/playable-loop.md`。
 
+## 小队基础系统（T27 / Issue #78）
+
+- 服务端权威 8 人小队（蓝/红队内各自编号 `blue-1`/`red-1`…）：创建（创建者为队长，任意兵种可担任）、指定/自动加入、离开；队长离队时确定性转移给剩余最小玩家 id，空小队解散；断线/换队自动清理无残留；满员/跨队/不存在/重复/未在队离开均拒绝并写入房间审计 + `EventSquadRequestDenied`（不踢连接）。详见 `docs/dev/squad.md`。
+- 协议 append-only：新增 `SquadState`（类型 15，按玩家个性化 10Hz + 强制刷新，包含本小队成员存活/倒地(预留)/血量/位置/朝向/兵种(预留)与本队小队列表）与 `SquadRequest`（类型 16）；事件追加 `SquadJoined=22`/`SquadLeft=23`/`SquadLeaderChanged=24`/`SquadRequestDenied=25`；Go/TS 编解码与 `shared/protocol/golden.json` 同步。
+- 小队成员 `classId` 接入 T17 五兵种并显示兵种名。AOI 常发：小队成员自动加入 `Room` 的 AOI 常发集合，跨屏不会被快照裁剪；客户端 `SquadHud` 嵌入 `BattleHud`，以 10Hz 节流采样显示成员状态/位置/距离/兵种/队长标识与同队小队创建/加入/离开（满员禁用）及错误提示。
+- 预留 T28/T29 接口：`Room.SquadOf`/`SquadMembers`/`TeamSquads` 暴露小队 id/成员/队长结构。
+- E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:squad`（真实 Compose 栈，覆盖创建/加入/满员拒绝/成员 HUD/离开与跨客户端一致）。
+
 ## 本地账号认证
 
 - 密码：Argon2id（PHC 格式存 `t_user_identity.password_hash`）；本地用户名只存 SHA-256 哈希。

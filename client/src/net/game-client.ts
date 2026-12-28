@@ -13,11 +13,13 @@ import {
   decodeMatchState,
   decodeSnapshot,
   decodeSnapshotHeader,
+  decodeSquadState,
   encodeHandshake,
   encodeInput,
   encodeLoadoutRequest,
   encodeRespawnRequest,
   encodeSnapshotAck,
+  encodeSquadRequest,
   SnapshotAckFlags,
   type AuthorityState,
   type ClientInput,
@@ -26,6 +28,7 @@ import {
   type LoadoutState,
   type MatchState,
   type Snapshot,
+  type SquadState,
 } from '../protocol';
 import { CombatEffects, type CombatEffectsState } from '../combat/effects';
 import {
@@ -70,9 +73,17 @@ export interface GameSessionDebug {
   combat: CombatEffectsState;
   match: MatchState | null;
   loadout?: LoadoutState | null;
+  squad?: SquadState | null;
+  squadDenied?: SquadDeniedInfo | null;
   feed: FeedEntry[];
   audio?: SoundEventRouterDebug;
   roomId: string;
+}
+
+export interface SquadDeniedInfo {
+  reason: string;
+  action: number;
+  tick: number;
 }
 
 export interface VirtualInput {
@@ -136,6 +147,8 @@ export class GameSession {
   private loadoutState: LoadoutState | null = null;
   private readonly initialLoadout: PlayerLoadout | null;
   private playerClasses = new Map<number, string>();
+  private squadState: SquadState | null = null;
+  private squadDenied: SquadDeniedInfo | null = null;
   private snapshotHistory = new Map<number, Snapshot>();
   private sentAt = new Map<number, number>();
   private latencyMs = 0;
@@ -194,6 +207,9 @@ export class GameSession {
     }
     this.status = 'connecting';
     this.error = null;
+    this.matchState = null;
+    this.squadState = null;
+    this.squadDenied = null;
     this.feed.reset();
     return new Promise<void>((resolve, reject) => {
       this.connectResolve = resolve;
@@ -378,6 +394,23 @@ export class GameSession {
     }
   }
 
+  /** 最近一次服务器下发的小队状态（无则为 null）。 */
+  getSquadState(): SquadState | null {
+    return this.squadState;
+  }
+
+  /** 发送小队操作（创建/加入/自动加入/离开；服务器权威裁决）。 */
+  sendSquadRequest(action: number, squadId = ''): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try {
+      this.squadDenied = null;
+      this.ws.send(sendableBytes(encodeSquadRequest({ action, squadId })));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** 第一人称相机使用的本地玩家显示位姿（含预测平滑偏移）。 */
   getLocalPose(): {
     pos: Vec3;
@@ -428,6 +461,8 @@ export class GameSession {
       combat: this.combat.getState(),
       match: this.matchState,
       loadout: this.loadoutState,
+      squad: this.squadState,
+      squadDenied: this.squadDenied,
       feed: this.feed.getEntries(),
       audio: this.audioRouter.getDebugState(),
       roomId: this.roomId,
@@ -502,6 +537,10 @@ export class GameSession {
         }
         break;
       }
+      case MessageType.SquadState: {
+        this.squadState = decodeSquadState(data);
+        break;
+      }
       case MessageType.Event: {
         const ev = decodeEvent(data);
         if (ev.kind === EventKind.PlayerJoined && this.combat.getLocalPlayerId() === 0) {
@@ -523,6 +562,17 @@ export class GameSession {
             }
           }
         }
+        const localId = this.combat.getLocalPlayerId() || this.predictor.playerId;
+        if (ev.kind === EventKind.SquadRequestDenied && ev.actorId === localId) {
+          this.squadDenied = { reason: ev.text, action: ev.param1, tick: ev.tick };
+        } else if (
+          (ev.kind === EventKind.SquadJoined ||
+            ev.kind === EventKind.SquadLeft ||
+            ev.kind === EventKind.SquadLeaderChanged) &&
+          ev.actorId === localId
+        ) {
+          this.squadDenied = null;
+        }
         const localPosition = this.getLocalPose()?.pos;
         this.audioRouter.handleServerEvent(ev, {
           localPlayerId: this.combat.getLocalPlayerId(),
@@ -535,7 +585,7 @@ export class GameSession {
         } finally {
           this.suppressServerSound = false;
         }
-        this.feed.apply(ev, this.combat.getLocalPlayerId());
+        this.feed.apply(ev, localId);
         break;
       }
       case MessageType.DestructionState: {

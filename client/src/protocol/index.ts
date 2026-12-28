@@ -10,3 +10,4 @@ export * from './match-state';
 export * from './voice';
 export * from './destruction-state';
 export * from './loadout';
+export * from './squad-state';

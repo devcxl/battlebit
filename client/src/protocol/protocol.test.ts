@@ -19,8 +19,12 @@ import {
   encodeLoadoutState,
   decodeMatchState,
   decodeRespawnRequest,
+  decodeSquadRequest,
+  decodeSquadState,
   encodeMatchState,
   encodeRespawnRequest,
+  encodeSquadRequest,
+  encodeSquadState,
   decodeSnapshot,
   decodeSnapshotAck,
   decodeSnapshotHeader,
@@ -273,6 +277,49 @@ describe('conquest match state and respawn protocol', () => {
     expect(MessageType.RespawnRequest).toBe(11);
     expect(EventKind.MatchEnded).toBe(17);
     expect(EventKind.RespawnDenied).toBe(18);
+  });
+
+  it('round-trips SquadState/SquadRequest and keeps append-only numbering', () => {
+    const state = {
+      tick: 77,
+      squadId: 'blue-1',
+      team: 1,
+      leaderId: 5,
+      members: [
+        {
+          playerId: 5,
+          team: 1,
+          leader: true,
+          alive: true,
+          downed: false,
+          health: 100,
+          posX: 1.5,
+          posY: 0.25,
+          posZ: -2.5,
+          yaw: 0.5,
+          classId: 'engineer',
+        },
+      ],
+      squads: [{ id: 'blue-1', team: 1, leaderId: 5, memberCount: 1, maxMembers: 8, full: false }],
+    };
+    const wire = encodeSquadState(state);
+    expect(wire[0]).toBe(MessageType.SquadState);
+    expect(decodeSquadState(wire)).toEqual(state);
+    const req = { action: 3, squadId: 'blue-1' };
+    const reqWire = encodeSquadRequest(req);
+    expect(reqWire[0]).toBe(MessageType.SquadRequest);
+    expect(decodeSquadRequest(reqWire)).toEqual(req);
+    expect(MessageType.DestructionState).toBe(12);
+    expect(MessageType.LoadoutRequest).toBe(13);
+    expect(MessageType.LoadoutState).toBe(14);
+    expect(MessageType.SquadState).toBe(15);
+    expect(MessageType.SquadRequest).toBe(16);
+    expect(EventKind.StructureCollapsed).toBe(20);
+    expect(EventKind.PlayerLoadoutChanged).toBe(21);
+    expect(EventKind.SquadJoined).toBe(22);
+    expect(EventKind.SquadLeft).toBe(23);
+    expect(EventKind.SquadLeaderChanged).toBe(24);
+    expect(EventKind.SquadRequestDenied).toBe(25);
   });
 });
 
