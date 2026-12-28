@@ -1,0 +1,48 @@
+{
+	email {$ACME_EMAIL}
+	https_port 443
+	auto_https disable_redirects
+}
+
+:80 {
+	redir https://{host}{uri} permanent
+}
+
+{$SITE_ADDRESS} {
+	root * /srv
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(self), geolocation=(), payment=(), usb=()"
+		Cross-Origin-Opener-Policy "same-origin"
+		Cross-Origin-Resource-Policy "same-origin"
+		Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https: wss: ws:; worker-src 'self' blob:; font-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	handle /internal/* {
+		respond 404
+	}
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle /oauth2/* {
+		reverse_proxy api:8080
+	}
+
+	# WebSocket fallback; WebTransport is served directly by game over UDP.
+	handle /ws* {
+		reverse_proxy game:8081
+	}
+
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}

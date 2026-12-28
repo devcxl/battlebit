@@ -27,6 +27,8 @@ jobs:
         working-directory: server
       - run: go build ./...
         working-directory: server
+      - name: Security checklist static + targeted checks
+        run: bash scripts/security-check.sh
       - run: npm run bake:models:check
       - run: go run ./cmd/model-gen -dir ../shared/models -check
         working-directory: server

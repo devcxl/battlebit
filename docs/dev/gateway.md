@@ -15,7 +15,7 @@
 
 - `game` 不直连 MySQL；只从 `JWT_PUBLIC_KEY` 验签 EdDSA access token（不持有私钥）。
 - WebTransport 使用独立 UDP 端口直接对外；浏览器/客户端不把 token 放在 URL。
-- 生产环境用 `WT_CERT_FILE` / `WT_KEY_FILE` 指定证书（可与 Caddy 共用 ACME 证书卷）；未配置时 `cmd/game` 生成 ECDSA P-256 自签开发证书（7 天有效期，仅本地/测试，不可用于公网）。
+- 生产环境用 `WT_CERT_FILE` / `WT_KEY_FILE` 指定证书（只读挂载 Caddy 数据卷共享 ACME 证书，按 `WT_CERT_RELOAD_INTERVAL` / 握手重载并支持 SIGHUP，`docs/dev/ops-runbook.md`）；未配置时 `cmd/game` 生成 ECDSA P-256 自签开发证书（7 天有效期，仅本地/测试，不可用于公网）。
 
 ### Docker Compose 要点
 
@@ -82,6 +82,7 @@
 | 心跳间隔 | `GAME_HEARTBEAT_INTERVAL` | 5s | 服务端发空心跳帧 |
 | 空闲超时 | `GAME_IDLE_TIMEOUT` | 30s | 超过该时长无任何入站帧（含心跳回应）→ 回 `ErrorIdleTimeout` 并断开 |
 | 最大并发会话 | `GAME_MAX_SESSIONS` | 256 | 满员回 `HandshakeAck{errorCode=ServerFull}` 并关闭 |
+| 单账号并发会话 | `GAME_MAX_SESSIONS_PER_ACCOUNT` | 1 | 按 JWT `sub` 统计活跃会话；超限回 `HandshakeAck{errorCode=TooManySessions(10)}` 并写审计 `gateway.session_rejected reason=account_session_limit`；关闭旧会话后可重连 |
 | 写超时 | 固定配置（默认 5s，测试可调） | 5s | 可靠写阻塞上限 |
 
 所有断线/超时/超限路径都会关闭传输、注销会话、移出 Room 并回收 goroutine；`Server.Close()` 等待所有会话 goroutine 退出。
@@ -100,6 +101,7 @@
 | 5 | `IdleTimeout` | 空闲超时 |
 | 6 | `InvalidMessage` | 非法帧/消息类型/解码失败 |
 | 7 | `ServerFull` | 并发会话已满（HandshakeAck） |
+| 10 | `TooManySessions` | 同账号并发会话超限（HandshakeAck，T42） |
 
 ## 7. Headless 客户端
 

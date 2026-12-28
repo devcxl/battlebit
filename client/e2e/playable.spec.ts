@@ -27,6 +27,26 @@ function uniqueSuffix(): string {
   return `${time}${rand}`;
 }
 
+let accountSeq = 0;
+
+async function createAccount(
+  api: Awaited<ReturnType<typeof playwrightRequest.newContext>>,
+  prefix: string,
+): Promise<{ username: string; accessToken: string }> {
+  accountSeq += 1;
+  const tag = `${prefix}${accountSeq}${uniqueSuffix()}`;
+  const username = tag.toLowerCase();
+  const password = 'Passw0rd123';
+  const created = await api.post('/api/auth/register', {
+    data: { username, password, nickname: tag },
+  });
+  expect(created.status()).toBe(201);
+  const login = await api.post('/api/auth/login', { data: { username, password } });
+  expect(login.status()).toBe(200);
+  const body = (await login.json()) as { accessToken: string };
+  return { username, accessToken: body.accessToken };
+}
+
 function copyBytes(bytes: Uint8Array): ArrayBuffer {
   const out = new Uint8Array(bytes.byteLength);
   out.set(bytes);
@@ -347,8 +367,9 @@ test.describe('T15 playable loop on legacy 400m debug room', () => {
       const wsURL = `${baseURL.replace(/^http/, 'ws')}/ws`;
       const roomId = room.id;
       await Promise.all(
-        Array.from({ length: 8 }, async () => {
-          const c = new HeadlessClient(wsURL, accessToken, roomId);
+        Array.from({ length: 8 }, async (_, idx) => {
+          const acct = await createAccount(api, `hp${idx}`);
+          const c = new HeadlessClient(wsURL, acct.accessToken, roomId);
           await c.connect();
           headless.push(c);
         }),
@@ -527,7 +548,8 @@ test.describe('T15 playable loop on legacy 400m debug room', () => {
       let overflow: HeadlessClient | null = null;
       let overflowAck: HandshakeAck | null = null;
       for (let attempt = 0; attempt < 40 && !overflowAck; attempt += 1) {
-        const extra = new HeadlessClient(wsURL, accessToken, roomId);
+        const acct = await createAccount(api, `hx${attempt}`);
+        const extra = new HeadlessClient(wsURL, acct.accessToken, roomId);
         const ack = await extra.connect();
         expect(ack.accepted).toBe(true);
         if (ack.queued) {

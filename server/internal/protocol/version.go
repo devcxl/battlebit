@@ -81,6 +81,7 @@ const (
 	ErrorServerFull              ErrorCode = 7
 	ErrorRoomNotFound            ErrorCode = 8
 	ErrorInvalidLoadout          ErrorCode = 9
+	ErrorTooManySessions         ErrorCode = 10
 )
 
 // ProtocolError is returned when handshake or codec validation fails.

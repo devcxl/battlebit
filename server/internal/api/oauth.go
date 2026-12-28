@@ -3,7 +3,7 @@ package api
 import (
 	"crypto/subtle"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -39,6 +39,8 @@ func (h *authHandler) oauthAuthorize(c *gin.Context) {
 	}
 	authorizeURL, state, err := h.svc.BeginOAuthLogin(provider, redirectURI)
 	if err != nil {
+		h.metrics.oauthFailures.Add(1)
+		auditLog(slog.LevelWarn, c, "oauth.authorize_rejected", "provider", provider, "reason", err.Error())
 		writeOAuthError(c, err)
 		return
 	}
@@ -53,12 +55,16 @@ func (h *authHandler) oauthCallback(c *gin.Context) {
 	h.clearStateCookie(c)
 	if stateParam == "" || cookieState == "" ||
 		subtle.ConstantTimeCompare([]byte(stateParam), []byte(cookieState)) != 1 {
+		h.metrics.oauthFailures.Add(1)
+		auditLog(slog.LevelWarn, c, "oauth.state_rejected", "provider", provider, "reason", "state_mismatch")
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid_state"})
 		return
 	}
 	result, err := h.svc.CompleteOAuthCallback(c.Request.Context(), provider, stateParam,
 		c.Query("code"), c.Query("error"))
 	if err != nil {
+		h.metrics.oauthFailures.Add(1)
+		auditLog(slog.LevelWarn, c, "oauth.callback_rejected", "provider", provider, "reason", err.Error())
 		writeOAuthError(c, err)
 		return
 	}
@@ -68,6 +74,8 @@ func (h *authHandler) oauthCallback(c *gin.Context) {
 func (h *authHandler) oauthExchange(c *gin.Context) {
 	var req oauthExchangeRequest
 	if err := decodeJSON(c, &req); err != nil {
+		h.metrics.oauthFailures.Add(1)
+		auditLog(slog.LevelWarn, c, "oauth.code_rejected", "reason", "invalid_request")
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid_code"})
 		return
 	}
@@ -77,10 +85,12 @@ func (h *authHandler) oauthExchange(c *gin.Context) {
 	res, err := h.svc.ExchangeOAuthCode(c.Request.Context(), req.Code, c.GetHeader("User-Agent"))
 	if err != nil {
 		if errors.Is(err, auth.ErrInvalidOAuthCode) {
+			h.metrics.oauthFailures.Add(1)
+			auditLog(slog.LevelWarn, c, "oauth.code_rejected", "reason", "invalid_expired_or_replayed")
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "invalid_code"})
 			return
 		}
-		log.Printf("oauth exchange error: %v", err)
+		slog.Error("oauth exchange error", "event", "api.error", "error", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 		return
 	}
@@ -114,7 +124,7 @@ func (h *authHandler) resetPassword(c *gin.Context) {
 		case errors.Is(err, auth.ErrInvalidCredentials):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid credentials"})
 		default:
-			log.Printf("reset password error: %v", err)
+			slog.Error("reset password error", "event", "api.error", "error", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 		}
 		return
@@ -129,7 +139,7 @@ func (h *authHandler) listIdentities(c *gin.Context) {
 	}
 	identities, err := h.svc.ListIdentities(c.Request.Context(), user.ID)
 	if err != nil {
-		log.Printf("list identities error: %v", err)
+		slog.Error("list identities error", "event", "api.error", "error", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 		return
 	}
@@ -176,7 +186,7 @@ func (h *authHandler) unlinkOAuth(c *gin.Context) {
 		case errors.Is(err, auth.ErrLastIdentity):
 			c.JSON(http.StatusConflict, gin.H{"error": "last_identity"})
 		default:
-			log.Printf("unlink identity error: %v", err)
+			slog.Error("unlink identity error", "event", "api.error", "error", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 		}
 		return
@@ -205,7 +215,7 @@ func (h *authHandler) changePassword(c *gin.Context) {
 		case errors.Is(err, auth.ErrLocalIdentityMissing):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "no_local_identity"})
 		default:
-			log.Printf("change password error: %v", err)
+			slog.Error("change password error", "event", "api.error", "error", err)
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 		}
 		return
@@ -225,7 +235,7 @@ func (h *authHandler) requireUser(c *gin.Context) (auth.UserView, string, bool) 
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 			return auth.UserView{}, "", false
 		}
-		log.Printf("authenticate error: %v", err)
+		slog.Error("authenticate error", "event", "api.error", "error", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 		return auth.UserView{}, "", false
 	}
@@ -247,7 +257,7 @@ func writeOAuthError(c *gin.Context, err error) {
 	case errors.Is(err, auth.ErrUnauthorized):
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 	default:
-		log.Printf("oauth error: %v", err)
+		slog.Error("oauth error", "event", "api.error", "error", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 	}
 }

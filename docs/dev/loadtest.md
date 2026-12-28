@@ -71,6 +71,8 @@ curl -H "X-Service-Token: $SERVICE_TOKEN" -o heap.pprof 'http://127.0.0.1:8081/i
 
 ## 4. 报告与断言
 
+`scripts/loadtest.sh` 每次运行还会在同目录写 `.meta.txt`（开始/结束 UTC、profile/参数/预设、git commit、主机内核/CPU/内存、预算阈值、完整命令、exit_code）便于归档溯源；30m/24h 执行与归档细则见 `docs/dev/ops/soak-plan.md`。
+
 `cmd/loadtest` 支持 `-report-json`、`-report-md`，内容包含：
 
 - 压测配置（模式、传输、URL、房间、鉴权、客户端数、input Hz、ramp、时长）
