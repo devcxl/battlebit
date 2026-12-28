@@ -165,6 +165,9 @@ export function NetPanel({
               onRespawn={(spawnId) => {
                 sessionRef.current?.requestRespawn(spawnId);
               }}
+              onSquadAction={(action, squadId) => {
+                sessionRef.current?.sendSquadRequest(action, squadId ?? '');
+              }}
             />
           )}
           <dl data-testid="net-debug">

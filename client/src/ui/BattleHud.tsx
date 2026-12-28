@@ -3,11 +3,13 @@ import { createPortal } from 'react-dom';
 import type { GameSessionDebug } from '../net/game-client';
 import { buildHudModel } from './hud-model';
 import { MatchHud } from './MatchHud';
+import { SquadHud } from './SquadHud';
 
 export interface BattleHudProps {
   debug: GameSessionDebug | null;
   visible?: boolean;
   onRespawn?: (spawnId: string) => void;
+  onSquadAction?: (action: number, squadId?: string) => void;
 }
 
 function Crosshair({ model }: { model: NonNullable<ReturnType<typeof buildHudModel>> }) {
@@ -45,7 +47,7 @@ function Crosshair({ model }: { model: NonNullable<ReturnType<typeof buildHudMod
  * 基础战斗 HUD（DOM/DOM overlay，数据全部来自 10Hz 节流的服务器快照/事件）。
  * 世界空间标记/名牌由 Three.js 层渲染（见 render/world-markers.ts）。
  */
-export function BattleHud({ debug, visible = true, onRespawn }: BattleHudProps) {
+export function BattleHud({ debug, visible = true, onRespawn, onSquadAction }: BattleHudProps) {
   if (!visible) return null;
   const model = buildHudModel(debug);
   if (!model) return null;
@@ -78,6 +80,7 @@ export function BattleHud({ debug, visible = true, onRespawn }: BattleHudProps) 
         )}
         <div className="hud-match-panel">
           <MatchHud match={match?.raw ?? null} onRespawn={onRespawn} />
+          <SquadHud debug={debug} onSquadAction={onSquadAction} />
         </div>
       </div>
 

@@ -321,6 +321,10 @@ func (r *Room) requestLoadout(playerID uint32, req classes.Loadout) error {
 	return r.sim.RequestLoadout(playerID, req)
 }
 
+func (r *Room) requestSquad(playerID uint32, action uint32, squadID string) error {
+	return r.sim.RequestSquad(playerID, action, squadID)
+}
+
 func (r *Room) memberCount() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()

@@ -117,6 +117,11 @@ func (c *Client) SendLoadoutRequest(ctx context.Context, req protocol.LoadoutReq
 	return c.tr.SendReliable(ctx, protocol.EncodeLoadoutRequest(req))
 }
 
+// SendSquadRequest sends a create/join/auto/leave squad request (T27).
+func (c *Client) SendSquadRequest(ctx context.Context, req protocol.SquadRequest) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeSquadRequest(req))
+}
+
 // SendReliable sends a raw protocol frame on the reliable channel.
 func (c *Client) SendReliable(ctx context.Context, frame []byte) error {
 	return c.tr.SendReliable(ctx, frame)
