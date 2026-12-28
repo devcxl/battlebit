@@ -1,6 +1,7 @@
 package room
 
 import (
+	"encoding/json"
 	"errors"
 	"math"
 	"testing"
@@ -339,5 +340,82 @@ func TestRoomIllegalAttachmentsRejectedAuditedAndPending(t *testing.T) {
 	ammo, reserve, _ := p.Weapon.ActiveAmmo(r.combatCfg.Registry)
 	if ammo != 40 || reserve != 140 {
 		t.Fatalf("respawned ammo = %d/%d, want 40/140", ammo, reserve)
+	}
+}
+
+func TestRoomLoadoutStateCarriesServerEffectiveStats(t *testing.T) {
+	reg, err := combat.LoadRegistryFile(combat.DefaultWeaponsPath())
+	if err != nil {
+		t.Fatalf("LoadRegistryFile: %v", err)
+	}
+	world := syntheticWorld(t, 200, 2, nil, nil, flatSpawns())
+	r := newTestRoom(t, world, 7, func(c *Config) { c.Combat.Registry = reg })
+	id, err := r.JoinWithLoadout(classes.Loadout{
+		ClassID: "assault", Primary: "m4a1", Secondary: "m9", Gadget: "sledge_hammer", Armor: "heavy",
+		Attachments: "primary=red_dot,primary=extended_mag,secondary=laser_sight",
+	})
+	if err != nil {
+		t.Fatalf("join: %v", err)
+	}
+	initial, ok := r.LoadoutForPlayer(id)
+	if !ok || !initial.Accepted || !initial.Applied {
+		t.Fatalf("initial loadout state = %+v ok=%v", initial, ok)
+	}
+	var payload combat.EffectiveStats
+	if err := json.Unmarshal([]byte(initial.EffectiveStats), &payload); err != nil {
+		t.Fatalf("unmarshal effectiveStats %q: %v", initial.EffectiveStats, err)
+	}
+	if payload.Primary == nil || payload.Secondary == nil {
+		t.Fatalf("effectiveStats missing primary/secondary: %+v", payload)
+	}
+	m4a1, _ := reg.WeaponByID("m4a1")
+	m9, _ := reg.WeaponByID("m9")
+	if payload.Primary.ID != "m4a1" || payload.Primary.MagazineSize != 40 || payload.Primary.ReserveAmmo != 140 {
+		t.Fatalf("primary effective stats = %+v", payload.Primary)
+	}
+	if !approxNear(payload.Primary.ADSTime, m4a1.ADSTime*1.02, 1e-9) {
+		t.Fatalf("primary adsTime = %v, want %v", payload.Primary.ADSTime, m4a1.ADSTime*1.02)
+	}
+	if !approxNear(payload.Primary.Spread.ADS, m4a1.Spread.ADS*0.95, 1e-9) {
+		t.Fatalf("primary spread ads = %v, want %v", payload.Primary.Spread.ADS, m4a1.Spread.ADS*0.95)
+	}
+	if !approxNear(payload.Secondary.Spread.Hip, m9.Spread.Hip*0.82, 1e-9) {
+		t.Fatalf("secondary hip = %v, want %v", payload.Secondary.Spread.Hip, m9.Spread.Hip*0.82)
+	}
+
+	// Pending accepted attachment change updates effectiveStats to the pending loadout.
+	if err := r.RequestLoadout(id, classes.Loadout{
+		ClassID: "assault", Primary: "ak74", Secondary: "m9", Gadget: "sledge_hammer", Armor: "heavy",
+		Attachments: "primary=suppressor",
+	}); err != nil {
+		t.Fatalf("RequestLoadout: %v", err)
+	}
+	pending, _ := r.LoadoutForPlayer(id)
+	if pending.Applied || pending.Primary != "ak74" {
+		t.Fatalf("pending state = %+v", pending)
+	}
+	var pendingStats combat.EffectiveStats
+	if err := json.Unmarshal([]byte(pending.EffectiveStats), &pendingStats); err != nil {
+		t.Fatalf("unmarshal pending effectiveStats: %v", err)
+	}
+	ak74, _ := reg.WeaponByID("ak74")
+	if pendingStats.Primary == nil || pendingStats.Primary.ID != "ak74" ||
+		!approxNear(pendingStats.Primary.MuzzleVelocity, ak74.MuzzleVelocity*0.9, 1e-9) {
+		t.Fatalf("pending primary effective stats = %+v", pendingStats.Primary)
+	}
+
+	// Rejected request keeps current applied stats and reports reason.
+	if err := r.RequestLoadout(id, classes.Loadout{
+		ClassID: "assault", Primary: "m4a1", Secondary: "m9", Gadget: "sledge_hammer", Armor: "heavy",
+		Attachments: "primary=red_dot,primary=holo_sight",
+	}); err == nil {
+		t.Fatal("expected duplicate slot rejection")
+	}
+	rejected, _ := r.LoadoutForPlayer(id)
+	if rejected.Accepted || rejected.Reason != classes.ReasonDuplicateAttachmentSlot {
+		t.Fatalf("rejected state = %+v", rejected)
+	}
+	if rejected.EffectiveStats == "" {
+		t.Fatal("rejected state should retain current effectiveStats")
 	}
 }

@@ -2,6 +2,7 @@ package game_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
@@ -58,6 +59,23 @@ func TestGatewayAttachmentLoadoutStateAndRuntimeRejection(t *testing.T) {
 	if !initial.Accepted || !initial.Applied ||
 		initial.Attachments != "primary=extended_mag,primary=red_dot,secondary=laser_sight" {
 		t.Fatalf("initial loadout state = %+v", initial)
+	}
+	if initial.EffectiveStats == "" {
+		t.Fatal("initial loadout state missing effectiveStats")
+	}
+	var effective struct {
+		Primary struct {
+			ID           string  `json:"id"`
+			MagazineSize int     `json:"magazineSize"`
+			ReserveAmmo  int     `json:"reserveAmmo"`
+			ADSTime      float64 `json:"adsTime"`
+		} `json:"primary"`
+	}
+	if err := json.Unmarshal([]byte(initial.EffectiveStats), &effective); err != nil {
+		t.Fatalf("unmarshal effectiveStats: %v", err)
+	}
+	if effective.Primary.ID != "m4a1" || effective.Primary.MagazineSize != 40 || effective.Primary.ReserveAmmo != 140 {
+		t.Fatalf("effectiveStats primary = %+v", effective.Primary)
 	}
 	st, ok := sim.CombatPlayerState(playerID)
 	if !ok || st.WeaponID != "m4a1" || st.Ammo != 40 || st.Reserve != 140 {

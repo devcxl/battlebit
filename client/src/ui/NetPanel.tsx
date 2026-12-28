@@ -115,6 +115,7 @@ export function NetPanel({
         <>
           <LoadoutPanel
             compact
+            serverState={debug?.loadout ?? null}
             heading={joined ? '兵种与配装（重生前可更改）' : '兵种与配装（进入服务器前选择）'}
             onChange={(loadout) => {
               if (joined) sessionRef.current?.sendLoadout(loadout);

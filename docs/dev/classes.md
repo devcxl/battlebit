@@ -71,14 +71,14 @@
 
 - `Handshake` 追加字段 7..11：`class_id`、`primary`、`secondary`、`gadget`、`armor`（默认值省略，旧 golden 字节不变；新增 `handshake_loadout` 向量）；T18 追加字段 12 `attachments`（字符串，默认值省略；新增 `handshake_loadout_attachments` 向量）。
 - `MessageType.LoadoutRequest = 13`：字段 1..5（classId/primary/secondary/gadget/armor）+ T18 字段 6 `attachments`，C→S 可靠。
-- `MessageType.LoadoutState = 14`：字段 1 accepted、2 reason、3..7 classId/primary/secondary/gadget/armor、8 bandages、9 max_armor、10 max_health、11 move_speed_multiplier、12 damage_reduction、13 is_captain、14 player_id、15 applied + T18 字段 16 `attachments`；S→C 可靠个性化，加入/请求/响应/重生时下发。
+- `MessageType.LoadoutState = 14`：字段 1 accepted、2 reason、3..7 classId/primary/secondary/gadget/armor、8 bandages、9 max_armor、10 max_health、11 move_speed_multiplier、12 damage_reduction、13 is_captain、14 player_id、15 applied + T18 字段 16 `attachments` + T19 字段 17 `effectiveStats`（有效武器参数 JSON）；S→C 可靠个性化，加入/请求/响应/重生时下发。
 - `ErrorCode.InvalidLoadout = 9`：握手配装非法拒绝码。
 - `EventKind.PlayerLoadoutChanged = 21`：`actorId`=玩家，`text`=兵种 id，`param1`=主武器数字 id，`param2`=副武器数字 id，`value`=当前护甲值。
 - `shared/protocol/golden.json` 追加 `handshake_loadout`、`loadout_request`、`loadout_state`、`event_player_loadout_changed` 向量；Go/TS golden 测试同步。
 
 ## 7. 客户端
 
-- `LoadoutPanel`（独立组件，登录后在 NetPanel 内渲染，进入服务器前与入房后/重生前可用）：五兵种按钮（配色标识）、主武器仅列该兵种合法池、副武器仅手枪、装备/护甲按兵种选项、显示绷带/护甲/生命/移速/武器池类别/被动/工具；本地校验失败显示 `loadout-error` 并不可保存非法组合；合法改动即时保存 localStorage 并通过 `onChange` 通知 NetPanel 的 `GameSession.sendLoadout`。
+- `LoadoutPanel`（独立组件，登录后在 NetPanel 内渲染，进入服务器前与入房后/重生前可用）：五兵种按钮（配色标识）、主武器仅列该兵种合法池、副武器仅手枪、装备/护甲按兵种选项、全部 47 把正式武器浏览（9 类筛选/搜索、默认解锁、非法兵种池禁用原因）、7 槽位全部附件按武器兼容性展示与装备/卸下、显示绷带/护甲/生命/移速/武器池类别/被动/工具及服务器权威有效参数（详见 `docs/dev/loadout-ui.md`）；本地校验失败显示 `loadout-error` 并不可保存非法组合；合法改动即时保存 localStorage 并通过 `onChange` 通知 NetPanel 的 `GameSession.sendLoadout`。
 - 客户端 `GameSession` 握手携带本地配装；处理 `LoadoutState`/`PlayerLoadoutChanged`，`getDebug().loadout` 供 UI 10Hz 节流读取；`NetPanel` 显示兵种/绷带/护甲/队长/生效状态与服务器拒绝原因；`BattleHud` 显示兵种徽标、队长标识、绷带数量与按 `maxHealth/maxArmor` 缩放的血甲条；`ServersPanel` 的网关握手同样携带配装。
 - 兵种偏好本地保存（`localStorage`）；未改 `/api/me` 档案 API（`preferredClass` 字段保持现状，后续可接入）。
 
