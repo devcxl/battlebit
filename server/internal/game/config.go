@@ -3,6 +3,7 @@ package game
 import (
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
@@ -134,6 +135,21 @@ type Config struct {
 	// ServiceToken authenticates /internal/* requests (X-Service-Token header).
 	// Defaults to servicetoken.DefaultDevToken when empty.
 	ServiceToken string
+
+	// MatchReportURL is the api endpoint that receives finished match reports
+	// (typically http://api:8080/internal/matches). Empty disables reporting.
+	MatchReportURL string
+	// MatchReportToken authenticates report requests; defaults to
+	// ServiceToken.
+	MatchReportToken string
+	// MatchReportAttempts bounds delivery retries (default 6).
+	MatchReportAttempts int
+	// MatchReportRetryBase / MatchReportRetryMax configure exponential backoff
+	// between delivery attempts (default 100ms / 2s).
+	MatchReportRetryBase time.Duration
+	MatchReportRetryMax  time.Duration
+	// MatchReportHTTPTimeout bounds each report POST (default 3s).
+	MatchReportHTTPTimeout time.Duration
 }
 
 func (c Config) normalize() (Config, error) {
@@ -183,6 +199,25 @@ func (c Config) normalize() (Config, error) {
 	}
 	if c.ServiceToken == "" {
 		c.ServiceToken = servicetoken.DefaultDevToken
+	}
+	c.MatchReportURL = strings.TrimSpace(c.MatchReportURL)
+	if c.MatchReportToken == "" {
+		c.MatchReportToken = c.ServiceToken
+	}
+	if c.MatchReportAttempts <= 0 {
+		c.MatchReportAttempts = 6
+	}
+	if c.MatchReportRetryBase <= 0 {
+		c.MatchReportRetryBase = 100 * time.Millisecond
+	}
+	if c.MatchReportRetryMax <= 0 {
+		c.MatchReportRetryMax = 2 * time.Second
+	}
+	if c.MatchReportRetryMax < c.MatchReportRetryBase {
+		c.MatchReportRetryMax = c.MatchReportRetryBase
+	}
+	if c.MatchReportHTTPTimeout <= 0 {
+		c.MatchReportHTTPTimeout = 3 * time.Second
 	}
 	poolCfg, err := c.RoomPool.normalize()
 	if err != nil {

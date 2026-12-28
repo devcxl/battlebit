@@ -22,6 +22,12 @@ go test ./...
 go build ./...
 ```
 
+## 对局结算与战绩（T16）
+
+- `game` 在对局结束时带服务令牌异步上报 `POST /internal/matches`（失败指数退避重试、`matchId` 幂等）；`api` 写入 `t_match_record`/`t_match_participant`（迁移 000002）。
+- 查询：`GET /api/me/stats`（JWT，个人汇总+最近对局）、`GET /api/players/{id}/stats`（公开聚合，非法/不存在 id 404）。
+- 客户端：结算浮层（`MatchSettlement`）与个人/玩家战绩页（`StatsPanel`）；详见 `docs/dev/match-records.md`。
+
 ## 语音客户端（T39）
 
 - 浏览器语音链路：麦克风 → AudioWorklet 48kHz 单声道 PCM → RNNoise WASM（默认开启可关，失败回退原生降噪）→ WebCodecs Opus 20ms 24–32kbps → 语音帧 / 每说话者自适应 jitter buffer（60–80ms 目标、150ms 上限）→ Web Audio 播放。当前使用本地 loopback / BroadcastChannel 模拟传输，服务端路由由 T40 接入。

@@ -150,7 +150,7 @@ go build ./...
 - 排队：满员时 `HandshakeAck{accepted=true, queued=true, queuePosition=N}`；有玩家离开/房间腾出容量时按 FIFO 自动分配，并向该会话发送 `Event{RoomAssigned, text=roomId}`，随后广播 `PlayerJoined`。所有容量判断在 RoomPool 互斥锁 + Room 保留成员下串行，避免并发超员。
 - `GET /internal/rooms` 返回实时 `{rooms:[{id,map,mode,players,maxPlayers,status,queue}]}`（`status`: `empty` / `open` / `full`）；`/internal/rooms` 与 `/internal/session` 均要求 `X-Service-Token` 头，值来自 `SERVICE_TOKEN`（未配置时使用开发默认 `battlebit-dev-service-token`，生产必须显式设置，api 与 game 使用同一值）。
 - `api` 的 `GET /api/servers` 需要玩家 JWT（`Authorization: Bearer`），带服务令牌查询 `GAME_INTERNAL_URL/internal/rooms`，并按 `SERVERS_CACHE_TTL`（默认 1.5s，1–2s）缓存；`game` 不直连数据库。
-- 服务间 `game → api`（后续 `POST /internal/matches`）同样约定使用 `X-Service-Token` 与 `SERVICE_TOKEN`。
+- 服务间 `game → api` 的 `POST /internal/matches`（T16 对局结算上报，失败指数退避重试、`matchId` 幂等）同样约定使用 `X-Service-Token`（或 `Authorization: Bearer`）与 `SERVICE_TOKEN`；详见 `docs/dev/match-records.md`。
 - 浏览器客户端登录后在服务器列表展示地图/模式/人数/状态/排队，点击加入通过 `/ws` 握手携带房间 id；满员显示排队位置并在被分配后自动进入房间。
 - Go headless：`client.Options.RoomID` 指定房间；`client.ListServers(ctx, apiURL, token, tlsConfig)` 查询服务器列表；`cmd/headless-client` 支持 `-list-servers -api-url`、`-room`、`-wait-room`。
 - 压测与监控（T10）：`cmd/loadtest` 与 `scripts/loadtest.sh`（256 并发/30m/24h、Room 内模拟 bots、报告输出与预算断言），`/internal/stats`（tick p95/p99、CPU/内存、带宽、AOI 快照、goroutine）与 `/internal/debug/pprof/*`（服务令牌保护）；Room 内不联网 bots 通过 `GAME_SIM_BOTS` 或 `cmd/loadtest -mode room-sim` 启用，默认 0 不影响正常模式。详见 `docs/dev/loadtest.md`。

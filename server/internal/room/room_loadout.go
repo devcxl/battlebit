@@ -28,19 +28,23 @@ func validationReason(err error) string {
 }
 
 func (r *Room) joinWithLoadout(l classes.Loadout, legacy bool) (uint32, error) {
+	return r.joinWithUserAndLoadout(0, l, legacy)
+}
+
+func (r *Room) joinWithUserAndLoadout(userID int64, l classes.Loadout, legacy bool) (uint32, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if legacy || l.Empty() {
-		return r.joinLocked(nil)
+		return r.joinLocked(nil, userID)
 	}
 	resolved, err := r.classReg.Resolve(l, r.combatCfg.Registry)
 	if err != nil {
 		return 0, err
 	}
-	return r.joinLocked(&resolved)
+	return r.joinLocked(&resolved, userID)
 }
 
-func (r *Room) joinLocked(resolved *classes.Resolved) (uint32, error) {
+func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, error) {
 	slot := uint32(1)
 	for r.slots[slot] {
 		slot++
@@ -66,6 +70,7 @@ func (r *Room) joinLocked(resolved *classes.Resolved) (uint32, error) {
 			Stamina:  r.cfg.Move.StaminaMax,
 		},
 		tokens: r.cfg.Input.Burst,
+		UserID: userID,
 	}
 	p.history.Record(r.tick, pos)
 
@@ -97,6 +102,15 @@ func (r *Room) joinLocked(resolved *classes.Resolved) (uint32, error) {
 	r.players[slot] = p
 	r.destructionPending[slot] = true
 	r.loadoutDirty[slot] = true
+	if userID > 0 {
+		if entry := r.matchParticipants[userID]; entry == nil {
+			classID := p.ClassID
+			if classID == "" {
+				classID = defaultParticipantClass
+			}
+			r.matchParticipants[userID] = &MatchParticipant{UserID: userID, Team: team, Class: classID}
+		}
+	}
 	return slot, nil
 }
 

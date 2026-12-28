@@ -291,7 +291,9 @@ test.describe('T15 playable loop on legacy 400m debug room', () => {
       expect(created.status()).toBe(201);
       const login = await api.post('/api/auth/login', { data: { username, password } });
       expect(login.status()).toBe(200);
-      const accessToken = (await login.json()).accessToken as string;
+      const loginBody = (await login.json()) as { accessToken: string; user: { id: string } };
+      const accessToken = loginBody.accessToken;
+      const userId = loginBody.user.id;
 
       // Browser login through the real UI.
       await page.goto('/');
@@ -581,7 +583,7 @@ test.describe('T15 playable loop on legacy 400m debug room', () => {
       await expect(page.getByTestId('match-timer')).toHaveText('0:00');
       const finalState = await page.evaluate(() => {
         const d = (window as unknown as {
-          __netDebug: { getDebug: () => { match: { status: number; winner: number; reason: string } | null; feed: Array<{ text: string }> } };
+          __netDebug: { getDebug: () => { match: { status: number; winner: number; reason: string; team: number; elapsedMs: number } | null; feed: Array<{ text: string }> } };
         }).__netDebug.getDebug();
         return d;
       });
@@ -595,6 +597,127 @@ test.describe('T15 playable loop on legacy 400m debug room', () => {
         c.events.some((e) => e.kind === EventKind.MatchEnded),
       );
       expect(headlessSawMatchEnd).toBe(true);
+
+      // T16: settlement overlay appears, then the async game->api report is
+      // persisted and queryable via /api/me/stats + /api/players/{id}/stats.
+      await expect(page.getByTestId('match-settlement')).toBeVisible({ timeout: 20_000 });
+      type MatchStatsResponse = {
+        userId: string;
+        nickname: string;
+        summary: {
+          matches: number;
+          wins: number;
+          losses: number;
+          draws: number;
+          winRate: number;
+          kills: number;
+          deaths: number;
+          score: number;
+          captures: number;
+        };
+        recentMatches: Array<{
+          matchId: string;
+          map: string;
+          mode: string;
+          winner: number;
+          reason: string;
+          result: string;
+          blueTickets: number;
+          redTickets: number;
+          durationMs: number;
+          team: number;
+          class: string;
+          kills: number;
+          deaths: number;
+          score: number;
+          captures: number;
+        }>;
+      };
+      let myStats: MatchStatsResponse | null = null;
+      await expect
+        .poll(
+          async () => {
+            const res = await api.get('/api/me/stats', {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (res.status() !== 200) return 0;
+            myStats = (await res.json()) as MatchStatsResponse;
+            return myStats.recentMatches.length;
+          },
+          { timeout: 20_000, intervals: [300] },
+        )
+        .toBeGreaterThan(0);
+      expect(myStats).not.toBeNull();
+      const latest = myStats!.recentMatches[0];
+      expect(latest.matchId.length).toBeGreaterThan(0);
+      expect(latest.map).toBe('training-400m');
+      expect(latest.mode).toBe('conquest');
+      expect(latest.winner).toBe(finalState.match?.winner);
+      expect(latest.reason).toBe(finalState.match?.reason);
+      expect(latest.durationMs).toBeGreaterThan(0);
+      expect(latest.team).toBe(finalState.match?.team);
+      expect(latest.class).toBe('assault');
+      expect(myStats!.summary.matches).toBeGreaterThanOrEqual(1);
+      expect(myStats!.summary.kills).toBeGreaterThanOrEqual(latest.kills);
+
+      // Permission/public endpoints: /api/me/stats requires JWT, player stats
+      // are public for valid ids and 404 for invalid/unknown ids.
+      const unauth = await api.get('/api/me/stats');
+      expect(unauth.status()).toBe(401);
+      const publicPlayer = await api.get(`/api/players/${userId}/stats`);
+      expect(publicPlayer.status()).toBe(200);
+      const publicBody = (await publicPlayer.json()) as MatchStatsResponse;
+      expect(publicBody.userId).toBe(userId);
+      expect(publicBody.nickname).toBe(nickname);
+      expect(publicBody.summary).toEqual(myStats!.summary);
+      expect(publicBody.recentMatches).toEqual(myStats!.recentMatches);
+      expect((await api.get('/api/players/not-a-number/stats')).status()).toBe(404);
+      expect((await api.get('/api/players/999999999999/stats')).status()).toBe(404);
+
+      // Settlement page reflects the persisted record.
+      await expect(page.getByTestId('settlement-save-status')).toContainText('战绩已入库', { timeout: 20_000 });
+      const expectedWinner = latest.winner === 0 ? '平局' : `${latest.winner === 1 ? '蓝队' : '红队'}获胜`;
+      await expect(page.getByTestId('settlement-result')).toContainText(expectedWinner);
+      await expect(page.getByTestId('settlement-map-mode')).toContainText(`${latest.map} / ${latest.mode}`);
+      await expect(page.getByTestId('settlement-kills')).toHaveText(String(latest.kills));
+      await expect(page.getByTestId('settlement-deaths')).toHaveText(String(latest.deaths));
+      await expect(page.getByTestId('settlement-score')).toHaveText(String(latest.score));
+      await expect(page.getByTestId('settlement-captures')).toHaveText(String(latest.captures));
+      await expect(page.getByTestId('settlement-class')).toHaveText(latest.class);
+      const durationText = await page.getByTestId('settlement-duration').textContent();
+      const dParts = (durationText ?? '0:0').split(':').map(Number);
+      expect(Math.abs(dParts[0] * 60 + dParts[1] - Math.ceil(latest.durationMs / 1000))).toBeLessThanOrEqual(1);
+      const blueText = await page.getByTestId('settlement-blue-tickets').textContent();
+      const redText = await page.getByTestId('settlement-red-tickets').textContent();
+      expect(Math.abs(Number(blueText) - latest.blueTickets)).toBeLessThanOrEqual(1);
+      expect(Math.abs(Number(redText) - latest.redTickets)).toBeLessThanOrEqual(1);
+
+      // Close the settlement overlay, refresh the personal stats panel and
+      // verify it shows the same persisted numbers.
+      await page.getByTestId('settlement-close').click();
+      await expect(page.getByTestId('match-settlement')).toHaveCount(0);
+      await page.getByTestId('stats-refresh').click();
+      await expect(page.getByTestId('stats-matches')).toHaveText(String(myStats!.summary.matches), { timeout: 10_000 });
+      await expect(page.getByTestId('stats-wins')).toHaveText(String(myStats!.summary.wins));
+      await expect(page.getByTestId('stats-losses')).toHaveText(String(myStats!.summary.losses));
+      await expect(page.getByTestId('stats-kills')).toHaveText(String(myStats!.summary.kills));
+      await expect(page.getByTestId('stats-deaths')).toHaveText(String(myStats!.summary.deaths));
+      await expect(page.getByTestId('stats-score')).toHaveText(String(myStats!.summary.score));
+      await expect(page.getByTestId('stats-captures')).toHaveText(String(myStats!.summary.captures));
+      const recentRow = page.getByTestId('recent-match-0');
+      await expect(recentRow).toContainText(`${latest.map} / ${latest.mode}`);
+      await expect(recentRow).toContainText(`击杀 ${latest.kills}`);
+      await expect(recentRow).toContainText(`死亡 ${latest.deaths}`);
+      await expect(recentRow).toContainText(`得分 ${latest.score}`);
+      await expect(recentRow).toContainText(`占点 ${latest.captures}`);
+
+      // Player lookup in the stats panel shows the same public data.
+      await page.getByTestId('player-lookup-input').fill(userId);
+      await page.getByTestId('player-lookup-submit').click();
+      await expect(page.getByTestId('player-stats-nickname')).toHaveText(nickname);
+      const playerPanel = page.getByTestId('player-stats');
+      await expect(playerPanel.getByTestId('stats-matches')).toHaveText(String(myStats!.summary.matches));
+      await expect(playerPanel.getByTestId('stats-kills')).toHaveText(String(myStats!.summary.kills));
 
       await stopBrowserAutoPlay(page);
       await page.getByTestId('hud-toggle').evaluate((el) => (el as HTMLElement).click());

@@ -18,6 +18,7 @@ import { WorldStore } from '../state/world-store';
 import { useWorldStore } from '../state/use-world-store';
 import { NetPanel } from './NetPanel';
 import { ServersPanel } from './ServersPanel';
+import { StatsPanel } from './StatsPanel';
 import {
   beginOAuthBind,
   changePassword,
@@ -642,6 +643,7 @@ export function App() {
         </div>
 
         {auth.status === 'authenticated' && <ServersPanel />}
+        {auth.status === 'authenticated' && <StatsPanel />}
         <NetPanel
           authenticated={auth.status === 'authenticated'}
           onSessionChange={(session) => rendererRef.current?.attachSession(session)}
