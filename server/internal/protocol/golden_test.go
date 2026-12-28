@@ -106,13 +106,29 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		Capabilities: 7, Nonce: 42, RoomID: "room-1",
 		ClassID: "medic", Primary: "mp7", Secondary: "m9", Gadget: "medic_kit", Armor: "standard",
 	}
+	handshakeLoadoutAttachments := Handshake{
+		Version: 1, AccessToken: "test-access-token", ClientVersion: "0.2.0",
+		Capabilities: 7, Nonce: 42, RoomID: "room-1",
+		ClassID: "assault", Primary: "m4a1", Secondary: "m9", Gadget: "sledge_hammer", Armor: "heavy",
+		Attachments: "primary=red_dot,primary=suppressor,secondary=laser_sight",
+	}
 	loadoutReq := LoadoutRequest{
 		ClassID: "engineer", Primary: "scorpion_evo", Secondary: "m9", Gadget: "repair_tool", Armor: "standard",
+	}
+	loadoutReqAttachments := LoadoutRequest{
+		ClassID: "assault", Primary: "m4a1", Secondary: "m9", Gadget: "sledge_hammer", Armor: "heavy",
+		Attachments: "primary=extended_mag,primary=compensator",
 	}
 	loadoutState := LoadoutState{
 		Accepted: true, ClassID: "medic", Primary: "mp7", Secondary: "m9", Gadget: "medic_kit", Armor: "standard",
 		Bandages: 20, MaxArmor: 30, MaxHealth: 100, MoveSpeedMultiplier: 1.0,
 		DamageReduction: 0.07, IsCaptain: true, PlayerID: 7, Applied: true,
+	}
+	loadoutStateAttachments := LoadoutState{
+		Accepted: true, ClassID: "assault", Primary: "m4a1", Secondary: "m9", Gadget: "sledge_hammer", Armor: "heavy",
+		Bandages: 6, MaxArmor: 50, MaxHealth: 100, MoveSpeedMultiplier: 1.0,
+		DamageReduction: 0.12, IsCaptain: false, PlayerID: 8, Applied: true,
+		Attachments: "primary=extended_mag,primary=compensator",
 	}
 	eventLoadout := Event{
 		Kind: EventPlayerLoadoutChanged, Tick: 12348, ActorID: 7,
@@ -264,8 +280,11 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
 		{Name: "handshake_loadout", Kind: "handshake", Value: mustRaw(t, handshakeLoadout), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeLoadout))},
+		{Name: "handshake_loadout_attachments", Kind: "handshake", Value: mustRaw(t, handshakeLoadoutAttachments), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeLoadoutAttachments))},
 		{Name: "loadout_request", Kind: "loadout_request", Value: mustRaw(t, loadoutReq), EncodedHex: hex.EncodeToString(EncodeLoadoutRequest(loadoutReq))},
+		{Name: "loadout_request_attachments", Kind: "loadout_request", Value: mustRaw(t, loadoutReqAttachments), EncodedHex: hex.EncodeToString(EncodeLoadoutRequest(loadoutReqAttachments))},
 		{Name: "loadout_state", Kind: "loadout_state", Value: mustRaw(t, loadoutState), EncodedHex: hex.EncodeToString(EncodeLoadoutState(loadoutState))},
+		{Name: "loadout_state_attachments", Kind: "loadout_state", Value: mustRaw(t, loadoutStateAttachments), EncodedHex: hex.EncodeToString(EncodeLoadoutState(loadoutStateAttachments))},
 		{Name: "event_player_loadout_changed", Kind: "event", Value: mustRaw(t, eventLoadout), EncodedHex: hex.EncodeToString(EncodeEvent(eventLoadout))},
 		{Name: "handshake_ack_ok", Kind: "handshake_ack", Value: mustRaw(t, ackOK), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackOK))},
 		{Name: "handshake_ack_join_room", Kind: "handshake_ack", Value: mustRaw(t, ackJoin), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackJoin))},

@@ -1,6 +1,12 @@
 {
   "formatVersion": 1,
-  "comment": "设计参数基线：保留 T13 试作武器（trial_rifle/trial_pistol）用于兼容，并补充 T36 47 把武器 id 的类别与可区分占位数值；T17 兵种池按类别划分，T18 可继续校准数值。",
+  "comment": "T18 全 47 把武器数据表（9 大类别）。数值以 BattleBit 2.2.5 Wiki/公开面板为初始参考，缺失/冲突项标注为可调设计参数（source/designParameters/notes），见 docs/dev/weapons.md 与 docs/dev/research/battlebit-facts.md。全部 47 把默认解锁，无等级/货币/库存；按兵种武器池限制（allowedClasses 由 classes.json 类别推导并在校验器交叉核对）。保留 T13 trial_rifle/trial_pistol 兼容既有测试；正式 47 把 numericId 100-146。",
+  "officialWeaponCount": 47,
+  "unlocks": {
+    "enabled": false,
+    "allDefaultUnlocked": true,
+    "note": "全部武器/附件默认解锁；不实现等级、货币、库存与解锁进度。"
+  },
   "defaultLoadout": [
     "trial_rifle",
     "trial_pistol"
@@ -51,6 +57,36 @@
           "distance": 250,
           "multiplier": 0.45
         }
+      ],
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
+      "source": "T13 baseline (design parameters) preserved for legacy/join compatibility",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "T13 试作武器兼容基线，非 47 把正式武器；保留以保障既有测试与 legacy 加入路径。",
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
       ]
     },
     {
@@ -94,6 +130,38 @@
           "distance": 60,
           "multiplier": 0.65
         }
+      ],
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
+      "source": "T13 baseline (design parameters) preserved for legacy/join compatibility",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "T13 试作武器兼容基线，非 47 把正式武器；保留以保障既有测试与 legacy 加入路径。",
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer",
+        "support",
+        "recon"
       ]
     },
     {
@@ -103,27 +171,30 @@
       "category": "ar",
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 11.0,
+      "damage": 29,
+      "fireRate": 12.5,
       "magazineSize": 30,
       "reserveAmmo": 120,
-      "reloadTime": 2.2,
-      "adsTime": 0.24,
-      "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
+      "reloadTime": 2.9,
+      "adsTime": 0.23,
+      "switchTime": 0.34,
+      "muzzleVelocity": 780,
+      "lifetime": 0.86,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -135,13 +206,40 @@
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "ak15",
@@ -150,27 +248,30 @@
       "category": "ar",
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 11.0,
+      "damage": 33,
+      "fireRate": 10.8333,
       "magazineSize": 30,
       "reserveAmmo": 120,
-      "reloadTime": 2.2,
-      "adsTime": 0.24,
-      "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
+      "reloadTime": 3.1,
+      "adsTime": 0.26,
+      "switchTime": 0.36,
+      "muzzleVelocity": 740,
+      "lifetime": 0.89,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.05,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -182,13 +283,40 @@
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "ak5c",
@@ -197,27 +325,30 @@
       "category": "ar",
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 11.0,
+      "damage": 31,
+      "fireRate": 11.6667,
       "magazineSize": 30,
       "reserveAmmo": 120,
-      "reloadTime": 2.2,
-      "adsTime": 0.24,
+      "reloadTime": 2.9,
+      "adsTime": 0.25,
       "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
+      "muzzleVelocity": 760,
+      "lifetime": 0.88,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -229,13 +360,40 @@
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "ak74",
@@ -244,27 +402,30 @@
       "category": "ar",
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 11.0,
+      "damage": 32,
+      "fireRate": 10.8333,
       "magazineSize": 30,
       "reserveAmmo": 120,
-      "reloadTime": 2.2,
-      "adsTime": 0.24,
+      "reloadTime": 3.6,
+      "adsTime": 0.26,
       "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
+      "muzzleVelocity": 720,
+      "lifetime": 0.91,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -276,13 +437,40 @@
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "docs/dev/research/battlebit-facts.md §3 (Wiki damage 32, design baseline) + design parameters",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "事实基线：AK74 与 M4A1 并列初始步枪，Wiki 伤害 32；其余字段为设计参数。"
     },
     {
       "id": "aug_a3",
@@ -292,26 +480,29 @@
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
       "damage": 30,
-      "fireRate": 11.0,
+      "fireRate": 12.0,
       "magazineSize": 30,
       "reserveAmmo": 120,
-      "reloadTime": 2.2,
-      "adsTime": 0.24,
-      "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
+      "reloadTime": 2.8,
+      "adsTime": 0.22,
+      "switchTime": 0.33,
+      "muzzleVelocity": 770,
+      "lifetime": 0.87,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -323,13 +514,40 @@
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "f2000",
@@ -338,27 +556,30 @@
       "category": "ar",
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 11.0,
+      "damage": 29,
+      "fireRate": 13.3333,
       "magazineSize": 30,
       "reserveAmmo": 120,
-      "reloadTime": 2.2,
-      "adsTime": 0.24,
-      "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
+      "reloadTime": 2.8,
+      "adsTime": 0.21,
+      "switchTime": 0.32,
+      "muzzleVelocity": 780,
+      "lifetime": 0.86,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -370,13 +591,40 @@
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "fal",
@@ -385,45 +633,75 @@
       "category": "ar",
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 11.0,
-      "magazineSize": 30,
-      "reserveAmmo": 120,
-      "reloadTime": 2.2,
-      "adsTime": 0.24,
-      "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
-      "maxRange": 400,
+      "damage": 36,
+      "fireRate": 9.1667,
+      "magazineSize": 20,
+      "reserveAmmo": 100,
+      "reloadTime": 3.3,
+      "adsTime": 0.28,
+      "switchTime": 0.38,
+      "muzzleVelocity": 800,
+      "lifetime": 0.88,
+      "maxRange": 420,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.1,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
           "multiplier": 1.0
         },
         {
-          "distance": 50,
+          "distance": 55,
           "multiplier": 1.0
         },
         {
-          "distance": 150,
-          "multiplier": 0.65
+          "distance": 160,
+          "multiplier": 0.72
         },
         {
-          "distance": 300,
-          "multiplier": 0.45
+          "distance": 320,
+          "multiplier": 0.52
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "famas",
@@ -432,27 +710,30 @@
       "category": "ar",
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 11.0,
-      "magazineSize": 30,
-      "reserveAmmo": 120,
-      "reloadTime": 2.2,
-      "adsTime": 0.24,
-      "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
-      "maxRange": 400,
+      "damage": 28,
+      "fireRate": 15.0,
+      "magazineSize": 25,
+      "reserveAmmo": 125,
+      "reloadTime": 3.0,
+      "adsTime": 0.22,
+      "switchTime": 0.33,
+      "muzzleVelocity": 760,
+      "lifetime": 0.85,
+      "maxRange": 380,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -464,13 +745,40 @@
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "g36c",
@@ -480,26 +788,29 @@
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
       "damage": 30,
-      "fireRate": 11.0,
+      "fireRate": 12.5,
       "magazineSize": 30,
       "reserveAmmo": 120,
-      "reloadTime": 2.2,
-      "adsTime": 0.24,
-      "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
+      "reloadTime": 2.9,
+      "adsTime": 0.23,
+      "switchTime": 0.34,
+      "muzzleVelocity": 780,
+      "lifetime": 0.86,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -511,13 +822,40 @@
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "hk419",
@@ -526,27 +864,30 @@
       "category": "ar",
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 11.0,
+      "damage": 31,
+      "fireRate": 12.0,
       "magazineSize": 30,
       "reserveAmmo": 120,
-      "reloadTime": 2.2,
+      "reloadTime": 3.0,
       "adsTime": 0.24,
       "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
+      "muzzleVelocity": 770,
+      "lifetime": 0.87,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -558,13 +899,40 @@
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "m4a1",
@@ -574,26 +942,29 @@
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
       "damage": 30,
-      "fireRate": 11.0,
+      "fireRate": 11.6667,
       "magazineSize": 30,
       "reserveAmmo": 120,
-      "reloadTime": 2.2,
+      "reloadTime": 3.79,
       "adsTime": 0.24,
       "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
+      "muzzleVelocity": 700,
+      "lifetime": 0.92,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -605,13 +976,40 @@
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "docs/dev/research/battlebit-facts.md §3 / Wiki M4A1 (damage 30, 700rpm, velocity 700, mag 30, reload 3.79s, ADS 0.24s); remaining fields design parameters",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "事实基线：M4A1 伤害 30 / 700rpm / 初速 700 / 弹匣 30 / 换弹 3.79s / ADS 0.24s；其余字段为设计参数。"
     },
     {
       "id": "scar_h",
@@ -620,45 +1018,75 @@
       "category": "ar",
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 11.0,
-      "magazineSize": 30,
-      "reserveAmmo": 120,
-      "reloadTime": 2.2,
-      "adsTime": 0.24,
-      "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
-      "maxRange": 400,
+      "damage": 35,
+      "fireRate": 10.0,
+      "magazineSize": 20,
+      "reserveAmmo": 100,
+      "reloadTime": 3.2,
+      "adsTime": 0.27,
+      "switchTime": 0.38,
+      "muzzleVelocity": 790,
+      "lifetime": 0.88,
+      "maxRange": 420,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.1,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
           "multiplier": 1.0
         },
         {
-          "distance": 50,
+          "distance": 55,
           "multiplier": 1.0
         },
         {
-          "distance": 150,
-          "multiplier": 0.65
+          "distance": 160,
+          "multiplier": 0.72
         },
         {
-          "distance": 300,
-          "multiplier": 0.45
+          "distance": 320,
+          "multiplier": 0.52
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "sg550",
@@ -667,27 +1095,30 @@
       "category": "ar",
       "slot": "primary",
       "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 11.0,
-      "magazineSize": 30,
-      "reserveAmmo": 120,
-      "reloadTime": 2.2,
-      "adsTime": 0.24,
-      "switchTime": 0.35,
-      "muzzleVelocity": 750,
-      "lifetime": 1.5,
+      "damage": 32,
+      "fireRate": 11.3333,
+      "magazineSize": 20,
+      "reserveAmmo": 100,
+      "reloadTime": 3.0,
+      "adsTime": 0.25,
+      "switchTime": 0.36,
+      "muzzleVelocity": 780,
+      "lifetime": 0.86,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.014,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -699,13 +1130,40 @@
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "as_val",
@@ -713,46 +1171,76 @@
       "name": "AS Val",
       "category": "carbine",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
+      "audioSlot": "weapon_fire_carbine",
       "damage": 27,
-      "fireRate": 11.5,
+      "fireRate": 13.3333,
       "magazineSize": 30,
       "reserveAmmo": 120,
-      "reloadTime": 2.0,
+      "reloadTime": 2.4,
       "adsTime": 0.21,
       "switchTime": 0.32,
-      "muzzleVelocity": 720,
-      "lifetime": 1.4,
-      "maxRange": 350,
+      "muzzleVelocity": 400,
+      "lifetime": 1.1,
+      "maxRange": 300,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
+        "hip": 0.0108,
         "ads": 0.004
       },
       "recoil": {
-        "pitch": 0.011,
+        "pitch": 0.012,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 0.7,
       "falloff": [
         {
           "distance": 0,
           "multiplier": 1.0
         },
         {
-          "distance": 40,
+          "distance": 35,
           "multiplier": 1.0
         },
         {
-          "distance": 120,
-          "multiplier": 0.65
+          "distance": 110,
+          "multiplier": 0.68
         },
         {
           "distance": 250,
           "multiplier": 0.45
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "scorpion_evo",
@@ -760,46 +1248,76 @@
       "name": "Scorpion EVO",
       "category": "carbine",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 27,
-      "fireRate": 11.5,
+      "audioSlot": "weapon_fire_carbine",
+      "damage": 26,
+      "fireRate": 14.1667,
       "magazineSize": 30,
       "reserveAmmo": 120,
-      "reloadTime": 2.0,
-      "adsTime": 0.21,
-      "switchTime": 0.32,
-      "muzzleVelocity": 720,
-      "lifetime": 1.4,
-      "maxRange": 350,
+      "reloadTime": 2.2,
+      "adsTime": 0.19,
+      "switchTime": 0.3,
+      "muzzleVelocity": 520,
+      "lifetime": 0.83,
+      "maxRange": 250,
       "gravity": 0,
       "spread": {
-        "hip": 0.01,
-        "ads": 0.004
+        "hip": 0.012,
+        "ads": 0.0045
       },
       "recoil": {
-        "pitch": 0.011,
+        "pitch": 0.012,
         "yaw": 0.006
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
           "multiplier": 1.0
         },
         {
-          "distance": 40,
+          "distance": 35,
           "multiplier": 1.0
         },
         {
-          "distance": 120,
-          "multiplier": 0.65
+          "distance": 110,
+          "multiplier": 0.68
         },
         {
           "distance": 250,
           "multiplier": 0.45
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "groza",
@@ -807,28 +1325,31 @@
       "name": "Groza",
       "category": "pdw",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 25,
-      "fireRate": 12.5,
-      "magazineSize": 30,
-      "reserveAmmo": 150,
-      "reloadTime": 1.9,
-      "adsTime": 0.18,
-      "switchTime": 0.28,
-      "muzzleVelocity": 500,
-      "lifetime": 1.0,
+      "audioSlot": "weapon_fire_pdw",
+      "damage": 28,
+      "fireRate": 11.6667,
+      "magazineSize": 20,
+      "reserveAmmo": 100,
+      "reloadTime": 2.3,
+      "adsTime": 0.2,
+      "switchTime": 0.3,
+      "muzzleVelocity": 560,
+      "lifetime": 0.74,
       "maxRange": 220,
       "gravity": 0,
       "spread": {
-        "hip": 0.013,
-        "ads": 0.005
+        "hip": 0.014,
+        "ads": 0.006
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.013,
         "yaw": 0.007
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -839,14 +1360,41 @@
           "multiplier": 1.0
         },
         {
-          "distance": 80,
-          "multiplier": 0.6
+          "distance": 75,
+          "multiplier": 0.62
         },
         {
           "distance": 160,
           "multiplier": 0.4
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "honey_badger",
@@ -854,28 +1402,31 @@
       "name": "Honey Badger",
       "category": "pdw",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 25,
-      "fireRate": 12.5,
+      "audioSlot": "weapon_fire_pdw",
+      "damage": 26,
+      "fireRate": 13.3333,
       "magazineSize": 30,
       "reserveAmmo": 150,
-      "reloadTime": 1.9,
-      "adsTime": 0.18,
-      "switchTime": 0.28,
-      "muzzleVelocity": 500,
-      "lifetime": 1.0,
+      "reloadTime": 2.4,
+      "adsTime": 0.2,
+      "switchTime": 0.3,
+      "muzzleVelocity": 480,
+      "lifetime": 0.81,
       "maxRange": 220,
       "gravity": 0,
       "spread": {
-        "hip": 0.013,
-        "ads": 0.005
+        "hip": 0.0126,
+        "ads": 0.0054
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.013,
         "yaw": 0.007
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 0.75,
       "falloff": [
         {
           "distance": 0,
@@ -886,14 +1437,41 @@
           "multiplier": 1.0
         },
         {
-          "distance": 80,
-          "multiplier": 0.6
+          "distance": 75,
+          "multiplier": 0.62
         },
         {
           "distance": 160,
           "multiplier": 0.4
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "p90",
@@ -901,28 +1479,31 @@
       "name": "P90",
       "category": "pdw",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 25,
-      "fireRate": 12.5,
-      "magazineSize": 30,
-      "reserveAmmo": 150,
-      "reloadTime": 1.9,
-      "adsTime": 0.18,
-      "switchTime": 0.28,
-      "muzzleVelocity": 500,
-      "lifetime": 1.0,
+      "audioSlot": "weapon_fire_pdw",
+      "damage": 24,
+      "fireRate": 15.0,
+      "magazineSize": 50,
+      "reserveAmmo": 200,
+      "reloadTime": 2.7,
+      "adsTime": 0.19,
+      "switchTime": 0.29,
+      "muzzleVelocity": 520,
+      "lifetime": 0.77,
       "maxRange": 220,
       "gravity": 0,
       "spread": {
-        "hip": 0.013,
-        "ads": 0.005
+        "hip": 0.014,
+        "ads": 0.006
       },
       "recoil": {
-        "pitch": 0.012,
+        "pitch": 0.013,
         "yaw": 0.007
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -933,14 +1514,41 @@
           "multiplier": 1.0
         },
         {
-          "distance": 80,
-          "multiplier": 0.6
+          "distance": 75,
+          "multiplier": 0.62
         },
         {
           "distance": 160,
           "multiplier": 0.4
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "kriss_vector",
@@ -948,21 +1556,21 @@
       "name": "Kriss Vector",
       "category": "smg",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 25,
-      "fireRate": 13.0,
+      "audioSlot": "weapon_fire_smg",
+      "damage": 24,
+      "fireRate": 18.3333,
       "magazineSize": 25,
       "reserveAmmo": 125,
-      "reloadTime": 1.9,
-      "adsTime": 0.17,
+      "reloadTime": 2.0,
+      "adsTime": 0.16,
       "switchTime": 0.26,
-      "muzzleVelocity": 420,
-      "lifetime": 0.9,
+      "muzzleVelocity": 430,
+      "lifetime": 0.77,
       "maxRange": 180,
       "gravity": 0,
       "spread": {
-        "hip": 0.014,
-        "ads": 0.006
+        "hip": 0.015,
+        "ads": 0.0065
       },
       "recoil": {
         "pitch": 0.012,
@@ -970,6 +1578,9 @@
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.2,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -985,9 +1596,36 @@
         },
         {
           "distance": 120,
-          "multiplier": 0.45
+          "multiplier": 0.42
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "mp5",
@@ -995,21 +1633,21 @@
       "name": "MP5",
       "category": "smg",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
+      "audioSlot": "weapon_fire_smg",
       "damage": 25,
-      "fireRate": 13.0,
-      "magazineSize": 25,
-      "reserveAmmo": 125,
-      "reloadTime": 1.9,
-      "adsTime": 0.17,
-      "switchTime": 0.26,
+      "fireRate": 13.3333,
+      "magazineSize": 30,
+      "reserveAmmo": 150,
+      "reloadTime": 2.2,
+      "adsTime": 0.18,
+      "switchTime": 0.28,
       "muzzleVelocity": 420,
-      "lifetime": 0.9,
+      "lifetime": 0.78,
       "maxRange": 180,
       "gravity": 0,
       "spread": {
-        "hip": 0.014,
-        "ads": 0.006
+        "hip": 0.015,
+        "ads": 0.0065
       },
       "recoil": {
         "pitch": 0.012,
@@ -1017,6 +1655,9 @@
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.2,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1032,9 +1673,36 @@
         },
         {
           "distance": 120,
-          "multiplier": 0.45
+          "multiplier": 0.42
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "mp7",
@@ -1042,21 +1710,21 @@
       "name": "MP7",
       "category": "smg",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
+      "audioSlot": "weapon_fire_smg",
       "damage": 25,
-      "fireRate": 13.0,
-      "magazineSize": 25,
-      "reserveAmmo": 125,
-      "reloadTime": 1.9,
-      "adsTime": 0.17,
-      "switchTime": 0.26,
-      "muzzleVelocity": 420,
-      "lifetime": 0.9,
+      "fireRate": 15.0,
+      "magazineSize": 30,
+      "reserveAmmo": 150,
+      "reloadTime": 2.6,
+      "adsTime": 0.18,
+      "switchTime": 0.28,
+      "muzzleVelocity": 480,
+      "lifetime": 0.72,
       "maxRange": 180,
       "gravity": 0,
       "spread": {
-        "hip": 0.014,
-        "ads": 0.006
+        "hip": 0.015,
+        "ads": 0.0065
       },
       "recoil": {
         "pitch": 0.012,
@@ -1064,6 +1732,9 @@
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.2,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1079,9 +1750,36 @@
         },
         {
           "distance": 120,
-          "multiplier": 0.45
+          "multiplier": 0.42
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "docs/dev/research/battlebit-facts.md §3 (Wiki damage 25) + design parameters",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "事实基线：MP7 伤害 25，Medic 默认枪；其余字段为设计参数。SMG 爆头 ×1.2。"
     },
     {
       "id": "pp19",
@@ -1089,21 +1787,21 @@
       "name": "PP19",
       "category": "smg",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 25,
-      "fireRate": 13.0,
-      "magazineSize": 25,
-      "reserveAmmo": 125,
-      "reloadTime": 1.9,
-      "adsTime": 0.17,
-      "switchTime": 0.26,
-      "muzzleVelocity": 420,
-      "lifetime": 0.9,
+      "audioSlot": "weapon_fire_smg",
+      "damage": 26,
+      "fireRate": 11.6667,
+      "magazineSize": 44,
+      "reserveAmmo": 176,
+      "reloadTime": 2.8,
+      "adsTime": 0.2,
+      "switchTime": 0.3,
+      "muzzleVelocity": 410,
+      "lifetime": 0.79,
       "maxRange": 180,
       "gravity": 0,
       "spread": {
-        "hip": 0.014,
-        "ads": 0.006
+        "hip": 0.015,
+        "ads": 0.0065
       },
       "recoil": {
         "pitch": 0.012,
@@ -1111,6 +1809,9 @@
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.2,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1126,9 +1827,36 @@
         },
         {
           "distance": 120,
-          "multiplier": 0.45
+          "multiplier": 0.42
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "pp2000",
@@ -1136,21 +1864,21 @@
       "name": "PP2000",
       "category": "smg",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 25,
-      "fireRate": 13.0,
-      "magazineSize": 25,
-      "reserveAmmo": 125,
-      "reloadTime": 1.9,
+      "audioSlot": "weapon_fire_smg",
+      "damage": 24,
+      "fireRate": 13.3333,
+      "magazineSize": 44,
+      "reserveAmmo": 176,
+      "reloadTime": 2.4,
       "adsTime": 0.17,
-      "switchTime": 0.26,
-      "muzzleVelocity": 420,
-      "lifetime": 0.9,
+      "switchTime": 0.27,
+      "muzzleVelocity": 430,
+      "lifetime": 0.77,
       "maxRange": 180,
       "gravity": 0,
       "spread": {
-        "hip": 0.014,
-        "ads": 0.006
+        "hip": 0.015,
+        "ads": 0.0065
       },
       "recoil": {
         "pitch": 0.012,
@@ -1158,6 +1886,9 @@
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.2,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1173,9 +1904,36 @@
         },
         {
           "distance": 120,
-          "multiplier": 0.45
+          "multiplier": 0.42
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "ump45",
@@ -1183,21 +1941,21 @@
       "name": "UMP-45",
       "category": "smg",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 25,
-      "fireRate": 13.0,
+      "audioSlot": "weapon_fire_smg",
+      "damage": 30,
+      "fireRate": 10.8333,
       "magazineSize": 25,
       "reserveAmmo": 125,
-      "reloadTime": 1.9,
-      "adsTime": 0.17,
-      "switchTime": 0.26,
-      "muzzleVelocity": 420,
-      "lifetime": 0.9,
+      "reloadTime": 2.5,
+      "adsTime": 0.21,
+      "switchTime": 0.31,
+      "muzzleVelocity": 400,
+      "lifetime": 0.8,
       "maxRange": 180,
       "gravity": 0,
       "spread": {
-        "hip": 0.014,
-        "ads": 0.006
+        "hip": 0.015,
+        "ads": 0.0065
       },
       "recoil": {
         "pitch": 0.012,
@@ -1205,6 +1963,9 @@
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.2,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1220,9 +1981,36 @@
         },
         {
           "distance": 120,
-          "multiplier": 0.45
+          "multiplier": 0.42
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "l86a1",
@@ -1230,16 +2018,16 @@
       "name": "L86A1",
       "category": "lsg",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
+      "audioSlot": "weapon_fire_lsg",
       "damage": 30,
-      "fireRate": 11.0,
-      "magazineSize": 45,
+      "fireRate": 10.8333,
+      "magazineSize": 30,
       "reserveAmmo": 180,
-      "reloadTime": 2.8,
+      "reloadTime": 3.6,
       "adsTime": 0.3,
-      "switchTime": 0.45,
-      "muzzleVelocity": 760,
-      "lifetime": 1.6,
+      "switchTime": 0.44,
+      "muzzleVelocity": 880,
+      "lifetime": 0.8,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
@@ -1247,11 +2035,14 @@
         "ads": 0.006
       },
       "recoil": {
-        "pitch": 0.016,
+        "pitch": 0.017,
         "yaw": 0.008
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1262,14 +2053,39 @@
           "multiplier": 1.0
         },
         {
-          "distance": 150,
-          "multiplier": 0.65
+          "distance": 140,
+          "multiplier": 0.68
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.48
         }
-      ]
+      ],
+      "allowedClasses": [
+        "support"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "mg36",
@@ -1277,16 +2093,16 @@
       "name": "MG36",
       "category": "lsg",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 11.0,
-      "magazineSize": 45,
-      "reserveAmmo": 180,
-      "reloadTime": 2.8,
-      "adsTime": 0.3,
+      "audioSlot": "weapon_fire_lsg",
+      "damage": 29,
+      "fireRate": 11.6667,
+      "magazineSize": 40,
+      "reserveAmmo": 160,
+      "reloadTime": 3.8,
+      "adsTime": 0.32,
       "switchTime": 0.45,
-      "muzzleVelocity": 760,
-      "lifetime": 1.6,
+      "muzzleVelocity": 860,
+      "lifetime": 0.82,
       "maxRange": 400,
       "gravity": 0,
       "spread": {
@@ -1294,11 +2110,14 @@
         "ads": 0.006
       },
       "recoil": {
-        "pitch": 0.016,
+        "pitch": 0.017,
         "yaw": 0.008
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1309,14 +2128,39 @@
           "multiplier": 1.0
         },
         {
-          "distance": 150,
-          "multiplier": 0.65
+          "distance": 140,
+          "multiplier": 0.68
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.48
         }
-      ]
+      ],
+      "allowedClasses": [
+        "support"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "m249",
@@ -1324,46 +2168,74 @@
       "name": "M249",
       "category": "lmg",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
+      "audioSlot": "weapon_fire_lmg",
       "damage": 30,
-      "fireRate": 12.0,
+      "fireRate": 13.3333,
       "magazineSize": 100,
       "reserveAmmo": 300,
-      "reloadTime": 4.2,
+      "reloadTime": 4.7,
       "adsTime": 0.36,
       "switchTime": 0.55,
-      "muzzleVelocity": 800,
-      "lifetime": 1.6,
-      "maxRange": 400,
+      "muzzleVelocity": 900,
+      "lifetime": 0.82,
+      "maxRange": 420,
       "gravity": 0,
       "spread": {
         "hip": 0.022,
-        "ads": 0.007
+        "ads": 0.0075
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.01
+        "pitch": 0.022,
+        "yaw": 0.011
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.05,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
           "multiplier": 1.0
         },
         {
-          "distance": 50,
+          "distance": 55,
           "multiplier": 1.0
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "support"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "ultimax_100",
@@ -1371,46 +2243,74 @@
       "name": "Ultimax 100",
       "category": "lmg",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 30,
-      "fireRate": 12.0,
+      "audioSlot": "weapon_fire_lmg",
+      "damage": 29,
+      "fireRate": 11.6667,
       "magazineSize": 100,
       "reserveAmmo": 300,
-      "reloadTime": 4.2,
-      "adsTime": 0.36,
-      "switchTime": 0.55,
-      "muzzleVelocity": 800,
-      "lifetime": 1.6,
-      "maxRange": 400,
+      "reloadTime": 4.4,
+      "adsTime": 0.34,
+      "switchTime": 0.52,
+      "muzzleVelocity": 880,
+      "lifetime": 0.83,
+      "maxRange": 420,
       "gravity": 0,
       "spread": {
         "hip": 0.022,
-        "ads": 0.007
+        "ads": 0.0075
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.01
+        "pitch": 0.022,
+        "yaw": 0.011
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
           "multiplier": 1.0
         },
         {
-          "distance": 50,
+          "distance": 55,
           "multiplier": 1.0
         },
         {
           "distance": 150,
-          "multiplier": 0.65
+          "multiplier": 0.7
         },
         {
           "distance": 300,
-          "multiplier": 0.45
+          "multiplier": 0.5
         }
-      ]
+      ],
+      "allowedClasses": [
+        "support"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "g3",
@@ -1418,28 +2318,31 @@
       "name": "G3",
       "category": "dmr",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
+      "audioSlot": "weapon_fire_dmr",
       "damage": 48,
-      "fireRate": 4.5,
-      "magazineSize": 15,
-      "reserveAmmo": 90,
-      "reloadTime": 2.6,
+      "fireRate": 5.0,
+      "magazineSize": 20,
+      "reserveAmmo": 80,
+      "reloadTime": 2.8,
       "adsTime": 0.3,
       "switchTime": 0.42,
       "muzzleVelocity": 900,
-      "lifetime": 2.0,
+      "lifetime": 1.02,
       "maxRange": 600,
       "gravity": 0.25,
       "spread": {
         "hip": 0.02,
-        "ads": 0.003
+        "ads": 0.0025
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.024,
+        "yaw": 0.009
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.05,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1451,13 +2354,40 @@
         },
         {
           "distance": 400,
-          "multiplier": 0.9
+          "multiplier": 0.95
         },
         {
           "distance": 600,
-          "multiplier": 0.8
+          "multiplier": 0.9
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "engineer",
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "m110",
@@ -1465,28 +2395,31 @@
       "name": "M110",
       "category": "dmr",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 48,
-      "fireRate": 4.5,
-      "magazineSize": 15,
-      "reserveAmmo": 90,
-      "reloadTime": 2.6,
-      "adsTime": 0.3,
-      "switchTime": 0.42,
-      "muzzleVelocity": 900,
-      "lifetime": 2.0,
+      "audioSlot": "weapon_fire_dmr",
+      "damage": 50,
+      "fireRate": 4.6667,
+      "magazineSize": 10,
+      "reserveAmmo": 60,
+      "reloadTime": 2.9,
+      "adsTime": 0.31,
+      "switchTime": 0.43,
+      "muzzleVelocity": 920,
+      "lifetime": 1.0,
       "maxRange": 600,
       "gravity": 0.25,
       "spread": {
         "hip": 0.02,
-        "ads": 0.003
+        "ads": 0.0025
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.024,
+        "yaw": 0.009
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.05,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1498,13 +2431,40 @@
         },
         {
           "distance": 400,
-          "multiplier": 0.9
+          "multiplier": 0.95
         },
         {
           "distance": 600,
-          "multiplier": 0.8
+          "multiplier": 0.9
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "engineer",
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "mk14_ebr",
@@ -1512,28 +2472,31 @@
       "name": "MK14 EBR",
       "category": "dmr",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 48,
-      "fireRate": 4.5,
-      "magazineSize": 15,
-      "reserveAmmo": 90,
-      "reloadTime": 2.6,
-      "adsTime": 0.3,
-      "switchTime": 0.42,
-      "muzzleVelocity": 900,
-      "lifetime": 2.0,
+      "audioSlot": "weapon_fire_dmr",
+      "damage": 49,
+      "fireRate": 5.3333,
+      "magazineSize": 20,
+      "reserveAmmo": 80,
+      "reloadTime": 2.7,
+      "adsTime": 0.29,
+      "switchTime": 0.41,
+      "muzzleVelocity": 910,
+      "lifetime": 1.01,
       "maxRange": 600,
       "gravity": 0.25,
       "spread": {
         "hip": 0.02,
-        "ads": 0.003
+        "ads": 0.0025
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.024,
+        "yaw": 0.009
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.05,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1545,13 +2508,40 @@
         },
         {
           "distance": 400,
-          "multiplier": 0.9
+          "multiplier": 0.95
         },
         {
           "distance": 600,
-          "multiplier": 0.8
+          "multiplier": 0.9
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "engineer",
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "mk20",
@@ -1559,28 +2549,31 @@
       "name": "MK20",
       "category": "dmr",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 48,
-      "fireRate": 4.5,
-      "magazineSize": 15,
-      "reserveAmmo": 90,
-      "reloadTime": 2.6,
+      "audioSlot": "weapon_fire_dmr",
+      "damage": 47,
+      "fireRate": 5.0,
+      "magazineSize": 10,
+      "reserveAmmo": 60,
+      "reloadTime": 2.8,
       "adsTime": 0.3,
       "switchTime": 0.42,
-      "muzzleVelocity": 900,
-      "lifetime": 2.0,
+      "muzzleVelocity": 890,
+      "lifetime": 1.02,
       "maxRange": 600,
       "gravity": 0.25,
       "spread": {
         "hip": 0.02,
-        "ads": 0.003
+        "ads": 0.0025
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.024,
+        "yaw": 0.009
       },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1592,13 +2585,40 @@
         },
         {
           "distance": 400,
-          "multiplier": 0.9
+          "multiplier": 0.95
         },
         {
           "distance": 600,
-          "multiplier": 0.8
+          "multiplier": 0.9
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "engineer",
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "svd",
@@ -1606,28 +2626,31 @@
       "name": "SVD",
       "category": "dmr",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 48,
-      "fireRate": 4.5,
-      "magazineSize": 15,
-      "reserveAmmo": 90,
-      "reloadTime": 2.6,
-      "adsTime": 0.3,
-      "switchTime": 0.42,
+      "audioSlot": "weapon_fire_dmr",
+      "damage": 52,
+      "fireRate": 4.3333,
+      "magazineSize": 10,
+      "reserveAmmo": 60,
+      "reloadTime": 2.9,
+      "adsTime": 0.32,
+      "switchTime": 0.44,
       "muzzleVelocity": 900,
-      "lifetime": 2.0,
+      "lifetime": 1.02,
       "maxRange": 600,
-      "gravity": 0.25,
+      "gravity": 0.3,
       "spread": {
         "hip": 0.02,
-        "ads": 0.003
+        "ads": 0.0025
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.024,
+        "yaw": 0.009
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.1,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1639,13 +2662,40 @@
         },
         {
           "distance": 400,
-          "multiplier": 0.9
+          "multiplier": 0.95
         },
         {
           "distance": 600,
-          "multiplier": 0.8
+          "multiplier": 0.9
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "engineer",
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "l96",
@@ -1653,7 +2703,7 @@
       "name": "L96",
       "category": "sniper",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
+      "audioSlot": "weapon_fire_sniper",
       "damage": 70,
       "fireRate": 0.8,
       "magazineSize": 7,
@@ -1661,8 +2711,8 @@
       "reloadTime": 3.4,
       "adsTime": 0.34,
       "switchTime": 0.5,
-      "muzzleVelocity": 1400,
-      "lifetime": 2.5,
+      "muzzleVelocity": 1300,
+      "lifetime": 1.29,
       "maxRange": 900,
       "gravity": 0.4,
       "spread": {
@@ -1670,11 +2720,14 @@
         "ads": 0.001
       },
       "recoil": {
-        "pitch": 0.03,
-        "yaw": 0.01
+        "pitch": 0.035,
+        "yaw": 0.011
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.1,
       "headshotMultiplier": 1.9,
+      "lightArmorDamage": 12,
+      "heavyArmorDamage": 3,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1692,7 +2745,32 @@
           "distance": 900,
           "multiplier": 1.2
         }
-      ]
+      ],
+      "allowedClasses": [
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "m200",
@@ -1700,28 +2778,31 @@
       "name": "M200",
       "category": "sniper",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
+      "audioSlot": "weapon_fire_sniper",
       "damage": 70,
-      "fireRate": 0.8,
+      "fireRate": 0.75,
       "magazineSize": 7,
       "reserveAmmo": 42,
-      "reloadTime": 3.4,
+      "reloadTime": 3.73,
       "adsTime": 0.34,
       "switchTime": 0.5,
       "muzzleVelocity": 1400,
-      "lifetime": 2.5,
-      "maxRange": 900,
+      "lifetime": 1.31,
+      "maxRange": 1000,
       "gravity": 0.4,
       "spread": {
         "hip": 0.04,
         "ads": 0.001
       },
       "recoil": {
-        "pitch": 0.03,
-        "yaw": 0.01
+        "pitch": 0.035,
+        "yaw": 0.011
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.15,
       "headshotMultiplier": 1.9,
+      "lightArmorDamage": 15,
+      "heavyArmorDamage": 5,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1732,14 +2813,39 @@
           "multiplier": 1.0
         },
         {
-          "distance": 600,
+          "distance": 650,
           "multiplier": 1.1
         },
         {
-          "distance": 900,
+          "distance": 1000,
           "multiplier": 1.2
         }
-      ]
+      ],
+      "allowedClasses": [
+        "recon"
+      ],
+      "source": "docs/dev/research/battlebit-facts.md §3 / Wiki M200 (damage 70, velocity 1400, mag 7, reload 3.73s, ADS 0.34s, L-Armor 15 / H-Armor 5); remaining fields design parameters",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "事实基线：M200 伤害 70 / 初速 1400 / 弹匣 7 / 换弹 3.73s / ADS 0.34s / 轻甲 15 / 重甲 5；狙击爆头 ×1.9，远距增伤曲线为设计参数（官方精确阈值未知）。"
     },
     {
       "id": "msr",
@@ -1747,28 +2853,31 @@
       "name": "MSR",
       "category": "sniper",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 70,
+      "audioSlot": "weapon_fire_sniper",
+      "damage": 72,
       "fireRate": 0.8,
-      "magazineSize": 7,
-      "reserveAmmo": 42,
-      "reloadTime": 3.4,
-      "adsTime": 0.34,
-      "switchTime": 0.5,
-      "muzzleVelocity": 1400,
-      "lifetime": 2.5,
-      "maxRange": 900,
+      "magazineSize": 6,
+      "reserveAmmo": 36,
+      "reloadTime": 3.6,
+      "adsTime": 0.35,
+      "switchTime": 0.51,
+      "muzzleVelocity": 1350,
+      "lifetime": 1.34,
+      "maxRange": 1000,
       "gravity": 0.4,
       "spread": {
         "hip": 0.04,
         "ads": 0.001
       },
       "recoil": {
-        "pitch": 0.03,
-        "yaw": 0.01
+        "pitch": 0.035,
+        "yaw": 0.011
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.15,
       "headshotMultiplier": 1.9,
+      "lightArmorDamage": 14,
+      "heavyArmorDamage": 4,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1779,14 +2888,39 @@
           "multiplier": 1.0
         },
         {
-          "distance": 600,
+          "distance": 650,
           "multiplier": 1.1
         },
         {
-          "distance": 900,
+          "distance": 1000,
           "multiplier": 1.2
         }
-      ]
+      ],
+      "allowedClasses": [
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "r700",
@@ -1794,28 +2928,31 @@
       "name": "R700",
       "category": "sniper",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 70,
-      "fireRate": 0.8,
-      "magazineSize": 7,
-      "reserveAmmo": 42,
-      "reloadTime": 3.4,
-      "adsTime": 0.34,
-      "switchTime": 0.5,
-      "muzzleVelocity": 1400,
-      "lifetime": 2.5,
+      "audioSlot": "weapon_fire_sniper",
+      "damage": 68,
+      "fireRate": 0.9,
+      "magazineSize": 5,
+      "reserveAmmo": 30,
+      "reloadTime": 3.5,
+      "adsTime": 0.33,
+      "switchTime": 0.49,
+      "muzzleVelocity": 1250,
+      "lifetime": 1.32,
       "maxRange": 900,
-      "gravity": 0.4,
+      "gravity": 0.38,
       "spread": {
         "hip": 0.04,
         "ads": 0.001
       },
       "recoil": {
-        "pitch": 0.03,
-        "yaw": 0.01
+        "pitch": 0.035,
+        "yaw": 0.011
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.1,
       "headshotMultiplier": 1.9,
+      "lightArmorDamage": 12,
+      "heavyArmorDamage": 3,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1833,7 +2970,32 @@
           "distance": 900,
           "multiplier": 1.2
         }
-      ]
+      ],
+      "allowedClasses": [
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "rem700",
@@ -1841,16 +3003,16 @@
       "name": "REM700",
       "category": "sniper",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 70,
-      "fireRate": 0.8,
-      "magazineSize": 7,
-      "reserveAmmo": 42,
-      "reloadTime": 3.4,
+      "audioSlot": "weapon_fire_sniper",
+      "damage": 69,
+      "fireRate": 0.85,
+      "magazineSize": 5,
+      "reserveAmmo": 30,
+      "reloadTime": 3.6,
       "adsTime": 0.34,
       "switchTime": 0.5,
-      "muzzleVelocity": 1400,
-      "lifetime": 2.5,
+      "muzzleVelocity": 1280,
+      "lifetime": 1.3,
       "maxRange": 900,
       "gravity": 0.4,
       "spread": {
@@ -1858,11 +3020,14 @@
         "ads": 0.001
       },
       "recoil": {
-        "pitch": 0.03,
-        "yaw": 0.01
+        "pitch": 0.035,
+        "yaw": 0.011
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.1,
       "headshotMultiplier": 1.9,
+      "lightArmorDamage": 12,
+      "heavyArmorDamage": 3,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1880,7 +3045,32 @@
           "distance": 900,
           "multiplier": 1.2
         }
-      ]
+      ],
+      "allowedClasses": [
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "ssg69",
@@ -1888,28 +3078,31 @@
       "name": "SSG 69",
       "category": "sniper",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
-      "damage": 70,
-      "fireRate": 0.8,
-      "magazineSize": 7,
-      "reserveAmmo": 42,
-      "reloadTime": 3.4,
-      "adsTime": 0.34,
-      "switchTime": 0.5,
-      "muzzleVelocity": 1400,
-      "lifetime": 2.5,
+      "audioSlot": "weapon_fire_sniper",
+      "damage": 66,
+      "fireRate": 0.9,
+      "magazineSize": 10,
+      "reserveAmmo": 50,
+      "reloadTime": 3.8,
+      "adsTime": 0.36,
+      "switchTime": 0.52,
+      "muzzleVelocity": 1200,
+      "lifetime": 1.35,
       "maxRange": 900,
-      "gravity": 0.4,
+      "gravity": 0.38,
       "spread": {
         "hip": 0.04,
         "ads": 0.001
       },
       "recoil": {
-        "pitch": 0.03,
-        "yaw": 0.01
+        "pitch": 0.035,
+        "yaw": 0.011
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.05,
       "headshotMultiplier": 1.9,
+      "lightArmorDamage": 10,
+      "heavyArmorDamage": 2,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1927,7 +3120,32 @@
           "distance": 900,
           "multiplier": 1.2
         }
-      ]
+      ],
+      "allowedClasses": [
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "sv98",
@@ -1935,16 +3153,16 @@
       "name": "SV-98",
       "category": "sniper",
       "slot": "primary",
-      "audioSlot": "weapon_fire_rifle",
+      "audioSlot": "weapon_fire_sniper",
       "damage": 70,
       "fireRate": 0.8,
-      "magazineSize": 7,
-      "reserveAmmo": 42,
-      "reloadTime": 3.4,
-      "adsTime": 0.34,
-      "switchTime": 0.5,
-      "muzzleVelocity": 1400,
-      "lifetime": 2.5,
+      "magazineSize": 10,
+      "reserveAmmo": 50,
+      "reloadTime": 3.7,
+      "adsTime": 0.35,
+      "switchTime": 0.51,
+      "muzzleVelocity": 1300,
+      "lifetime": 1.29,
       "maxRange": 900,
       "gravity": 0.4,
       "spread": {
@@ -1952,11 +3170,14 @@
         "ads": 0.001
       },
       "recoil": {
-        "pitch": 0.03,
-        "yaw": 0.01
+        "pitch": 0.035,
+        "yaw": 0.011
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.1,
       "headshotMultiplier": 1.9,
+      "lightArmorDamage": 12,
+      "heavyArmorDamage": 3,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -1974,7 +3195,32 @@
           "distance": 900,
           "multiplier": 1.2
         }
-      ]
+      ],
+      "allowedClasses": [
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "desert_eagle",
@@ -1983,27 +3229,30 @@
       "category": "pistol",
       "slot": "secondary",
       "audioSlot": "weapon_fire_pistol",
-      "damage": 28,
-      "fireRate": 6.0,
-      "magazineSize": 15,
-      "reserveAmmo": 60,
-      "reloadTime": 1.2,
-      "adsTime": 0.12,
-      "switchTime": 0.25,
-      "muzzleVelocity": 420,
-      "lifetime": 1.0,
-      "maxRange": 200,
+      "damage": 72,
+      "fireRate": 3.5,
+      "magazineSize": 7,
+      "reserveAmmo": 35,
+      "reloadTime": 2.0,
+      "adsTime": 0.2,
+      "switchTime": 0.3,
+      "muzzleVelocity": 600,
+      "lifetime": 0.72,
+      "maxRange": 220,
       "gravity": 0,
       "spread": {
-        "hip": 0.015,
-        "ads": 0.006
+        "hip": 0.0184,
+        "ads": 0.0072
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.022,
+        "yaw": 0.009
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.15,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 6,
+      "heavyArmorDamage": 1,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -2016,8 +3265,43 @@
         {
           "distance": 60,
           "multiplier": 0.65
+        },
+        {
+          "distance": 140,
+          "multiplier": 0.4
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer",
+        "support",
+        "recon"
+      ],
+      "source": "docs/dev/research/battlebit-facts.md §3 / Wiki Desert Eagle (damage 72, large-caliber pistol) + design parameters",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity",
+        "largeCaliber"
+      ],
+      "notes": "事实基线：Desert Eagle 大口径手枪伤害 72（爆头 ×1.5，区别于普通手枪 ×1.2）；其余字段为设计参数。",
+      "largeCaliber": true
     },
     {
       "id": "glock18",
@@ -2026,27 +3310,30 @@
       "category": "pistol",
       "slot": "secondary",
       "audioSlot": "weapon_fire_pistol",
-      "damage": 28,
-      "fireRate": 6.0,
-      "magazineSize": 15,
-      "reserveAmmo": 60,
-      "reloadTime": 1.2,
-      "adsTime": 0.12,
-      "switchTime": 0.25,
-      "muzzleVelocity": 420,
-      "lifetime": 1.0,
-      "maxRange": 200,
+      "damage": 22,
+      "fireRate": 15.0,
+      "magazineSize": 17,
+      "reserveAmmo": 68,
+      "reloadTime": 1.5,
+      "adsTime": 0.13,
+      "switchTime": 0.22,
+      "muzzleVelocity": 380,
+      "lifetime": 0.82,
+      "maxRange": 180,
       "gravity": 0,
       "spread": {
-        "hip": 0.015,
-        "ads": 0.006
+        "hip": 0.016,
+        "ads": 0.0065
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.022,
+        "yaw": 0.009
       },
       "armorDamageMultiplier": 1.0,
-      "headshotMultiplier": 1.5,
+      "headshotMultiplier": 1.2,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -2059,8 +3346,41 @@
         {
           "distance": 60,
           "multiplier": 0.65
+        },
+        {
+          "distance": 140,
+          "multiplier": 0.4
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer",
+        "support",
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "m9",
@@ -2069,27 +3389,30 @@
       "category": "pistol",
       "slot": "secondary",
       "audioSlot": "weapon_fire_pistol",
-      "damage": 28,
-      "fireRate": 6.0,
+      "damage": 24,
+      "fireRate": 7.5,
       "magazineSize": 15,
       "reserveAmmo": 60,
-      "reloadTime": 1.2,
-      "adsTime": 0.12,
-      "switchTime": 0.25,
-      "muzzleVelocity": 420,
-      "lifetime": 1.0,
-      "maxRange": 200,
+      "reloadTime": 1.6,
+      "adsTime": 0.14,
+      "switchTime": 0.23,
+      "muzzleVelocity": 400,
+      "lifetime": 0.8,
+      "maxRange": 180,
       "gravity": 0,
       "spread": {
-        "hip": 0.015,
-        "ads": 0.006
+        "hip": 0.016,
+        "ads": 0.0065
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.022,
+        "yaw": 0.009
       },
       "armorDamageMultiplier": 1.0,
-      "headshotMultiplier": 1.5,
+      "headshotMultiplier": 1.2,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -2102,8 +3425,41 @@
         {
           "distance": 60,
           "multiplier": 0.65
+        },
+        {
+          "distance": 140,
+          "multiplier": 0.4
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer",
+        "support",
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "mp443",
@@ -2112,27 +3468,30 @@
       "category": "pistol",
       "slot": "secondary",
       "audioSlot": "weapon_fire_pistol",
-      "damage": 28,
-      "fireRate": 6.0,
-      "magazineSize": 15,
-      "reserveAmmo": 60,
-      "reloadTime": 1.2,
-      "adsTime": 0.12,
-      "switchTime": 0.25,
-      "muzzleVelocity": 420,
-      "lifetime": 1.0,
-      "maxRange": 200,
+      "damage": 25,
+      "fireRate": 7.0,
+      "magazineSize": 17,
+      "reserveAmmo": 68,
+      "reloadTime": 1.7,
+      "adsTime": 0.14,
+      "switchTime": 0.24,
+      "muzzleVelocity": 410,
+      "lifetime": 0.79,
+      "maxRange": 180,
       "gravity": 0,
       "spread": {
-        "hip": 0.015,
-        "ads": 0.006
+        "hip": 0.016,
+        "ads": 0.0065
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.022,
+        "yaw": 0.009
       },
       "armorDamageMultiplier": 1.0,
-      "headshotMultiplier": 1.5,
+      "headshotMultiplier": 1.2,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -2145,8 +3504,41 @@
         {
           "distance": 60,
           "multiplier": 0.65
+        },
+        {
+          "distance": 140,
+          "multiplier": 0.4
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer",
+        "support",
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     },
     {
       "id": "rsh12",
@@ -2155,27 +3547,30 @@
       "category": "pistol",
       "slot": "secondary",
       "audioSlot": "weapon_fire_pistol",
-      "damage": 28,
-      "fireRate": 6.0,
-      "magazineSize": 15,
-      "reserveAmmo": 60,
-      "reloadTime": 1.2,
-      "adsTime": 0.12,
-      "switchTime": 0.25,
-      "muzzleVelocity": 420,
-      "lifetime": 1.0,
-      "maxRange": 200,
+      "damage": 55,
+      "fireRate": 3.3333,
+      "magazineSize": 6,
+      "reserveAmmo": 24,
+      "reloadTime": 2.2,
+      "adsTime": 0.22,
+      "switchTime": 0.32,
+      "muzzleVelocity": 550,
+      "lifetime": 0.75,
+      "maxRange": 220,
       "gravity": 0,
       "spread": {
-        "hip": 0.015,
-        "ads": 0.006
+        "hip": 0.0184,
+        "ads": 0.0072
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.022,
+        "yaw": 0.009
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.1,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 5,
+      "heavyArmorDamage": 1,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -2188,8 +3583,43 @@
         {
           "distance": 60,
           "multiplier": 0.65
+        },
+        {
+          "distance": 140,
+          "multiplier": 0.4
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer",
+        "support",
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity",
+        "largeCaliber"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。",
+      "largeCaliber": true
     },
     {
       "id": "unica",
@@ -2198,27 +3628,30 @@
       "category": "pistol",
       "slot": "secondary",
       "audioSlot": "weapon_fire_pistol",
-      "damage": 28,
-      "fireRate": 6.0,
-      "magazineSize": 15,
-      "reserveAmmo": 60,
-      "reloadTime": 1.2,
-      "adsTime": 0.12,
-      "switchTime": 0.25,
-      "muzzleVelocity": 420,
-      "lifetime": 1.0,
-      "maxRange": 200,
+      "damage": 48,
+      "fireRate": 3.0,
+      "magazineSize": 6,
+      "reserveAmmo": 24,
+      "reloadTime": 2.1,
+      "adsTime": 0.2,
+      "switchTime": 0.3,
+      "muzzleVelocity": 500,
+      "lifetime": 0.79,
+      "maxRange": 220,
       "gravity": 0,
       "spread": {
-        "hip": 0.015,
-        "ads": 0.006
+        "hip": 0.0184,
+        "ads": 0.0072
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.022,
+        "yaw": 0.009
       },
-      "armorDamageMultiplier": 1.0,
+      "armorDamageMultiplier": 1.1,
       "headshotMultiplier": 1.5,
+      "lightArmorDamage": 4,
+      "heavyArmorDamage": 1,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -2231,8 +3664,43 @@
         {
           "distance": 60,
           "multiplier": 0.65
+        },
+        {
+          "distance": 140,
+          "multiplier": 0.4
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer",
+        "support",
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity",
+        "largeCaliber"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。",
+      "largeCaliber": true
     },
     {
       "id": "usp",
@@ -2241,27 +3709,30 @@
       "category": "pistol",
       "slot": "secondary",
       "audioSlot": "weapon_fire_pistol",
-      "damage": 28,
-      "fireRate": 6.0,
-      "magazineSize": 15,
-      "reserveAmmo": 60,
-      "reloadTime": 1.2,
-      "adsTime": 0.12,
-      "switchTime": 0.25,
+      "damage": 26,
+      "fireRate": 6.6667,
+      "magazineSize": 12,
+      "reserveAmmo": 48,
+      "reloadTime": 1.8,
+      "adsTime": 0.15,
+      "switchTime": 0.24,
       "muzzleVelocity": 420,
-      "lifetime": 1.0,
-      "maxRange": 200,
+      "lifetime": 0.78,
+      "maxRange": 180,
       "gravity": 0,
       "spread": {
-        "hip": 0.015,
-        "ads": 0.006
+        "hip": 0.016,
+        "ads": 0.0065
       },
       "recoil": {
-        "pitch": 0.02,
-        "yaw": 0.008
+        "pitch": 0.022,
+        "yaw": 0.009
       },
       "armorDamageMultiplier": 1.0,
-      "headshotMultiplier": 1.5,
+      "headshotMultiplier": 1.2,
+      "lightArmorDamage": 0,
+      "heavyArmorDamage": 0,
+      "soundSpread": 1.0,
       "falloff": [
         {
           "distance": 0,
@@ -2274,8 +3745,41 @@
         {
           "distance": 60,
           "multiplier": 0.65
+        },
+        {
+          "distance": 140,
+          "multiplier": 0.4
         }
-      ]
+      ],
+      "allowedClasses": [
+        "assault",
+        "medic",
+        "engineer",
+        "support",
+        "recon"
+      ],
+      "source": "BattleBit 2.2.5 public panel / Wiki category baseline (per-weapon numeric values are tunable design parameters; see docs/dev/research/battlebit-facts.md §3)",
+      "designParameters": [
+        "damage",
+        "fireRate",
+        "magazineSize",
+        "reserveAmmo",
+        "reloadTime",
+        "adsTime",
+        "switchTime",
+        "muzzleVelocity",
+        "lifetime",
+        "maxRange",
+        "spread",
+        "recoil",
+        "falloff",
+        "armorDamageMultiplier",
+        "lightArmorDamage",
+        "heavyArmorDamage",
+        "soundSpread",
+        "gravity"
+      ],
+      "notes": "数值初表来源见 source；缺失/冲突项按可调设计参数处理并标注 designParameters。全部武器默认解锁，无等级/货币/库存。"
     }
   ]
 }

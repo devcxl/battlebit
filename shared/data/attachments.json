@@ -1,0 +1,855 @@
+{
+  "formatVersion": 1,
+  "comment": "T18 附件数据表（BattleBit 槽位模型：瞄具/枪口/下挂/弹匣/枪托/握把/激光，默认全解锁无等级/货币/库存）。修饰参数为可调设计参数：每条 modifier 为 {stat, op(add|mul), value}，服务器按槽位顺序确定性叠加并校验合法组合；客户端可用同一份数据做展示/本地校验，实际参数以服务器权威计算为准。",
+  "unlocks": {
+    "enabled": false,
+    "allDefaultUnlocked": true,
+    "note": "全部附件默认解锁。"
+  },
+  "slots": [
+    {
+      "id": "optic",
+      "name": "瞄具",
+      "nameEn": "Optic",
+      "note": "红点/全息/倍率镜"
+    },
+    {
+      "id": "muzzle",
+      "name": "枪口",
+      "nameEn": "Muzzle",
+      "note": "消音器/补偿器/制退器/消焰器/枪管"
+    },
+    {
+      "id": "underbarrel",
+      "name": "下挂",
+      "nameEn": "Underbarrel",
+      "note": "握把/两脚架"
+    },
+    {
+      "id": "magazine",
+      "name": "弹匣",
+      "nameEn": "Magazine",
+      "note": "扩容/快换/弹鼓/轻量"
+    },
+    {
+      "id": "stock",
+      "name": "枪托",
+      "nameEn": "Stock",
+      "note": "战术/轻量/重型枪托"
+    },
+    {
+      "id": "grip",
+      "name": "握把",
+      "nameEn": "Grip",
+      "note": "短握把/人体工学/精确射手握把"
+    },
+    {
+      "id": "laser",
+      "name": "激光",
+      "nameEn": "Laser",
+      "note": "激光指示器/战术激光"
+    }
+  ],
+  "attachments": [
+    {
+      "id": "red_dot",
+      "name": "Red Dot",
+      "slot": "optic",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper",
+        "pistol"
+      ],
+      "modifiers": [
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.02
+        },
+        {
+          "stat": "spreadADS",
+          "op": "mul",
+          "value": 0.95
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "基础瞄具：轻微 ADS 代价换取更紧 ADS 散布。"
+    },
+    {
+      "id": "holo_sight",
+      "name": "Holographic Sight",
+      "slot": "optic",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper",
+        "pistol"
+      ],
+      "modifiers": [
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.04
+        },
+        {
+          "stat": "spreadADS",
+          "op": "mul",
+          "value": 0.92
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "全息瞄具：ADS 散布更紧。"
+    },
+    {
+      "id": "acog_scope",
+      "name": "ACOG 4x",
+      "slot": "optic",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr"
+      ],
+      "modifiers": [
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.12
+        },
+        {
+          "stat": "spreadADS",
+          "op": "mul",
+          "value": 0.82
+        },
+        {
+          "stat": "recoilPitch",
+          "op": "mul",
+          "value": 0.96
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "中距倍率镜，开镜稍慢。"
+    },
+    {
+      "id": "scope_4x",
+      "name": "4x Scope",
+      "slot": "optic",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.18
+        },
+        {
+          "stat": "spreadADS",
+          "op": "mul",
+          "value": 0.78
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "4x 瞄准镜。"
+    },
+    {
+      "id": "sniper_scope",
+      "name": "Sniper Scope",
+      "slot": "optic",
+      "compatibleCategories": [
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.15
+        },
+        {
+          "stat": "spreadADS",
+          "op": "mul",
+          "value": 0.72
+        },
+        {
+          "stat": "recoilPitch",
+          "op": "mul",
+          "value": 0.95
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "狙击/精确射手瞄准镜。"
+    },
+    {
+      "id": "suppressor",
+      "name": "Suppressor",
+      "slot": "muzzle",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper",
+        "pistol"
+      ],
+      "modifiers": [
+        {
+          "stat": "muzzleVelocity",
+          "op": "mul",
+          "value": 0.9
+        },
+        {
+          "stat": "soundSpread",
+          "op": "mul",
+          "value": 0.65
+        },
+        {
+          "stat": "maxRange",
+          "op": "mul",
+          "value": 0.92
+        },
+        {
+          "stat": "recoilPitch",
+          "op": "mul",
+          "value": 0.95
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "消音器：降低初速/射程/音效传播范围；音效传播使用 soundSpread 参数。"
+    },
+    {
+      "id": "compensator",
+      "name": "Compensator",
+      "slot": "muzzle",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper",
+        "pistol"
+      ],
+      "modifiers": [
+        {
+          "stat": "recoilPitch",
+          "op": "mul",
+          "value": 0.82
+        },
+        {
+          "stat": "recoilYaw",
+          "op": "mul",
+          "value": 0.82
+        },
+        {
+          "stat": "spreadHip",
+          "op": "mul",
+          "value": 1.05
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "补偿器：降低后坐，腰射略扩散。"
+    },
+    {
+      "id": "muzzle_brake",
+      "name": "Muzzle Brake",
+      "slot": "muzzle",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper",
+        "pistol"
+      ],
+      "modifiers": [
+        {
+          "stat": "recoilPitch",
+          "op": "mul",
+          "value": 0.78
+        },
+        {
+          "stat": "recoilYaw",
+          "op": "mul",
+          "value": 0.9
+        },
+        {
+          "stat": "soundSpread",
+          "op": "mul",
+          "value": 1.1
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "制退器：明显降低垂直后坐，音效传播略增。"
+    },
+    {
+      "id": "flash_hider",
+      "name": "Flash Hider",
+      "slot": "muzzle",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper",
+        "pistol"
+      ],
+      "modifiers": [
+        {
+          "stat": "soundSpread",
+          "op": "mul",
+          "value": 0.9
+        },
+        {
+          "stat": "recoilYaw",
+          "op": "mul",
+          "value": 0.95
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "消焰器：降低音效传播与水平后坐。"
+    },
+    {
+      "id": "heavy_barrel",
+      "name": "Heavy Barrel",
+      "slot": "muzzle",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "damage",
+          "op": "mul",
+          "value": 1.08
+        },
+        {
+          "stat": "fireRate",
+          "op": "mul",
+          "value": 0.93
+        },
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.08
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "重枪管：提高伤害，降低射速与开镜速度。"
+    },
+    {
+      "id": "vertical_grip",
+      "name": "Vertical Grip",
+      "slot": "underbarrel",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "recoilPitch",
+          "op": "mul",
+          "value": 0.82
+        },
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.03
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "垂直握把：降低垂直后坐。"
+    },
+    {
+      "id": "angled_grip",
+      "name": "Angled Grip",
+      "slot": "underbarrel",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "recoilYaw",
+          "op": "mul",
+          "value": 0.85
+        },
+        {
+          "stat": "spreadHip",
+          "op": "mul",
+          "value": 0.92
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "斜握把：改善腰射与水平后坐。"
+    },
+    {
+      "id": "bipod",
+      "name": "Bipod",
+      "slot": "underbarrel",
+      "compatibleCategories": [
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "spreadADS",
+          "op": "mul",
+          "value": 0.8
+        },
+        {
+          "stat": "recoilPitch",
+          "op": "mul",
+          "value": 0.8
+        },
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.05
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "两脚架：提升开镜稳定性。"
+    },
+    {
+      "id": "extended_mag",
+      "name": "Extended Magazine",
+      "slot": "magazine",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "pistol"
+      ],
+      "modifiers": [
+        {
+          "stat": "magazineSize",
+          "op": "add",
+          "value": 10
+        },
+        {
+          "stat": "reserveAmmo",
+          "op": "add",
+          "value": 20
+        },
+        {
+          "stat": "reloadTime",
+          "op": "mul",
+          "value": 1.08
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "扩容弹匣：+10 弹匣容量/+20 备弹，换弹略慢。"
+    },
+    {
+      "id": "quick_mag",
+      "name": "Quick Magazine",
+      "slot": "magazine",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper",
+        "pistol"
+      ],
+      "modifiers": [
+        {
+          "stat": "reloadTime",
+          "op": "mul",
+          "value": 0.85
+        },
+        {
+          "stat": "reserveAmmo",
+          "op": "add",
+          "value": -10
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "快换弹匣：换弹更快，备弹略少。"
+    },
+    {
+      "id": "drum_mag",
+      "name": "Drum Magazine",
+      "slot": "magazine",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg"
+      ],
+      "modifiers": [
+        {
+          "stat": "magazineSize",
+          "op": "add",
+          "value": 30
+        },
+        {
+          "stat": "reloadTime",
+          "op": "mul",
+          "value": 1.25
+        },
+        {
+          "stat": "switchTime",
+          "op": "mul",
+          "value": 1.1
+        },
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.05
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "弹鼓：大幅提高容量，换弹/切枪/开镜更慢。"
+    },
+    {
+      "id": "light_mag",
+      "name": "Light Magazine",
+      "slot": "magazine",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper",
+        "pistol"
+      ],
+      "modifiers": [
+        {
+          "stat": "magazineSize",
+          "op": "add",
+          "value": -2
+        },
+        {
+          "stat": "reserveAmmo",
+          "op": "add",
+          "value": -5
+        },
+        {
+          "stat": "reloadTime",
+          "op": "mul",
+          "value": 0.92
+        },
+        {
+          "stat": "switchTime",
+          "op": "mul",
+          "value": 0.95
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "轻量弹匣：更轻快但容量/备弹减少。"
+    },
+    {
+      "id": "tactical_stock",
+      "name": "Tactical Stock",
+      "slot": "stock",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "recoilPitch",
+          "op": "mul",
+          "value": 0.88
+        },
+        {
+          "stat": "recoilYaw",
+          "op": "mul",
+          "value": 0.9
+        },
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.05
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "战术枪托：稳定后坐。"
+    },
+    {
+      "id": "light_stock",
+      "name": "Light Stock",
+      "slot": "stock",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 0.9
+        },
+        {
+          "stat": "switchTime",
+          "op": "mul",
+          "value": 0.92
+        },
+        {
+          "stat": "recoilPitch",
+          "op": "mul",
+          "value": 1.1
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "轻量枪托：更快开镜/切枪，后坐增加。"
+    },
+    {
+      "id": "heavy_stock",
+      "name": "Heavy Stock",
+      "slot": "stock",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "recoilPitch",
+          "op": "mul",
+          "value": 0.86
+        },
+        {
+          "stat": "recoilYaw",
+          "op": "mul",
+          "value": 0.82
+        },
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.1
+        },
+        {
+          "stat": "switchTime",
+          "op": "mul",
+          "value": 1.05
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "重型枪托：后坐更低但更笨重。"
+    },
+    {
+      "id": "stubby_grip",
+      "name": "Stubby Grip",
+      "slot": "grip",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "spreadHip",
+          "op": "mul",
+          "value": 0.88
+        },
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 0.97
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "短握把：改善腰射。"
+    },
+    {
+      "id": "ergo_grip",
+      "name": "Ergonomic Grip",
+      "slot": "grip",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "reloadTime",
+          "op": "mul",
+          "value": 0.94
+        },
+        {
+          "stat": "switchTime",
+          "op": "mul",
+          "value": 0.93
+        },
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 0.96
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "人体工学握把：换弹/切枪/开镜略快。"
+    },
+    {
+      "id": "marksman_grip",
+      "name": "Marksman Grip",
+      "slot": "grip",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper"
+      ],
+      "modifiers": [
+        {
+          "stat": "recoilPitch",
+          "op": "mul",
+          "value": 0.85
+        },
+        {
+          "stat": "adsTime",
+          "op": "mul",
+          "value": 1.04
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "精确射手握把：降低垂直后坐。"
+    },
+    {
+      "id": "laser_sight",
+      "name": "Laser Sight",
+      "slot": "laser",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper",
+        "pistol"
+      ],
+      "modifiers": [
+        {
+          "stat": "spreadHip",
+          "op": "mul",
+          "value": 0.82
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "激光指示器：收紧腰射散布。"
+    },
+    {
+      "id": "tactical_laser",
+      "name": "Tactical Laser",
+      "slot": "laser",
+      "compatibleCategories": [
+        "ar",
+        "carbine",
+        "pdw",
+        "smg",
+        "lsg",
+        "lmg",
+        "dmr",
+        "sniper",
+        "pistol"
+      ],
+      "modifiers": [
+        {
+          "stat": "spreadHip",
+          "op": "mul",
+          "value": 0.86
+        },
+        {
+          "stat": "spreadADS",
+          "op": "mul",
+          "value": 0.95
+        }
+      ],
+      "source": "design parameter (BattleBit attachment slot model; tunable values, not official exact stats)",
+      "notes": "战术激光：腰射/开镜散布略收紧。"
+    }
+  ]
+}

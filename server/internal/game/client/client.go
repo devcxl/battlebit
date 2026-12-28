@@ -167,6 +167,7 @@ func handshakeFrame(opts Options) []byte {
 		Secondary:     opts.Loadout.Secondary,
 		Gadget:        opts.Loadout.Gadget,
 		Armor:         opts.Loadout.Armor,
+		Attachments:   opts.Loadout.Attachments,
 	})
 }
 

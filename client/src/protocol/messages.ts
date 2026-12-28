@@ -23,6 +23,8 @@ export interface Handshake {
   secondary?: string;
   gadget?: string;
   armor?: string;
+  /** T18 append-only attachment selection string "primary=id,secondary=id". */
+  attachments?: string;
 }
 
 export interface HandshakeAck {
@@ -100,6 +102,7 @@ export function encodeHandshake(h: Handshake): Uint8Array {
   w.string(9, h.secondary ?? '');
   w.string(10, h.gadget ?? '');
   w.string(11, h.armor ?? '');
+  w.string(12, h.attachments ?? '');
   return frame(MessageType.Handshake, w.finish());
 }
 
@@ -117,6 +120,7 @@ export function decodeHandshake(data: Uint8Array): Handshake {
     secondary: '',
     gadget: '',
     armor: '',
+    attachments: '',
   };
   const r = new ProtoReader(payload);
   while (!r.done) {
@@ -165,6 +169,10 @@ export function decodeHandshake(data: Uint8Array): Handshake {
       case 11:
         expectWire(field, wire, WIRE_BYTES);
         out.armor = r.readString();
+        break;
+      case 12:
+        expectWire(field, wire, WIRE_BYTES);
+        out.attachments = r.readString();
         break;
       default:
         r.skip(wire);

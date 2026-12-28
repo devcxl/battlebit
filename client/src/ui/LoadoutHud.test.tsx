@@ -65,6 +65,7 @@ function baseDebug(overrides: Partial<GameSessionDebug> = {}): GameSessionDebug 
       isCaptain: true,
       playerId: 1,
       applied: true,
+      attachments: '',
     },
     feed: [],
     roomId: 'room-1',

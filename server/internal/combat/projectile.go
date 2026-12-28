@@ -19,6 +19,9 @@ type Projectile struct {
 	Team          uint8
 	WeaponID      string
 	WeaponNumeric uint32
+	// Weapon is the server-computed effective config (base + attachments) at
+	// fire time; nil falls back to the base registry lookup for legacy paths.
+	Weapon        *Weapon
 	Pos           mapbake.Vec3
 	Vel           mapbake.Vec3
 	Life          float64
@@ -92,6 +95,7 @@ func NewProjectile(id uint64, ownerID uint32, team uint8, w *Weapon, origin, dir
 		Team:          team,
 		WeaponID:      w.ID,
 		WeaponNumeric: w.NumericID,
+		Weapon:        w,
 		Pos:           origin,
 		Vel: mapbake.Vec3{
 			d[0] * w.MuzzleVelocity,

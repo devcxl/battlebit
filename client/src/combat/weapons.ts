@@ -37,12 +37,22 @@ export interface WeaponConfig {
   recoil: WeaponRecoil;
   armorDamageMultiplier: number;
   headshotMultiplier: number;
+  lightArmorDamage: number;
+  heavyArmorDamage: number;
+  soundSpread: number;
+  largeCaliber?: boolean;
   falloff: WeaponFalloffPoint[];
+  allowedClasses: string[];
+  source: string;
+  designParameters: string[];
+  notes: string;
 }
 
 export interface WeaponsData {
   formatVersion: number;
   comment?: string;
+  officialWeaponCount: number;
+  unlocks: { enabled: boolean; allDefaultUnlocked: boolean; note?: string };
   defaultLoadout: string[];
   weapons: WeaponConfig[];
 }

@@ -16,6 +16,7 @@ export interface LoadoutRequest {
   secondary: string;
   gadget: string;
   armor: string;
+  attachments: string;
 }
 
 export interface LoadoutState {
@@ -34,6 +35,7 @@ export interface LoadoutState {
   isCaptain: boolean;
   playerId: number;
   applied: boolean;
+  attachments: string;
 }
 
 export function encodeLoadoutRequest(req: LoadoutRequest): Uint8Array {
@@ -43,12 +45,13 @@ export function encodeLoadoutRequest(req: LoadoutRequest): Uint8Array {
   w.string(3, req.secondary);
   w.string(4, req.gadget);
   w.string(5, req.armor);
+  w.string(6, req.attachments);
   return frame(MessageType.LoadoutRequest, w.finish());
 }
 
 export function decodeLoadoutRequest(data: Uint8Array): LoadoutRequest {
   const payload = unframe(data, MessageType.LoadoutRequest);
-  const out: LoadoutRequest = { classId: '', primary: '', secondary: '', gadget: '', armor: '' };
+  const out: LoadoutRequest = { classId: '', primary: '', secondary: '', gadget: '', armor: '', attachments: '' };
   const r = new ProtoReader(payload);
   while (!r.done) {
     const { field, wire } = r.readTag();
@@ -72,6 +75,10 @@ export function decodeLoadoutRequest(data: Uint8Array): LoadoutRequest {
       case 5:
         expectWire(field, wire, WIRE_BYTES);
         out.armor = r.readString();
+        break;
+      case 6:
+        expectWire(field, wire, WIRE_BYTES);
+        out.attachments = r.readString();
         break;
       default:
         r.skip(wire);
@@ -97,6 +104,7 @@ export function encodeLoadoutState(s: LoadoutState): Uint8Array {
   w.bool(13, s.isCaptain);
   w.uint32(14, s.playerId);
   w.bool(15, s.applied);
+  w.string(16, s.attachments);
   return frame(MessageType.LoadoutState, w.finish());
 }
 
@@ -118,6 +126,7 @@ export function decodeLoadoutState(data: Uint8Array): LoadoutState {
     isCaptain: false,
     playerId: 0,
     applied: false,
+    attachments: '',
   };
   const r = new ProtoReader(payload);
   while (!r.done) {
@@ -182,6 +191,10 @@ export function decodeLoadoutState(data: Uint8Array): LoadoutState {
       case 15:
         expectWire(field, wire, WIRE_VARINT);
         out.applied = r.readVarint() !== 0;
+        break;
+      case 16:
+        expectWire(field, wire, WIRE_BYTES);
+        out.attachments = r.readString();
         break;
       default:
         r.skip(wire);

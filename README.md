@@ -41,6 +41,12 @@ go build ./...
 - 客户端仅视觉回显（不预测弹道）：`client/src/combat/` 事件驱动开火/后坐/枪口/曳光/命中反馈与固定容量弹孔池，`client/src/render/combat-effects-view.ts` 提供 Three.js 池化表现层，`NetPanel` 显示武器/弹药/生命/护甲/命中/击杀 HUD，并复用 T37 音频引擎。
 - 协议 append-only：输入按钮位追加武器槽位，`Event` 追加位置/方向字段与 `CombatDamage`/`BulletImpact`/`ReloadFinished` 事件，快照标志位追加 Dead/ADS/Reloading/Switching；详见 `docs/dev/combat.md`、`docs/dev/protocol.md`。
 
+## 全 47 把武器数据表与附件参数化（T18 / Issue #70）
+
+- `shared/data/weapons.json` 完整 47 把正式武器（9 大类：AR/Carbine/PDW/SMG/LSG/LMG/DMR/Sniper/Pistol，numericId 100–146）+ 2 把 T13 兼容试作武器，字段覆盖伤害/射速/弹匣备弹/换弹/ADS/切枪/初速/射程/重力/散布/后坐/护甲与爆头倍率/衰减曲线/来源与设计参数标注/schema；全部默认解锁，无等级/货币/库存；按 `classes.json` 兵种武器池限制并由校验器交叉核对。
+- `shared/data/attachments.json` 定义 7 类附件槽位（瞄具/枪口/下挂/弹匣/枪托/握把/激光）与 25 个附件，修饰模型 `{stat, op(add|mul), value}` 可配置伤害/射速/后坐/散布/ADS/换弹/弹匣/初速/音效传播等；服务器按槽位顺序确定性计算有效参数并实际用于射击/伤害/换弹/ADS/切枪/投射物，非法附件组合（未知/重复槽位/不兼容/格式错误）被拒绝并审计。
+- Go 严格 schema 校验 + 语义规则（测试覆盖 47 武器/附件/兵种交叉校验/有效参数），客户端 `LoadoutPanel` 支持按武器合法附件选择与有效参数预览（服务器权威）；协议 append-only 扩展 Handshake/ LoadoutRequest/LoadoutState 附件字段与 golden 向量。详见 `docs/dev/weapons.md`、`docs/dev/protocol.md`。
+
 ## Conquest 规则与基础死亡重生（T14）
 
 - 服务端权威规则闭环（`server/internal/rules` + `room.capture_rules`）：地图驱动的 4–5 据点占点（敌方进入先回退到 0 再反转、多人加速封顶、争夺冻结）、敌方存活进入据点即 spawn lock/离开解除、每队默认 500 票/30 分钟/据点差 0.5 票每秒掉票、死亡扣 1 票、票尽或时限票高者胜、票同按配置 `tieRule`（默认平局 `draw`/可选加时 `overtime`）、5s 重生冷却与基地/己方据点出生点选择（锁定/非法/冷却拒绝并审计）。所有数值为可调设计参数，配置见 `shared/data/rules.json`（`GAME_RULES_PATH` 或环境变量覆盖），详见 `docs/dev/rules.md`。

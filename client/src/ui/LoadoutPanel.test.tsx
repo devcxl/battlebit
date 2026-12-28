@@ -92,3 +92,39 @@ describe('LoadoutPanel', () => {
     );
   });
 });
+
+describe('LoadoutPanel attachments', () => {
+  let storage: Storage;
+  beforeEach(() => {
+    storage = installMemoryStorage();
+  });
+
+  it('filters legal attachments per weapon and persists canonical selection', () => {
+    render(<LoadoutPanel />);
+    // m4a1 supports optic/muzzle/underbarrel/magazine/stock/grip/laser.
+    const optic = screen.getByTestId('loadout-attachment-primary-optic') as HTMLSelectElement;
+    const opticValues = Array.from(optic.options).map((o) => o.value);
+    expect(opticValues).toContain('red_dot');
+    expect(opticValues).not.toContain('sniper_scope');
+    // Pistols have no underbarrel options, so that selector is not rendered.
+    expect(screen.queryByTestId('loadout-attachment-secondary-underbarrel')).not.toBeInTheDocument();
+    expect(screen.getByTestId('loadout-attachment-secondary-laser')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByTestId('loadout-attachment-primary-optic'), {
+      target: { value: 'red_dot' },
+    });
+    fireEvent.change(screen.getByTestId('loadout-attachment-primary-magazine'), {
+      target: { value: 'extended_mag' },
+    });
+    fireEvent.change(screen.getByTestId('loadout-attachment-secondary-laser'), {
+      target: { value: 'laser_sight' },
+    });
+    expect(screen.queryByTestId('loadout-error')).not.toBeInTheDocument();
+    const saved = JSON.parse(storage.getItem(LOADOUT_STORAGE_KEY) ?? '{}');
+    expect(saved.attachments).toBe(
+      'primary=extended_mag,primary=red_dot,secondary=laser_sight',
+    );
+    expect(screen.getByTestId('loadout-effective-primary')).toHaveTextContent('弹匣 40');
+    expect(screen.getByTestId('loadout-effective-primary')).toHaveTextContent('Red Dot');
+  });
+});
