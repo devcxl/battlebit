@@ -4,6 +4,8 @@ import (
 	"log"
 	"math"
 	"sort"
+	"strconv"
+	"strings"
 
 	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/destruction"
@@ -380,8 +382,14 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 		}
 		if w != nil {
 			raw := combat.RawDamage(w, hit.Distance, false)
-			changes := r.destruction.ApplyDamage(hit.WorldBoxID, raw, destruction.DamageProjectile, proj.OwnerID, r.tick)
-			r.emitDestructionChangesLocked(changes)
+			if strings.HasPrefix(hit.WorldBoxID, "placeable/") {
+				if id, parseErr := strconv.ParseUint(strings.TrimPrefix(hit.WorldBoxID, "placeable/"), 10, 32); parseErr == nil {
+					r.applyDamageToPlaceableLocked(r.placeableByIDLocked(uint32(id)), raw, destruction.DamageProjectile, proj.OwnerID, "projectile")
+				}
+			} else if !strings.HasPrefix(hit.WorldBoxID, "rubble/") {
+				changes := r.destruction.ApplyDamage(hit.WorldBoxID, raw, destruction.DamageProjectile, proj.OwnerID, r.tick)
+				r.emitDestructionChangesLocked(changes)
+			}
 		}
 	}
 }

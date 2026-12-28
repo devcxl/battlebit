@@ -99,6 +99,7 @@ newHP = max(0, hp - damage)
   - `PartDamaged = 19`：`tick`、`actorId` 伤害来源、`text` 部件 id、`param1` 部件索引、`param2` 剩余 HP、`value` 本次伤害、`pos*` 部件中心；
   - `PartDestroyed = 9`（复用既有编号）：`tick`、`actorId`、`text` 部件 id、`param1` 部件索引、`value` 本次伤害、`pos*`；
   - `StructureCollapsed = 20`：`tick`、`actorId`、`text` 实例 id、`param1` 原因（1 阈值 / 2 关键承重件）、`param2` 生成废墟盒数量、`value` 坍塌时受损比例。
+- **T24 工事废墟**：`DestructionState` 追加字段 6 `placeableRubble` 携带被摧毁工事的简化废墟盒（`rubble/placeable/<id>`）；`Room.ApplyExplosion` 同时按 destruction 材质表/LOS 衰减结算 C4、反载具雷与工事，工事被毁时生成同源废墟盒并加入碰撞世界；客户端 `DestructionMirror`/`RubbleRenderer` 增量渲染工事废墟，详见 `docs/dev/placeables.md`。
 - **一致性**：可靠事件递增同步 HP/毁坏/坍塌；关键帧携带全量位图+HP+废墟盒体，新加入/重连客户端先收到关键帧后可无损恢复；事件与关键帧均带 `tick`，与服务端模拟 tick 一致；AOI 网格（64m 单元/128m 半径）不因破坏变化。
 - **Golden**：`shared/protocol/golden.json` 追加 `destruction_state`、`event_part_damaged`、`event_part_destroyed`、`event_structure_collapsed` 向量，Go/TS 双端校验。
 

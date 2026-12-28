@@ -91,6 +91,8 @@
 | 24 | `ToolState` | Protobuf | S → C（按玩家个性化） | 可靠流（T23 工程兵工具状态/响应） |
 | 25 | `MedicalRequest` | Protobuf | C → S | 可靠流（T20 医疗/拖拽/放弃/Medic Kit） |
 | 26 | `MedicalState` | Protobuf | S → C（按玩家个性化） | 可靠流（默认 10Hz + 状态变化强制） |
+| 27 | `PlaceablesState` | Protobuf | S → C | 可靠流（新加入/周期关键帧/变化强制，T24） |
+| 28 | `PlaceablesCommand` | Protobuf | C → S | 可靠流（T24 放置/引爆/修复请求） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -331,6 +333,16 @@ per updated entity:
 | 47 | MedicKitPlaced（T20） |
 | 48 | MedicKitRemoved（T20） |
 | 49 | MedicalDenied（T20） |
+| 50 | PlaceablePlaced（T24） |
+| 51 | PlaceableDetonated（T24） |
+| 52 | PlaceableTriggered（T24） |
+| 53 | PlaceableDestroyed（T24） |
+| 54 | PlaceableDamaged（T24） |
+| 55 | PlaceableRepairStarted（T24） |
+| 56 | PlaceableRepairProgress（T24） |
+| 57 | PlaceableRepairCompleted（T24） |
+| 58 | PlaceableCleared（T24） |
+| 59 | PlaceableDenied（T24） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
@@ -401,6 +413,7 @@ T14 Conquest 事件语义（均为可靠广播，append-only）：
 | `partStates` | 3 | bytes | 每位 2bit LSB-first 打包：0 完好 / 1 受损 / 2 被毁 / 3 废墟；长度 `ceil(partCount/4)` |
 | `partHP` | 4 | bytes | 每部件小端 uint32 当前 HP，长度 `4*partCount` |
 | `rubble` | 5 | repeated `RubbleBox` | 已生成简化废墟碰撞盒：`1 id string`、`2 instanceId string`、`3..8 minX/minY/minZ/maxX/maxY/maxZ double` |
+| `placeableRubble` | 6 | repeated `RubbleBox` | T24 追加：被摧毁工事的简化废墟碰撞盒（旧帧省略，既有 golden 字节不变） |
 
 发送时机：新玩家加入的下一个 tick、`SnapshotAck` 请求关键帧（`flags` bit0）、周期关键帧（`keyframes` 默认 300 tick，配置 `shared/data/destruction.json`）以及坍塌时强制广播所有连接。
 
@@ -531,7 +544,7 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队/载具事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T29 `ChatSend` / `ChatMessage` / `MarkerRequest`（place/delete）/ `MarkerState`、T30 `VehiclesState`/`VehicleCommand`、T23 `ToolCommand`/`ToolState` 与工程兵事件（`event_rpg_exploded`/`event_ammo_variant_changed`/`event_repair_state`/`event_tool_denied`）、T32 `vehicles_state_helicopter`/`vehicle_command_gun_fire`/`event_vehicle_gun_fired`、T20 `MedicalRequest`/`MedicalState`/倒地救起医疗事件/`match_state_medical`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队/载具事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T29 `ChatSend` / `ChatMessage` / `MarkerRequest`（place/delete）/ `MarkerState`、T30 `VehiclesState`/`VehicleCommand`、T23 `ToolCommand`/`ToolState` 与工程兵事件（`event_rpg_exploded`/`event_ammo_variant_changed`/`event_repair_state`/`event_tool_denied`）、T32 `vehicles_state_helicopter`/`vehicle_command_gun_fire`/`event_vehicle_gun_fired`、T20 `MedicalRequest`/`MedicalState`/倒地救起医疗事件/`match_state_medical`、T24 `placeables_state`/`placeables_command`/`event_placeable_placed`/`event_placeable_denied`/`destruction_state_placeable_rubble`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。
 - CI：现有 `.github/workflows/ci.yml` 的 `check` job 同时运行 `npm test -- run`（覆盖 TS golden）与 `go test ./...`（覆盖 Go golden）；任一实现偏离共享向量即红灯。
@@ -623,8 +636,6 @@ RPG-7 发射与装填走输入按钮：工程兵装备 `rpg7` 时 `ButtonUseGadg
 
 RPG 投射物由服务器权威模拟（初速/重力/地图与载具/玩家 AABB 碰撞），命中/过期时按 `shared/data/engineer.json` 爆炸：对敌方步兵按变体距离衰减 + T21 LOS 衰减、对建筑部件复用 T21 `destruction.Explosion`（材质/坍塌/LOS）、对敌方载具经通用 L-Armor/H-Armor 伤害表（`shared/data/vehicles-damage.json`）结算并复用 `VehicleDamaged`/`VehicleDestroyed`/乘员退出事件。`CombatDamage`/`PlayerDied` 的 `param2` bit1 标记爆炸伤害，bit8+ 记录 RPG 变体索引。详见 `docs/dev/engineer.md`。
 
-T32 追加：5.10 `VehicleState` 字段 14-17（`verticalSpeed`/`pitch`/`roll`/`weapons`，嵌套 `VehicleWeaponState` 字段 1-7）；5.11 `VehicleCommand` 动作 3=GunFire、4=GunReload；事件 `VehicleGunFired=39`（actor=机枪手、target=载具、text=槽名、param1=座位、param2=剩余弹药、value=初速、pos/dir）、`VehicleGunReloadStarted=40`、`VehicleGunReloadFinished=41`；新增审计原因 `height_mismatch`/`vehicle_airborne`/`not_gunner`/`gun_cooldown`/`gun_overheated`/`gun_no_ammo`/`gun_reloading`/`reload_full_mag`/`reload_no_reserve`。详见 `docs/dev/helicopter.md`。
-
 ### 5.14 医疗/倒地系统（T20）：`MedicalRequest`（类型 25）、`MedicalState`（类型 26）与事件
 
 `MedicalRequest`（C→S 可靠）：`1 action uint32`（0 拖拽切换/1 释放拖拽/2 绷带自疗/3 救起/4 放弃/5 Medic Kit 持续治疗开关/6 放置治疗包/7 取消）、`2 target_id uint32`。
@@ -661,3 +672,12 @@ T20 医疗事件语义（均为可靠广播，append-only）：
 | `MedicalDenied`（49） | `actorId`=请求者；`targetId`=目标；`text`=拒绝原因；`param1`=请求 action |
 
 `PlayerDied`（3）在最终死亡（流血/放弃）时广播并追加 `text`=`bled_out`/`give_up`、`actorId`=击倒者、`param1`=武器、`param2` bit0=爆头；倒地本身不再触发 `PlayerDied`。详见 `docs/dev/medical.md`。
+
+### 5.15 放置物/工事（T24）：`PlaceablesState`（27）、`PlaceablesCommand`（28）与事件 50–59
+
+- `PlaceablesState`（S→C 可靠）：`1 tick uint32`、`2 placeables repeated PlaceableState`；嵌套 `PlaceableState`：`1 id uint32`、`2 kind string`、`3 owner_id uint32`、`4 team uint32`、`5..7 pos_x/y/z double`、`8..10 normal_x/y/z double`、`11 yaw double`、`12 health uint32`、`13 max_health uint32`、`14 state uint32`（0 活跃/1 已毁）、`15 repairing bool`。新加入下一 tick、周期关键帧（默认 300 tick）、状态变化强制广播。
+- `PlaceablesCommand`（C→S 可靠）：`1 action uint32`（0 Place/1 Detonate/2 RepairStart/3 RepairStop）、`2 kind string`、`3 target_id uint32`；非法/冷却/超限/无权限由房间审计并通过 `EventPlaceableDenied` 返回，不断开连接。
+- `DestructionState` 字段 6 `placeable_rubble repeated RubbleBox`（工事摧毁废墟盒，旧帧省略）。
+- 事件字段与联动详见 `docs/dev/placeables.md` §5；`EventKind` 50–59 为 append-only。
+
+T32 追加：5.10 `VehicleState` 字段 14-17（`verticalSpeed`/`pitch`/`roll`/`weapons`，嵌套 `VehicleWeaponState` 字段 1-7）；5.11 `VehicleCommand` 动作 3=GunFire、4=GunReload；事件 `VehicleGunFired=39`（actor=机枪手、target=载具、text=槽名、param1=座位、param2=剩余弹药、value=初速、pos/dir）、`VehicleGunReloadStarted=40`、`VehicleGunReloadFinished=41`；新增审计原因 `height_mismatch`/`vehicle_airborne`/`not_gunner`/`gun_cooldown`/`gun_overheated`/`gun_no_ammo`/`gun_reloading`/`reload_full_mag`/`reload_no_reserve`。详见 `docs/dev/helicopter.md`。

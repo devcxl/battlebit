@@ -23,6 +23,7 @@
     "test:e2e:vehicles": "npm run test:e2e:vehicles --workspace client",
     "test:e2e:social": "npm run test:e2e:social --workspace client",
     "test:e2e:helicopter": "npm run test:e2e:helicopter --workspace client",
-    "test:e2e:medical": "npm run test:e2e:medical --workspace client"
+    "test:e2e:medical": "npm run test:e2e:medical --workspace client",
+    "test:e2e:placeables": "npm run test:e2e:placeables --workspace client"
   }
 }

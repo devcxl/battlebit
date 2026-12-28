@@ -206,6 +206,7 @@ func (r *Room) enterDownedLocked(p *Player, attackerID, weaponNumeric uint32, he
 	p.medicKitRemain = 0
 	p.pendingHeal = 0
 	r.dismountOnDeathLocked(p)
+	r.clearOwnerC4Locked(p.ID, "owner_death")
 	r.cancelMedActionLocked(p)
 	if p.dragging != 0 {
 		r.clearDragLinksLocked(p, "dragger_downed")
@@ -254,6 +255,7 @@ func (r *Room) finalizeDeathLocked(p *Player, reason string) {
 	p.medicKitRemain = 0
 	p.pendingHeal = 0
 	r.dismountOnDeathLocked(p)
+	r.clearOwnerC4Locked(p.ID, "owner_death")
 	r.cancelMedActionLocked(p)
 	r.clearDragLinksLocked(p, "death")
 	r.cancelActionsTargetingLocked(p.ID)

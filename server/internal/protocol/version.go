@@ -53,6 +53,9 @@ const (
 	// T20 append-only medical/downed request/state messages.
 	MessageMedicalRequest MessageType = 25
 	MessageMedicalState   MessageType = 26
+	// T24 append-only placeables/fortifications state/command messages (after T20).
+	MessagePlaceablesState   MessageType = 27
+	MessagePlaceablesCommand MessageType = 28
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

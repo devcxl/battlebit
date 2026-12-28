@@ -96,6 +96,21 @@ export class DestructionMirror {
     return this.rubbleList;
   }
 
+  /** T24: add incrementally derived placeable rubble boxes (deduped by id). */
+  addRubbleBoxes(boxes: RubbleBoxState[]): RubbleBoxState[] {
+    const existing = new Set(this.rubbleList.map((b) => b.id));
+    const added: RubbleBoxState[] = [];
+    for (const box of boxes) {
+      const copy = copyRubbleBox(box);
+      if (existing.has(copy.id)) continue;
+      existing.add(copy.id);
+      this.rubbleList.push(copy);
+      this.collapsed.add(copy.instanceId);
+      added.push(copy);
+    }
+    return added;
+  }
+
   getCollapsedInstances(): ReadonlySet<string> {
     return this.collapsed;
   }
@@ -167,7 +182,7 @@ export class DestructionMirror {
       this.hp[i] = state.partHP[i] >>> 0;
       this.lastChangeTick[i] = state.tick;
     }
-    this.rubbleList = state.rubble.map(copyRubbleBox);
+    this.rubbleList = [...state.rubble, ...(state.placeableRubble ?? [])].map(copyRubbleBox);
     this.collapsed = this.collapsedInstancesFromStates();
     for (const rb of this.rubbleList) this.collapsed.add(rb.instanceId);
     this.lastKeyframeTick = state.tick;

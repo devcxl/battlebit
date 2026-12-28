@@ -18,6 +18,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/medical"
+	"github.com/devcxl/battlebit/server/internal/placeables"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/squad"
@@ -272,12 +273,23 @@ type Room struct {
 	toolRejected             map[uint32]string
 	toolRejectCounts         map[string]uint64
 	toolRejectLog            []ToolRejectRecord
-	pendingEvents            []protocol.Event
-	combatRejectCounts       map[string]uint64
-	combatRejectLog          []RejectRecord
-	totalCombatRejects       uint64
-	totalShots               uint64
-	totalKills               uint64
+	// T24 placeables/fortifications runtime state.
+	placeablesCfg         placeables.Config
+	placeableEntries      []*placeableEntry
+	placeableByID         map[uint32]*placeableEntry
+	nextPlaceableID       uint32
+	placeableRejectCounts map[string]uint64
+	placeableRejectLog    []PlaceableRejectRecord
+	placeableCooldowns    map[string]uint32
+	placeableRepairers    map[uint32]*placeableRepairSession
+	placeablesPending     map[uint32]bool
+	forcePlaceablesState  bool
+	pendingEvents         []protocol.Event
+	combatRejectCounts    map[string]uint64
+	combatRejectLog       []RejectRecord
+	totalCombatRejects    uint64
+	totalShots            uint64
+	totalKills            uint64
 	// T29 social chat/marker authoritative state + audit.
 	chatRejectCounts    map[string]uint64
 	chatRejectLog       []ChatRejectRecord
@@ -361,6 +373,12 @@ func New(cfg Config) (*Room, error) {
 		chatRejectCounts:        make(map[string]uint64),
 		markerForceByPlayer:     make(map[uint32]bool),
 		markerRejectCounts:      make(map[string]uint64),
+		placeablesCfg:           normalized.Placeables,
+		placeableByID:           make(map[uint32]*placeableEntry),
+		placeableRejectCounts:   make(map[string]uint64),
+		placeableCooldowns:      make(map[string]uint32),
+		placeableRepairers:      make(map[uint32]*placeableRepairSession),
+		placeablesPending:       make(map[uint32]bool),
 	}
 	classesPath := normalized.ClassesPath
 	if classesPath == "" {
@@ -650,6 +668,13 @@ func (r *Room) Leave(playerID uint32) {
 	}
 	team := p.Team
 	wasCaptain := p.IsCaptain
+	r.clearOwnerC4Locked(playerID, "disconnect")
+	if sess, ok := r.placeableRepairers[playerID]; ok {
+		delete(r.placeableRepairers, playerID)
+		if target := r.placeableByIDLocked(sess.TargetID); target != nil {
+			target.Repairing = r.anyRepairerTargetsLocked(target.ID, playerID)
+		}
+	}
 	r.cleanupMedicalOnLeaveLocked(p)
 	r.cleanupSquadOnRemovalLocked(playerID)
 	r.removeMarkersOwnedByLocked(playerID, false)
@@ -658,6 +683,7 @@ func (r *Room) Leave(playerID uint32) {
 	delete(r.slots, playerID)
 	delete(r.snapStates, playerID)
 	delete(r.destructionPending, playerID)
+	delete(r.placeablesPending, playerID)
 	delete(r.loadoutDirty, playerID)
 	delete(r.loadoutRejected, playerID)
 	delete(r.medicalDirty, playerID)
@@ -692,6 +718,8 @@ func (r *Room) AckSnapshot(playerID, tick uint32, keyframeRequest bool) {
 	if keyframeRequest {
 		st.forceKeyframe = true
 		r.destructionPending[playerID] = true
+		r.initPlaceablesLocked()
+		r.placeablesPending[playerID] = true
 	}
 	if tick == 0 {
 		return
@@ -924,6 +952,7 @@ func (r *Room) Step() []Outbound {
 		r.stageProjectilesLocked()
 		r.stageRPGProjectilesLocked()
 		r.stageVehiclesLocked()
+		r.stagePlaceablesLocked()
 	})
 	r.runStageLocked(StageCaptureRules, func() {
 		r.stageRulesLocked()
@@ -989,6 +1018,7 @@ func (r *Room) buildOutboundLocked() []Outbound {
 		}
 	}
 	frames = r.appendDestructionFramesLocked(frames, real)
+	frames = r.appendPlaceablesFramesLocked(frames, real)
 	frames = r.appendSquadFramesLocked(frames, real)
 	frames = r.appendMedicalFramesLocked(frames, real)
 	frames = r.appendMarkerFramesLocked(frames, real)
@@ -1591,6 +1621,7 @@ func (r *Room) Digest() string {
 		writeU32(uint32(len(d)))
 		h.Write([]byte(d))
 	}
+	r.placeablesDigestLocked(h, writeU32, writeF64)
 	if r.squad != nil {
 		d := r.squad.DigestString()
 		writeU32(uint32(len(d)))

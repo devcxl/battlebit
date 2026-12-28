@@ -426,6 +426,10 @@ func (r *Room) requestMarker(playerID uint32, req protocol.MarkerRequest) error 
 	return r.sim.RequestMarker(playerID, req)
 }
 
+func (r *Room) requestPlaceablesCommand(playerID uint32, cmd protocol.PlaceablesCommand) error {
+	return r.sim.RequestPlaceablesCommand(playerID, cmd)
+}
+
 func (r *Room) memberCount() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()

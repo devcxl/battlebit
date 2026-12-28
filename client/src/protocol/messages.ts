@@ -93,6 +93,16 @@ export enum EventKind {
   MedicKitPlaced = 47,
   MedicKitRemoved = 48,
   MedicalDenied = 49,
+  PlaceablePlaced = 50,
+  PlaceableDetonated = 51,
+  PlaceableTriggered = 52,
+  PlaceableDestroyed = 53,
+  PlaceableDamaged = 54,
+  PlaceableRepairStarted = 55,
+  PlaceableRepairProgress = 56,
+  PlaceableRepairCompleted = 57,
+  PlaceableCleared = 58,
+  PlaceableDenied = 59,
 }
 
 export interface Event {

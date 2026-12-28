@@ -128,6 +128,17 @@ const (
 	EventMedicKitPlaced  EventKind = 47
 	EventMedicKitRemoved EventKind = 48
 	EventMedicalDenied   EventKind = 49
+	// T24 placeables/fortifications events (append-only numbering after T20).
+	EventPlaceablePlaced          EventKind = 50
+	EventPlaceableDetonated       EventKind = 51
+	EventPlaceableTriggered       EventKind = 52
+	EventPlaceableDestroyed       EventKind = 53
+	EventPlaceableDamaged         EventKind = 54
+	EventPlaceableRepairStarted   EventKind = 55
+	EventPlaceableRepairProgress  EventKind = 56
+	EventPlaceableRepairCompleted EventKind = 57
+	EventPlaceableCleared         EventKind = 58
+	EventPlaceableDenied          EventKind = 59
 )
 
 // Event is a reliable event/control message.
