@@ -8,17 +8,28 @@ function fmt(v: number | undefined | null): string {
   return v.toFixed(2);
 }
 
-export function NetPanel({ authenticated }: { authenticated: boolean }) {
+export function NetPanel({
+  authenticated,
+  onSessionChange,
+}: {
+  authenticated: boolean;
+  onSessionChange?: (session: GameSession | null) => void;
+}) {
   const sessionRef = useRef<GameSession | null>(null);
   const [debug, setDebug] = useState<GameSessionDebug | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState(false);
+  const onSessionChangeRef = useRef(onSessionChange);
+  useEffect(() => {
+    onSessionChangeRef.current = onSessionChange;
+  }, [onSessionChange]);
 
   useEffect(() => {
     return () => {
       sessionRef.current?.disconnect();
       sessionRef.current = null;
+      onSessionChangeRef.current?.(null);
     };
   }, []);
 
@@ -48,6 +59,7 @@ export function NetPanel({ authenticated }: { authenticated: boolean }) {
     setBusy(true);
     const session = new GameSession({ token });
     sessionRef.current = session;
+    onSessionChangeRef.current?.(session);
     try {
       await session.connect();
       setJoined(true);
@@ -63,6 +75,7 @@ export function NetPanel({ authenticated }: { authenticated: boolean }) {
   const handleDisconnect = () => {
     sessionRef.current?.disconnect();
     sessionRef.current = null;
+    onSessionChangeRef.current?.(null);
     setDebug(null);
     setJoined(false);
   };

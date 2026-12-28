@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "battlebit.model-manifest/v1",
+  "source": {
+    "kind": "synthetic_fixture",
+    "gameVersion": "synthetic-1.0"
+  },
+  "model": {
+    "name": "synthetic_weapon",
+    "type": "weapon",
+    "file": "synthetic_weapon.json",
+    "sha256": "8a4da9bc0193fd074f01af7c9954069f3cc70d90e6968c895ad83865992496c9",
+    "schemaVersion": "battlebit.model/v1",
+    "vertices": 8,
+    "triangles": 6,
+    "lodCount": 2
+  },
+  "changes": [
+    {
+      "rule": "synthetic_fixture",
+      "summary": "synthetic weapon fixture authored for T35 model pipeline tests"
+    }
+  ],
+  "compliance": {
+    "rawGameAssetsIncluded": false,
+    "riskNotice": "Transforms reduce similarity but do not guarantee non-infringement; raw game assets are never committed or distributed. Legal review is required before public release or commercialization."
+  }
+}

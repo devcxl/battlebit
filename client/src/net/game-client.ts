@@ -111,6 +111,7 @@ export class GameSession {
   private connectReject: ((err: Error) => void) | null = null;
   private keyboardAttached = false;
   private debugInstalled = false;
+  private snapshotListeners = new Set<(snapshot: Snapshot) => void>();
 
   constructor(options: GameSessionOptions) {
     this.token = options.token;
@@ -236,6 +237,38 @@ export class GameSession {
 
   setVirtualInput(partial: Partial<VirtualInput>): void {
     this.input = { ...this.input, ...partial };
+  }
+
+  /** 订阅解码后的完整合并快照（keyframe 或 delta 合并结果）。 */
+  onSnapshot(listener: (snapshot: Snapshot) => void): () => void {
+    this.snapshotListeners.add(listener);
+    return () => {
+      this.snapshotListeners.delete(listener);
+    };
+  }
+
+  /** 最近一次解码后的完整快照（无则为 null）。 */
+  getLatestSnapshot(): Snapshot | null {
+    return this.snapshot;
+  }
+
+  /** 第一人称相机使用的本地玩家显示位姿（含预测平滑偏移）。 */
+  getLocalPose(): {
+    pos: Vec3;
+    yaw: number;
+    pitch: number;
+    aiming: boolean;
+    sprinting: boolean;
+  } | null {
+    if (!this.predictor.hasAuthority) return null;
+    const disp = this.predictor.getDisplayState();
+    return {
+      pos: disp.pos,
+      yaw: disp.yaw,
+      pitch: disp.pitch,
+      aiming: (this.input.buttons & Button.ADS) !== 0,
+      sprinting: disp.sprinting,
+    };
   }
 
   getDebug(): GameSessionDebug {
@@ -378,6 +411,13 @@ export class GameSession {
       this.snapshotHistory.delete(oldest);
     }
     this.sendSnapshotAck(snap.tick, 0);
+    for (const listener of Array.from(this.snapshotListeners)) {
+      try {
+        listener(snap);
+      } catch {
+        // 渲染订阅者异常不应中断网络循环。
+      }
+    }
   }
 
   private requestKeyframe(): void {

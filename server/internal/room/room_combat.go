@@ -94,6 +94,9 @@ func (r *Room) recordCombatRejectLocked(playerID uint32, rej combat.Reject) {
 func (r *Room) stageCombatLocked() {
 	reg := r.combatCfg.Registry
 	for _, p := range r.sortedPlayersLocked() {
+		if p.placeholder {
+			continue
+		}
 		alive := !p.Dead
 		actions, rejects := combat.StepWeapon(reg, r.combatCfg, &p.Weapon, p.currentInput.Buttons, r.dt, alive)
 		for _, rej := range rejects {
@@ -169,7 +172,7 @@ func (r *Room) spawnProjectileLocked(p *Player, act combat.Action) {
 	}
 	players := r.sortedPlayersLocked()
 	for _, other := range players {
-		if other.ID == p.ID || other.Team == p.Team || other.Dead {
+		if other.placeholder || other.ID == p.ID || other.Team == p.Team || other.Dead {
 			continue
 		}
 		pos := other.Move.Pos

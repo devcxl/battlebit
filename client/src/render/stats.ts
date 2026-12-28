@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { trianglesOf, type BuiltWorld, type WorldRenderable } from './chunk-builder';
+import type { QualityPreference, QualityTier } from './quality';
+import { POST_PROCESS_BUDGET_MS } from './postprocess';
 
 export interface RenderStats {
   /** 视锥内可见的渲染对象数（估算 draw calls，单个 mesh/InstancedMesh 各 1 次）。 */
@@ -23,13 +25,50 @@ export interface RenderStats {
     maxTriangles: number;
     withinBudget: boolean;
   };
+  /** 占位角色/载具实例化渲染统计（无实体时为 0）。 */
+  entities: {
+    characters: number;
+    vehicles: number;
+    instancedMeshes: number;
+    drawCalls: number;
+    triangles: number;
+  };
+  /** 后处理耗时与预算（未启用/不可测时为 null）。 */
+  postProcess: { ms: number; budgetMs: number; withinBudget: boolean } | null;
+  /** 当前画质档位与动态分辨率状态。 */
+  quality: {
+    tier: QualityTier;
+    preference: QualityPreference;
+    resolutionScale: number;
+    pixelRatio: number;
+    degradationLevel: number;
+  } | null;
   /** WebGLRenderer.info 实际帧统计（无渲染器时为 null）。 */
   gpu: { calls: number; triangles: number } | null;
+}
+
+export interface RenderStatsExtras {
+  entities?: {
+    characters: number;
+    vehicles: number;
+    instancedMeshes: number;
+    drawCalls: number;
+    triangles: number;
+  };
+  postProcess?: { lastMs: number } | null;
+  quality?: {
+    tier: QualityTier;
+    preference: QualityPreference;
+    resolutionScale: number;
+    pixelRatio: number;
+    degradationLevel: number;
+  } | null;
 }
 
 export const RENDER_BUDGET = {
   maxDrawCalls: 400,
   maxTriangles: 600_000,
+  maxPostProcessMs: POST_PROCESS_BUDGET_MS,
 } as const;
 
 function transformSphere(
@@ -67,6 +106,7 @@ export function computeFrameStats(
   world: BuiltWorld,
   camera: THREE.PerspectiveCamera,
   gpu: { calls: number; triangles: number } | null = null,
+  extras: RenderStatsExtras = {},
 ): RenderStats {
   camera.updateMatrixWorld();
   camera.updateProjectionMatrix();
@@ -121,13 +161,31 @@ export function computeFrameStats(
 
   const materials = Array.from(world.materialCache.keys()).sort();
   const totalMeshes = world.renderables.length;
+  const entitiesStats = extras.entities ?? {
+    characters: 0,
+    vehicles: 0,
+    instancedMeshes: 0,
+    drawCalls: 0,
+    triangles: 0,
+  };
+  const postProcess =
+    extras.postProcess && Number.isFinite(extras.postProcess.lastMs)
+      ? {
+          ms: extras.postProcess.lastMs,
+          budgetMs: POST_PROCESS_BUDGET_MS,
+          withinBudget: extras.postProcess.lastMs <= POST_PROCESS_BUDGET_MS,
+        }
+      : null;
+  const totalDrawCalls = visibleRenderables + entitiesStats.drawCalls;
+  const totalVisibleTriangles = visibleTriangles + entitiesStats.triangles;
   const withinBudget =
-    visibleRenderables < RENDER_BUDGET.maxDrawCalls &&
-    visibleTriangles < RENDER_BUDGET.maxTriangles;
+    totalDrawCalls < RENDER_BUDGET.maxDrawCalls &&
+    totalVisibleTriangles < RENDER_BUDGET.maxTriangles &&
+    (postProcess === null || postProcess.withinBudget);
 
   return {
-    drawCalls: visibleRenderables,
-    triangles: visibleTriangles,
+    drawCalls: totalDrawCalls,
+    triangles: totalVisibleTriangles,
     totalTriangles: world.totals.triangles,
     chunks: { total: world.chunks.length, visible: visibleChunks },
     meshes: {
@@ -152,6 +210,9 @@ export function computeFrameStats(
       maxTriangles: RENDER_BUDGET.maxTriangles,
       withinBudget,
     },
+    entities: entitiesStats,
+    postProcess,
+    quality: extras.quality ?? null,
     gpu,
   };
 }
@@ -177,6 +238,15 @@ export function emptyRenderStats(): RenderStats {
       maxTriangles: RENDER_BUDGET.maxTriangles,
       withinBudget: true,
     },
+    entities: {
+      characters: 0,
+      vehicles: 0,
+      instancedMeshes: 0,
+      drawCalls: 0,
+      triangles: 0,
+    },
+    postProcess: null,
+    quality: null,
     gpu: null,
   };
 }

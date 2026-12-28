@@ -33,6 +33,10 @@ type RoomTemplate struct {
 	MaxRooms          int
 	InitialRooms      int
 	EmptyReclaimDelay time.Duration
+	// Bots enables the in-room no-network simulation mode: each room spawns
+	// Bots local simulation players that generate deterministic inputs every
+	// tick, used to benchmark simulation CPU without any network traffic.
+	Bots int
 }
 
 // RoomPoolConfig configures room lifecycle management.
@@ -92,6 +96,12 @@ func (c RoomPoolConfig) normalize() (RoomPoolConfig, error) {
 	if c.Template.MaxPlayers < 1 {
 		return c, errors.New("max players must be positive")
 	}
+	if c.Template.Bots < 0 {
+		return c, errors.New("room bots must not be negative")
+	}
+	if c.Template.Bots > 1024 {
+		return c, errors.New("room bots must not exceed 1024")
+	}
 	if c.Template.FullPolicy != FullPolicyQueue && c.Template.FullPolicy != FullPolicyNewRoom {
 		return c, fmt.Errorf("unknown full policy %q", c.Template.FullPolicy)
 	}
@@ -140,11 +150,12 @@ type RoomPool struct {
 	queue []*queueEntry
 	now   func() time.Time
 
-	mapPath     string
-	weaponsPath string
-	simSeed     int64
-	inputLimits simroom.InputLimits
-	aoiConfig   aoi.Config
+	mapPath      string
+	weaponsPath  string
+	simSeed      int64
+	placeholders int
+	inputLimits  simroom.InputLimits
+	aoiConfig    aoi.Config
 
 	closed    bool
 	stopCh    chan struct{}
@@ -152,21 +163,22 @@ type RoomPool struct {
 	wg        sync.WaitGroup
 }
 
-func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath string, seed int64, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*RoomPool, error) {
+func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*RoomPool, error) {
 	normalized, err := cfg.normalize()
 	if err != nil {
 		return nil, err
 	}
 	p := &RoomPool{
-		cfg:         normalized,
-		rooms:       make(map[string]*Room),
-		now:         time.Now,
-		mapPath:     mapPath,
-		weaponsPath: weaponsPath,
-		simSeed:     seed,
-		inputLimits: inputLimits,
-		aoiConfig:   aoiCfg,
-		stopCh:      make(chan struct{}),
+		cfg:          normalized,
+		rooms:        make(map[string]*Room),
+		now:          time.Now,
+		mapPath:      mapPath,
+		weaponsPath:  weaponsPath,
+		simSeed:      seed,
+		placeholders: placeholders,
+		inputLimits:  inputLimits,
+		aoiConfig:    aoiCfg,
+		stopCh:       make(chan struct{}),
 	}
 	for i := 0; i < normalized.Template.InitialRooms; i++ {
 		if _, err := p.createRoomLocked(); err != nil {
@@ -181,7 +193,7 @@ func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath string, seed int64, in
 func (p *RoomPool) createRoomLocked() (*Room, error) {
 	p.next++
 	name := fmt.Sprintf("%s-%d", p.cfg.IDPrefix, p.next)
-	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.weaponsPath, p.simSeed+int64(p.next-1), p.inputLimits, p.aoiConfig)
+	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.weaponsPath, p.simSeed+int64(p.next-1), p.placeholders, p.inputLimits, p.aoiConfig)
 	if err != nil {
 		return nil, fmt.Errorf("create room %s: %w", name, err)
 	}
@@ -423,7 +435,7 @@ func (p *RoomPool) reclaimEmpty() {
 	delay := p.cfg.Template.EmptyReclaimDelay
 	var reclaimed []*Room
 	for id, room := range p.rooms {
-		if room.memberCount() != 0 {
+		if room.memberCount() != 0 || room.hasBots() {
 			continue
 		}
 		since := room.emptySinceTime()
@@ -467,6 +479,25 @@ func (p *RoomPool) Close() {
 			room.close()
 		}
 	})
+}
+
+// detailedRooms returns detailed per-room stats including tick timing and
+// snapshot/bandwidth counters. Used by the /internal/stats endpoint.
+func (p *RoomPool) detailedRooms() []RoomStats {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	out := make([]RoomStats, 0, len(p.rooms))
+	for _, name := range p.order {
+		room := p.rooms[name]
+		if room == nil {
+			continue
+		}
+		out = append(out, room.detailedStats(p.queueCountForRoomLocked(name)))
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		return roomOrderKey(out[i].ID) < roomOrderKey(out[j].ID)
+	})
+	return out
 }
 
 // FirstSimulation returns the simulation of the first active room (used by

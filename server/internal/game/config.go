@@ -108,6 +108,9 @@ type Config struct {
 	RoomInputLimits simroom.InputLimits
 	// RoomAOI overrides room interest management/snapshot settings.
 	RoomAOI aoi.Config
+	// Placeholders spawns deterministic non-session placeholder entities in
+	// each pool room for the T12 256-entity render wind tunnel.
+	Placeholders int
 	// RoomPool configures the official room pool (map, mode, max players,
 	// full-room policy, empty-room reclaim delay).
 	RoomPool RoomPoolConfig
@@ -154,6 +157,18 @@ func (c Config) normalize() (Config, error) {
 	}
 	if c.SimSeed == 0 {
 		c.SimSeed = 1
+	}
+	if c.Placeholders < 0 || c.Placeholders > 1024 {
+		return c, errors.New("game.Config.Placeholders: out of range")
+	}
+	if c.Placeholders > 0 {
+		// A full keyframe carrying all placeholders exceeds the default 4 KiB
+		// reliable frame limit; raise the outbound limit enough for local
+		// benchmark/validation runs.
+		needed := 128 + c.Placeholders*32
+		if needed > c.Limits.MaxReliableMessage {
+			c.Limits.MaxReliableMessage = needed
+		}
 	}
 	if c.ServiceToken == "" {
 		c.ServiceToken = servicetoken.DefaultDevToken

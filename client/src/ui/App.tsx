@@ -59,6 +59,7 @@ function oauthCallbackParams(): { isCallback: boolean; code: string | null; erro
 
 export function App() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const rendererRef = useRef<WorldRenderer | null>(null);
   const storeRef = useRef<WorldStore<WorldUiState> | null>(null);
   const busRef = useRef<CommandBus | null>(null);
   if (!storeRef.current) {
@@ -98,6 +99,7 @@ export function App() {
           commandBus: bus,
           initialPreset: 'overview',
         });
+        rendererRef.current = renderer;
       }
     } catch (err) {
       store.update({
@@ -106,10 +108,16 @@ export function App() {
         stats: null,
         presetId: '',
         presets: [],
+        quality: null,
+        benchmark: null,
+        firstPerson: false,
       });
       store.flushNow();
     }
-    return () => renderer?.dispose();
+    return () => {
+      rendererRef.current = null;
+      renderer?.dispose();
+    };
   }, [store, bus]);
 
   useEffect(() => {
@@ -607,7 +615,10 @@ export function App() {
         </div>
 
         {auth.status === 'authenticated' && <ServersPanel />}
-        <NetPanel authenticated={auth.status === 'authenticated'} />
+        <NetPanel
+          authenticated={auth.status === 'authenticated'}
+          onSessionChange={(session) => rendererRef.current?.attachSession(session)}
+        />
         <AudioControls />
         <VoicePanel />
       </section>
@@ -645,6 +656,17 @@ export function App() {
                 {world.stats.instances.visible} / {world.stats.instances.total}（
                 {world.stats.instances.instancedMeshes} 个 InstancedMesh）
               </dd>
+              <dt>占位实体</dt>
+              <dd data-testid="stat-entities">
+                角色 {world.stats.entities.characters} · 载具 {world.stats.entities.vehicles} ·
+                {' '}{world.stats.entities.drawCalls} draws
+              </dd>
+              <dt>后处理</dt>
+              <dd data-testid="stat-postprocess">
+                {world.stats.postProcess
+                  ? `${world.stats.postProcess.ms.toFixed(2)} ms / ${world.stats.postProcess.budgetMs} ms`
+                  : '未启用'}
+              </dd>
               <dt>GPU</dt>
               <dd data-testid="stat-gpu">
                 {world.stats.gpu
@@ -676,6 +698,53 @@ export function App() {
                 {preset.label}
               </button>
             ))}
+          </div>
+
+          <div className="quality-panel" data-testid="quality-panel">
+            <h3>画质（T12）</h3>
+            <label>
+              档位
+              <select
+                data-testid="quality-select"
+                value={world.quality?.preference ?? 'auto'}
+                onChange={(e) => bus.execute('quality.set', e.target.value)}
+              >
+                <option value="auto">自动（检测：{world.quality?.detectedTier ?? '—'}）</option>
+                <option value="low">低（1M 像素）</option>
+                <option value="medium">中（1.5M 像素）</option>
+                <option value="high">高（2.3M 像素）</option>
+              </select>
+            </label>
+            {world.quality && (
+              <p className="hint" data-testid="quality-status">
+                当前 {world.quality.tier} · 分辨率 {world.quality.resolutionScale.toFixed(2)} ·
+                降档 {world.quality.degradationLevel}/5
+              </p>
+            )}
+            <button
+              type="button"
+              className="btn secondary"
+              data-testid="first-person-toggle"
+              onClick={() => bus.execute('camera.setFirstPerson', !world.firstPerson)}
+            >
+              {world.firstPerson ? '退出第一人称' : '第一人称 / 武器层'}
+            </button>
+            <button
+              type="button"
+              className="btn secondary"
+              data-testid="benchmark-run"
+              onClick={() => bus.execute('benchmark.run')}
+            >
+              运行 256 占位基准
+            </button>
+            {world.benchmark && (
+              <p className="hint" data-testid="benchmark-result">
+                基准：{world.benchmark.frameTime.fps.toFixed(1)} fps（目标 {world.benchmark.targetFps}）·
+                {world.benchmark.render.drawCalls.max} draws · {world.benchmark.render.triangles.max} tris ·
+                后处理 {world.benchmark.render.postProcess.p95Ms.toFixed(2)} ms ·
+                {world.benchmark.withinBudget ? '预算达标' : '预算超限'}
+              </p>
+            )}
           </div>
         </aside>
       )}

@@ -45,6 +45,8 @@ type clientTransport interface {
 	SendDatagram(ctx context.Context, frame []byte) error
 	Incoming() <-chan inbound
 	Heartbeats() uint64
+	BytesSent() uint64
+	BytesReceived() uint64
 	Start(opts Options)
 	Close() error
 }
@@ -84,6 +86,12 @@ func (c *Client) TransportName() string { return c.tr.Name() }
 
 // HeartbeatsReceived returns the number of server heartbeat frames received.
 func (c *Client) HeartbeatsReceived() uint64 { return c.tr.Heartbeats() }
+
+// BytesSent returns the number of protocol frame bytes sent by this client.
+func (c *Client) BytesSent() uint64 { return c.tr.BytesSent() }
+
+// BytesReceived returns the number of protocol frame bytes received by this client.
+func (c *Client) BytesReceived() uint64 { return c.tr.BytesReceived() }
 
 // SendInput sends a ClientInput frame: datagram on WebTransport, binary
 // message on WebSocket.
