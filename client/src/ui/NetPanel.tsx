@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { getAccessToken } from '../auth/api';
-import { GameSession, type GameSessionDebug } from '../net/game-client';
+import { GameSession } from '../net/game-client';
 import { getWeaponByNumericId } from '../combat/weapons';
-import { MatchHud } from './MatchHud';
+import { BattleHud } from './BattleHud';
+import { useThrottledSessionDebug } from './use-throttled-debug';
 
 function fmt(v: number | undefined | null): string {
   if (v === undefined || v === null || !Number.isFinite(v)) return '—';
@@ -17,14 +18,28 @@ export function NetPanel({
   onSessionChange?: (session: GameSession | null) => void;
 }) {
   const sessionRef = useRef<GameSession | null>(null);
-  const [debug, setDebug] = useState<GameSessionDebug | null>(null);
+  const [session, setSession] = useState<GameSession | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState(false);
+  const [hudVisible, setHudVisible] = useState(true);
   const onSessionChangeRef = useRef(onSessionChange);
   useEffect(() => {
     onSessionChangeRef.current = onSessionChange;
   }, [onSessionChange]);
+
+  const debug = useThrottledSessionDebug(session, Boolean(session));
+
+  useEffect(() => {
+    if (!session || !debug) return;
+    if (!joined && debug.status === 'closed') {
+      // Remote close: keep the session panel visible with its error/last state.
+    }
+    if (debug.status === 'closed' || debug.status === 'error') {
+      setJoined(false);
+      if (debug.error) setError(debug.error);
+    }
+  }, [session, debug, joined]);
 
   useEffect(() => {
     return () => {
@@ -34,22 +49,6 @@ export function NetPanel({
     };
   }, []);
 
-  useEffect(() => {
-    if (!joined) return;
-    const timer = setInterval(() => {
-      const session = sessionRef.current;
-      if (session) {
-        const next = session.getDebug();
-        setDebug(next);
-        if (next.status === 'closed' || next.status === 'error') {
-          setJoined(false);
-          if (next.error) setError(next.error);
-        }
-      }
-    }, 100);
-    return () => clearInterval(timer);
-  }, [joined]);
-
   const handleConnect = async () => {
     setError(null);
     const token = getAccessToken();
@@ -58,16 +57,15 @@ export function NetPanel({
       return;
     }
     setBusy(true);
-    const session = new GameSession({ token });
-    sessionRef.current = session;
-    onSessionChangeRef.current?.(session);
+    const nextSession = new GameSession({ token });
+    sessionRef.current = nextSession;
+    setSession(nextSession);
+    onSessionChangeRef.current?.(nextSession);
     try {
-      await session.connect();
+      await nextSession.connect();
       setJoined(true);
-      setDebug(session.getDebug());
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
-      setDebug(session.getDebug());
     } finally {
       setBusy(false);
     }
@@ -76,8 +74,8 @@ export function NetPanel({
   const handleDisconnect = () => {
     sessionRef.current?.disconnect();
     sessionRef.current = null;
+    setSession(null);
     onSessionChangeRef.current?.(null);
-    setDebug(null);
     setJoined(false);
   };
 
@@ -87,19 +85,20 @@ export function NetPanel({
   const combat = debug?.combat;
   const hud = combat?.hud;
   const weapon = hud ? getWeaponByNumericId(hud.weaponNumericId) : undefined;
-  const hitText = combat && combat.hitMarker > 0
-    ? combat.hitKilled
-      ? '击杀!'
-      : combat.hitHeadshot
-        ? '爆头命中!'
-        : '命中!'
-    : combat && combat.damageFlash > 0
-      ? '受伤!'
-      : '—';
+  const hitText =
+    combat && combat.hitMarker > 0
+      ? combat.hitKilled
+        ? '击杀!'
+        : combat.hitHeadshot
+          ? '爆头命中!'
+          : '命中!'
+      : combat && combat.damageFlash > 0
+        ? '受伤!'
+        : '—';
 
   return (
     <div className="net-panel" data-testid="net-panel">
-      <h2>联机移动（T8 权威仿真 / 预测和解）</h2>
+      <h2>联机移动（T8 权威仿真 / 预测和解 / T15 可玩闭环）</h2>
       {!authenticated && !joined ? (
         <p className="muted">登录后可加入房间，WASD 移动 · Shift 冲刺 · Space 跳跃。</p>
       ) : (
@@ -116,34 +115,49 @@ export function NetPanel({
                 {busy ? '连接中…' : '加入房间'}
               </button>
             ) : (
-              <button
-                type="button"
-                className="btn secondary"
-                data-testid="net-disconnect"
-                onClick={handleDisconnect}
-              >
-                离开房间
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  data-testid="net-disconnect"
+                  onClick={handleDisconnect}
+                >
+                  离开房间
+                </button>
+                <button
+                  type="button"
+                  className="btn secondary"
+                  data-testid="hud-toggle"
+                  onClick={() => setHudVisible((v) => !v)}
+                >
+                  {hudVisible ? '隐藏 HUD' : '显示 HUD'}
+                </button>
+              </>
             )}
           </div>
-          <p className="hint">WASD 移动 · Shift 冲刺 · Space 跳跃 · 鼠标左键开火 · 右键开镜 · R 换弹 · Q/1/2 切枪</p>
+          <p className="hint">
+            WASD 移动 · Shift 冲刺 · Space 跳跃 · 左键开火 · 右键开镜 · R 换弹 · Q/1/2 切枪 · 点击场景锁定鼠标视角
+          </p>
           {error && (
             <p className="error" role="alert" data-testid="net-error">
               {error}
             </p>
           )}
-          <MatchHud
-            match={debug?.match ?? null}
-            onRespawn={(spawnId) => {
-              sessionRef.current?.requestRespawn(spawnId);
-            }}
-          />
+          {joined && (
+            <BattleHud
+              debug={debug}
+              visible={hudVisible}
+              onRespawn={(spawnId) => {
+                sessionRef.current?.requestRespawn(spawnId);
+              }}
+            />
+          )}
           <dl data-testid="net-debug">
             <dt>状态</dt>
             <dd data-testid="net-status">{debug?.status ?? 'idle'}</dd>
-            <dt>玩家 / Tick</dt>
+            <dt>房间 / 玩家 / Tick</dt>
             <dd data-testid="net-tick">
-              #{debug?.playerId ?? 0} · tick {debug?.serverTick ?? 0}
+              {debug?.roomId || '—'} · #{debug?.playerId ?? 0} · tick {debug?.serverTick ?? 0}
             </dd>
             <dt>本地预测位置</dt>
             <dd data-testid="net-local-pos">
@@ -191,6 +205,8 @@ export function NetPanel({
             <dd data-testid="combat-score">
               {hud ? `${hud.kills} / ${hud.deaths}` : '—'}
             </dd>
+            <dt>播报</dt>
+            <dd data-testid="combat-feed">{debug?.feed?.length ? debug.feed[debug.feed.length - 1].text : '—'}</dd>
           </dl>
         </>
       )}
