@@ -4,6 +4,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 )
@@ -22,12 +23,13 @@ type Room struct {
 	doneCh  chan struct{}
 }
 
-func newRoom(name, mapPath string, seed int64, inputLimits simroom.InputLimits) (*Room, error) {
+func newRoom(name, mapPath string, seed int64, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
 	sim, err := simroom.New(simroom.Config{
 		Name:    name,
 		Seed:    seed,
 		MapPath: mapPath,
 		Input:   inputLimits,
+		AOI:     aoiCfg,
 	})
 	if err != nil {
 		return nil, err
@@ -159,6 +161,10 @@ func (r *Room) leave(playerID uint32) {
 
 func (r *Room) recordInput(playerID uint32, in protocol.ClientInput) error {
 	return r.sim.SubmitInput(playerID, in)
+}
+
+func (r *Room) ackSnapshot(playerID, tick uint32, keyframeRequest bool) {
+	r.sim.AckSnapshot(playerID, tick, keyframeRequest)
 }
 
 func (r *Room) memberCount() int {

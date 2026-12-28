@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 )
@@ -156,7 +157,11 @@ type Config struct {
 
 	TickRate         int
 	StateAckInterval uint32 // ticks between authority state frames per player
-	SnapshotInterval uint32 // ticks between full snapshot keyframes
+	// SnapshotInterval is retained for backward compatibility; AOI snapshot
+	// cadence is configured through AOI (NearHz/FarHz/KeyframeInterval).
+	SnapshotInterval uint32
+	// AOI configures interest management and snapshot cadence.
+	AOI aoi.Config
 }
 
 func (c Config) normalize() (Config, error) {
@@ -183,6 +188,11 @@ func (c Config) normalize() (Config, error) {
 	if c.SnapshotInterval == 0 {
 		c.SnapshotInterval = 6
 	}
+	normalizedAOI, err := c.AOI.Normalize()
+	if err != nil {
+		return c, fmt.Errorf("room.AOI: %w", err)
+	}
+	c.AOI = normalizedAOI
 	if c.World == nil {
 		path := c.MapPath
 		if path == "" {

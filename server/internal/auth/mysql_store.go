@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"sort"
 	"strings"
 	"time"
 
@@ -180,6 +181,218 @@ func (s *MySQLStore) HasActiveSession(ctx context.Context, familyID, userID int6
 	return count > 0, nil
 }
 
+func (s *MySQLStore) CreateOAuthAccount(ctx context.Context, user *User, identity *OAuthIdentity, profile *Profile) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO t_user (id, status, deleted) VALUES (?, ?, ?)`,
+		user.ID, user.Status, user.Deleted); err != nil {
+		return err
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO t_user_identity (id, user_id, provider, identifier_hash, password_hash, status, deleted)
+		 VALUES (?, ?, ?, ?, '', ?, ?)`,
+		identity.ID, identity.UserID, identity.Provider, identity.SubjectHash,
+		identity.Status, identity.Deleted); err != nil {
+		if isDuplicateKey(err) {
+			return ErrIdentityTaken
+		}
+		return err
+	}
+	if _, err := tx.ExecContext(ctx,
+		`INSERT INTO t_player_profile (id, user_id, nickname, preferred_class, status, deleted)
+		 VALUES (?, ?, ?, ?, ?, ?)`,
+		profile.ID, profile.UserID, profile.Nickname, profile.PreferredClass,
+		profile.Status, profile.Deleted); err != nil {
+		return mapMySQLDuplicate(err)
+	}
+	if err := tx.Commit(); err != nil {
+		return err
+	}
+	return nil
+}
+
+func (s *MySQLStore) FindOAuthIdentity(ctx context.Context, provider, subjectHash string) (*OAuthIdentity, error) {
+	row := s.DB.QueryRowContext(ctx, `
+		SELECT i.id, i.user_id, i.provider, i.identifier_hash, i.status, i.deleted
+		FROM t_user_identity i
+		JOIN t_user u ON u.id = i.user_id
+		WHERE i.provider = ? AND i.identifier_hash = ?
+		  AND i.deleted = 0 AND i.status = 1 AND u.deleted = 0 AND u.status = 1
+		LIMIT 1`, provider, subjectHash)
+	var ident OAuthIdentity
+	err := row.Scan(&ident.ID, &ident.UserID, &ident.Provider, &ident.SubjectHash, &ident.Status, &ident.Deleted)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &ident, nil
+}
+
+func (s *MySQLStore) LinkOAuthIdentity(ctx context.Context, identity *OAuthIdentity) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	var userStatus, userDeleted int8
+	err = tx.QueryRowContext(ctx, `SELECT status, deleted FROM t_user WHERE id = ? FOR UPDATE`, identity.UserID).
+		Scan(&userStatus, &userDeleted)
+	if errors.Is(err, sql.ErrNoRows) || userStatus != 1 || userDeleted != 0 {
+		return ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+
+	var existingID, existingUserID int64
+	var existingStatus, existingDeleted int8
+	err = tx.QueryRowContext(ctx, `
+		SELECT id, user_id, status, deleted
+		FROM t_user_identity
+		WHERE provider = ? AND identifier_hash = ?
+		LIMIT 1 FOR UPDATE`, identity.Provider, identity.SubjectHash).
+		Scan(&existingID, &existingUserID, &existingStatus, &existingDeleted)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		if _, err := tx.ExecContext(ctx, `
+			INSERT INTO t_user_identity (id, user_id, provider, identifier_hash, password_hash, status, deleted)
+			VALUES (?, ?, ?, ?, '', ?, ?)`,
+			identity.ID, identity.UserID, identity.Provider, identity.SubjectHash,
+			identity.Status, identity.Deleted); err != nil {
+			if isDuplicateKey(err) {
+				return ErrIdentityTaken
+			}
+			return err
+		}
+	case err != nil:
+		return err
+	default:
+		if existingDeleted == 0 && existingStatus == 1 {
+			if existingUserID == identity.UserID {
+				return tx.Commit()
+			}
+			return ErrIdentityTaken
+		}
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE t_user_identity
+			SET user_id = ?, password_hash = '', status = 1, deleted = 0, update_time = CURRENT_TIMESTAMP(6)
+			WHERE id = ?`, identity.UserID, existingID); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (s *MySQLStore) UnlinkOAuthIdentity(ctx context.Context, userID int64, provider string) error {
+	tx, err := s.DB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	rows, err := tx.QueryContext(ctx, `
+		SELECT id, provider
+		FROM t_user_identity
+		WHERE user_id = ? AND deleted = 0 AND status = 1
+		FOR UPDATE`, userID)
+	if err != nil {
+		return err
+	}
+	var removeIDs []int64
+	active := 0
+	for rows.Next() {
+		var id int64
+		var p string
+		if err := rows.Scan(&id, &p); err != nil {
+			_ = rows.Close()
+			return err
+		}
+		active++
+		if p != ProviderLocal && p == provider {
+			removeIDs = append(removeIDs, id)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		_ = rows.Close()
+		return err
+	}
+	_ = rows.Close()
+	if len(removeIDs) == 0 {
+		return ErrIdentityNotFound
+	}
+	if len(removeIDs) >= active {
+		return ErrLastIdentity
+	}
+	for _, id := range removeIDs {
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE t_user_identity
+			SET deleted = 1, status = 0, update_time = CURRENT_TIMESTAMP(6)
+			WHERE id = ?`, id); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (s *MySQLStore) ListIdentities(ctx context.Context, userID int64) ([]IdentityInfo, error) {
+	rows, err := s.DB.QueryContext(ctx, `
+		SELECT provider, password_hash
+		FROM t_user_identity
+		WHERE user_id = ? AND deleted = 0 AND status = 1`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	byProvider := map[string]IdentityInfo{}
+	for rows.Next() {
+		var provider, passwordHash string
+		if err := rows.Scan(&provider, &passwordHash); err != nil {
+			return nil, err
+		}
+		info := byProvider[provider]
+		info.Provider = provider
+		if passwordHash != "" {
+			info.HasPassword = true
+		}
+		byProvider[provider] = info
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	out := make([]IdentityInfo, 0, len(byProvider))
+	for _, info := range byProvider {
+		out = append(out, info)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Provider < out[j].Provider })
+	return out, nil
+}
+
+func (s *MySQLStore) UpdateLocalPassword(ctx context.Context, userID int64, passwordHash string) error {
+	var id int64
+	err := s.DB.QueryRowContext(ctx, `
+		SELECT id FROM t_user_identity
+		WHERE user_id = ? AND provider = 'local' AND deleted = 0 AND status = 1
+		LIMIT 1`, userID).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrLocalIdentityMissing
+	}
+	if err != nil {
+		return err
+	}
+	_, err = s.DB.ExecContext(ctx, `
+		UPDATE t_user_identity SET password_hash = ?, update_time = CURRENT_TIMESTAMP(6)
+		WHERE id = ?`, passwordHash, id)
+	return err
+}
+
 func mapMySQLDuplicate(err error) error {
 	var mysqlErr *mysqldriver.MySQLError
 	if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
@@ -192,6 +405,31 @@ func mapMySQLDuplicate(err error) error {
 		}
 	}
 	return err
+}
+
+func (s *MySQLStore) FindLocalIdentityByUserID(ctx context.Context, userID int64) (*LocalIdentity, error) {
+	row := s.DB.QueryRowContext(ctx, `
+		SELECT i.id, i.user_id, i.provider, i.identifier_hash, i.password_hash, i.status, i.deleted
+		FROM t_user_identity i
+		JOIN t_user u ON u.id = i.user_id
+		WHERE i.user_id = ? AND i.provider = 'local'
+		  AND i.deleted = 0 AND i.status = 1 AND u.deleted = 0 AND u.status = 1
+		LIMIT 1`, userID)
+	var ident LocalIdentity
+	err := row.Scan(&ident.ID, &ident.UserID, &ident.Provider, &ident.IdentifierHash,
+		&ident.PasswordHash, &ident.Status, &ident.Deleted)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrLocalIdentityMissing
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &ident, nil
+}
+
+func isDuplicateKey(err error) bool {
+	var mysqlErr *mysqldriver.MySQLError
+	return errors.As(err, &mysqlErr) && mysqlErr.Number == 1062
 }
 
 func boolToInt(v bool) int {

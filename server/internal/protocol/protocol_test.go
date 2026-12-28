@@ -214,3 +214,46 @@ func TestDecodeInputRejectsTrailingPositionPayload(t *testing.T) {
 		t.Fatal("expected trailing bytes (position payload) to be rejected")
 	}
 }
+
+func TestSnapshotAckRoundTripAndHeader(t *testing.T) {
+	ack := SnapshotAck{Tick: 1234, Flags: SnapshotAckFlagKeyframeRequest}
+	wire := EncodeSnapshotAck(ack)
+	if len(wire) != 6 {
+		t.Fatalf("snapshot ack length = %d, want 6", len(wire))
+	}
+	dec, err := DecodeSnapshotAck(wire)
+	if err != nil {
+		t.Fatalf("decode ack: %v", err)
+	}
+	if dec != ack {
+		t.Fatalf("decoded ack = %+v, want %+v", dec, ack)
+	}
+	if _, err := DecodeSnapshotAck(wire[:len(wire)-1]); err == nil {
+		t.Fatal("truncated snapshot ack must fail")
+	}
+	if _, err := DecodeSnapshotAck(append(append([]byte(nil), wire...), 0)); err == nil {
+		t.Fatal("snapshot ack with trailing bits must fail")
+	}
+	if _, err := DecodeSnapshotAck([]byte{byte(MessageSnapshot)}); err == nil {
+		t.Fatal("wrong message type must fail")
+	}
+
+	keyframe := EncodeSnapshot(Snapshot{Tick: 42})
+	tick, base, err := SnapshotHeader(keyframe)
+	if err != nil || tick != 42 || base != 0 {
+		t.Fatalf("keyframe header tick=%d base=%d err=%v", tick, base, err)
+	}
+	baseSnap := Snapshot{Tick: 42, Entities: []EntityState{{ID: 1, Health: 100}}}
+	next := Snapshot{Tick: 43, Entities: []EntityState{{ID: 1, Health: 90}}}
+	delta, err := EncodeSnapshotDelta(baseSnap, next)
+	if err != nil {
+		t.Fatalf("encode delta: %v", err)
+	}
+	tick, base, err = SnapshotHeader(delta)
+	if err != nil || tick != 43 || base != 42 {
+		t.Fatalf("delta header tick=%d base=%d err=%v", tick, base, err)
+	}
+	if _, _, err := SnapshotHeader([]byte{byte(MessageError)}); err == nil {
+		t.Fatal("SnapshotHeader must reject wrong message type")
+	}
+}

@@ -123,7 +123,7 @@ describe('WebTransport datagram / WS fallback helpers', () => {
     );
     expect(sent).toHaveLength(1);
     const bytes = sent[0] instanceof Uint8Array ? sent[0] : new Uint8Array(sent[0]);
-    expect(bytes[0]).toBe(8);
+    expect(bytes[0]).toBe(9);
     expect(receiveVoiceFromWebSocket(new Uint8Array(bytes).buffer as ArrayBuffer)).toEqual(frame);
     expect(receiveVoiceFromWebSocket(bytes)).toEqual(frame);
   });

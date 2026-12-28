@@ -10,7 +10,8 @@ export enum MessageType {
   ClientInput = 5,
   Snapshot = 6,
   AuthorityState = 7,
-  Voice = 8,
+  SnapshotAck = 8,
+  Voice = 9,
 }
 
 export enum ErrorCode {

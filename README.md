@@ -25,7 +25,7 @@ go build ./...
 ## 语音客户端（T39）
 
 - 浏览器语音链路：麦克风 → AudioWorklet 48kHz 单声道 PCM → RNNoise WASM（默认开启可关，失败回退原生降噪）→ WebCodecs Opus 20ms 24–32kbps → 语音帧 / 每说话者自适应 jitter buffer（60–80ms 目标、150ms 上限）→ Web Audio 播放。当前使用本地 loopback / BroadcastChannel 模拟传输，服务端路由由 T40 接入。
-- 实现与协议见 `docs/dev/voice-client.md`、`docs/dev/protocol.md` §4.5；页内「语音」面板可启用/测试，双标签页可互听。
+- 实现与协议见 `docs/dev/voice-client.md`、`docs/dev/protocol.md` §4.6；页内「语音」面板可启用/测试，双标签页可互听。
 - 真实浏览器 E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:voice`（假麦克风设备）。
 - RNNoise 许可：BSD-3-Clause，经 `@shiguredo/rnnoise-wasm`（Apache-2.0）分发并动态加载 WASM。
 
@@ -36,6 +36,9 @@ go build ./...
 - 密钥仅来自环境变量：`JWT_PRIVATE_KEY`（必需，base64 的 PKCS8 PEM 或 32 字节 seed）、`JWT_PUBLIC_KEY`（可选，`api` 可由私钥推导）。生成方式见 `.env.example`。
 - 认证端点按 IP + 账号令牌桶限流；登录失败与非法/弱密码统一返回 `{"error":"invalid credentials"}`；昵称全局唯一（冲突返回 409 `nickname_taken`）；CORS/Origin 限定为 `CORS_ALLOWED_ORIGINS` 中的前端 origin。
 - API：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/refresh`、`POST /api/auth/logout`、`GET /api/me`（`Authorization: Bearer <accessToken>`）。
+- GitHub OAuth2（provider 抽象，首版仅 GitHub）：`GET /oauth2/authorize/{provider}`、`GET /oauth2/callback/{provider}`（state + PKCE S256、state cookie 校验、`OAUTH_REDIRECT_URIS` host:port 白名单）、`POST /api/auth/oauth/exchange`（一次性 code，60s TTL，存 API 内存，重放/过期拒绝；回调只带 code，JWT 不进入 URL/历史）。回调成功后按 provider+subject（`t_user_identity` 中 `provider=github` + subject 哈希）匹配身份，不按邮箱自动合并。
+- 登录态账号管理：`GET /api/me/identities`、`POST /api/me/identities/{provider}/bind`、`DELETE /api/me/identities/{provider}`（至少保留一种登录身份）、`POST /api/me/password`（修改密码）、`POST /api/auth/reset-password`（近期 OAuth 登录会话可免旧密码重设本地密码）。
+- OAuth 配置仅来自环境变量（见 `.env.example`）：`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`GITHUB_OAUTH_CALLBACK_URL`、`OAUTH_PUBLIC_URL`、`OAUTH_REDIRECT_URIS`；本地开发/E2E 可设 `GITHUB_OAUTH_MOCK=true` 启用内置 mock GitHub provider（authorize/token/user 端点，校验 PKCE）。
 - 迁移：`server/migrations/000001_create_auth_tables.{up,down}.sql` 通过 `go:embed` 编入 `api`，启动时自动执行并写入 golang-migrate 的 `schema_migrations` 表。
 
 ## 游戏会话网关
@@ -44,7 +47,7 @@ go build ./...
 - 连接首帧发送 `Handshake`（EdDSA access token，不放 URL）；网关用 `JWT_PUBLIC_KEY` 验签，严格校验协议版本，成功后返回 `HandshakeAck` 并进入最小房间（广播 `PlayerJoined`）。
 - 心跳（空帧）、空闲超时、单帧大小上限（默认可靠 4096B / datagram 1024B）、每连接速率限制（默认 240 突发 / 120 条每秒）均可在 `game` 环境变量配置；错误码与帧格式见 `docs/dev/gateway.md`、`docs/dev/protocol.md`。
 - 本地/测试无证书时 `cmd/game` 使用自签 ECDSA P-256 证书；生产用 `WT_CERT_FILE`/`WT_KEY_FILE`，Compose 暴露 `WT_UDP_PORT`（默认 4433/udp）。
-- 权威仿真：`server/internal/room` 每 Room 独立 goroutine、60Hz 固定阶段、确定性 RNG、稳定实体槽位、服务端移动/碰撞（消费地图碰撞包、≤0.4m 台阶上步、输入校验），向客户端发送 `AuthorityState`（已处理 seq + 权威状态）与关键帧 `Snapshot`；协议 7 号消息见 `docs/dev/protocol.md`。
+- 权威仿真：`server/internal/room` 每 Room 独立 goroutine、60Hz 固定阶段、确定性 RNG、稳定实体槽位、服务端移动/碰撞（消费地图碰撞包、≤0.4m 台阶上步、输入校验），向客户端发送 `AuthorityState`（已处理 seq + 权威状态）与按 AOI 裁剪的 `Snapshot`（64m 网格、128m+16m 滞回、近距 20Hz/远距 10Hz、基于客户端确认基线的 delta + 周期关键帧、常发实体不裁剪；`server/internal/aoi`）；`SnapshotAck` 与协议 7/8 号消息见 `docs/dev/protocol.md`、`docs/dev/aoi.md`、`docs/dev/aoi-report.md`。
 - 客户端预测：`client/src/net/`（碰撞/移动物理与 Go 对齐、预测器回滚重放与平滑校正、WebSocket 会话）；登录后可在 UI「联机移动」面板加入房间并用 WASD/Shift/Space 移动，面板显示本地/权威位置、延迟与未确认输入。
 - Headless 客户端：`server/internal/game/client`（`DialWebSocket` / `DialWebTransport`），CLI 示例 `cd server && go run ./cmd/headless-client -transport wt -url https://localhost:4433/webtransport -token "$TOKEN" -insecure`。
 
@@ -67,7 +70,7 @@ docker compose down -v
 cd server
 BATTLEBIT_API_URL=https://localhost go test ./internal/api -run TestAuthIntegrationFlow -v
 
-# Playwright 浏览器 E2E（需先启动 Compose 栈；配置见 client/playwright.config.ts）
+# Playwright 浏览器 E2E（需先启动 Compose 栈；OAuth E2E 依赖 GITHUB_OAUTH_MOCK=true；配置见 client/playwright.config.ts）
 cd ..
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 ```

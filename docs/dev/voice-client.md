@@ -1,7 +1,7 @@
 # 客户端语音链路（Voice Client）
 
 - 关联规格：`docs/specs/battlebit-multiplayer-256.md` §7.8（语音规则）、§7.9（语音实现）
-- 关联协议：`docs/dev/protocol.md` §4.5 `VoiceFrame`（类型 8）、`shared/protocol/golden.json`
+- 关联协议：`docs/dev/protocol.md` §4.6 `VoiceFrame`（类型 9）、`shared/protocol/golden.json`
 - 实现：`client/src/voice/`、`client/src/protocol/voice.ts`、Go `server/internal/protocol/voice.go`
 - 测试：`client/src/voice/*.test.ts(x)`、`server/internal/protocol/voice_test.go`、`client/e2e/voice.spec.ts`
 
@@ -40,7 +40,7 @@
 
 ## 3. 语音帧格式
 
-见 `docs/dev/protocol.md` §4.5。摘要（LSB-first，88-bit 头 + 载荷）：
+见 `docs/dev/protocol.md` §4.6。摘要（LSB-first，88-bit 头 + 载荷）：
 
 ```
 type 8 | channel 2 | frameType 2 | seq 16 | timestamp 32 | speakerId 16 | payloadLength 10 | reserved 2 | payload

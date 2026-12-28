@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -42,6 +43,13 @@ type Service struct {
 	refreshTTL time.Duration
 	now        func() time.Time
 	dummyHash  string
+
+	oauthMu        sync.Mutex
+	oauthCfg       OAuthConfig
+	oauthProviders map[string]OAuthProvider
+	oauthStates    map[string]oauthState
+	oauthCodes     map[string]oauthCode
+	oauthProofs    map[int64]time.Time
 }
 
 func NewService(store Store, hasher PasswordHasher, tokens *TokenManager, ids *Snowflake, refreshTTL time.Duration) (*Service, error) {
@@ -62,14 +70,25 @@ func NewService(store Store, hasher PasswordHasher, tokens *TokenManager, ids *S
 		return nil, fmt.Errorf("create dummy password hash: %w", err)
 	}
 	return &Service{
-		store:      store,
-		hasher:     hasher,
-		tokens:     tokens,
-		ids:        ids,
-		refreshTTL: refreshTTL,
-		now:        time.Now,
-		dummyHash:  dummy,
+		store:          store,
+		hasher:         hasher,
+		tokens:         tokens,
+		ids:            ids,
+		refreshTTL:     refreshTTL,
+		now:            time.Now,
+		dummyHash:      dummy,
+		oauthProviders: map[string]OAuthProvider{},
+		oauthStates:    map[string]oauthState{},
+		oauthCodes:     map[string]oauthCode{},
+		oauthProofs:    map[int64]time.Time{},
 	}, nil
+}
+
+// SetClock overrides the service clock; intended for tests.
+func (s *Service) SetClock(now func() time.Time) {
+	if now != nil {
+		s.now = now
+	}
 }
 
 // RefreshTTL returns the refresh token lifetime.
@@ -142,6 +161,12 @@ func (s *Service) Login(ctx context.Context, username, password, userAgent strin
 	if err != nil {
 		return nil, err
 	}
+	return s.startSession(ctx, profile, userAgent, false)
+}
+
+// startSession creates a new device session (refresh token family) and access
+// token for a user profile.
+func (s *Service) startSession(ctx context.Context, profile *Profile, userAgent string, oauthLogin bool) (*SessionResult, error) {
 	now := s.now()
 	familyID := s.ids.Next()
 	rawRefresh, err := generateRefreshToken()
@@ -151,7 +176,7 @@ func (s *Service) Login(ctx context.Context, username, password, userAgent strin
 	until := now.Add(s.refreshTTL)
 	refresh := &RefreshToken{
 		ID:         s.ids.Next(),
-		UserID:     ident.UserID,
+		UserID:     profile.UserID,
 		FamilyID:   familyID,
 		TokenHash:  HashToken(rawRefresh),
 		UserAgent:  truncateUserAgent(userAgent),
@@ -162,9 +187,12 @@ func (s *Service) Login(ctx context.Context, username, password, userAgent strin
 	if err := s.store.CreateRefreshToken(ctx, refresh); err != nil {
 		return nil, err
 	}
-	accessToken, err := s.tokens.Issue(ident.UserID, familyID, now)
+	accessToken, err := s.tokens.Issue(profile.UserID, familyID, now)
 	if err != nil {
 		return nil, err
+	}
+	if oauthLogin {
+		s.recordOAuthProof(familyID, now)
 	}
 	return &SessionResult{
 		AccessToken:  accessToken,
@@ -260,33 +288,41 @@ func (s *Service) Logout(ctx context.Context, rawRefresh string) error {
 
 // Authenticate validates an access token and returns the current profile.
 func (s *Service) Authenticate(ctx context.Context, accessToken string) (UserView, error) {
-	claims, err := s.tokens.Verify(accessToken)
-	if err != nil {
-		return UserView{}, ErrUnauthorized
-	}
-	userID, err := strconv.ParseInt(claims.Subject, 10, 64)
-	if err != nil || userID <= 0 {
-		return UserView{}, ErrUnauthorized
-	}
-	familyID, err := strconv.ParseInt(claims.SessionID, 10, 64)
-	if err != nil || familyID <= 0 {
-		return UserView{}, ErrUnauthorized
-	}
-	active, err := s.store.HasActiveSession(ctx, familyID, userID, s.now())
-	if err != nil {
-		return UserView{}, err
-	}
-	if !active {
-		return UserView{}, ErrUnauthorized
-	}
-	profile, err := s.store.FindUserProfile(ctx, userID)
-	if errors.Is(err, ErrNotFound) {
-		return UserView{}, ErrUnauthorized
-	}
+	profile, _, err := s.authenticateSession(ctx, accessToken)
 	if err != nil {
 		return UserView{}, err
 	}
 	return viewFromProfile(profile), nil
+}
+
+func (s *Service) authenticateSession(ctx context.Context, accessToken string) (*Profile, int64, error) {
+	claims, err := s.tokens.Verify(accessToken)
+	if err != nil {
+		return nil, 0, ErrUnauthorized
+	}
+	userID, err := strconv.ParseInt(claims.Subject, 10, 64)
+	if err != nil || userID <= 0 {
+		return nil, 0, ErrUnauthorized
+	}
+	familyID, err := strconv.ParseInt(claims.SessionID, 10, 64)
+	if err != nil || familyID <= 0 {
+		return nil, 0, ErrUnauthorized
+	}
+	active, err := s.store.HasActiveSession(ctx, familyID, userID, s.now())
+	if err != nil {
+		return nil, 0, err
+	}
+	if !active {
+		return nil, 0, ErrUnauthorized
+	}
+	profile, err := s.store.FindUserProfile(ctx, userID)
+	if errors.Is(err, ErrNotFound) {
+		return nil, 0, ErrUnauthorized
+	}
+	if err != nil {
+		return nil, 0, err
+	}
+	return profile, familyID, nil
 }
 
 func viewFromProfile(profile *Profile) UserView {
