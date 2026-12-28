@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { AuthorityFlags, MarkerScope, MarkerType, type MarkerState, type MatchState } from '../protocol';
+import { AuthorityFlags, MarkerScope, MarkerType, type BeaconState, type MarkerState, type MatchState } from '../protocol';
 import type { RenderEntity } from './interpolation';
 
-export type WorldMarkerKind = 'nameplate' | 'controlPoint' | 'squad' | 'ping';
+export type WorldMarkerKind = 'nameplate' | 'controlPoint' | 'squad' | 'ping' | 'beacon';
 
 export interface WorldMarkerPos {
   x: number;
@@ -44,6 +44,7 @@ export interface ComputeWorldMarkersOptions {
   origin?: WorldMarkerPos | null;
   squadMarkers?: SquadMarkerInput[];
   markerState?: MarkerState | null;
+  beaconState?: BeaconState | null;
 }
 
 const TEAM_BLUE = 1;
@@ -160,6 +161,29 @@ export function computeWorldMarkers(options: ComputeWorldMarkersOptions): WorldM
     });
   }
 
+  // T28 squad spawn beacons: all active beacons are visible to every client
+  // (enemies can destroy them), with team/HP/expiry and distance.
+  const beaconState = options.beaconState ?? null;
+  if (beaconState) {
+    for (const b of beaconState.beacons) {
+      const pos = { x: b.posX, y: b.posY + 2.2, z: b.posZ };
+      const healthPct = b.maxHealth > 0 ? Math.max(0, Math.min(100, (b.health / b.maxHealth) * 100)) : 0;
+      const remaining = b.remainingMs > 0 ? ` · 剩余 ${Math.ceil(b.remainingMs / 1000)}s` : '';
+      markers.push({
+        key: `beacon:${b.id}`,
+        kind: 'beacon',
+        id: b.id,
+        pos,
+        text: `信标 ${b.id}`,
+        subtext: `${teamName(b.team)} · HP ${b.health}/${b.maxHealth}${remaining}`,
+        team: b.team,
+        health: healthPct,
+        remainingSeconds: b.remainingMs > 0 ? Math.ceil(b.remainingMs / 1000) : undefined,
+        distance: origin ? distance2D(origin, pos) : undefined,
+      });
+    }
+  }
+
   // T29 authoritative world markers (pings): server already filters by team /
   // squad visibility; the client also hides locally expired markers.
   const markerState = options.markerState ?? null;
@@ -204,7 +228,7 @@ function defaultTextureFactory(marker: WorldMarker): THREE.Texture {
     if (typeof document !== 'undefined') {
       const canvas = document.createElement('canvas');
       canvas.width = 256;
-      canvas.height = marker.kind === 'controlPoint' ? 88 : 64;
+      canvas.height = marker.kind === 'controlPoint' ? 88 : marker.kind === 'beacon' ? 82 : 64;
       const ctx = canvas.getContext('2d');
       if (ctx) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -219,7 +243,7 @@ function defaultTextureFactory(marker: WorldMarker): THREE.Texture {
         ctx.font = '15px system-ui, sans-serif';
         const detail = marker.subtext.slice(0, 30);
         ctx.fillText(detail, 16, 50);
-        if (marker.kind === 'nameplate' && marker.health !== undefined) {
+        if ((marker.kind === 'nameplate' || marker.kind === 'beacon') && marker.health !== undefined) {
           const pct = Math.max(0, Math.min(100, marker.health));
           ctx.fillStyle = '#1c2632';
           ctx.fillRect(16, 56, 220, 5);
@@ -268,6 +292,7 @@ const MARKER_SCALE: Record<WorldMarkerKind, [number, number]> = {
   controlPoint: [2.9, 1.0],
   squad: [2.0, 0.55],
   ping: [2.4, 0.72],
+  beacon: [3.0, 0.85],
 };
 
 export interface WorldMarkersDebug {
@@ -276,6 +301,7 @@ export interface WorldMarkersDebug {
   controlPoints: number;
   squads: number;
   pings: number;
+  beacons: number;
   created: number;
   removed: number;
   textureUpdates: number;
@@ -363,12 +389,14 @@ export class WorldMarkersView {
     let controlPoints = 0;
     let squads = 0;
     let pings = 0;
+    let beacons = 0;
     const entries: WorldMarkersDebug['entries'] = [];
     for (const [key, entry] of this.entries) {
       const kind = entry.sprite.userData.markerKind as WorldMarkerKind;
       if (kind === 'nameplate') nameplates += 1;
       else if (kind === 'controlPoint') controlPoints += 1;
       else if (kind === 'ping') pings += 1;
+      else if (kind === 'beacon') beacons += 1;
       else squads += 1;
       entries.push({
         key,
@@ -387,6 +415,7 @@ export class WorldMarkersView {
       controlPoints,
       squads,
       pings,
+      beacons,
       created: this.created,
       removed: this.removed,
       textureUpdates: this.textureUpdates,

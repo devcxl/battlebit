@@ -53,6 +53,9 @@ const (
 	// T20 append-only medical/downed request/state messages.
 	MessageMedicalRequest MessageType = 25
 	MessageMedicalState   MessageType = 26
+	// T28 append-only squad spawn beacon request/state messages.
+	MessageBeaconRequest MessageType = 27
+	MessageBeaconState   MessageType = 28
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

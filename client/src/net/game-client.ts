@@ -12,6 +12,7 @@ import {
   decodeLoadoutState,
   decodeMatchState,
   decodeMedicalState,
+  decodeBeaconState,
   decodeSnapshot,
   decodeSnapshotHeader,
   decodeSquadState,
@@ -23,6 +24,7 @@ import {
   encodeInput,
   encodeLoadoutRequest,
   encodeMedicalRequest,
+  encodeBeaconRequest,
   encodeRespawnRequest,
   encodeSnapshotAck,
   encodeSquadRequest,
@@ -30,6 +32,7 @@ import {
   encodeVehicleCommand,
   encodeChatSend,
   encodeMarkerRequest,
+  BeaconAction,
   MarkerAction,
   SnapshotAckFlags,
   SEAT_AUTO,
@@ -39,6 +42,7 @@ import {
   ToolActionSelectVariant,
   VehicleAction,
   type AuthorityState,
+  type BeaconState,
   type ChatMessage,
   type ClientInput,
   type DestructionState,
@@ -113,6 +117,8 @@ export interface GameSessionDebug {
   medical?: MedicalState | null;
   squad?: SquadState | null;
   squadDenied?: SquadDeniedInfo | null;
+  beacons?: BeaconState | null;
+  beaconDenied?: BeaconDeniedInfo | null;
   chatMessages?: ChatMessage[];
   chatRejected?: ChatRejectedInfo | null;
   markers?: MarkerState | null;
@@ -128,6 +134,12 @@ export interface GameSessionDebug {
 }
 
 export interface SquadDeniedInfo {
+  reason: string;
+  action: number;
+  tick: number;
+}
+
+export interface BeaconDeniedInfo {
   reason: string;
   action: number;
   tick: number;
@@ -210,6 +222,8 @@ export class GameSession {
   private playerClasses = new Map<number, string>();
   private squadState: SquadState | null = null;
   private squadDenied: SquadDeniedInfo | null = null;
+  private beaconState: BeaconState | null = null;
+  private beaconDenied: BeaconDeniedInfo | null = null;
   private chatLog: ChatMessage[] = [];
   private chatRejected: ChatRejectedInfo | null = null;
   private markerState: MarkerState | null = null;
@@ -317,6 +331,8 @@ export class GameSession {
     this.medicalState = null;
     this.squadState = null;
     this.squadDenied = null;
+    this.beaconState = null;
+    this.beaconDenied = null;
     this.chatLog = [];
     this.chatRejected = null;
     this.markerState = null;
@@ -674,6 +690,35 @@ export class GameSession {
     }
   }
 
+  /** 最近一次服务器下发的小队信标状态（所有队伍可见，冷却按个人/小队个性化）。 */
+  getBeaconState(): BeaconState | null {
+    return this.beaconState;
+  }
+
+  /** 发送小队信标放置请求（仅队长可放置；服务器权威校验冷却/唯一性/位置）。 */
+  sendBeaconRequest(action: number = BeaconAction.Place): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try {
+      this.beaconDenied = null;
+      const pose = this.getLocalPose();
+      const pos = pose?.pos ?? null;
+      this.ws.send(
+        sendableBytes(
+          encodeBeaconRequest({
+            action,
+            hasPos: pos !== null,
+            posX: pos?.x ?? 0,
+            posY: pos?.y ?? 0,
+            posZ: pos?.z ?? 0,
+          }),
+        ),
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** 最近一次个性化世界标记状态（服务器按队伍/小队可见性裁剪）。 */
   getMarkerState(): MarkerState | null {
     return this.markerState;
@@ -807,6 +852,8 @@ export class GameSession {
       medical: this.medicalState,
       squad: this.squadState,
       squadDenied: this.squadDenied,
+      beacons: this.beaconState,
+      beaconDenied: this.beaconDenied,
       chatMessages: this.getChatMessages(),
       chatRejected: this.chatRejected,
       markers: this.markerState,
@@ -916,6 +963,10 @@ export class GameSession {
         this.medicalState = decodeMedicalState(data);
         break;
       }
+      case MessageType.BeaconState: {
+        this.beaconState = decodeBeaconState(data);
+        break;
+      }
       case MessageType.ToolState: {
         const state = decodeToolState(data);
         this.toolState = state;
@@ -962,6 +1013,11 @@ export class GameSession {
           this.chatRejected = { reason: ev.text, channel: ev.param1, tick: ev.tick };
         } else if (ev.kind === EventKind.MarkerRejected && ev.actorId === localId) {
           this.markerRejected = { reason: ev.text, action: ev.param1, markerType: ev.param2, tick: ev.tick };
+        }
+        if (ev.kind === EventKind.BeaconDenied && ev.actorId === localId) {
+          this.beaconDenied = { reason: ev.text, action: ev.param1, tick: ev.tick };
+        } else if (ev.kind === EventKind.BeaconPlaced && ev.actorId === localId) {
+          this.beaconDenied = null;
         }
         if (ev.kind === EventKind.SquadRequestDenied && ev.actorId === localId) {
           this.squadDenied = { reason: ev.text, action: ev.param1, tick: ev.tick };
@@ -1324,6 +1380,9 @@ export class GameSession {
           break;
         case 'KeyX':
           this.sendMedicalRequest(MedicalAction.GiveUp, 0);
+          break;
+        case 'KeyN':
+          this.sendBeaconRequest(BeaconAction.Place);
           break;
         default:
           break;

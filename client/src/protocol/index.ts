@@ -13,5 +13,6 @@ export * from './vehicles';
 export * from './loadout';
 export * from './squad-state';
 export * from './medical-state';
+export * from './beacon-state';
 export * from './social';
 export * from './engineer';

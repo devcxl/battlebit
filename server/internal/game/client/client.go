@@ -122,6 +122,11 @@ func (c *Client) SendSquadRequest(ctx context.Context, req protocol.SquadRequest
 	return c.tr.SendReliable(ctx, protocol.EncodeSquadRequest(req))
 }
 
+// SendBeaconRequest sends a T28 squad spawn beacon placement request.
+func (c *Client) SendBeaconRequest(ctx context.Context, req protocol.BeaconRequest) error {
+	return c.SendReliable(ctx, protocol.EncodeBeaconRequest(req))
+}
+
 // SendMedicalRequest sends a T20 medical/downed/revive action request.
 func (c *Client) SendMedicalRequest(ctx context.Context, req protocol.MedicalRequest) error {
 	return c.tr.SendReliable(ctx, protocol.EncodeMedicalRequest(req))

@@ -155,7 +155,7 @@ export function NetPanel({
             )}
           </div>
           <p className="hint">
-            WASD 移动/驾驶/前倾偏航 · Shift 冲刺 · Space 跳跃/手刹/上升 · C 直升机下降 · E 上下车 · Q/1-8 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · F 拖拽 · H 绷带自疗 · G 持续治疗 · P 放置治疗包 · X 放弃 · 点击场景锁定鼠标视角
+            WASD 移动/驾驶/前倾偏航 · Shift 冲刺 · Space 跳跃/手刹/上升 · C 直升机下降 · E 上下车 · Q/1-8 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · F 拖拽 · H 绷带自疗 · G 持续治疗 · P 放置治疗包 · N 放置小队信标 · X 放弃 · 点击场景锁定鼠标视角
           </p>
           {error && (
             <p className="error" role="alert" data-testid="net-error">
@@ -171,6 +171,9 @@ export function NetPanel({
               }}
               onSquadAction={(action, squadId) => {
                 sessionRef.current?.sendSquadRequest(action, squadId ?? '');
+              }}
+              onBeaconRequest={(action) => {
+                sessionRef.current?.sendBeaconRequest(action);
               }}
               onMedicalAction={(action, targetId) => {
                 sessionRef.current?.sendMedicalRequest(action, targetId ?? 0);
@@ -274,6 +277,14 @@ export function NetPanel({
                   (debug.medical.draggingTargetId ? ` · 拖拽#${debug.medical.draggingTargetId}` : '') +
                   (debug.medical.draggedBy ? ` · 被拖拽#${debug.medical.draggedBy}` : '') +
                   (debug.medical.medicKitActive ? ' · 医疗包治疗中' : '')
+                : '—'}
+            </dd>
+            <dt>小队信标</dt>
+            <dd data-testid="net-beacon">
+              {debug?.beacons
+                ? `${debug.beacons.hasActiveBeacon ? `已放置 ${debug.beacons.activeBeaconId}` : '未放置'} · 冷却 ${(debug.beacons.cooldownRemainingMs / 1000).toFixed(1)}s${
+                    debug.beacons.canPlace ? ' · 可放置' : ''
+                  }`
                 : '—'}
             </dd>
             <dt>命中反馈</dt>

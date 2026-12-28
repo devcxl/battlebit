@@ -400,6 +400,10 @@ func (r *Room) requestMedicalAction(playerID uint32, action, targetID uint32) er
 	return r.sim.RequestMedicalAction(playerID, action, targetID)
 }
 
+func (r *Room) requestSquadBeacon(playerID uint32, req protocol.BeaconRequest) error {
+	return r.sim.RequestSquadBeacon(playerID, req)
+}
+
 func (r *Room) requestVehicleCommand(playerID uint32, cmd protocol.VehicleCommand) error {
 	return r.sim.RequestVehicleCommand(playerID, cmd)
 }

@@ -91,6 +91,8 @@
 | 24 | `ToolState` | Protobuf | S → C（按玩家个性化） | 可靠流（T23 工程兵工具状态/响应） |
 | 25 | `MedicalRequest` | Protobuf | C → S | 可靠流（T20 医疗/拖拽/放弃/Medic Kit） |
 | 26 | `MedicalState` | Protobuf | S → C（按玩家个性化） | 可靠流（默认 10Hz + 状态变化强制） |
+| 27 | `BeaconRequest` | Protobuf | C → S | 可靠流（T28 小队信标放置请求） |
+| 28 | `BeaconState` | Protobuf | S → C（按玩家个性化冷却/可放置标记，信标列表全员可见） | 可靠流（默认 10Hz + 变化强制） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -330,6 +332,11 @@ per updated entity:
 | 47 | MedicKitPlaced（T20） |
 | 48 | MedicKitRemoved（T20） |
 | 49 | MedicalDenied（T20） |
+| 50 | BeaconPlaced（T28） |
+| 51 | BeaconDamaged（T28） |
+| 52 | BeaconDestroyed（T28） |
+| 53 | BeaconRemoved（T28） |
+| 54 | BeaconDenied（T28） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
@@ -530,7 +537,7 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队/载具事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T29 `ChatSend` / `ChatMessage` / `MarkerRequest`（place/delete）/ `MarkerState`、T30 `VehiclesState`/`VehicleCommand`、T23 `ToolCommand`/`ToolState` 与工程兵事件（`event_rpg_exploded`/`event_ammo_variant_changed`/`event_repair_state`/`event_tool_denied`）、T32 `vehicles_state_helicopter`/`vehicle_command_gun_fire`/`event_vehicle_gun_fired`、T20 `MedicalRequest`/`MedicalState`/倒地救起医疗事件/`match_state_medical`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队/载具事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T29 `ChatSend` / `ChatMessage` / `MarkerRequest`（place/delete）/ `MarkerState`、T30 `VehiclesState`/`VehicleCommand`、T23 `ToolCommand`/`ToolState` 与工程兵事件（`event_rpg_exploded`/`event_ammo_variant_changed`/`event_repair_state`/`event_tool_denied`）、T32 `vehicles_state_helicopter`/`vehicle_command_gun_fire`/`event_vehicle_gun_fired`、T20 `MedicalRequest`/`MedicalState`/倒地救起医疗事件/`match_state_medical`、T28 `BeaconRequest`/`BeaconState`/信标事件。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。
 - CI：现有 `.github/workflows/ci.yml` 的 `check` job 同时运行 `npm test -- run`（覆盖 TS golden）与 `go test ./...`（覆盖 Go golden）；任一实现偏离共享向量即红灯。
@@ -660,3 +667,30 @@ T20 医疗事件语义（均为可靠广播，append-only）：
 | `MedicalDenied`（49） | `actorId`=请求者；`targetId`=目标；`text`=拒绝原因；`param1`=请求 action |
 
 `PlayerDied`（3）在最终死亡（流血/放弃）时广播并追加 `text`=`bled_out`/`give_up`、`actorId`=击倒者、`param1`=武器、`param2` bit0=爆头；倒地本身不再触发 `PlayerDied`。详见 `docs/dev/medical.md`。
+
+### 5.15 小队重生信标（T28）：`BeaconRequest`（类型 27）、`BeaconState`（类型 28）与事件
+
+`BeaconRequest`（C→S 可靠）：`1 action uint32`（0=放置）、`2 has_pos bool`、`3 pos_x double`、`4 pos_y double`、`5 pos_z double`（`has_pos=false` 时服务器使用队长权威位置；为 true 时校验范围/边界/碰撞后贴地）。
+
+`BeaconState`（S→C 可靠，按玩家个性化冷却/可放置标记，但所有活跃信标对全员可见——敌方也能看到并摧毁；默认 10Hz `MedicalStateInterval=6` + 放置/受损/摧毁/移除/拒绝/加入强制）字段按编号升序、默认值省略：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `tick` | 1 | uint32 | 状态对应 tick |
+| `cooldown_remaining_ms` / `cooldown_total_ms` | 2 / 3 | uint32 | 接收者小队的信标冷却剩余/总时长（默认 120000ms） |
+| `can_place` | 4 | bool | 接收者当前是否满足放置条件（存活、在队、队长、无冷却、无已有信标） |
+| `has_active_beacon` | 5 | bool | 接收者小队是否有活跃信标 |
+| `active_beacon_id` | 6 | string | 接收者小队活跃信标 id（无为空） |
+| `beacons` | 7 | repeated `BeaconInfo` | 全部活跃信标（按 id 升序）：`1 id string`、`2 squad_id string`、`3 team uint32`、`4 owner_id uint32`、`5..7 pos_x/y/z double`、`8 yaw double`、`9 health uint32`、`10 max_health uint32`、`11 remaining_ms uint32`（0=无自然过期） |
+
+T28 事件语义（可靠广播，append-only）：
+
+| 事件 | 字段 |
+| --- | --- |
+| `BeaconPlaced`（50） | `actorId`=放置队长；`text`=信标 id；`param1`=队伍；`param2`=最大 HP；`pos*`=位置 |
+| `BeaconDamaged`（51） | `actorId`=攻击者（0=系统）；`text`=信标 id；`param1`=剩余 HP；`param2`=最大 HP；`pos*`=位置 |
+| `BeaconDestroyed`（52） | `actorId`=摧毁者；`text`=信标 id；`param1`=队伍；`param2`=最大 HP；`pos*`=位置 |
+| `BeaconRemoved`（53） | `actorId`=操作者/原放置者；`text`=信标 id；`param1`=队伍；`param2`=原因码（1=过期/2=小队解散/0=其他）；`pos*`=位置 |
+| `BeaconDenied`（54） | `actorId`=请求者；`text`=拒绝原因（`not_in_squad`/`not_leader`/`cooldown`/`beacon_exists`/`out_of_range`/`out_of_bounds`/`blocked`/`invalid_position`/`in_vehicle`/`dead`/`downed`/`invalid_action`）；`param1`=action；`param2`=剩余冷却毫秒 |
+
+`shared/protocol/golden.json` 额外追加 `beacon_request`、`beacon_state`、`event_beacon_placed`、`event_beacon_destroyed`、`event_beacon_denied` 向量。详见 `docs/dev/squad-beacon.md`。

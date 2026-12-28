@@ -93,6 +93,11 @@ export enum EventKind {
   MedicKitPlaced = 47,
   MedicKitRemoved = 48,
   MedicalDenied = 49,
+  BeaconPlaced = 50,
+  BeaconDamaged = 51,
+  BeaconDestroyed = 52,
+  BeaconRemoved = 53,
+  BeaconDenied = 54,
 }
 
 export interface Event {

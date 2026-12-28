@@ -128,6 +128,12 @@ const (
 	EventMedicKitPlaced  EventKind = 47
 	EventMedicKitRemoved EventKind = 48
 	EventMedicalDenied   EventKind = 49
+	// T28 append-only squad spawn beacon events.
+	EventBeaconPlaced    EventKind = 50
+	EventBeaconDamaged   EventKind = 51
+	EventBeaconDestroyed EventKind = 52
+	EventBeaconRemoved   EventKind = 53
+	EventBeaconDenied    EventKind = 54
 )
 
 // Event is a reliable event/control message.

@@ -44,7 +44,14 @@ type Config struct {
 
 	SquadSpawnCombatBlockSeconds float64 `json:"squadSpawnCombatBlockSeconds"`
 	SquadSpawnBlockWhileBusy     bool    `json:"squadSpawnBlockWhileBusy"`
-	BeaconDemo                   bool    `json:"beaconDemo"`
+	// T28 squad spawn beacon design parameters.
+	SquadBeaconCooldownSeconds float64 `json:"squadBeaconCooldownSeconds"`
+	SquadBeaconHealth          int     `json:"squadBeaconHealth"`
+	SquadBeaconLifetimeSeconds float64 `json:"squadBeaconLifetimeSeconds"` // 0 = no natural expiry
+	SquadBeaconPlaceRange      float64 `json:"squadBeaconPlaceRange"`
+	SquadBeaconRadius          float64 `json:"squadBeaconRadius"`
+	SquadBeaconHeight          float64 `json:"squadBeaconHeight"`
+	BeaconDemo                 bool    `json:"beaconDemo"`
 	VehicleDemo                  bool    `json:"vehicleDemo"`
 }
 
@@ -75,6 +82,12 @@ func DefaultConfig() Config {
 		MedicKitHealth:               100,
 		SquadSpawnCombatBlockSeconds: 0,
 		SquadSpawnBlockWhileBusy:     true,
+		SquadBeaconCooldownSeconds:   120,
+		SquadBeaconHealth:            150,
+		SquadBeaconLifetimeSeconds:   0,
+		SquadBeaconPlaceRange:        3,
+		SquadBeaconRadius:            0.5,
+		SquadBeaconHeight:            1.5,
 		BeaconDemo:                   false,
 		VehicleDemo:                  false,
 	}
@@ -149,6 +162,21 @@ func (c Config) Normalize() (Config, error) {
 	if c.MedicKitHealth == 0 {
 		c.MedicKitHealth = d.MedicKitHealth
 	}
+	if c.SquadBeaconCooldownSeconds == 0 {
+		c.SquadBeaconCooldownSeconds = d.SquadBeaconCooldownSeconds
+	}
+	if c.SquadBeaconHealth == 0 {
+		c.SquadBeaconHealth = d.SquadBeaconHealth
+	}
+	if c.SquadBeaconPlaceRange == 0 {
+		c.SquadBeaconPlaceRange = d.SquadBeaconPlaceRange
+	}
+	if c.SquadBeaconRadius == 0 {
+		c.SquadBeaconRadius = d.SquadBeaconRadius
+	}
+	if c.SquadBeaconHeight == 0 {
+		c.SquadBeaconHeight = d.SquadBeaconHeight
+	}
 	if err := c.Validate(); err != nil {
 		return c, err
 	}
@@ -178,6 +206,10 @@ func (c Config) Validate() error {
 		{"medicKitPlaceHealPerSecond", c.MedicKitPlaceHealPerSecond},
 		{"medicKitPlaceRadius", c.MedicKitPlaceRadius},
 		{"medicKitPlaceDurationSeconds", c.MedicKitPlaceDurationSecs},
+		{"squadBeaconCooldownSeconds", c.SquadBeaconCooldownSeconds},
+		{"squadBeaconPlaceRange", c.SquadBeaconPlaceRange},
+		{"squadBeaconRadius", c.SquadBeaconRadius},
+		{"squadBeaconHeight", c.SquadBeaconHeight},
 	}
 	for _, item := range positive {
 		if item.v <= 0 {
@@ -199,6 +231,12 @@ func (c Config) Validate() error {
 	}
 	if c.MedicKitHealth == 0 {
 		return errors.New("medical: medicKitHealth must be positive")
+	}
+	if c.SquadBeaconHealth <= 0 {
+		return errors.New("medical: squadBeaconHealth must be positive")
+	}
+	if c.SquadBeaconLifetimeSeconds < 0 {
+		return errors.New("medical: squadBeaconLifetimeSeconds must not be negative")
 	}
 	return nil
 }
@@ -271,6 +309,24 @@ func (c Config) Overlay(o Config) Config {
 	}
 	if o.SquadSpawnBlockWhileBusy {
 		c.SquadSpawnBlockWhileBusy = true
+	}
+	if o.SquadBeaconCooldownSeconds != 0 {
+		c.SquadBeaconCooldownSeconds = o.SquadBeaconCooldownSeconds
+	}
+	if o.SquadBeaconHealth != 0 {
+		c.SquadBeaconHealth = o.SquadBeaconHealth
+	}
+	if o.SquadBeaconLifetimeSeconds != 0 {
+		c.SquadBeaconLifetimeSeconds = o.SquadBeaconLifetimeSeconds
+	}
+	if o.SquadBeaconPlaceRange != 0 {
+		c.SquadBeaconPlaceRange = o.SquadBeaconPlaceRange
+	}
+	if o.SquadBeaconRadius != 0 {
+		c.SquadBeaconRadius = o.SquadBeaconRadius
+	}
+	if o.SquadBeaconHeight != 0 {
+		c.SquadBeaconHeight = o.SquadBeaconHeight
 	}
 	if o.BeaconDemo {
 		c.BeaconDemo = true

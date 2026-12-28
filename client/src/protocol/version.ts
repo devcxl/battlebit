@@ -29,6 +29,8 @@ export enum MessageType {
   ToolState = 24,
   MedicalRequest = 25,
   MedicalState = 26,
+  BeaconRequest = 27,
+  BeaconState = 28,
 }
 
 export enum ErrorCode {

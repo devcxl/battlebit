@@ -7,12 +7,14 @@ import { MedicalHud } from './MedicalHud';
 import { SquadHud } from './SquadHud';
 import { ChatHud } from './ChatHud';
 import { MarkerHud } from './MarkerHud';
+import { BeaconHud } from './BeaconHud';
 
 export interface BattleHudProps {
   debug: GameSessionDebug | null;
   visible?: boolean;
   onRespawn?: (spawnId: string) => void;
   onSquadAction?: (action: number, squadId?: string) => void;
+  onBeaconRequest?: (action: number) => void;
   onMedicalAction?: (action: number, targetId?: number) => void;
   onChatSend?: (channel: number, text: string) => void;
   onPlaceMarker?: (markerType: number, scope: number) => void;
@@ -59,6 +61,7 @@ export function BattleHud({
   visible = true,
   onRespawn,
   onSquadAction,
+  onBeaconRequest,
   onMedicalAction,
   onChatSend,
   onPlaceMarker,
@@ -98,6 +101,7 @@ export function BattleHud({
           <MatchHud match={match?.raw ?? null} onRespawn={onRespawn} />
           <MedicalHud debug={debug} onMedicalAction={onMedicalAction} />
           <SquadHud debug={debug} onSquadAction={onSquadAction} />
+          <BeaconHud debug={debug} onBeaconRequest={onBeaconRequest} />
         </div>
       </div>
 

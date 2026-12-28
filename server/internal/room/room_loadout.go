@@ -119,6 +119,7 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 		}
 	}
 	r.markerForceByPlayer[slot] = true
+	r.beaconForceByPlayer[slot] = true
 	return slot, nil
 }
 

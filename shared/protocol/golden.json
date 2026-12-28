@@ -1037,6 +1037,109 @@
       "encodedHex": "0a0801110000000000207f40190000000000407f4020a84628e80730904e4a330a01411001280131000000000000f03f3900000000000000404100000000000008404900000000000024405206486172626f7252100a046261736518013206e59fbae59cb052220a0463703a41100120012a0c737061776e5f6c6f636b65643208e68daee782b9204152180a0773717561643a39100218013209e9989fe58f8b20233952380a10626561636f6e3a64656d6f2d626c756510032a10626561636f6e5f64657374726f7965643210e4bfa1e6a0872064656d6f2d626c756552290a1176656869636c653a64656d6f2d626c7565100418013210e8bdbde585b72064656d6f2d626c7565700178d2098001018801fca701"
     },
     {
+      "name": "beacon_request",
+      "kind": "beacon_request",
+      "value": {
+        "action": 0,
+        "hasPos": true,
+        "posX": 12.5,
+        "posY": 0.5,
+        "posZ": -33.25
+      },
+      "encodedHex": "1b100119000000000000294021000000000000e03f290000000000a040c0"
+    },
+    {
+      "name": "beacon_state",
+      "kind": "beacon_state",
+      "value": {
+        "tick": 1234,
+        "cooldownRemainingMs": 45000,
+        "cooldownTotalMs": 120000,
+        "canPlace": false,
+        "hasActiveBeacon": true,
+        "activeBeaconId": "blue-1-1",
+        "beacons": [
+          {
+            "id": "blue-1-1",
+            "squadId": "blue-1",
+            "team": 1,
+            "ownerId": 7,
+            "posX": 12.5,
+            "posY": 0.5,
+            "posZ": -33.25,
+            "yaw": 0.75,
+            "health": 70,
+            "maxHealth": 150,
+            "remainingMs": 0
+          }
+        ]
+      },
+      "encodedHex": "1c08d20910c8df0218c0a90728013208626c75652d312d313a3f0a08626c75652d312d311206626c75652d311801200729000000000000294031000000000000e03f390000000000a040c041000000000000e83f4846509601"
+    },
+    {
+      "name": "event_beacon_placed",
+      "kind": "event",
+      "value": {
+        "kind": 50,
+        "tick": 1240,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "blue-1-1",
+        "param1": 1,
+        "param2": 150,
+        "value": 0,
+        "posX": 12.5,
+        "posY": 0.5,
+        "posZ": -33.25,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04083210d80918072a08626c75652d312d31300138960149000000000000294051000000000000e03f590000000000a040c0"
+    },
+    {
+      "name": "event_beacon_destroyed",
+      "kind": "event",
+      "value": {
+        "kind": 52,
+        "tick": 1300,
+        "actorId": 9,
+        "targetId": 0,
+        "text": "blue-1-1",
+        "param1": 1,
+        "param2": 150,
+        "value": 0,
+        "posX": 12.5,
+        "posY": 0.5,
+        "posZ": -33.25,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04083410940a18092a08626c75652d312d31300138960149000000000000294051000000000000e03f590000000000a040c0"
+    },
+    {
+      "name": "event_beacon_denied",
+      "kind": "event",
+      "value": {
+        "kind": 54,
+        "tick": 1301,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "cooldown",
+        "param1": 0,
+        "param2": 45000,
+        "value": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04083610950a18072a08636f6f6c646f776e38c8df02"
+    },
+    {
       "name": "vehicles_state",
       "kind": "vehicles_state",
       "value": {

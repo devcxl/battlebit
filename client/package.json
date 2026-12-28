@@ -20,7 +20,8 @@
     "test:e2e:vehicles": "playwright test --config playwright.vehicles.config.ts",
     "test:e2e:social": "playwright test --config playwright.social.config.ts",
     "test:e2e:helicopter": "playwright test --config playwright.helicopter.config.ts",
-    "test:e2e:medical": "playwright test --config playwright.medical.config.ts"
+    "test:e2e:medical": "playwright test --config playwright.medical.config.ts",
+    "test:e2e:beacon": "playwright test --config playwright.beacon.config.ts"
   },
   "dependencies": {
     "@shiguredo/rnnoise-wasm": "^2025.1.5",
