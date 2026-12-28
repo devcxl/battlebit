@@ -17,6 +17,12 @@ export interface Handshake {
   capabilities: number;
   nonce: number;
   roomId?: string;
+  /** T17 append-only loadout selection (empty fields use class defaults). */
+  classId?: string;
+  primary?: string;
+  secondary?: string;
+  gadget?: string;
+  armor?: string;
 }
 
 export interface HandshakeAck {
@@ -56,6 +62,7 @@ export enum EventKind {
   RespawnDenied = 18,
   PartDamaged = 19,
   StructureCollapsed = 20,
+  PlayerLoadoutChanged = 21,
 }
 
 export interface Event {
@@ -84,6 +91,11 @@ export function encodeHandshake(h: Handshake): Uint8Array {
   w.uint64(4, h.capabilities);
   w.uint64(5, h.nonce);
   w.string(6, h.roomId ?? '');
+  w.string(7, h.classId ?? '');
+  w.string(8, h.primary ?? '');
+  w.string(9, h.secondary ?? '');
+  w.string(10, h.gadget ?? '');
+  w.string(11, h.armor ?? '');
   return frame(MessageType.Handshake, w.finish());
 }
 
@@ -96,6 +108,11 @@ export function decodeHandshake(data: Uint8Array): Handshake {
     capabilities: 0,
     nonce: 0,
     roomId: '',
+    classId: '',
+    primary: '',
+    secondary: '',
+    gadget: '',
+    armor: '',
   };
   const r = new ProtoReader(payload);
   while (!r.done) {
@@ -124,6 +141,26 @@ export function decodeHandshake(data: Uint8Array): Handshake {
       case 6:
         expectWire(field, wire, WIRE_BYTES);
         out.roomId = r.readString();
+        break;
+      case 7:
+        expectWire(field, wire, WIRE_BYTES);
+        out.classId = r.readString();
+        break;
+      case 8:
+        expectWire(field, wire, WIRE_BYTES);
+        out.primary = r.readString();
+        break;
+      case 9:
+        expectWire(field, wire, WIRE_BYTES);
+        out.secondary = r.readString();
+        break;
+      case 10:
+        expectWire(field, wire, WIRE_BYTES);
+        out.gadget = r.readString();
+        break;
+      case 11:
+        expectWire(field, wire, WIRE_BYTES);
+        out.armor = r.readString();
         break;
       default:
         r.skip(wire);

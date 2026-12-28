@@ -260,7 +260,7 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 			return
 		}
 		weapon, _ := r.combatCfg.Registry.WeaponByID(proj.WeaponID)
-		res := combat.ApplyDamage(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor)
+		res := combat.ApplyDamageWithReduction(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor, victim.ArmorReduction)
 		victim.Health = res.NewHealth
 		victim.Armor = res.NewArmor
 		r.pendingEvents = append(r.pendingEvents, protocol.Event{

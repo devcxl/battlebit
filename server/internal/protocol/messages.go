@@ -14,6 +14,8 @@ import (
 //	4 capabilities uint64 (bitmask, reserved)
 //	5 nonce uint64 (reserved)
 //	6 room_id string (optional requested official room; empty = any available)
+//	7..11 appended T17 loadout selection: class_id, primary, secondary,
+//	      gadget, armor (empty fields use class defaults; all empty = legacy join)
 type Handshake struct {
 	Version       uint32 `json:"version"`
 	AccessToken   string `json:"accessToken"`
@@ -21,6 +23,11 @@ type Handshake struct {
 	Capabilities  uint64 `json:"capabilities"`
 	Nonce         uint64 `json:"nonce"`
 	RoomID        string `json:"roomId"`
+	ClassID       string `json:"classId"`
+	Primary       string `json:"primary"`
+	Secondary     string `json:"secondary"`
+	Gadget        string `json:"gadget"`
+	Armor         string `json:"armor"`
 }
 
 // HandshakeAck rejects or accepts a handshake.
@@ -81,6 +88,10 @@ const (
 	// is reused for part destruction.
 	EventPartDamaged        EventKind = 19
 	EventStructureCollapsed EventKind = 20
+	// T17 append-only class/loadout changed event (actorId=player, text=classId,
+	// param1=primary numeric weapon id, param2=secondary numeric weapon id,
+	// value=current armor points).
+	EventPlayerLoadoutChanged EventKind = 21
 )
 
 // Event is a reliable event/control message.
@@ -121,6 +132,11 @@ func EncodeHandshake(h Handshake) []byte {
 	payload = appendUint64Field(payload, 4, h.Capabilities)
 	payload = appendUint64Field(payload, 5, h.Nonce)
 	payload = appendStringField(payload, 6, h.RoomID)
+	payload = appendStringField(payload, 7, h.ClassID)
+	payload = appendStringField(payload, 8, h.Primary)
+	payload = appendStringField(payload, 9, h.Secondary)
+	payload = appendStringField(payload, 10, h.Gadget)
+	payload = appendStringField(payload, 11, h.Armor)
 	return frame(MessageHandshake, payload)
 }
 
@@ -182,7 +198,7 @@ func DecodeHandshake(data []byte) (Handshake, error) {
 				return h, err
 			}
 			h.Nonce = v
-		case 6:
+		case 6, 7, 8, 9, 10, 11:
 			if err := expectWire(field, wire, wireBytes); err != nil {
 				return h, err
 			}
@@ -190,7 +206,20 @@ func DecodeHandshake(data []byte) (Handshake, error) {
 			if err != nil {
 				return h, err
 			}
-			h.RoomID = string(b)
+			switch field {
+			case 6:
+				h.RoomID = string(b)
+			case 7:
+				h.ClassID = string(b)
+			case 8:
+				h.Primary = string(b)
+			case 9:
+				h.Secondary = string(b)
+			case 10:
+				h.Gadget = string(b)
+			case 11:
+				h.Armor = string(b)
+			}
 		default:
 			if err := r.skip(wire); err != nil {
 				return h, err

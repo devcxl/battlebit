@@ -7,6 +7,7 @@ import {
   type ServerInfo,
 } from '../auth/api';
 import { GatewayClient } from '../net/gateway';
+import { defaultLoadoutForClass, loadSavedLoadout } from '../classes/loadout';
 
 type JoinState =
   | { status: 'idle' }
@@ -81,6 +82,7 @@ export function ServersPanel() {
       }
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const url = `${proto}//${window.location.host}/ws`;
+      const loadout = loadSavedLoadout() ?? defaultLoadoutForClass('assault');
       const ack = await gateway.connect(url, token, server.id, {
         onJoined: (roomId) => {
           if (mountedRef.current && gatewayRef.current === gateway) {
@@ -103,7 +105,7 @@ export function ServersPanel() {
             setJoin({ status: 'idle' });
           }
         },
-      });
+      }, loadout);
       if (!ack.queued) {
         setJoin({ status: 'joined', roomId: ack.roomId || server.id });
       }

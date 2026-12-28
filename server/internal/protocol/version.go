@@ -33,6 +33,9 @@ const (
 	MessageRespawnRequest MessageType = 11
 	// T21 append-only destruction keyframe message.
 	MessageDestructionState MessageType = 12
+	// T17 append-only class/loadout selection messages.
+	MessageLoadoutRequest MessageType = 13
+	MessageLoadoutState   MessageType = 14
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.
@@ -48,6 +51,7 @@ const (
 	ErrorInvalidMessage          ErrorCode = 6
 	ErrorServerFull              ErrorCode = 7
 	ErrorRoomNotFound            ErrorCode = 8
+	ErrorInvalidLoadout          ErrorCode = 9
 )
 
 // ProtocolError is returned when handshake or codec validation fails.

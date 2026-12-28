@@ -72,6 +72,30 @@ type WeaponState struct {
 	ADSProgress float64
 	lastButtons uint16
 	initialized bool
+
+	// Class passive modifiers (T17). Values <= 1 are normalized by
+	// passiveMult; zero preserves legacy behavior.
+	ReloadSpeedMultiplier float64
+	ADSSpeedMultiplier    float64
+	SwitchSpeedMultiplier float64
+}
+
+// SetPassiveModifiers installs class passive timing multipliers (<=0 treated
+// as 1.0). They affect reload/ADS/switch durations in StepWeapon.
+func (s *WeaponState) SetPassiveModifiers(reload, ads, switchSpeed float64) {
+	if s == nil {
+		return
+	}
+	s.ReloadSpeedMultiplier = reload
+	s.ADSSpeedMultiplier = ads
+	s.SwitchSpeedMultiplier = switchSpeed
+}
+
+func passiveMult(v float64) float64 {
+	if v <= 0 {
+		return 1
+	}
+	return v
 }
 
 // NewWeaponState creates a loaded weapon state from a registry loadout.
@@ -147,6 +171,9 @@ func StepWeapon(reg *Registry, cfg Config, st *WeaponState, buttons uint16, dt f
 	}
 	var actions []Action
 	var rejects []Reject
+	reloadMult := passiveMult(st.ReloadSpeedMultiplier)
+	adsMult := passiveMult(st.ADSSpeedMultiplier)
+	switchMult := passiveMult(st.SwitchSpeedMultiplier)
 	active := st.ActiveWeapon(reg)
 	activeID := ""
 	if active != nil {
@@ -250,7 +277,7 @@ func StepWeapon(reg *Registry, cfg Config, st *WeaponState, buttons uint16, dt f
 				st.ADS = true
 				st.ADSProgress = 1
 			} else if !st.ADS {
-				st.ADSProgress += dt / active.ADSTime
+				st.ADSProgress += dt * adsMult / active.ADSTime
 				if st.ADSProgress >= 1-1e-9 {
 					st.ADS = true
 					st.ADSProgress = 1
@@ -309,7 +336,7 @@ func StepWeapon(reg *Registry, cfg Config, st *WeaponState, buttons uint16, dt f
 				st.ADS = false
 				st.Switching = true
 				st.SwitchTo = slotTarget
-				st.SwitchTime = targetW.SwitchTime
+				st.SwitchTime = targetW.SwitchTime / switchMult
 				if st.SwitchTime <= 0 {
 					st.Switching = false
 					st.Active = slotTarget
@@ -341,7 +368,7 @@ func StepWeapon(reg *Registry, cfg Config, st *WeaponState, buttons uint16, dt f
 		default:
 			st.Reloading = true
 			st.ReloadSlot = st.Active
-			st.ReloadTime = active.ReloadTime
+			st.ReloadTime = active.ReloadTime / reloadMult
 			st.ADS = false
 			actions = append(actions, Action{
 				Kind:           ActionReloadStart,
@@ -349,7 +376,7 @@ func StepWeapon(reg *Registry, cfg Config, st *WeaponState, buttons uint16, dt f
 				Weapon:         active,
 				AmmoRemaining:  st.Weapons[st.Active].Ammo,
 				ReserveRemain:  st.Weapons[st.Active].Reserve,
-				ReloadDuration: active.ReloadTime,
+				ReloadDuration: st.ReloadTime,
 			})
 			if st.ReloadTime <= 0 {
 				st.Reloading = false

@@ -10,6 +10,7 @@ import {
   messageTypeOf,
   type HandshakeAck,
 } from '../protocol';
+import type { PlayerLoadout } from '../classes/loadout';
 
 export interface GatewayCallbacks {
   onJoined?: (roomId: string) => void;
@@ -28,6 +29,8 @@ export function gatewayErrorMessage(code: ErrorCode, message: string): string {
       return '客户端协议版本不匹配，请刷新页面';
     case ErrorCode.ServerFull:
       return '服务器已满';
+    case ErrorCode.InvalidLoadout:
+      return `配装不合法：${message || '请检查兵种武器池'}`;
     default:
       return message || '连接失败';
   }
@@ -61,6 +64,7 @@ export class GatewayClient {
     accessToken: string,
     roomId: string,
     callbacks: GatewayCallbacks = {},
+    loadout?: PlayerLoadout,
   ): Promise<HandshakeAck> {
     return new Promise<HandshakeAck>((resolve, reject) => {
       let settled = false;
@@ -90,6 +94,11 @@ export class GatewayClient {
           capabilities: 0,
           nonce: 0,
           roomId,
+          classId: loadout?.classId ?? '',
+          primary: loadout?.primary ?? '',
+          secondary: loadout?.secondary ?? '',
+          gadget: loadout?.gadget ?? '',
+          armor: loadout?.armor ?? '',
         });
         sendBytes(ws, frame);
       };

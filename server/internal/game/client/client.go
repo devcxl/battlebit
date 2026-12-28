@@ -22,6 +22,8 @@ type Options struct {
 	// RoomID optionally requests a specific official room; empty joins any
 	// available room (or the queue when full).
 	RoomID string
+	// Loadout optionally selects a five-class loadout in the Handshake.
+	Loadout protocol.LoadoutRequest
 	// ProtocolVersion overrides the handshake protocol version; 0 uses the
 	// build's current protocol.ProtocolVersion.
 	ProtocolVersion uint32
@@ -110,6 +112,11 @@ func (c *Client) SendRespawnRequest(ctx context.Context, req protocol.RespawnReq
 	return c.tr.SendReliable(ctx, protocol.EncodeRespawnRequest(req))
 }
 
+// SendLoadoutRequest requests a class/loadout selection (T17).
+func (c *Client) SendLoadoutRequest(ctx context.Context, req protocol.LoadoutRequest) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeLoadoutRequest(req))
+}
+
 // SendReliable sends a raw protocol frame on the reliable channel.
 func (c *Client) SendReliable(ctx context.Context, frame []byte) error {
 	return c.tr.SendReliable(ctx, frame)
@@ -150,6 +157,11 @@ func handshakeFrame(opts Options) []byte {
 		AccessToken:   opts.AccessToken,
 		ClientVersion: opts.ClientVersion,
 		RoomID:        opts.RoomID,
+		ClassID:       opts.Loadout.ClassID,
+		Primary:       opts.Loadout.Primary,
+		Secondary:     opts.Loadout.Secondary,
+		Gadget:        opts.Loadout.Gadget,
+		Armor:         opts.Loadout.Armor,
 	})
 }
 
