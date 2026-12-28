@@ -25,6 +25,19 @@ export interface AudioFormat {
   channels: number;
   durationSeconds: number;
   peak: number;
+  /** Optional BS.1770-style integrated loudness recorded by audio-import. */
+  integratedLufs?: number;
+  /** Optional 4x oversampled true peak in dBTP. */
+  truePeakDb?: number;
+  /** Measurement method name; absent on legacy manifest entries. */
+  loudnessMethod?: string;
+}
+
+export interface AudioVariation {
+  /** Max ± pitch jitter in semitones applied per playback. */
+  pitchSemitones: number;
+  /** Max ± volume jitter in dB applied per playback. */
+  volumeDb: number;
 }
 
 export interface AudioAssetRef {
@@ -49,6 +62,8 @@ export interface AudioSlot {
   volume: number;
   description: string;
   synth?: string;
+  /** Optional per-playback pitch/volume randomization metadata (T19). */
+  variation?: AudioVariation;
   asset: AudioAssetRef;
 }
 

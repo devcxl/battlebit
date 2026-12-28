@@ -19,7 +19,7 @@ shared/audio/
 ├── LICENSE.md          # 许可证说明（当前程序化音频 CC0-1.0）
 ├── CC0-1.0.txt         # CC0 1.0 法律文本
 ├── README.md
-└── <slot>.wav          # 与槽位对应的音频文件（T38 扩展后 50 个）
+└── <slot>.wav          # 与槽位对应的音频文件（#168 升级后 53 个）
 server/internal/audioimport/   # Go 实现：WAV 编解码、处理管线、合成、manifest 校验
 server/cmd/audio-import/       # CLI：fixture / convert / synthesize / verify / inspect
 tools/audio-import/            # README、转换配置示例、合成 fixture 参数与薄封装脚本
@@ -27,7 +27,7 @@ client/src/audio/              # 运行时 Web Audio 引擎、加载/兜底/声�
 docs/dev/audio-pipeline.md     # 本文档
 ```
 
-`slots.json` 槽位清单（T37 初始 14 个槽位如下；T38 已扩展至 50 个完整槽位，见 `docs/dev/sound-events.md`）：
+`slots.json` 槽位清单（T37 初始 14 个槽位如下；T38 扩展至 50 个，#168 补齐 3 个 UI 关键槽位并升级全部合成配方至 53 个，完整清单见 `docs/dev/sound-events.md`）：
 
 | 槽位 | 类别 | 关键音 | 循环 | 空间化 | 并发上限 | 优先级 | 说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -51,14 +51,34 @@ docs/dev/audio-pipeline.md     # 本文档
 - 槽位元数据（与 `slots.json` 保持一致，CI 校验同步）
 - `asset.file`：相对 `shared/audio/` 的输出音频路径（仅允许 `.wav`/`.ogg`/`.opus`）
 - `asset.sha256`：文件 SHA-256（verify 时重新计算比对）
-- `asset.format`：容器、编码、采样率、声道、时长、峰值
+- `asset.format`：容器、编码、采样率、声道、时长、峰值；新增可选响度字段 `integratedLufs`、`truePeakDb`、`loudnessMethod`（旧 manifest 缺失时仍可校验，向后兼容）
+- 槽位可选 `variation`：`{ "pitchSemitones": 0.x, "volumeDb": 0.x }`，声明运行时对重复音播放的 ±变调与 ±音量抖动上限（T19 契约，见 §2.1）
 - `asset.source`：来源类型（`cc0` / `converted-original` / `procedural`）、来源说明、作者/来源 URL、许可、游戏版本（`converted-original` 必填）等
 - `asset.processing`：逐项处理步骤（至少一项；`converted-original` 必须包含非登记类的转换步骤）
 - 顶层 `compliance`：`rawGameAssetsIncluded=false`、原始音频策略与风险声明
 
+### 2.1 变体（variation）元数据
+
+- `slots.json` 与 `manifest.json` 中每个重复播放的一次性槽位（非循环）可携带可选字段：
+  `"variation": { "pitchSemitones": 0.4, "volumeDb": 1.2 }`，语义为播放时在 `[-pitchSemitones, +pitchSemitones]` 半音与 `[-volumeDb, +volumeDb]` dB 内随机抖动，避免“机枪重复音”。
+- 校验范围：`pitchSemitones ∈ [0, 3]`，`volumeDb ∈ [0, 6]`，且至少一项非 0；循环槽位不得声明（保持无缝循环音高稳定）。
+- 向后兼容：字段为可选 JSON 扩展，旧 `slots.json`/`manifest.json` 无该字段仍通过校验；当前运行时不读取该字段（T19 负责接入），不改变加载/兜底逻辑。
+- 文件级变体沿用既有独立槽位模式（如 `player_footstep` 与 `player_footstep_alt`，由事件映射 `variants[]` 随机选择）；`variation` 元数据补充同一槽位重复播放时的微抖动。
+
+### 2.2 响度与真峰值规范
+
+- 目标（对应 `audio-design` / ASWG-R001）：真峰值 **≤ -1 dBTP**，综合响度 **-24 ± 2 LUFS**（PC/主机/电视/扬声器档位）。
+- 管线实现（纯 Go 标准库，无第三方依赖，`server/internal/audioimport/loudness.go`）：
+  - **K-weighting**：bilinear 变换的 BS.1770 参数（高架 1681.97 Hz +4 dB、高通 38.135 Hz），支持任意采样率（当前 22050 Hz）；
+  - **门限**：400 ms 块 / 100 ms 步进，-70 LUFS 绝对门限与 -10 LU 相对门限；短于 400 ms 的单击/提示音按整段作为单块测量（manifest 处理步骤与测试标注短音频近似）；
+  - **真峰值**：4× 过采样 + 8-tap Hann 窗 sinc 插值（零填充边界）估计采样间峰值；
+  - 诚实标注：这是 BS.1770 风格的纯 Go 近似实现（`loudnessMethod=bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak`），不是认证参考表；生成器与校验器使用同一实现，并保留 0.05 dB 量化余量确保 16-bit PCM 编码后仍 ≤ -1.0 dBTP。
+- `synthesize` 对每个槽位执行 `loudness_normalize_lufs`（目标 -24 LUFS、真峰值上限 -1 dBTP），并把实测 `integratedLufs` / `truePeakDb` / `loudnessMethod` 写入 manifest；`convert` 新增可选配置 `targetLoudnessLufs` 与 `maxTruePeakDb`（未设置时保持原有 RMS/峰值归一语义，但 RMS/峰值归一同样以真峰值上限约束输出）。
+- `audio-import verify` 会重算每个已记录响度字段的 WAV，校验字段一致、真峰值 ≤ -1 dBTP；对 `procedural` 槽位额外强制综合响度在 -24±2 LUFS 内，并输出汇总行（实测数量、LUFS 范围、最大真峰值、合规状态）。`inspect` 输出单文件 `integrated`、`truePeak`、`shortClip`、测量方法与合规判定。
+
 ### 当前已入库音频来源
 
-当前 14 个槽位的 WAV 均由 `audio-import synthesize` 按 `slots.json` 中的 `synth` 配方确定性合成：`source.type=procedural`、`source.origin=project-generated`、`source.author="battlebit project"`、`source.license=CC0-1.0`，不含任何外部采样或游戏提取音频。详见 `shared/audio/README.md` 与 `LICENSE.md`。
+当前 53 个槽位的 WAV 均由 `audio-import synthesize` 按 `slots.json` 中的 `synth` 配方确定性合成：`source.type=procedural`、`source.origin=project-generated`、`source.author="battlebit project"`、`source.license=CC0-1.0`，不含任何外部采样或游戏提取音频。合成采用分层 DSP（瞬态/爆裂噪声、基频针体、尾音、机械/布料/金属/颗粒层与轻饱和），按武器与类别区分参数；全部输出归一至 -24 LUFS、真峰值 ≤ -1 dBTP。详见 `shared/audio/README.md` 与 `LICENSE.md`。
 
 ## 3. 工具：`tools/audio-import`
 
@@ -94,13 +114,13 @@ Go 实现位于 `server/internal/audioimport` + `server/cmd/audio-import`，随 
 ./tools/audio-import/audio-import.sh verify \
   -dir shared/audio -tools tools/audio-import
 
-# 查看 WAV 元数据
+# 查看 WAV 元数据与响度/真峰值合规
 ./tools/audio-import/audio-import.sh inspect -in shared/audio/ui_confirm.wav
 ```
 
 ### 转换处理阶段（固定顺序）
 
-`trim`（裁剪）→ `trim_tail`（按 dBFS 阈值去尾并保留 padding）→ `pitch_shift`（变速重采样变调）→ `eq`（biquad：peak/lowshelf/highshelf/highpass/lowpass/bandpass）→ `loudness_normalize`（RMS 归一 + 峰值上限）→ `normalize_peak`（峰值归一）→ `fade`（边缘淡化）→ `reencode_resample`（重采样；输出统一 16-bit PCM mono WAV）→ `rename`（重命名记录）。
+`trim`（裁剪）→ `trim_tail`（按 dBFS 阈值去尾并保留 padding）→ `pitch_shift`（变速重采样变调）→ `eq`（biquad：peak/lowshelf/highshelf/highpass/lowpass/bandpass）→ `loudness_normalize_lufs`（可选，按 `targetLoudnessLufs` 综合响度归一 + `maxTruePeakDb` 真峰值上限）→ `loudness_normalize`（RMS 归一 + 真峰值上限）→ `normalize_peak`（真峰值归一）→ `fade`（边缘淡化）→ `reencode_resample`（重采样；输出统一 16-bit PCM mono WAV）→ `true_peak_limit`（如需要，淡化/重采样后的真峰值安全上限）→ `rename`（重命名记录）。
 
 `convert` 同时在 manifest 记录输入文件名与输入 SHA-256（输入原始文件本身不入库）。
 
@@ -133,7 +153,7 @@ Go 实现位于 `server/internal/audioimport` + `server/cmd/audio-import`，随 
 
 ### 测试与 E2E
 
-- Go：`cd server && go test ./...`（`internal/audioimport` 与 `cmd/audio-import` 覆盖 WAV 编解码、合成 fixture 转换全流程、CC0/converted-original/procedural 来源校验、已提交 `shared/audio` 与生成结果逐字节同步、合规拒绝场景、CLI 端到端）。
+- Go：`cd server && go test ./...`（`internal/audioimport` 与 `cmd/audio-import` 覆盖 WAV 编解码、合成 fixture 转换全流程、CC0/converted-original/procedural 来源校验、已提交 `shared/audio` 与生成结果逐字节同步、合规拒绝场景、CLI 端到端；#168 新增响度测量/线性度/短音频/真峰值过采样/归一与上限、变体元数据与向后兼容、53 槽位响度合规测试）。
 - 客户端单测（vitest）：`client/src/audio/engine.test.ts` 覆盖音效清单/manifest、关键音优先加载、其余异步加载、缺失/失败兜底、程序化 DSP 确定性、声音池与槽位并发上限、优先级抢占/丢弃、距离衰减与超出距离、监听者位置、用户手势解锁、音量控制、混响降级、无 AudioContext 降级。
 - 浏览器 E2E：`client/e2e/audio.spec.ts` + `client/playwright.audio.config.ts`（自动构建并 preview，Playwright Chromium 启动参数含 `--autoplay-policy=no-user-gesture-required`，但测试仍通过真实按钮点击手势触发解锁）。运行：
 
@@ -145,7 +165,15 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:audio
 
 ## 5. T38 扩展结果
 
-完整 50 槽位、事件映射表、变体/节流/并发/性能预算与测试见 `docs/dev/sound-events.md`。以下为原扩展指引（保留）。
+完整 53 槽位、事件映射表、变体/节流/并发/性能预算与测试见 `docs/dev/sound-events.md`。以下为原扩展指引（保留）。
+
+## 6. #168 程序化音效升级结果
+
+- **槽位变化**：保留 T37/T38 的 50 个槽位 ID、类别、空间化与关键音标志不变；新增 3 个非空间 UI 槽位 `ui_ticket_warning`（票数警告）、`ui_victory`（胜利）、`ui_defeat`（失败），共 53 个；全部 `procedural` / `project-generated` / `CC0-1.0`，无原版提取、无原始文件入库。
+- **合成升级**：全部合成配方改为确定性分层 DSP（高/低通与带通滤波噪声、瞬态 click/snap、基频或降频 body、机械/金属/布料/颗粒/尾音层、轻 tanh 饱和）；9 类武器开火、爆炸、破坏、脚步、UI/载具等参数按类别区分；循环音（引擎/直升机/风）用整数周期谐波 + 周期性噪声纹理保证无缝循环。
+- **变体**：50 个非循环槽位声明可选 `variation`（pitchSemitones/volumeDb）；文件级变体沿用 `player_footstep` / `player_footstep_alt`。
+- **响度**：全部 53 个槽位实测综合 -24.00 LUFS、真峰值 -17.93..-4.34 dBTP（上限 -1 dBTP），manifest 记录实测字段；`verify` 汇总输出合规。
+- **体积**：`shared/audio` 旧 960K / 新约 1.2M（WAV 0.75MB -> 0.93MB，53 个槽位 + manifest 增长），仍在同量级；首载懒加载由 #164/T19 负责。
 
 - 在 `shared/audio/slots.json` 增加完整游戏槽位，并在 Go 合成器或 `convert` 管线中登记来源。
 - 新槽位优先走 CC0 导入登记；无合适 CC0 时走 `converted-original` 转换管线（务必仅使用本地原版文件并只在临时目录保存原始输入）。

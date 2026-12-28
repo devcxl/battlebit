@@ -77,7 +77,7 @@ tools/audio-import/
 
 ## 处理管线（converted-original）
 
-配置示例见 `config/convert.example.json`，固定执行顺序：
+配置示例见 `config/convert.example.json`（使用 `targetLoudnessLufs: -24` + `maxTruePeakDb: -1`），固定执行顺序：
 
 | 阶段 | 配置字段 | 说明 |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ tools/audio-import/
 | 去尾 | `tailThresholdDb` / `tailPaddingMs` | 从末尾找到最后一个高于阈值（dBFS）的采样点，保留 padding 后截断静音/低电平尾巴 |
 | 变调 | `pitchSemitones` | 变速重采样变调，同时改变时长 |
 | EQ | `eq[]` | biquad：`peak` / `lowshelf` / `highshelf` / `highpass` / `lowpass` / `bandpass` |
-| 响度归一 | `normalizeRmsDb` / `maxPeakDb` / `normalizePeakDb` | RMS 归一（带峰值上限）与/或峰值归一 |
+| 响度归一 | `targetLoudnessLufs` / `maxTruePeakDb` / `normalizeRmsDb` / `maxPeakDb` / `normalizePeakDb` | 综合响度归一（BS.1770 风格，目标 -24±2 LUFS）+ 真峰值上限（≤ -1 dBTP）；也支持原有 RMS/峰值归一（均按真峰值上限约束，0.05 dB 量化余量） |
 | 淡入淡出 | `fadeInMs` / `fadeOutMs` | 余弦边缘淡化，避免爆音 |
 | 重编码/重采样 | `targetSampleRate` | 线性重采样；输出统一为 16-bit PCM mono WAV |
 | 重命名 | `rename` | 记录输出文件名变更步骤 |
@@ -95,7 +95,9 @@ tools/audio-import/
 ## 合成 fixture 与程序化资源
 
 - `fixture` 从 `battlebit.audio-fixture-spec/v1` 参数确定性生成合成原始 WAV（含前导静音、正弦音与低电平噪声尾巴），仅用于验证裁剪/去尾/变调/EQ/归一/重编码流程；输出应放在临时目录。
-- `synthesize` 读取 `shared/audio/slots.json` 中每个槽位的 `synth` 配方，确定性合成 16-bit PCM mono WAV，峰值归一至 -1 dBFS，并写入 `shared/audio/manifest.json`；所有合成文件来源登记为 `procedural` + `origin: project-generated` + `license: CC0-1.0` + SHA-256。
+- `synthesize` 读取 `shared/audio/slots.json` 中每个槽位的 `synth` 配方，确定性分层合成 16-bit PCM mono WAV，执行 `loudness_normalize_lufs`（综合 -24 LUFS、真峰值上限 -1 dBTP）并写入 `shared/audio/manifest.json`；所有合成文件来源登记为 `procedural` + `origin: project-generated` + `license: CC0-1.0` + SHA-256 + 实测响度字段（`integratedLufs`、`truePeakDb`、`loudnessMethod`）。
+- `slots.json`/`manifest.json` 支持可选 `variation: { pitchSemitones, volumeDb }`（非循环重复音槽位的运行时 ±变调/±音量抖动元数据，T19 契约，向后兼容）。
+- `verify` 重算响度/真峰值并强制校验（程序化槽位 -24±2 LUFS、全部已记录资产真峰值 ≤ -1 dBTP），输出汇总行；`inspect` 输出单文件 `integrated`/`truePeak`/`shortClip`/方法与合规判定。
 
 ## 测试
 

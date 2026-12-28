@@ -2,7 +2,7 @@
 
 关联：规格 §5.3、§5.7、§7；ADR-9；`docs/dev/audio-pipeline.md`（T37 资产管线与运行时引擎）；`docs/dev/combat.md`、`docs/dev/rules.md`、`docs/dev/destruction.md`、`docs/dev/protocol.md`。
 
-## 1. 槽位清单（50 个，全部来源/哈希齐全）
+## 1. 槽位清单（53 个，全部来源/哈希齐全）
 
 `shared/audio/slots.json` 与 `shared/audio/manifest.json` 由 `server/cmd/audio-import synthesize` 确定性生成；每个槽位对应 `shared/audio/<slot>.wav`，manifest 记录 `asset.sha256`、格式、来源（`source.type/origin/license`）与处理步骤，`compliance.rawGameAssetsIncluded=false`。
 
@@ -15,17 +15,25 @@
 | 破坏 `destruction`（4，T21） | `part_damaged`、`part_destroyed`、`structure_collapsed`、`rubble_debris` |
 | 载具 `vehicle`（5） | `vehicle_engine`、`vehicle_engine_heli`、`vehicle_horn`、`vehicle_collision`、`vehicle_weapon`（T23 占位） |
 | 环境 `ambient`（1） | `ambience_wind` |
-| UI `ui`（8） | `ui_click`、`ui_confirm`、`ui_error`、`ui_countdown`、`ui_announce`、`ui_capture`、`ui_score`、`ui_match_end` |
+| UI `ui`（11） | `ui_click`、`ui_confirm`、`ui_error`、`ui_countdown`、`ui_announce`、`ui_capture`、`ui_score`、`ui_match_end`、`ui_ticket_warning`（#168 票数警告）、`ui_victory`（#168 胜利播报）、`ui_defeat`（#168 失败播报） |
+
+### #168 新增与调整记录
+
+- **新增槽位（3）**：`ui_ticket_warning`（票数偏低警告循环蜂鸣，非空间）、`ui_victory`（胜利上行琶音播报，非空间）、`ui_defeat`（失败下行播报，非空间）；均 `key=false`、`procedural`/`project-generated`/`CC0-1.0`，并加入 `SOUND_EVENT_MAP` 与 `asset-urls.ts`。
+- **保留槽位（50）**：ID/类别/空间化/关键音/并发/优先级元数据保持兼容；全部升级为分层 DSP 合成配方并归一到 -24 LUFS / ≤ -1 dBTP；50 个非循环槽位补充可选 `variation` 元数据（循环槽位不声明）。
+- **未新增**：已有 9 类武器开火、换弹/空仓、命中/爆头/击杀、受击/倒地/死亡、爆炸/破片/破坏、脚步/冲刺/落地/跳跃、医疗占位、载具引擎/喇叭/碰撞/车载武器、占点/记分/结算/倒计时/播报均已覆盖，避免重复造槽。
 
 ### 来源与合规
 
-- 当前全部 50 个槽位由项目内程序化 DSP 确定性合成（`source.type=procedural`、`origin=project-generated`、`license=CC0-1.0`），不包含任何原版或第三方采样。
+- 当前全部 53 个槽位由项目内程序化 DSP 确定性分层合成（`source.type=procedural`、`origin=project-generated`、`license=CC0-1.0`），不含任何原版或第三方采样；#168 升级了全部合成配方（瞬态/爆裂/基频/尾音/机械/布料/金属/颗粒分层，按武器与类别区分）并补齐 3 个 UI 槽位。
+- 响度合规：#168 起全部程序化槽位归一至综合 -24 ± 2 LUFS、真峰值 ≤ -1 dBTP（纯 Go BS.1770 风格 K-weighting + 400ms/100ms 门限 + 4× 过采样 sinc 真峰值；短于 400ms 的提示音按整段单块近似），实测值记录在 manifest `asset.format.integratedLufs/truePeakDb/loudnessMethod`；`audio-import verify` 重算并强制校验，旧 manifest 缺少响度字段时向后兼容。
+- 变体：非循环槽位可在 `slots.json`/`manifest.json` 声明可选 `variation: { pitchSemitones, volumeDb }`（±半音 / ±dB 小抖动，运行时 T19 消费；当前为向后兼容的增量字段），配合 `player_footstep`/`player_footstep_alt` 等文件级变体使用。
 - 工具与 manifest 同时支持 `source.type=cc0`（要求 `sourceUrl` + `author` + `CC0-1.0` + SHA-256）与 `source.type=converted-original`（要求 `gameVersion` + 至少一项转换处理步骤；原始输入不入库），未来替换槽位时直接走 `audio-import convert` 更新 manifest。
-- `audio-import verify` 与 Go 测试校验：所有 T38 必需槽位存在、类别/配方/空间标志符合约定、slots 与 manifest 同步、哈希/格式一致、全部音频被 manifest 引用、禁止原始音频/游戏包与 `.raw.` 文件、`tools/audio-import` 不提交任何音频。CI 的 `go run ./cmd/audio-import verify -dir ../shared/audio -tools ../tools/audio-import` 覆盖同一门禁。
+- `audio-import verify` 与 Go 测试校验：所有必需槽位（含 #168 新增 UI 槽位）存在、类别/配方/空间标志符合约定、slots 与 manifest 同步（含 variation）、哈希/格式/响度字段一致、真峰值 ≤ -1 dBTP、程序化槽位综合响度 -24±2 LUFS、全部音频被 manifest 引用、禁止原始音频/游戏包与 `.raw.` 文件、`tools/audio-import` 不提交任何音频；`verify`/`inspect` 输出响度汇总与合规状态。CI 的 `go run ./cmd/audio-import verify -dir ../shared/audio -tools ../tools/audio-import` 覆盖同一门禁。
 
 ## 2. 游戏事件 → 音效映射（`client/src/audio/event-mapping.ts`）
 
-- `SOUND_EVENT_MAP` / `SOUND_EVENT_MAPPINGS`：每条映射包含 `key`、`variants[]`（manifest 槽位，随机变体）、`throttleMs`、可选 `mergeDistance` / `priority` / `volume` / `spatial` / `reserved`。
+- `SOUND_EVENT_MAP` / `SOUND_EVENT_MAPPINGS`：每条映射包含 `key`、`variants[]`（manifest 槽位，随机变体；#168 新增 `ui_ticket_warning`/`ui_victory`/`ui_defeat` 非空间 UI 映射）、`throttleMs`、可选 `mergeDistance` / `priority` / `volume` / `spatial` / `reserved`。
 - `mapServerEventToSounds(ev, ctx)`：协议事件映射（本地动作已即时回显的事件跳过重复音）：
   - T13：`ShotFired`（远端按武器类别映射 `weapon_fire_*`；本地跳过）、`ReloadStarted`、`WeaponSwitched`、`CombatDamage`（本地射手 `hit`/`headshot`；本地目标 `damage_taken`；远处 `bullet_impact_flesh`）、`BulletImpact`（`bullet_impact_world`/`bullet_impact_flesh`）、`PlayerDied`（击杀 `kill`、本地倒地 `player_downed`/`player_death`、远端 `player_death`）、`GrenadeThrown`。
   - T14：`CaptureProgress`→`ui_capture`、`MatchEnded`→`ui_match_end`、`RespawnDenied`→`ui_error`、`PlayerSpawned`（本地）→`ui_confirm`。
@@ -66,7 +74,7 @@ Node 数与并发受限来自「映射层节流/合并 → 引擎全局池/槽�
 
 ## 4. 测试与验证
 
-- Go：`cd server && go test ./... && go build ./...`；新增 `server/internal/audioimport/slots_test.go` 校验 T38 必需槽位覆盖、类别/空间标志、manifest 来源与哈希，既有 `TestSynthDeterminismAndCommittedSharedAudioSync` 校验 50 个已提交 WAV/manifest 与 `synthesize` 输出逐字节一致。
+- Go：`cd server && go test ./... && go build ./...`；`slots_test.go` 校验必需槽位覆盖（含 #168 新增 UI）、类别/空间标志、manifest 来源与哈希；`loudness_test.go` 校验响度测量线性度/参考信号/短音频/真峰值过采样、归一与上限、变体校验与旧 manifest 兼容、53 槽位响度合规；`TestSynthDeterminismAndCommittedSharedAudioSync` 校验全部已提交 WAV/manifest 与 `synthesize` 输出逐字节一致。
 - 客户端 vitest：`client/src/audio/event-mapping.test.ts` 覆盖映射表完整性（全部 manifest 槽位被映射引用）、T13/T14/T21/预留事件映射、随机变体、节流/空间合并/优先级参数、sink 失败降级、256 人性能预算；既有 `engine.test.ts` 覆盖关键音优先/异步加载、加载失败程序化兜底、并发/抢占/距离衰减/混响降级/音量静音。
 - 浏览器 E2E：`client/e2e/audio.spec.ts`（`client/playwright.audio.config.ts`）在真实 Chromium 中点击 `audio-unlock` 解锁后验证 `playEvent` 触发开火/爆炸/占点/脚步槽位播放、事件路由统计以及主音量/静音控件；运行 `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:audio`。
 - 本地实测结果见 PR 描述。

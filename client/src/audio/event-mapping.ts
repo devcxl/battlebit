@@ -91,6 +91,9 @@ const entries: SoundEventMapping[] = [
   mapping('ui_capture', 'Control point captured', ['ui_capture'], 300, { spatial: false }),
   mapping('ui_score', 'Score chime', ['ui_score'], 80, { spatial: false }),
   mapping('ui_match_end', 'Match ended sting', ['ui_match_end'], 500, { spatial: false }),
+  mapping('ui_ticket_warning', 'Low-tickets warning', ['ui_ticket_warning'], 500, { spatial: false }),
+  mapping('ui_victory', 'Victory result sting', ['ui_victory'], 500, { spatial: false }),
+  mapping('ui_defeat', 'Defeat result sting', ['ui_defeat'], 500, { spatial: false }),
   mapping('ambience_wind', 'Ambient wind loop', ['ambience_wind'], 2000, { spatial: false }),
   // Future gameplay systems (T20/T23/T24/T25/T26/T30-T32) reserved hooks.
   mapping('future_medical_downed', 'T20 downed event reserved hook', ['player_downed'], 200, { reserved: true }),

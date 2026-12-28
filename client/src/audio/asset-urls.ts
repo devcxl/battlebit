@@ -49,6 +49,9 @@ import uiAnnounce from '../../../shared/audio/ui_announce.wav?url';
 import uiCapture from '../../../shared/audio/ui_capture.wav?url';
 import uiScore from '../../../shared/audio/ui_score.wav?url';
 import uiMatchEnd from '../../../shared/audio/ui_match_end.wav?url';
+import uiTicketWarning from '../../../shared/audio/ui_ticket_warning.wav?url';
+import uiVictory from '../../../shared/audio/ui_victory.wav?url';
+import uiDefeat from '../../../shared/audio/ui_defeat.wav?url';
 
 export const audioAssetUrls: Record<string, string> = {
   ui_click: uiClick,
@@ -101,4 +104,7 @@ export const audioAssetUrls: Record<string, string> = {
   ui_capture: uiCapture,
   ui_score: uiScore,
   ui_match_end: uiMatchEnd,
+  ui_ticket_warning: uiTicketWarning,
+  ui_victory: uiVictory,
+  ui_defeat: uiDefeat,
 };

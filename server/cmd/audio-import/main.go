@@ -223,7 +223,16 @@ func runVerify(args []string) error {
 	if err := audioimport.VerifyAudioDir(*dir); err != nil {
 		return err
 	}
-	fmt.Printf("ok: %s verified (slots, sources, hashes, no raw game audio)\n", *dir)
+	if summary, err := summarizeLoudnessDir(*dir); err == nil && summary.Measured > 0 {
+		status := "compliant"
+		if !summary.AllTruePeakMet || !summary.AllTargetMet {
+			status = "non-compliant"
+		}
+		fmt.Printf("loudness: %d assets measured, integrated %.2f..%.2f LUFS (target %.0f±%.0f LUFS), max true peak %.2f dBTP (ceiling %.1f dBTP) [%s]\n",
+			summary.Measured, summary.MinLUFS, summary.MaxLUFS, audioimport.LoudnessTargetLUFS, audioimport.LoudnessToleranceLU,
+			summary.MaxTruePeakDB, audioimport.MaxTruePeakDBTP, status)
+	}
+	fmt.Printf("ok: %s verified (slots, sources, hashes, loudness, no raw game audio)\n", *dir)
 	if *toolsDir != "" {
 		if err := audioimport.CheckNoRawAssets(*toolsDir); err != nil {
 			return err
@@ -250,10 +259,30 @@ func runInspect(args []string) error {
 	if err != nil {
 		return err
 	}
+	report := audioimport.MeasureLoudness(clip)
 	fmt.Printf("%s: %dHz %dch %d-bit %d frames -> %.4fs peak=%.4f rms=%.4f\n",
 		*inPath, info.SampleRate, info.Channels, info.BitsPerSample, info.FrameCount,
 		clip.DurationSeconds(), clip.Peak(), clip.RMS())
+	compliance := "compliant"
+	if !report.CompliantWithTarget() {
+		compliance = "non-compliant"
+	}
+	fmt.Printf("  loudness: integrated=%.2f LUFS truePeak=%.2f dBTP shortClip=%v method=%s [%s: target %.0f±%.0f LUFS, truePeak <= %.1f dBTP]\n",
+		report.IntegratedLUFS, report.TruePeakDB, report.ShortClip, report.Method,
+		compliance, audioimport.LoudnessTargetLUFS, audioimport.LoudnessToleranceLU, audioimport.MaxTruePeakDBTP)
 	return nil
+}
+
+func summarizeLoudnessDir(dir string) (audioimport.LoudnessSummary, error) {
+	data, err := os.ReadFile(filepath.Join(dir, "manifest.json"))
+	if err != nil {
+		return audioimport.LoudnessSummary{}, err
+	}
+	var m audioimport.Manifest
+	if err := json.Unmarshal(data, &m); err != nil {
+		return audioimport.LoudnessSummary{}, err
+	}
+	return audioimport.SummarizeManifestLoudness(&m), nil
 }
 
 func loadProcessConfig(path string) (audioimport.ProcessConfig, error) {
