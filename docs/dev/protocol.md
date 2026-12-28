@@ -67,6 +67,8 @@
 | 7 | `AuthorityState` | 位压缩二进制 | S → C | datagram（仅本国玩家，20Hz） |
 | 8 | `SnapshotAck` | 位压缩二进制 | C → S | 可靠流（WS 为二进制消息） |
 | 9 | `VoiceFrame` | 位压缩小包头 + Opus 载荷 | 双向 | WebTransport datagram（WS 回退为二进制消息） |
+| 10 | `MatchState` | Protobuf | S → C（按玩家个性化） | 可靠流（默认 10Hz + 状态变化强制） |
+| 11 | `RespawnRequest` | Protobuf | C → S | 可靠流 |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -271,6 +273,8 @@ per updated entity:
 | 14 | CombatDamage（T13） |
 | 15 | BulletImpact（T13） |
 | 16 | ReloadFinished（T13） |
+| 17 | MatchEnded（T14） |
+| 18 | RespawnDenied（T14） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
@@ -288,9 +292,50 @@ T13 战斗事件语义（均为可靠广播）：
 
 - 战斗拒绝码（房间审计/日志，不是连接错误码）：`dead`、`fire_cooldown`、`no_ammo`、`fire_reloading`、`fire_switching`、`reload_in_progress`、`reload_full_mag`、`reload_no_reserve`、`switch_in_progress`、`invalid_slot`、`ads_reloading`、`ads_switching`。
 
+T14 Conquest 事件语义（均为可靠广播，append-only）：
+
+| 事件 | 字段 |
+| --- | --- |
+| `CaptureProgress`（10） | `actorId`/`param1`=据点新归属队伍（1 蓝/2 红）；`text`=据点 id；`param2`=1（完成）；`value`=100 |
+| `MatchEnded`（17） | `actorId`=胜方队伍（0 平局/1 蓝/2 红）；`text`=原因（`tickets_depleted`/`time_limit`/`time_limit_tie`/`overtime_tickets`）；`param1`/`param2`=四舍五入后的蓝/红票数；`value`=已进行秒数 |
+| `RespawnDenied`（18） | `actorId`=玩家；`text`=拒绝原因（`cooldown`/`spawn_locked`/`invalid_spawn`/`not_dead`/`match_finished`）；`param1`=剩余冷却毫秒 |
+| `PlayerSpawned`（4） | `actorId`=玩家；`text`=出生点 id（`base` 或 `cp:<pointId>`）；`param1`=kind（0 基地/1 据点） |
+
+### 5.3 `MatchState`（类型 10，Protobuf，S → C）
+
+按玩家个性化下发：公共对局状态 + 该玩家重生状态/出生点选项。字段按编号升序、默认值省略：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `status` | 1 | uint32 | 1 进行中 / 2 已结束 |
+| `blueTickets` / `redTickets` | 2 / 3 | double | 当前票数（可含小数掉票） |
+| `timeRemainingMs` | 4 | uint32 | 剩余时间（毫秒；结束/加时 0） |
+| `elapsedMs` / `durationMs` | 5 / 6 | uint32 | 已进行 / 配置时限（毫秒） |
+| `winner` | 7 | uint32 | 0 平局/未定，1 蓝，2 红 |
+| `reason` | 8 | string | 结算原因，进行中为空 |
+| `points` | 9 | repeated `CapturePointState` | 据点状态列表 |
+| `spawns` | 10 | repeated `SpawnOption` | 接收者队伍可用出生点选项 |
+| `dead` | 11 | bool | 接收者是否阵亡 |
+| `respawnRemainingMs` | 12 | uint32 | 重生冷却剩余毫秒 |
+| `canRespawn` | 13 | bool | 当前是否可重生 |
+| `team` | 14 | uint32 | 接收者队伍 |
+| `tick` | 15 | uint32 | 状态对应服务器 tick |
+
+嵌套 `CapturePointState`：`1 id string`、`2 owner uint32`（0 中立/1 蓝/2 红）、`3 progress double`、`4 progressTeam uint32`、`5 spawnLocked bool`、`6 posX double`、`7 posY double`、`8 posZ double`、`9 radius double`、`10 name string`。
+
+嵌套 `SpawnOption`：`1 id string`（`base` / `cp:<id>`）、`2 kind uint32`（0 基地/1 据点）、`3 available bool`、`4 locked bool`。
+
+### 5.4 `RespawnRequest`（类型 11，Protobuf，C → S）
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `spawnId` | 1 | string | 选择的出生点 id（`base` 或 `cp:<id>`；空串按 `base` 处理） |
+
+服务端由房间 `RequestRespawn` 裁决；冷却中/被 spawn lock/无效点/非死亡/对局已结束均被拒绝并通过 `EventRespawnDenied` + 房间审计记录，不改变连接错误码。详见 `docs/dev/rules.md`。
+
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。

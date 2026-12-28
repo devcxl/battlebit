@@ -10,6 +10,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
+	"github.com/devcxl/battlebit/server/internal/rules"
 )
 
 // Room wraps the authoritative simulation with session membership, the fixed
@@ -43,12 +44,14 @@ type botState struct {
 	seq      uint32
 }
 
-func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
+func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
 	sim, err := simroom.New(simroom.Config{
 		Name:         name,
 		Seed:         seed,
 		MapPath:      mapPath,
 		WeaponsPath:  weaponsPath,
+		RulesPath:    rulesPath,
+		Rules:        rulesCfg,
 		Placeholders: placeholders,
 		Input:        inputLimits,
 		AOI:          aoiCfg,
@@ -289,6 +292,10 @@ func (r *Room) recordInput(playerID uint32, in protocol.ClientInput) error {
 
 func (r *Room) ackSnapshot(playerID, tick uint32, keyframeRequest bool) {
 	r.sim.AckSnapshot(playerID, tick, keyframeRequest)
+}
+
+func (r *Room) requestRespawn(playerID uint32, spawnID string) error {
+	return r.sim.RequestRespawn(playerID, spawnID)
 }
 
 func (r *Room) memberCount() int {

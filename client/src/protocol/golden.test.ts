@@ -30,6 +30,12 @@ import {
   encodeVoiceFrame,
   VoiceChannel,
   type VoiceFrame,
+  decodeMatchState,
+  decodeRespawnRequest,
+  encodeMatchState,
+  encodeRespawnRequest,
+  type MatchState,
+  type RespawnRequest,
 } from './index';
 
 interface GoldenVector {
@@ -235,6 +241,22 @@ describe('shared protocol golden vectors', () => {
           expect(dec.speakerId).toBe(v.speakerId);
           expect(bytesToHex(dec.payload)).toBe(gv.payloadHex);
           expect(bytesToHex(encodeVoiceFrame(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'match_state': {
+          const v = vec.value as MatchState;
+          expect(bytesToHex(encodeMatchState(v))).toBe(vec.encodedHex);
+          const dec = decodeMatchState(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeMatchState(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'respawn_request': {
+          const v = vec.value as RespawnRequest;
+          expect(bytesToHex(encodeRespawnRequest(v))).toBe(vec.encodedHex);
+          const dec = decodeRespawnRequest(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeRespawnRequest(dec))).toBe(vec.encodedHex);
           break;
         }
         default:

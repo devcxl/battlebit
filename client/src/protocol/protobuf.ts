@@ -66,6 +66,13 @@ export class ProtoWriter {
     for (const b of view) this.appendByte(b);
   }
 
+  message(field: number, value: Uint8Array): void {
+    if (value.length === 0) return;
+    this.appendTag(field, WIRE_BYTES);
+    this.appendVarint(value.length);
+    for (const b of value) this.appendByte(b);
+  }
+
   finish(): Uint8Array {
     return Uint8Array.from(this.bytes);
   }

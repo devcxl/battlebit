@@ -15,6 +15,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/protocol"
+	"github.com/devcxl/battlebit/server/internal/rules"
 )
 
 const (
@@ -99,6 +100,11 @@ type Player struct {
 	rttMs   float64
 	rttSet  bool
 
+	// T14 conquest/respawn state.
+	DeathProcessed   bool
+	RespawnReadyTick uint32
+	RespawnCount     uint32
+
 	pending []protocol.ClientInput
 	// currentInput is the input selected for the current/next movement stage.
 	currentInput     protocol.ClientInput
@@ -146,21 +152,26 @@ type Room struct {
 	rng    *rng
 	spawns map[uint8][]SpawnZone
 
-	mu                 sync.Mutex
-	players            map[uint32]*Player
-	slots              map[uint32]bool
-	placeholder        map[uint32]placeholderSpec
-	tick               uint32
-	interest           *aoi.Manager
-	combatCfg          combat.Config
-	projectiles        []*combat.Projectile
-	nextProjectileID   uint64
-	pendingEvents      []protocol.Event
-	combatRejectCounts map[string]uint64
-	combatRejectLog    []RejectRecord
-	totalCombatRejects uint64
-	totalShots         uint64
-	totalKills         uint64
+	mu                      sync.Mutex
+	players                 map[uint32]*Player
+	slots                   map[uint32]bool
+	placeholder             map[uint32]placeholderSpec
+	tick                    uint32
+	interest                *aoi.Manager
+	combatCfg               combat.Config
+	rules                   *rules.State
+	respawnRejectCounts     map[string]uint64
+	respawnRejectLog        []RespawnRejectRecord
+	forceMatchState         bool
+	forceMatchStateByPlayer map[uint32]bool
+	projectiles             []*combat.Projectile
+	nextProjectileID        uint64
+	pendingEvents           []protocol.Event
+	combatRejectCounts      map[string]uint64
+	combatRejectLog         []RejectRecord
+	totalCombatRejects      uint64
+	totalShots              uint64
+	totalKills              uint64
 	// alwaysSendFn returns extra always-send entity IDs per listener (squad,
 	// capture points, events). Self is always included by the room.
 	alwaysSendFn func(listenerID uint32) []uint32
@@ -194,18 +205,23 @@ func New(cfg Config) (*Room, error) {
 		return nil, err
 	}
 	r := &Room{
-		cfg:                normalized,
-		world:              normalized.World,
-		dt:                 1.0 / float64(normalized.TickRate),
-		rng:                newRNG(normalized.Seed),
-		spawns:             make(map[uint8][]SpawnZone),
-		players:            make(map[uint32]*Player),
-		slots:              make(map[uint32]bool),
-		placeholder:        make(map[uint32]placeholderSpec),
-		snapStates:         make(map[uint32]*snapshotState),
-		hooks:              make(map[Stage][]*stageHook),
-		combatCfg:          normalized.Combat,
-		combatRejectCounts: make(map[string]uint64),
+		cfg:                     normalized,
+		world:                   normalized.World,
+		dt:                      1.0 / float64(normalized.TickRate),
+		rng:                     newRNG(normalized.Seed),
+		spawns:                  make(map[uint8][]SpawnZone),
+		players:                 make(map[uint32]*Player),
+		slots:                   make(map[uint32]bool),
+		placeholder:             make(map[uint32]placeholderSpec),
+		snapStates:              make(map[uint32]*snapshotState),
+		hooks:                   make(map[Stage][]*stageHook),
+		combatCfg:               normalized.Combat,
+		combatRejectCounts:      make(map[string]uint64),
+		respawnRejectCounts:     make(map[string]uint64),
+		forceMatchStateByPlayer: make(map[uint32]bool),
+	}
+	if err := r.initRules(); err != nil {
+		return nil, fmt.Errorf("room rules: %w", err)
 	}
 	aoiCfg := normalized.AOI
 	aoiCfg.AlwaysSend = func(listenerID uint32) []uint32 {
@@ -710,7 +726,9 @@ func (r *Room) Step() []Outbound {
 	r.runStageLocked(StageProjectilesVehicles, func() {
 		r.stageProjectilesLocked()
 	})
-	r.runStageLocked(StageCaptureRules, nil)
+	r.runStageLocked(StageCaptureRules, func() {
+		r.stageRulesLocked()
+	})
 	r.runStageLocked(StageAOISnapshot, func() {
 		frames = r.buildOutboundLocked()
 		frames = append(frames, r.flushEventFramesLocked()...)
@@ -768,6 +786,20 @@ func (r *Room) buildOutboundLocked() []Outbound {
 			state := encodeAuthorityStateLocked(p, r.tick)
 			frames = append(frames, Outbound{PlayerID: p.ID, Data: state, Reliable: false})
 			r.authorityFrames++
+		}
+	}
+	if r.rules != nil {
+		dueAll := r.forceMatchState || r.tick%r.cfg.MatchStateInterval == 0
+		for _, p := range real {
+			if !dueAll && !r.forceMatchStateByPlayer[p.ID] {
+				continue
+			}
+			ms := r.matchStateLocked(p)
+			frames = append(frames, Outbound{PlayerID: p.ID, Data: protocol.EncodeMatchState(ms), Reliable: true})
+		}
+		if dueAll || len(r.forceMatchStateByPlayer) > 0 {
+			r.forceMatchState = false
+			r.forceMatchStateByPlayer = make(map[uint32]bool)
 		}
 	}
 	for _, f := range frames {
@@ -1003,6 +1035,13 @@ func (r *Room) Digest() string {
 		}
 		writeU32(p.LastAcceptedSeq)
 		writeU32(p.LastProcessedSeq)
+		writeU32(p.RespawnReadyTick)
+		writeU32(p.RespawnCount)
+		if p.DeathProcessed {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
 		writeU32(uint32(len(p.pending)))
 		h.Write([]byte{p.Health, p.Armor})
 		if p.Dead {
@@ -1079,6 +1118,35 @@ func (r *Room) Digest() string {
 			}
 			writeF64(pose.Radius)
 			writeF64(pose.Height)
+		}
+	}
+	if r.rules != nil {
+		res := r.rules.Result()
+		writeU32(uint32(res.Status))
+		writeU32(uint32(res.Winner))
+		h.Write([]byte(res.Reason))
+		h.Write([]byte{0})
+		writeU32(res.Ticks)
+		writeF64(res.BlueTickets)
+		writeF64(res.RedTickets)
+		if res.Overtime {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		points := r.rules.Points()
+		writeU32(uint32(len(points)))
+		for _, pt := range points {
+			h.Write([]byte(pt.ID))
+			h.Write([]byte{0})
+			h.Write([]byte{byte(pt.Owner)})
+			writeF64(pt.Progress)
+			h.Write([]byte{byte(pt.ProgressTeam)})
+			if pt.SpawnLocked {
+				h.Write([]byte{1})
+			} else {
+				h.Write([]byte{0})
+			}
 		}
 	}
 	writeU64(r.totalCombatRejects)

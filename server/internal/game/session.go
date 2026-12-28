@@ -293,6 +293,17 @@ func (s *Session) handleInbound(in inbound) bool {
 				ack.Flags&protocol.SnapshotAckFlagKeyframeRequest != 0,
 			)
 		}
+	case protocol.MessageRespawnRequest:
+		req, err := protocol.DecodeRespawnRequest(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid respawn request")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Rejections are audited by the room and returned as
+			// EventRespawnDenied; they never disconnect the session.
+			_ = room.requestRespawn(s.playerID.Load(), req.SpawnID)
+		}
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.
 	default:

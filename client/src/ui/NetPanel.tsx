@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { getAccessToken } from '../auth/api';
 import { GameSession, type GameSessionDebug } from '../net/game-client';
 import { getWeaponByNumericId } from '../combat/weapons';
+import { MatchHud } from './MatchHud';
 
 function fmt(v: number | undefined | null): string {
   if (v === undefined || v === null || !Number.isFinite(v)) return '—';
@@ -131,6 +132,12 @@ export function NetPanel({
               {error}
             </p>
           )}
+          <MatchHud
+            match={debug?.match ?? null}
+            onRespawn={(spawnId) => {
+              sessionRef.current?.requestRespawn(spawnId);
+            }}
+          />
           <dl data-testid="net-debug">
             <dt>状态</dt>
             <dd data-testid="net-status">{debug?.status ?? 'idle'}</dd>

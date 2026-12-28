@@ -74,6 +74,9 @@ const (
 	EventCombatDamage   EventKind = 14
 	EventBulletImpact   EventKind = 15
 	EventReloadFinished EventKind = 16
+	// T14 Conquest events (append-only numbering).
+	EventMatchEnded    EventKind = 17
+	EventRespawnDenied EventKind = 18
 )
 
 // Event is a reliable event/control message.

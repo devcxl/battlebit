@@ -7,14 +7,17 @@ import {
   decodeErrorMessage,
   decodeEvent,
   decodeHandshakeAck,
+  decodeMatchState,
   decodeSnapshot,
   decodeSnapshotHeader,
   encodeHandshake,
   encodeInput,
+  encodeRespawnRequest,
   encodeSnapshotAck,
   SnapshotAckFlags,
   type AuthorityState,
   type ClientInput,
+  type MatchState,
   type Snapshot,
 } from '../protocol';
 import { CombatEffects, type CombatEffectsState } from '../combat/effects';
@@ -45,6 +48,7 @@ export interface GameSessionDebug {
   corrections: number;
   lastCorrection: number;
   combat: CombatEffectsState;
+  match: MatchState | null;
 }
 
 export interface VirtualInput {
@@ -98,6 +102,7 @@ export class GameSession {
   private clientTick = 0;
   private lastAuthority: AuthorityState | null = null;
   private snapshot: Snapshot | null = null;
+  private matchState: MatchState | null = null;
   private snapshotHistory = new Map<number, Snapshot>();
   private sentAt = new Map<number, number>();
   private latencyMs = 0;
@@ -252,6 +257,22 @@ export class GameSession {
     return this.snapshot;
   }
 
+  /** 最近一次服务器下发的 Conquest 状态（无则为 null）。 */
+  getMatchState(): MatchState | null {
+    return this.matchState;
+  }
+
+  /** 发送重生请求（服务器裁决冷却/出生点锁定；拒绝通过事件/状态返回）。 */
+  requestRespawn(spawnId: string): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try {
+      this.ws.send(sendableBytes(encodeRespawnRequest({ spawnId })));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** 第一人称相机使用的本地玩家显示位姿（含预测平滑偏移）。 */
   getLocalPose(): {
     pos: Vec3;
@@ -300,6 +321,7 @@ export class GameSession {
       corrections: this.predictor.correctionCount,
       lastCorrection: this.predictor.lastCorrection,
       combat: this.combat.getState(),
+      match: this.matchState,
     };
   }
 
@@ -354,6 +376,10 @@ export class GameSession {
       }
       case MessageType.Snapshot: {
         this.handleSnapshotFrame(data);
+        break;
+      }
+      case MessageType.MatchState: {
+        this.matchState = decodeMatchState(data);
         break;
       }
       case MessageType.Event: {

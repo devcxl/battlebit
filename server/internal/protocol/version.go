@@ -28,6 +28,9 @@ const (
 	MessageAuthorityState MessageType = 7
 	MessageSnapshotAck    MessageType = 8
 	MessageVoice          MessageType = 9
+	// T14 append-only Conquest messages.
+	MessageMatchState     MessageType = 10
+	MessageRespawnRequest MessageType = 11
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

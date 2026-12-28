@@ -33,6 +33,10 @@ type ClientReport struct {
 	BytesReceivedPerSec    float64      `json:"bytesReceivedPerSec"`
 	UpMbps                 float64      `json:"upMbps"`
 	DownMbps               float64      `json:"downMbps"`
+	RespawnsSent           uint64       `json:"respawnsSent,omitempty"`
+	MatchEnded             bool         `json:"matchEnded,omitempty"`
+	MatchWinner            uint32       `json:"matchWinner,omitempty"`
+	MatchReason            string       `json:"matchReason,omitempty"`
 }
 
 // ServerReport summarizes server stats samples collected during the run.

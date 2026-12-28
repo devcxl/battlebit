@@ -56,6 +56,9 @@ type Config struct {
 	SimBots int
 	// AuthMode labels the report ("jwt-key" or "api").
 	AuthMode string
+	// AutoRespawn automatically sends a RespawnRequest once a client sees a
+	// dead MatchState with canRespawn=true and an available spawn (T14).
+	AutoRespawn bool
 }
 
 func (c Config) normalize() (Config, error) {
@@ -173,6 +176,11 @@ type workerResult struct {
 	bytesSent     uint64
 	bytesReceived uint64
 	firstError    string
+
+	respawnsSent uint64
+	matchEnded   bool
+	matchWinner  uint32
+	matchReason  string
 }
 
 func (w *workerResult) recordError(err error) {
@@ -596,6 +604,7 @@ func (r *Runner) recvLoop(ctx context.Context, c *client.Client, state *sessionS
 	history := make(map[uint32]protocol.Snapshot)
 	var lastSnapTick uint32
 	var lastSnapAt time.Time
+	respawnRequested := false
 	for {
 		frame, err := c.Recv(ctx)
 		if err != nil {
@@ -607,8 +616,46 @@ func (r *Runner) recvLoop(ctx context.Context, c *client.Client, state *sessionS
 		switch protocol.MessageTypeOf(frame) {
 		case protocol.MessageEvent:
 			ev, derr := protocol.DecodeEvent(frame)
-			if derr == nil && ev.Kind == protocol.EventRoomAssigned {
-				r.recordRoom(ev.Text)
+			if derr == nil {
+				switch ev.Kind {
+				case protocol.EventRoomAssigned:
+					r.recordRoom(ev.Text)
+				case protocol.EventMatchEnded:
+					w.matchEnded = true
+					w.matchWinner = ev.ActorID
+					w.matchReason = ev.Text
+				}
+			}
+		case protocol.MessageMatchState:
+			ms, derr := protocol.DecodeMatchState(frame)
+			if derr != nil {
+				w.decodeErrors++
+				continue
+			}
+			if ms.Status == protocol.MatchStatusFinished {
+				w.matchEnded = true
+				w.matchWinner = ms.Winner
+				w.matchReason = ms.Reason
+			}
+			if !ms.Dead {
+				respawnRequested = false
+				continue
+			}
+			if r.cfg.AutoRespawn && ms.CanRespawn && !respawnRequested {
+				for _, sp := range ms.Spawns {
+					if !sp.Available {
+						continue
+					}
+					sendCtx, sendCancel := context.WithTimeout(ctx, time.Second)
+					reqErr := c.SendRespawnRequest(sendCtx, protocol.RespawnRequest{SpawnID: sp.ID})
+					sendCancel()
+					if reqErr != nil && ctx.Err() == nil {
+						return reqErr
+					}
+					respawnRequested = true
+					w.respawnsSent++
+					break
+				}
 			}
 		case protocol.MessageError:
 			msg, _ := protocol.DecodeErrorMessage(frame)
@@ -756,6 +803,12 @@ func (r *Runner) buildReport(started, ended time.Time, duration float64, workers
 		report.Client.HeartbeatsReceived += w.heartbeats
 		report.Client.BytesSent += w.bytesSent
 		report.Client.BytesReceived += w.bytesReceived
+		report.Client.RespawnsSent += w.respawnsSent
+		if w.matchEnded {
+			report.Client.MatchEnded = true
+			report.Client.MatchWinner = w.matchWinner
+			report.Client.MatchReason = w.matchReason
+		}
 		if report.Client.FirstError == "" && w.firstError != "" {
 			report.Client.FirstError = w.firstError
 		}
