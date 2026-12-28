@@ -1,0 +1,318 @@
+{
+  "protocolVersion": 1,
+  "vectors": [
+    {
+      "name": "handshake_request",
+      "kind": "handshake",
+      "value": {
+        "version": 1,
+        "accessToken": "test-access-token",
+        "clientVersion": "0.2.0",
+        "capabilities": 7,
+        "nonce": 42
+      },
+      "encodedHex": "0108011211746573742d6163636573732d746f6b656e1a05302e322e302007282a"
+    },
+    {
+      "name": "handshake_ack_ok",
+      "kind": "handshake_ack",
+      "value": {
+        "accepted": true,
+        "errorCode": 0,
+        "protocolVersion": 1,
+        "message": "ok",
+        "serverTimeMs": 1704067200000
+      },
+      "encodedHex": "020801180122026f6b2880e8c792cc31"
+    },
+    {
+      "name": "handshake_ack_version_mismatch",
+      "kind": "handshake_ack",
+      "value": {
+        "accepted": false,
+        "errorCode": 1,
+        "protocolVersion": 1,
+        "message": "protocol version mismatch: client=2 server=1",
+        "serverTimeMs": 1704067200000
+      },
+      "encodedHex": "0210011801222c70726f746f636f6c2076657273696f6e206d69736d617463683a20636c69656e743d32207365727665723d312880e8c792cc31"
+    },
+    {
+      "name": "error_message",
+      "kind": "error",
+      "value": {
+        "code": 1,
+        "message": "protocol version mismatch"
+      },
+      "encodedHex": "030801121970726f746f636f6c2076657273696f6e206d69736d61746368"
+    },
+    {
+      "name": "event_shot_fired",
+      "kind": "event",
+      "value": {
+        "kind": 5,
+        "tick": 12345,
+        "actorId": 42,
+        "targetId": 7,
+        "text": "",
+        "param1": 47,
+        "param2": 3,
+        "value": 12.5
+      },
+      "encodedHex": "04080510b960182a2007302f3803410000000000002940"
+    },
+    {
+      "name": "event_chat",
+      "kind": "event",
+      "value": {
+        "kind": 11,
+        "tick": 12346,
+        "actorId": 42,
+        "targetId": 0,
+        "text": "hello 世界",
+        "param1": 0,
+        "param2": 0,
+        "value": 0
+      },
+      "encodedHex": "04080b10ba60182a2a0c68656c6c6f20e4b896e7958c"
+    },
+    {
+      "name": "input_move_forward",
+      "kind": "input",
+      "value": {
+        "seq": 1,
+        "clientTick": 60,
+        "moveX": 0,
+        "moveZ": -1,
+        "yaw": 0,
+        "pitch": 0,
+        "buttons": 1
+      },
+      "encodedHex": "05010000003c0000000081000000800100"
+    },
+    {
+      "name": "input_look_around",
+      "kind": "input",
+      "value": {
+        "seq": 2,
+        "clientTick": 120,
+        "moveX": 0.5,
+        "moveZ": -0.5,
+        "yaw": 1.5707963267948966,
+        "pitch": 0.3490658503988659,
+        "buttons": 260
+      },
+      "encodedHex": "05020000007800000040c10040c39c0401"
+    },
+    {
+      "name": "snapshot_keyframe",
+      "kind": "snapshot_keyframe",
+      "value": {
+        "tick": 100,
+        "entities": [
+          {
+            "id": 1,
+            "pos": {
+              "x": 10.25,
+              "y": 1.5,
+              "z": -20.75
+            },
+            "yaw": 1.5707963267948966,
+            "pitch": -0.3490658503988659,
+            "vel": {
+              "x": 1.5,
+              "y": 0,
+              "z": -2.25
+            },
+            "health": 100,
+            "armor": 50,
+            "team": 1,
+            "anim": 2,
+            "flags": 257
+          },
+          {
+            "id": 300,
+            "pos": {
+              "x": -5.125,
+              "y": 0,
+              "z": 100
+            },
+            "yaw": -1.5707963267948966,
+            "pitch": 0.3490658503988659,
+            "vel": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "health": 25,
+            "armor": 0,
+            "team": 2,
+            "anim": 4,
+            "flags": 2
+          },
+          {
+            "id": 900,
+            "pos": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "yaw": 0,
+            "pitch": 0,
+            "vel": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "health": 0,
+            "armor": 0,
+            "team": 0,
+            "anim": 0,
+            "flags": 0
+          }
+        ],
+        "removed": []
+      },
+      "encodedHex": "066400000000000000030001000000900200600000d0faff00403c63c0000000e0fe6432010201012c010000b8feff00000000190000c0c39c0000000000001900020402008403000000000000000000000000000080000000000000000000000000"
+    },
+    {
+      "name": "snapshot_delta",
+      "kind": "snapshot_delta",
+      "value": {
+        "tick": 101,
+        "entities": [
+          {
+            "id": 1,
+            "pos": {
+              "x": 12.5,
+              "y": 2,
+              "z": -24
+            },
+            "yaw": 0,
+            "pitch": 0.17453292519943295,
+            "vel": {
+              "x": 1.5,
+              "y": 0,
+              "z": -2.25
+            },
+            "health": 80,
+            "armor": 50,
+            "team": 1,
+            "anim": 3,
+            "flags": 257
+          },
+          {
+            "id": 777,
+            "pos": {
+              "x": 3,
+              "y": 0.5,
+              "z": 7.25
+            },
+            "yaw": -1.5707963267948966,
+            "pitch": 0.1,
+            "vel": {
+              "x": 0,
+              "y": 1.25,
+              "z": 0
+            },
+            "health": 100,
+            "armor": 25,
+            "team": 1,
+            "anim": 1,
+            "flags": 4
+          },
+          {
+            "id": 900,
+            "pos": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "yaw": 0,
+            "pitch": 0,
+            "vel": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "health": 0,
+            "armor": 0,
+            "team": 0,
+            "anim": 0,
+            "flags": 0
+          }
+        ],
+        "removed": [
+          300
+        ]
+      },
+      "baseline": {
+        "tick": 100,
+        "entities": [
+          {
+            "id": 1,
+            "pos": {
+              "x": 10.25,
+              "y": 1.5,
+              "z": -20.75
+            },
+            "yaw": 1.5707963267948966,
+            "pitch": -0.3490658503988659,
+            "vel": {
+              "x": 1.5,
+              "y": 0,
+              "z": -2.25
+            },
+            "health": 100,
+            "armor": 50,
+            "team": 1,
+            "anim": 2,
+            "flags": 257
+          },
+          {
+            "id": 300,
+            "pos": {
+              "x": -5.125,
+              "y": 0,
+              "z": 100
+            },
+            "yaw": -1.5707963267948966,
+            "pitch": 0.3490658503988659,
+            "vel": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "health": 25,
+            "armor": 0,
+            "team": 2,
+            "anim": 4,
+            "flags": 2
+          },
+          {
+            "id": 900,
+            "pos": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "yaw": 0,
+            "pitch": 0,
+            "vel": {
+              "x": 0,
+              "y": 0,
+              "z": 0
+            },
+            "health": 0,
+            "armor": 0,
+            "team": 0,
+            "anim": 0,
+            "flags": 0
+          }
+        ],
+        "removed": []
+      },
+      "encodedHex": "06650000006400000001002c010000020001000000970020030080000000faff0000618e500309030000ff01c00000200000d0010000c03d880000a0000000641901010400"
+    }
+  ]
+}

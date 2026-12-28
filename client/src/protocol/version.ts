@@ -1,0 +1,32 @@
+/** Shared BattleBit multiplayer wire protocol (TypeScript side). */
+
+export const PROTOCOL_VERSION = 1;
+
+export enum MessageType {
+  Handshake = 1,
+  HandshakeAck = 2,
+  Error = 3,
+  Event = 4,
+  ClientInput = 5,
+  Snapshot = 6,
+}
+
+export enum ErrorCode {
+  OK = 0,
+  ProtocolVersionMismatch = 1,
+  AuthenticationFailed = 2,
+}
+
+export class ProtocolError extends Error {
+  readonly code: ErrorCode;
+
+  constructor(code: ErrorCode, message: string) {
+    super(message);
+    this.name = 'ProtocolError';
+    this.code = code;
+  }
+}
+
+export function messageTypeOf(data: Uint8Array): MessageType | 0 {
+  return data.length === 0 ? 0 : (data[0] as MessageType);
+}
