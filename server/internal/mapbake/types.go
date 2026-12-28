@@ -37,10 +37,11 @@ type Source struct {
 
 // TerrainSource describes terrain dimensions and heightmap origin.
 type TerrainSource struct {
-	Size         float64         `json:"size"`
-	PlayableSize float64         `json:"playableSize,omitempty"`
-	Resolution   float64         `json:"resolution"`
-	Heightmap    HeightmapSource `json:"heightmap"`
+	Size             float64         `json:"size"`
+	PlayableSize     float64         `json:"playableSize,omitempty"`
+	Resolution       float64         `json:"resolution"`
+	RenderResolution float64         `json:"renderResolution,omitempty"`
+	Heightmap        HeightmapSource `json:"heightmap"`
 }
 
 // HeightmapSource is either a procedural seed or a reference to a raw f32 file.
@@ -91,10 +92,11 @@ type PrefabInstance struct {
 
 // ControlPoint is a Conquest capture point.
 type ControlPoint struct {
-	ID       string  `json:"id"`
-	Name     string  `json:"name"`
-	Position Vec3    `json:"position"`
-	Radius   float64 `json:"radius"`
+	ID           string  `json:"id"`
+	Name         string  `json:"name"`
+	Position     Vec3    `json:"position"`
+	Radius       float64 `json:"radius"`
+	InitialOwner string  `json:"initialOwner,omitempty"` // ""|"neutral"|"blue"|"red"
 }
 
 // SpawnZone is a team spawn area plus explicit spawn points.
@@ -108,19 +110,21 @@ type SpawnZone struct {
 
 // VehicleSpawn is a configured vehicle spawn point.
 type VehicleSpawn struct {
-	ID       string  `json:"id"`
-	Team     string  `json:"team"`
-	Vehicle  string  `json:"vehicle"`
-	Position Vec3    `json:"position"`
-	YawDeg   float64 `json:"yawDeg,omitempty"`
+	ID              string  `json:"id"`
+	Team            string  `json:"team"`
+	Vehicle         string  `json:"vehicle"`
+	Position        Vec3    `json:"position"`
+	YawDeg          float64 `json:"yawDeg,omitempty"`
+	CooldownSeconds int     `json:"cooldownSeconds,omitempty"`
 }
 
 // BakedTerrain is the baked heightfield shared by collision and render packages.
 type BakedTerrain struct {
-	Size           float64   `json:"size"`
-	Resolution     float64   `json:"resolution"`
-	SamplesPerSide int       `json:"samplesPerSide"`
-	Heights        []float64 `json:"heights"`
+	Size             float64   `json:"size"`
+	Resolution       float64   `json:"resolution"`
+	SamplesPerSide   int       `json:"samplesPerSide"`
+	Heights          []float64 `json:"heights"`
+	RenderResolution float64   `json:"renderResolution,omitempty"`
 }
 
 // StaticBox is a world-space collision box produced from a prefab part.

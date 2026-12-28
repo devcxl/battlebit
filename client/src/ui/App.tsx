@@ -4,7 +4,14 @@ import {
   createInitialWorldUiState,
   type WorldUiState,
 } from '../render/world-renderer';
-import { loadDefaultWorldPackage } from '../render/world-loader';
+import {
+  AVAILABLE_MAPS,
+  buildWorldHref,
+  loadWorldPackageById,
+  parseWorldQuery,
+} from '../render/map-registry';
+import { parseDebugQuery } from '../render/debug-overlay';
+import { DebugOverlayControls } from './DebugOverlayControls';
 import { CommandBus } from '../state/command-bus';
 import { WorldStore } from '../state/world-store';
 import { useWorldStore } from '../state/use-world-store';
@@ -88,27 +95,40 @@ export function App() {
   const [resetNewPassword, setResetNewPassword] = useState('');
 
   useEffect(() => {
+    let cancelled = false;
     let renderer: WorldRenderer | undefined;
-    try {
-      if (mountRef.current) {
-        const pkg = loadDefaultWorldPackage();
+    const query = parseWorldQuery(window.location.search);
+    const debugQuery = parseDebugQuery(window.location.search);
+    async function initWorld() {
+      try {
+        const pkg = await loadWorldPackageById(query.mapId);
+        if (cancelled || !mountRef.current) return;
         renderer = new WorldRenderer(mountRef.current, pkg, {
           store,
           commandBus: bus,
           initialPreset: 'overview',
+          debug: debugQuery.enabled,
+          debugLayers: debugQuery.layers,
         });
+      } catch (err) {
+        if (cancelled) return;
+        store.update({
+          status: 'error',
+          error: err instanceof Error ? err.message : String(err),
+          stats: null,
+          presetId: '',
+          presets: [],
+          mapId: query.mapId,
+          debug: null,
+        });
+        store.flushNow();
       }
-    } catch (err) {
-      store.update({
-        status: 'error',
-        error: err instanceof Error ? err.message : String(err),
-        stats: null,
-        presetId: '',
-        presets: [],
-      });
-      store.flushNow();
     }
-    return () => renderer?.dispose();
+    void initWorld();
+    return () => {
+      cancelled = true;
+      renderer?.dispose();
+    };
   }, [store, bus]);
 
   useEffect(() => {
@@ -364,7 +384,9 @@ export function App() {
       <div className="scene" ref={mountRef} data-testid="scene-mount" />
       <section className="panel">
         <h1>BattleBit Remastered 多人版</h1>
-        <p>新客户端静态世界渲染（旧 400m 训练图）与本地账号登录；联机玩法将在后续里程碑接入。</p>
+        <p>
+          新客户端静态世界渲染（旧 400m 调试图与 2km 新图 Saltline）与本地账号登录；联机玩法将在后续里程碑接入。
+        </p>
         <dl>
           <dt>API 健康</dt>
           <dd data-testid="api-health">
@@ -661,6 +683,21 @@ export function App() {
               构建场景…
             </p>
           )}
+
+          <div className="map-links" aria-label="地图选择" data-testid="map-links">
+            {AVAILABLE_MAPS.map((map) => (
+              <a
+                key={map.id}
+                className={map.id === world.mapId ? 'preset active' : 'preset'}
+                data-testid={`map-link-${map.id}`}
+                href={buildWorldHref(map.id, Boolean(world.debug?.enabled))}
+              >
+                {map.id === world.mapId ? `当前：${map.id}` : map.label}
+              </a>
+            ))}
+          </div>
+
+          <DebugOverlayControls debug={world.debug} bus={bus} />
 
           <div className="presets" aria-label="相机机位">
             {world.presets.map((preset) => (

@@ -33,9 +33,13 @@ func main() {
 	limits.RateBurst = floatEnv("GAME_RATE_BURST", limits.RateBurst)
 	limits.RatePerSecond = floatEnv("GAME_RATE_PER_SEC", limits.RatePerSecond)
 
-	roomPool := game.DefaultRoomPoolConfig()
+	roomPool, err := game.RoomPoolConfigForPreset(getenv("GAME_ROOM_PRESET", game.RoomPresetDebug400m))
+	if err != nil {
+		log.Fatalf("init room pool preset: %v", err)
+	}
 	roomPool.IDPrefix = getenv("GAME_ROOM_PREFIX", roomPool.IDPrefix)
 	roomPool.Template.Map = getenv("GAME_ROOM_MAP", roomPool.Template.Map)
+	roomPool.Template.MapPath = getenv("GAME_ROOM_MAP_PATH", roomPool.Template.MapPath)
 	roomPool.Template.Mode = getenv("GAME_ROOM_MODE", roomPool.Template.Mode)
 	roomPool.Template.MaxPlayers = intEnv("GAME_ROOM_MAX_PLAYERS", roomPool.Template.MaxPlayers)
 	roomPool.Template.FullPolicy = game.FullPolicy(getenv("GAME_ROOM_FULL_POLICY", string(roomPool.Template.FullPolicy)))

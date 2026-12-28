@@ -24,9 +24,28 @@ const (
 	FullPolicyNewRoom FullPolicy = "new_room"
 )
 
-// RoomTemplate configures the official room pool.
+// Official room presets. Both are configurable and can be overridden through
+// environment variables or Config.RoomPool.
+const (
+	// RoomPresetDebug400m keeps the legacy 400m map as a <=32 player debug room.
+	RoomPresetDebug400m = "debug-400m"
+	// RoomPresetConquest256 is the official 128v128 (256-player) conquest room
+	// on the 2km saltline map.
+	RoomPresetConquest256 = "conquest-256"
+)
+
+const (
+	legacyDebugMap        = "training-400m"
+	officialConquestMap   = "saltline-2km"
+	conquest256Mode       = "conquest-256"
+	legacyDebugMaxPlayers = 32
+	officialConquestMax   = 256
+)
+
+// RoomTemplate configures an official room pool template.
 type RoomTemplate struct {
 	Map               string
+	MapPath           string // optional collision package path override
 	Mode              string
 	MaxPlayers        int
 	FullPolicy        FullPolicy
@@ -48,15 +67,45 @@ type RoomPoolConfig struct {
 func DefaultRoomPoolConfig() RoomPoolConfig {
 	return RoomPoolConfig{
 		Template: RoomTemplate{
-			Map:               "training-400m",
+			Map:               legacyDebugMap,
 			Mode:              "conquest",
-			MaxPlayers:        32,
+			MaxPlayers:        legacyDebugMaxPlayers,
 			FullPolicy:        FullPolicyQueue,
 			MaxRooms:          8,
 			InitialRooms:      1,
 			EmptyReclaimDelay: 30 * time.Second,
 		},
 		IDPrefix: "room",
+	}
+}
+
+// DefaultConquest256RoomPoolConfig returns the official 128v128 (256-player)
+// Conquest room template on saltline-2km. It expands rooms up to MaxRooms
+// before queueing; map path is resolved from shared/maps/<map>/baked.
+func DefaultConquest256RoomPoolConfig() RoomPoolConfig {
+	return RoomPoolConfig{
+		Template: RoomTemplate{
+			Map:               officialConquestMap,
+			Mode:              conquest256Mode,
+			MaxPlayers:        officialConquestMax,
+			FullPolicy:        FullPolicyNewRoom,
+			MaxRooms:          4,
+			InitialRooms:      1,
+			EmptyReclaimDelay: 30 * time.Second,
+		},
+		IDPrefix: "room",
+	}
+}
+
+// RoomPoolConfigForPreset returns the named official preset configuration.
+func RoomPoolConfigForPreset(preset string) (RoomPoolConfig, error) {
+	switch preset {
+	case "", RoomPresetDebug400m:
+		return DefaultRoomPoolConfig(), nil
+	case RoomPresetConquest256:
+		return DefaultConquest256RoomPoolConfig(), nil
+	default:
+		return RoomPoolConfig{}, fmt.Errorf("unknown room preset %q (want %s or %s)", preset, RoomPresetDebug400m, RoomPresetConquest256)
 	}
 }
 
@@ -156,11 +205,22 @@ func newRoomPool(cfg RoomPoolConfig, mapPath string, seed int64, inputLimits sim
 	if err != nil {
 		return nil, err
 	}
+	if normalized.Template.MapPath == "" {
+		switch {
+		case mapPath != "":
+			normalized.Template.MapPath = mapPath
+		default:
+			normalized.Template.MapPath = simroom.FindMapPath(normalized.Template.Map)
+		}
+	}
+	if normalized.Template.MapPath == "" {
+		return nil, fmt.Errorf("map %q: baked collision package not found", normalized.Template.Map)
+	}
 	p := &RoomPool{
 		cfg:         normalized,
 		rooms:       make(map[string]*Room),
 		now:         time.Now,
-		mapPath:     mapPath,
+		mapPath:     normalized.Template.MapPath,
 		simSeed:     seed,
 		inputLimits: inputLimits,
 		aoiConfig:   aoiCfg,

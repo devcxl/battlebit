@@ -215,10 +215,14 @@ func (c Config) normalize() (Config, error) {
 	return c, nil
 }
 
-// DefaultMapPath locates the baked training-400m collision package across
-// common working directories and source-tree layouts.
-func DefaultMapPath() string {
-	rel := filepath.Join("shared", "maps", "training-400m", "baked", "collision.json")
+// FindMapPath locates shared/maps/<mapID>/baked/collision.json across common
+// working directories and source-tree layouts. Map IDs are validated to avoid
+// path traversal when configured through environment variables.
+func FindMapPath(mapID string) string {
+	if mapID == "" || filepath.Base(mapID) != mapID || mapID == "." || mapID == ".." {
+		return ""
+	}
+	rel := filepath.Join("shared", "maps", mapID, "baked", "collision.json")
 	candidates := []string{
 		rel,
 		filepath.Join("..", rel),
@@ -239,6 +243,11 @@ func DefaultMapPath() string {
 		}
 	}
 	return ""
+}
+
+// DefaultMapPath locates the baked training-400m collision package.
+func DefaultMapPath() string {
+	return FindMapPath("training-400m")
 }
 
 // SpawnZone is a normalized spawn description derived from the baked package.

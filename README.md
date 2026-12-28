@@ -42,7 +42,8 @@ go build ./...
 - 本地/测试无证书时 `cmd/game` 使用自签 ECDSA P-256 证书；生产用 `WT_CERT_FILE`/`WT_KEY_FILE`，Compose 暴露 `WT_UDP_PORT`（默认 4433/udp）。
 - 权威仿真：`server/internal/room` 每 Room 独立 goroutine、60Hz 固定阶段、确定性 RNG、稳定实体槽位、服务端移动/碰撞（消费地图碰撞包、≤0.4m 台阶上步、输入校验），向客户端发送 `AuthorityState`（已处理 seq + 权威状态）与按 AOI 裁剪的 `Snapshot`（64m 网格、128m+16m 滞回、近距 20Hz/远距 10Hz、基于客户端确认基线的 delta + 周期关键帧、常发实体不裁剪；`server/internal/aoi`）；`SnapshotAck` 与协议 7/8 号消息见 `docs/dev/protocol.md`、`docs/dev/aoi.md`、`docs/dev/aoi-report.md`。
 - 客户端预测：`client/src/net/`（碰撞/移动物理与 Go 对齐、预测器回滚重放与平滑校正、WebSocket 会话）；登录后可在 UI「联机移动」面板加入房间并用 WASD/Shift/Space 移动，面板显示本地/权威位置、延迟与未确认输入。
-- 官方房间池：配置化 `training-400m` / `conquest` / 32 人调试房（`GAME_ROOM_*` 可配），空房 30s 延迟回收（可配），满员可排队或自动开新房（`GAME_ROOM_FULL_POLICY=queue|new_room`）；`/internal/rooms` 返回实时房间列表并要求 `X-Service-Token`（`SERVICE_TOKEN`，开发默认 `battlebit-dev-service-token`）。
+- 官方房间池：预设 `GAME_ROOM_PRESET=debug-400m`（默认，`training-400m` / `conquest` / 32 人调试房）或 `conquest-256`（`saltline-2km` 2km 新图 / `conquest-256` / 256 人），单项参数仍可用 `GAME_ROOM_*` 覆盖；空房 30s 延迟回收（可配），满员可排队或自动开新房（`GAME_ROOM_FULL_POLICY=queue|new_room`）；`/internal/rooms` 返回实时房间列表并要求 `X-Service-Token`（`SERVICE_TOKEN`，开发默认 `battlebit-dev-service-token`）。
+- 地图与渲染：`shared/maps/training-400m`（旧 400m 调试图）与 `shared/maps/saltline-2km`（2km 新图）统一烘焙；客户端默认加载旧图，`?map=saltline-2km` 切换新图，`?debug=1` 或 F3/右侧面板开启调试叠加层（碰撞盒/高度场/据点/出生区/载具点）；详见 `docs/dev/new-map.md`、`docs/dev/render-check-2km.md`。
 - Headless 客户端：`server/internal/game/client`（`DialWebSocket` / `DialWebTransport`、`Options.RoomID`、`ListServers`），CLI 示例 `cd server && go run ./cmd/headless-client -transport ws -url ws://localhost:8081/ws -token "$TOKEN" -room room-1`；`-list-servers -api-url https://localhost -token "$TOKEN" -insecure` 查询服务器列表；`-wait-room 10s` 排队等待分配。
 
 ## Docker Compose 部署

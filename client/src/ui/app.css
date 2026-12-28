@@ -251,13 +251,40 @@ body,
 }
 
 .preset {
+  display: inline-block;
   padding: 5px 8px;
   border: 1px solid #2a3644;
   border-radius: 6px;
   background: transparent;
   color: #b9c6d4;
   font-size: 11px;
+  text-decoration: none;
   cursor: pointer;
+}
+
+.map-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 10px;
+}
+
+.debug-layers {
+  border-top: 1px solid #1e2833;
+  margin-bottom: 10px;
+  padding-top: 8px;
+}
+
+.debug-layers h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.debug-layer-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 6px 0;
 }
 
 .preset.active {

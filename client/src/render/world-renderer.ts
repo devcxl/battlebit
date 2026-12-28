@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import { buildCameraPresets } from './camera-presets';
 import { buildWorld, disposeBuiltWorld, type BuiltWorld } from './chunk-builder';
+import {
+  DEBUG_LAYER_IDS,
+  DebugOverlay,
+  debugOverlayStateWithRender,
+  type DebugLayerFlags,
+  type DebugLayerId,
+  type DebugOverlayRenderInfo,
+  type DebugOverlayViewState,
+} from './debug-overlay';
 import { computeFrameStats, type CameraPreset, type RenderStats } from './stats';
 import type { RenderPackage } from './world-package';
 import { CommandBus } from '../state/command-bus';
@@ -12,16 +21,30 @@ export interface WorldUiState {
   stats: RenderStats | null;
   presetId: string;
   presets: CameraPreset[];
+  mapId: string;
+  debug: DebugOverlayViewState | null;
 }
 
 export function createInitialWorldUiState(): WorldUiState {
-  return { status: 'loading', error: null, stats: null, presetId: '', presets: [] };
+  return {
+    status: 'loading',
+    error: null,
+    stats: null,
+    presetId: '',
+    presets: [],
+    mapId: '',
+    debug: null,
+  };
 }
 
 export interface WorldRendererOptions {
   store?: WorldStore<WorldUiState>;
   commandBus?: CommandBus;
   initialPreset?: string;
+  /** 是否默认开启调试叠加层（通常来自 ?debug=1）。 */
+  debug?: boolean;
+  /** 初始调试图层可见性（来自 ?layers=...）。 */
+  debugLayers?: Partial<DebugLayerFlags>;
 }
 
 export interface WorldDebugApi {
@@ -32,6 +55,17 @@ export interface WorldDebugApi {
   getCamera(): { position: [number, number, number]; target: [number, number, number] };
   getWorld(): BuiltWorld;
   getRendererInfo(): { calls: number; triangles: number; geometries: number };
+  getDebug(): DebugOverlayViewState;
+  setDebugEnabled(enabled: boolean): void;
+  setDebugLayer(layer: DebugLayerId, visible: boolean): boolean;
+  toggleDebugLayer(layer: DebugLayerId): boolean;
+  getDebugRenderInfo(): DebugOverlayRenderInfo | null;
+}
+
+interface OrbitControllerOptions {
+  maxDistance: number;
+  moveSpeed: number;
+  sprintSpeed: number;
 }
 
 /** 简单轨道相机：拖拽旋转、滚轮缩放、WASD 平移（Canvas 聚焦时）。 */
@@ -41,14 +75,20 @@ class OrbitCameraController {
   private readonly target = new THREE.Vector3();
   private readonly spherical = new THREE.Spherical();
   private readonly keys = new Set<string>();
+  private readonly options: OrbitControllerOptions;
   private dragging = false;
   private lastX = 0;
   private lastY = 0;
   presetId = '';
 
-  constructor(camera: THREE.PerspectiveCamera, dom: HTMLCanvasElement) {
+  constructor(
+    camera: THREE.PerspectiveCamera,
+    dom: HTMLCanvasElement,
+    options: OrbitControllerOptions,
+  ) {
     this.camera = camera;
     this.dom = dom;
+    this.options = options;
     dom.addEventListener('pointerdown', this.onPointerDown);
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
@@ -89,7 +129,8 @@ class OrbitCameraController {
     if (dir.lengthSq() < 1e-6) return;
     dir.normalize();
     const side = new THREE.Vector3(-dir.z, 0, dir.x);
-    const speed = (this.keys.has('ShiftLeft') ? 64 : 28) * dt;
+    const speed =
+      (this.keys.has('ShiftLeft') ? this.options.sprintSpeed : this.options.moveSpeed) * dt;
     const move = new THREE.Vector3()
       .addScaledVector(dir, forward * speed)
       .addScaledVector(side, right * speed);
@@ -146,7 +187,7 @@ class OrbitCameraController {
     const scale = Math.exp(event.deltaY * 0.001);
     offset.multiplyScalar(scale);
     if (offset.length() < 2) offset.setLength(2);
-    if (offset.length() > 760) offset.setLength(760);
+    if (offset.length() > this.options.maxDistance) offset.setLength(this.options.maxDistance);
     this.camera.position.copy(this.target).add(offset);
     this.camera.lookAt(this.target);
   };
@@ -176,6 +217,7 @@ export class WorldRenderer {
   private readonly built!: BuiltWorld;
   private readonly controls!: OrbitCameraController;
   private readonly light!: THREE.DirectionalLight;
+  private readonly debugOverlay!: DebugOverlay;
   private readonly store?: WorldStore<WorldUiState>;
   private readonly commandBus?: CommandBus;
   private readonly unregisterCommands: Array<() => void> = [];
@@ -186,6 +228,8 @@ export class WorldRenderer {
   private disposed = false;
   private currentPresetId!: string;
   private lastStats: RenderStats | null = null;
+  private lastMainRenderInfo = { calls: 0, triangles: 0 };
+  private debugRenderInfo: DebugOverlayRenderInfo | null = null;
 
   constructor(container: HTMLElement, pkg: RenderPackage, options: WorldRendererOptions = {}) {
     this.container = container;
@@ -204,11 +248,13 @@ export class WorldRenderer {
     }
     this.renderer = renderer;
     let built: BuiltWorld | null = null;
+    let debugOverlay: DebugOverlay | null = null;
     try {
       built = buildWorld(pkg);
       this.built = built;
       this.presets = buildCameraPresets(pkg);
       this.currentPresetId = options.initialPreset ?? this.presets[0]?.id ?? '';
+      const mapSize = pkg.terrain.size;
 
       const width = Math.max(container.clientWidth, 1);
       const height = Math.max(container.clientHeight, 1);
@@ -227,7 +273,7 @@ export class WorldRenderer {
 
       this.scene = new THREE.Scene();
       this.scene.background = new THREE.Color(0x9db7d4);
-      this.scene.fog = new THREE.Fog(0x9db7d4, 180, 620);
+      this.scene.fog = new THREE.Fog(0x9db7d4, mapSize * 0.45, mapSize * 1.55);
       this.scene.add(this.built.group);
 
       const hemi = new THREE.HemisphereLight(0xdfeeff, 0x40352b, 1.3);
@@ -247,15 +293,25 @@ export class WorldRenderer {
       this.scene.add(this.light);
       this.scene.add(this.light.target);
 
-      this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, 1400);
-      this.controls = new OrbitCameraController(this.camera, this.renderer.domElement);
+      this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, Math.max(1400, mapSize * 2.6));
+      this.controls = new OrbitCameraController(this.camera, this.renderer.domElement, {
+        maxDistance: Math.max(760, mapSize * 1.9),
+        moveSpeed: Math.max(28, mapSize * 0.07),
+        sprintSpeed: Math.max(64, mapSize * 0.16),
+      });
       const initial =
         this.presets.find((p) => p.id === this.currentPresetId) ?? this.presets[0];
       if (initial) this.applyPresetInternal(initial);
 
+      debugOverlay = new DebugOverlay(pkg);
+      this.debugOverlay = debugOverlay;
+      if (options.debugLayers) debugOverlay.setLayers(options.debugLayers);
+      debugOverlay.setEnabled(options.debug === true);
+
       this.registerCommands();
       this.setupResize();
       this.installDebugApi();
+      window.addEventListener('keydown', this.onDebugKeyDown);
 
       // 初始发布 ready 状态，后续每帧更新经 WorldStore 10Hz 节流才进入 React。
       if (this.store) {
@@ -265,6 +321,8 @@ export class WorldRenderer {
           stats: null,
           presetId: this.currentPresetId,
           presets: this.presets,
+          mapId: this.package.mapId,
+          debug: debugOverlayStateWithRender(debugOverlay.getState(), null),
         });
         this.store.flushNow();
       }
@@ -273,6 +331,7 @@ export class WorldRenderer {
       this.frameHandle = requestAnimationFrame(this.loop);
     } catch (error) {
       if (built) disposeBuiltWorld(built);
+      debugOverlay?.dispose();
       this.renderer.dispose();
       this.renderer.domElement.remove();
       throw error;
@@ -291,6 +350,30 @@ export class WorldRenderer {
     return this.lastStats;
   }
 
+  getDebug(): DebugOverlayViewState {
+    return debugOverlayStateWithRender(this.debugOverlay.getState(), this.debugRenderInfo);
+  }
+
+  setDebugEnabled(enabled: boolean): void {
+    this.debugOverlay.setEnabled(enabled);
+    if (!enabled) this.debugRenderInfo = null;
+    this.publishState();
+  }
+
+  setDebugLayer(layer: DebugLayerId, visible: boolean): boolean {
+    if (!DEBUG_LAYER_IDS.includes(layer)) return false;
+    this.debugOverlay.setLayer(layer, visible);
+    this.publishState();
+    return true;
+  }
+
+  toggleDebugLayer(layer: DebugLayerId): boolean {
+    if (!DEBUG_LAYER_IDS.includes(layer)) return false;
+    const visible = this.debugOverlay.toggleLayer(layer);
+    this.publishState();
+    return visible;
+  }
+
   private applyPresetInternal(preset: CameraPreset): void {
     this.currentPresetId = preset.id;
     this.controls.applyPreset(preset);
@@ -301,6 +384,31 @@ export class WorldRenderer {
     this.unregisterCommands.push(
       this.commandBus.register<string>('camera.setPreset', (presetId) => {
         if (typeof presetId === 'string') this.setPreset(presetId);
+      }),
+    );
+    this.unregisterCommands.push(
+      this.commandBus.register<boolean>('debug.setEnabled', (enabled) => {
+        if (typeof enabled === 'boolean') this.setDebugEnabled(enabled);
+      }),
+    );
+    this.unregisterCommands.push(
+      this.commandBus.register('debug.toggle', () => {
+        this.setDebugEnabled(!this.debugOverlay.isEnabled());
+      }),
+    );
+    this.unregisterCommands.push(
+      this.commandBus.register<{ layer: DebugLayerId; visible: boolean }>(
+        'debug.setLayer',
+        (payload) => {
+          if (payload && typeof payload === 'object') {
+            this.setDebugLayer(payload.layer, payload.visible);
+          }
+        },
+      ),
+    );
+    this.unregisterCommands.push(
+      this.commandBus.register<DebugLayerId>('debug.toggleLayer', (layer) => {
+        if (typeof layer === 'string') this.toggleDebugLayer(layer);
       }),
     );
   }
@@ -342,13 +450,25 @@ export class WorldRenderer {
       }),
       getWorld: () => this.built,
       getRendererInfo: () => ({
-        calls: this.renderer.info.render.calls,
-        triangles: this.renderer.info.render.triangles,
+        calls: this.lastMainRenderInfo.calls,
+        triangles: this.lastMainRenderInfo.triangles,
         geometries: this.renderer.info.memory.geometries,
       }),
+      getDebug: () => this.getDebug(),
+      setDebugEnabled: (enabled) => this.setDebugEnabled(enabled),
+      setDebugLayer: (layer, visible) => this.setDebugLayer(layer, visible),
+      toggleDebugLayer: (layer) => this.toggleDebugLayer(layer),
+      getDebugRenderInfo: () => this.debugRenderInfo,
     };
     (window as unknown as { __worldDebug?: WorldDebugApi }).__worldDebug = debug;
   }
+
+  private onDebugKeyDown = (event: KeyboardEvent): void => {
+    if (event.key === 'F3') {
+      event.preventDefault();
+      this.setDebugEnabled(!this.debugOverlay.isEnabled());
+    }
+  };
 
   private publishState(): void {
     if (!this.store) return;
@@ -358,6 +478,8 @@ export class WorldRenderer {
       stats: this.lastStats,
       presetId: this.currentPresetId,
       presets: this.presets,
+      mapId: this.package.mapId,
+      debug: debugOverlayStateWithRender(this.debugOverlay.getState(), this.debugRenderInfo),
     });
   }
 
@@ -380,10 +502,26 @@ export class WorldRenderer {
     this.frameIndex += 1;
 
     this.renderer.render(this.scene, this.camera);
-    this.lastStats = computeFrameStats(this.built, this.camera, {
+    const mainRenderInfo = {
       calls: this.renderer.info.render.calls,
       triangles: this.renderer.info.render.triangles,
-    });
+    };
+    this.lastMainRenderInfo = mainRenderInfo;
+    this.lastStats = computeFrameStats(this.built, this.camera, mainRenderInfo);
+
+    // 调试叠加层独立场景渲染：主渲染统计在叠加层渲染前采集，两者互不影响。
+    if (this.debugOverlay.isEnabled()) {
+      this.renderer.autoClear = false;
+      this.renderer.clearDepth();
+      this.renderer.render(this.debugOverlay.scene, this.camera);
+      this.debugRenderInfo = {
+        calls: this.renderer.info.render.calls,
+        triangles: this.renderer.info.render.triangles,
+      };
+      this.renderer.autoClear = true;
+    } else {
+      this.debugRenderInfo = null;
+    }
     this.publishState();
   };
 
@@ -394,7 +532,9 @@ export class WorldRenderer {
     for (const unregister of this.unregisterCommands) unregister();
     this.unregisterCommands.length = 0;
     this.resizeObserver?.disconnect();
+    window.removeEventListener('keydown', this.onDebugKeyDown);
     this.controls.dispose();
+    this.debugOverlay.dispose();
     disposeBuiltWorld(this.built);
     this.renderer.dispose();
     this.renderer.domElement.remove();
