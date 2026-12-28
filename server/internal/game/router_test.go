@@ -1,19 +1,16 @@
-package game
+package game_test
 
 import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	"github.com/gin-gonic/gin"
+	"github.com/devcxl/battlebit/server/internal/game"
 )
 
-func init() {
-	gin.SetMode(gin.TestMode)
-}
-
 func TestHealthz(t *testing.T) {
-	router := NewRouter()
+	srv, _ := newTestServer(t, nil)
+	router := srv.Router()
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
 	if rec.Code != http.StatusOK {
@@ -22,7 +19,8 @@ func TestHealthz(t *testing.T) {
 }
 
 func TestInternalPlaceholders(t *testing.T) {
-	router := NewRouter()
+	srv, _ := newTestServer(t, nil)
+	router := srv.Router()
 	for _, path := range []string{"/internal/rooms", "/internal/session"} {
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, path, nil))
@@ -32,11 +30,12 @@ func TestInternalPlaceholders(t *testing.T) {
 	}
 }
 
-func TestWSPlaceholder(t *testing.T) {
-	router := NewRouter()
+func TestWSRequiresUpgrade(t *testing.T) {
+	srv, _ := newTestServer(t, nil)
 	rec := httptest.NewRecorder()
-	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/ws", nil))
-	if rec.Code != http.StatusNotImplemented {
-		t.Fatalf("/ws status = %d, want 501", rec.Code)
+	srv.Router().ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/ws", nil))
+	if rec.Code == http.StatusOK || rec.Code == http.StatusNotImplemented {
+		t.Fatalf("/ws plain GET status = %d, want websocket handshake error", rec.Code)
 	}
+	_ = game.DefaultLimits()
 }

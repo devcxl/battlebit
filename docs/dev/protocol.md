@@ -17,7 +17,7 @@
 | 字段 | 编号 | 类型 | 说明 |
 | --- | --- | --- | --- |
 | `version` | 1 | uint32 | 客户端协议版本 |
-| `accessToken` | 2 | string | EdDSA JWT；本层只做非空占位校验，真实验签在网关层接入 |
+| `accessToken` | 2 | string | EdDSA JWT；`protocol.NegotiateHandshake` 只做非空校验，游戏网关层用 `JWT_PUBLIC_KEY` 验签（签名/alg/typ/issuer/aud/过期/`sub`/`sid`） |
 | `clientVersion` | 3 | string | 客户端发布版本（如 `0.2.0`） |
 | `capabilities` | 4 | uint64 | 能力位掩码，预留 |
 | `nonce` | 5 | uint64 | 预留 |
@@ -38,7 +38,14 @@
 | --- | --- | --- |
 | 0 | `OK` | 成功 |
 | 1 | `ProtocolVersionMismatch` | 协议版本不匹配，握手被拒绝 |
-| 2 | `AuthenticationFailed` | 占位认证失败（缺失 token） |
+| 2 | `AuthenticationFailed` | 缺失/非法/过期/验签失败的 token（网关层） |
+| 3 | `RateLimited` | 单连接消息速率超限（网关层，回 `Error` 后断开） |
+| 4 | `MessageTooLarge` | 单帧超过大小上限（网关层，回 `Error` 后断开） |
+| 5 | `IdleTimeout` | 空闲超时（网关层，回 `Error` 后断开） |
+| 6 | `InvalidMessage` | 非法帧/消息类型/解码失败（网关层，回 `Error` 后断开） |
+| 7 | `ServerFull` | 并发会话已满（网关层，`HandshakeAck` 拒绝） |
+
+3–7 为同版本追加的错误码，不改变既有消息布局与 golden 向量。
 
 - 双端入口：Go `NegotiateHandshake(req, serverTimeMs) (HandshakeAck, error)`；TS `negotiateHandshake(req, serverTimeMs) -> { ack, error }`。拒绝时仍返回可编码发送的 `HandshakeAck`，同时给出 `ProtocolError{code, message}`（TS 为 `ProtocolError` 继承 `Error`，`code` 字段为 `ErrorCode`）。传输层收到该应答后应发送并关闭连接。
 
@@ -210,3 +217,11 @@ per updated entity:
 5. 评审 golden 文件 diff，确认 `protocolVersion` 与兼容策略一致。
 
 注意：`UPDATE_GOLDEN=1` 只在明确变更协议时手动使用；日常 CI 只校验不生成。
+
+## 7. 网关传输帧约定
+
+- WebSocket：一个二进制 WebSocket 消息承载一帧完整协议消息（保留消息边界）；文本帧非法。
+- WebTransport 可靠流：客户端打开一条双向流作为可靠通道，每帧前加 4 字节大端长度前缀（含类型字节的完整应用帧长度）；服务端在同一双向流上按相同格式回写。
+- WebTransport datagram：一个 datagram 承载一帧完整协议消息，无长度前缀。
+- 心跳：空载荷帧（WebTransport 空 datagram / WebSocket 空二进制消息 / 可靠流长度 0），服务端按间隔发送、客户端回空心跳；任意入站帧刷新空闲计时。网关默认限制（可配置）为可靠/WS 单帧 4096B、datagram 1024B、每连接 240 突发/120 条每秒、握手超时 5s、心跳 5s、空闲超时 30s。
+- 连接建立首帧必须为 `Handshake`（WebTransport 在首条可靠双向流上，WebSocket 为首条二进制消息）；版本不匹配回 `HandshakeAck{errorCode=1}`，令牌校验失败回 `HandshakeAck{errorCode=2}` 后关闭。详见 `docs/dev/gateway.md`。

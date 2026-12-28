@@ -1,20 +1,166 @@
 package main
 
 import (
+	"crypto/tls"
+	"errors"
 	"log"
+	"net"
+	"net/http"
 	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
 
+	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/game"
 )
 
 func main() {
-	port := os.Getenv("PORT")
-	if port == "" {
-		port = "8081"
+	port := getenv("PORT", "8081")
+	httpAddr := ":" + port
+
+	verifier, err := auth.NewTokenVerifier(os.Getenv("JWT_PUBLIC_KEY"), getenv("JWT_ISSUER", auth.JWTIssuer))
+	if err != nil {
+		log.Fatalf("init jwt verifier: %v", err)
 	}
-	router := game.NewRouter()
-	log.Printf("game listening on :%s", port)
-	if err := router.Run(":" + port); err != nil {
-		log.Fatalf("game server: %v", err)
+
+	limits := game.DefaultLimits()
+	limits.MaxReliableMessage = intEnv("GAME_MAX_RELIABLE_MESSAGE", limits.MaxReliableMessage)
+	limits.MaxDatagramMessage = intEnv("GAME_MAX_DATAGRAM_MESSAGE", limits.MaxDatagramMessage)
+	limits.RateBurst = floatEnv("GAME_RATE_BURST", limits.RateBurst)
+	limits.RatePerSecond = floatEnv("GAME_RATE_PER_SEC", limits.RatePerSecond)
+
+	srv, err := game.NewServer(game.Config{
+		Verifier:          verifier,
+		Limits:            limits,
+		HandshakeTimeout:  durationEnv("GAME_HANDSHAKE_TIMEOUT", 5*time.Second),
+		HeartbeatInterval: durationEnv("GAME_HEARTBEAT_INTERVAL", 5*time.Second),
+		IdleTimeout:       durationEnv("GAME_IDLE_TIMEOUT", 30*time.Second),
+		MaxSessions:       intEnv("GAME_MAX_SESSIONS", 256),
+		AllowedOrigins:    splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
+		RoomName:          getenv("GAME_ROOM_NAME", "room-1"),
+		WebTransportPath:  getenv("GAME_WT_PATH", "/webtransport"),
+	})
+	if err != nil {
+		log.Fatalf("init game server: %v", err)
 	}
+
+	httpServer := &http.Server{Addr: httpAddr, Handler: srv.Router()}
+	go func() {
+		log.Printf("game HTTP/WS listening on %s", httpAddr)
+		if err := httpServer.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Fatalf("game HTTP server: %v", err)
+		}
+	}()
+
+	wtAddr := getenv("WT_ADDR", ":4433")
+	wtErr := make(chan error, 1)
+	if wtAddr != "" && wtAddr != "off" && wtAddr != "disabled" {
+		cert, err := loadTLSCert()
+		if err != nil {
+			log.Fatalf("load WebTransport TLS cert: %v", err)
+		}
+		udpAddr, err := net.ResolveUDPAddr("udp", wtAddr)
+		if err != nil {
+			log.Fatalf("resolve WT_ADDR %q: %v", wtAddr, err)
+		}
+		conn, err := net.ListenUDP("udp", udpAddr)
+		if err != nil {
+			log.Fatalf("listen WebTransport UDP %s: %v", wtAddr, err)
+		}
+		errCh, err := srv.StartWebTransport(conn, &tls.Config{Certificates: []tls.Certificate{cert}})
+		if err != nil {
+			log.Fatalf("start WebTransport: %v", err)
+		}
+		log.Printf("game WebTransport listening on udp %s path=%s", conn.LocalAddr(), getenv("GAME_WT_PATH", "/webtransport"))
+		go func() { wtErr <- <-errCh }()
+	}
+
+	sigCh := make(chan os.Signal, 1)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
+	select {
+	case sig := <-sigCh:
+		log.Printf("game shutting down on %s", sig)
+	case err := <-wtErr:
+		if err != nil {
+			log.Printf("game WebTransport stopped: %v", err)
+		}
+	}
+	_ = httpServer.Close()
+	_ = srv.Close()
+}
+
+func loadTLSCert() (tls.Certificate, error) {
+	certFile := strings.TrimSpace(os.Getenv("WT_CERT_FILE"))
+	keyFile := strings.TrimSpace(os.Getenv("WT_KEY_FILE"))
+	if certFile != "" || keyFile != "" {
+		if certFile == "" || keyFile == "" {
+			return tls.Certificate{}, errors.New("WT_CERT_FILE and WT_KEY_FILE must both be set")
+		}
+		return tls.LoadX509KeyPair(certFile, keyFile)
+	}
+	log.Printf("WT_CERT_FILE/WT_KEY_FILE not set, using self-signed development certificate")
+	return game.GenerateSelfSignedTLSCert()
+}
+
+func getenv(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func intEnv(key string, fallback int) int {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n <= 0 {
+		log.Printf("invalid %s=%q, using %d", key, v, fallback)
+		return fallback
+	}
+	return n
+}
+
+func floatEnv(key string, fallback float64) float64 {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	f, err := strconv.ParseFloat(v, 64)
+	if err != nil || f <= 0 {
+		log.Printf("invalid %s=%q, using %v", key, v, fallback)
+		return fallback
+	}
+	return f
+}
+
+func durationEnv(key string, fallback time.Duration) time.Duration {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil || d <= 0 {
+		log.Printf("invalid %s=%q, using %s", key, v, fallback)
+		return fallback
+	}
+	return d
+}
+
+func splitList(v string) []string {
+	if strings.TrimSpace(v) == "" {
+		return nil
+	}
+	parts := strings.Split(v, ",")
+	out := make([]string, 0, len(parts))
+	for _, p := range parts {
+		if p = strings.TrimSpace(p); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
