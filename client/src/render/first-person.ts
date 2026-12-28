@@ -14,6 +14,8 @@ export interface LocalPlayerPose {
   pitch: number;
   aiming?: boolean;
   sprinting?: boolean;
+  /** Optional eye height override (vehicles use a lower seated eye height). */
+  eyeHeight?: number;
 }
 
 export interface FirstPersonCameraPose {
@@ -31,8 +33,9 @@ export function computeFirstPersonCameraPose(
     -FIRST_PERSON_PITCH_LIMIT,
     Math.min(FIRST_PERSON_PITCH_LIMIT, state.pitch),
   );
+  const resolvedEye = state.eyeHeight ?? eyeHeight;
   return {
-    position: [state.pos.x, state.pos.y + eyeHeight, state.pos.z],
+    position: [state.pos.x, state.pos.y + resolvedEye, state.pos.z],
     yaw: state.yaw,
     pitch,
   };

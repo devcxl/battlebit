@@ -334,5 +334,30 @@
       ]
     }
   ],
-  "vehicleSpawns": []
+  "vehicleSpawns": [
+    {
+      "id": "blue-truck-1",
+      "team": "blue",
+      "vehicle": "truck",
+      "position": [
+        -145,
+        0,
+        -150
+      ],
+      "yawDeg": 90,
+      "cooldownSeconds": 180
+    },
+    {
+      "id": "red-truck-1",
+      "team": "red",
+      "vehicle": "truck",
+      "position": [
+        145,
+        0,
+        150
+      ],
+      "yawDeg": 270,
+      "cooldownSeconds": 180
+    }
+  ]
 }

@@ -301,6 +301,10 @@ func (r *Room) requestRespawn(playerID uint32, spawnID string) error {
 	return r.sim.RequestRespawn(playerID, spawnID)
 }
 
+func (r *Room) requestVehicleCommand(playerID uint32, cmd protocol.VehicleCommand) error {
+	return r.sim.RequestVehicleCommand(playerID, cmd)
+}
+
 func (r *Room) memberCount() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()

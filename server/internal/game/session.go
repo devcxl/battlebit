@@ -304,6 +304,21 @@ func (s *Session) handleInbound(in inbound) bool {
 			// EventRespawnDenied; they never disconnect the session.
 			_ = room.requestRespawn(s.playerID.Load(), req.SpawnID)
 		}
+	case protocol.MessageVehicleCommand:
+		cmd, err := protocol.DecodeVehicleCommand(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid vehicle command")
+			return false
+		}
+		if err := protocol.ValidateVehicleCommand(cmd); err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid vehicle command")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Rejections are audited by the room and returned as
+			// EventVehicleDenied; they never disconnect the session.
+			_ = room.requestVehicleCommand(s.playerID.Load(), cmd)
+		}
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.
 	default:

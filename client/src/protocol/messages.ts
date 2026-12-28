@@ -56,6 +56,13 @@ export enum EventKind {
   RespawnDenied = 18,
   PartDamaged = 19,
   StructureCollapsed = 20,
+  VehicleEntered = 21,
+  VehicleExited = 22,
+  VehicleSeatChanged = 23,
+  VehicleDamaged = 24,
+  VehicleDestroyed = 25,
+  VehicleDenied = 26,
+  VehicleSpawned = 27,
 }
 
 export interface Event {

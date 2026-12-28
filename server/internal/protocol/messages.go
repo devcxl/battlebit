@@ -81,6 +81,14 @@ const (
 	// is reused for part destruction.
 	EventPartDamaged        EventKind = 19
 	EventStructureCollapsed EventKind = 20
+	// T30 vehicle events (append-only numbering).
+	EventVehicleEntered     EventKind = 21
+	EventVehicleExited      EventKind = 22
+	EventVehicleSeatChanged EventKind = 23
+	EventVehicleDamaged     EventKind = 24
+	EventVehicleDestroyed   EventKind = 25
+	EventVehicleDenied      EventKind = 26
+	EventVehicleSpawned     EventKind = 27
 )
 
 // Event is a reliable event/control message.

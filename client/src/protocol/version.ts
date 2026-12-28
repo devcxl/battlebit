@@ -15,6 +15,8 @@ export enum MessageType {
   MatchState = 10,
   RespawnRequest = 11,
   DestructionState = 12,
+  VehiclesState = 13,
+  VehicleCommand = 14,
 }
 
 export enum ErrorCode {

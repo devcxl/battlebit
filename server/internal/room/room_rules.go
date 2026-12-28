@@ -420,6 +420,8 @@ func (r *Room) respawnPlayerLocked(p *Player, opt SpawnOption) {
 	p.Health = 100
 	p.Armor = 0
 	p.Dead = false
+	p.RidingVehicle = 0
+	p.VehicleSeat = 0
 	p.DeathProcessed = false
 	p.RespawnReadyTick = 0
 	p.RespawnCount++

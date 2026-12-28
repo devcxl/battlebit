@@ -33,6 +33,9 @@ const (
 	MessageRespawnRequest MessageType = 11
 	// T21 append-only destruction keyframe message.
 	MessageDestructionState MessageType = 12
+	// T30 append-only vehicle state/command messages.
+	MessageVehiclesState  MessageType = 13
+	MessageVehicleCommand MessageType = 14
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

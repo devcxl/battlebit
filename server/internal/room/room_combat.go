@@ -72,6 +72,9 @@ func combatFlagsLocked(p *Player) uint16 {
 	if p.Weapon.Switching {
 		flags |= protocol.AuthorityFlagSwitching
 	}
+	if p.RidingVehicle != 0 {
+		flags |= protocol.AuthorityFlagRiding
+	}
 	return flags
 }
 
@@ -294,6 +297,7 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 			victim.Weapon.Switching = false
 			victim.Weapon.ADS = false
 			victim.Weapon.FireTimer = 0
+			r.dismountOnDeathLocked(victim)
 			r.totalKills++
 			r.pendingEvents = append(r.pendingEvents, protocol.Event{
 				Kind:     protocol.EventPlayerDied,
@@ -381,6 +385,7 @@ func (r *Room) SetPlayerVitals(playerID uint32, health, armor uint8) bool {
 		p.Weapon.Reloading = false
 		p.Weapon.Switching = false
 		p.Weapon.ADS = false
+		r.dismountOnDeathLocked(p)
 	} else {
 		p.DeathProcessed = false
 		p.RespawnReadyTick = 0
