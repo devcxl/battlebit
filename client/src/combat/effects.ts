@@ -261,6 +261,11 @@ export class CombatEffects {
     return this.localPlayerId;
   }
 
+  /** Local fire counter (incremented by onLocalFire; visual animation only). */
+  getFireCount(): number {
+    return this.fireCount;
+  }
+
   /** Authoritative ToolState mirror for Engineer HUD (variant/ammo/repair). */
   syncToolState(tool: {
     accepted: boolean;

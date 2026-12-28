@@ -289,3 +289,63 @@ describe('model catalog and fallback behaviour', () => {
     expect(replacementBaked.indices).not.toEqual(originalBaked.indices);
   });
 });
+
+describe('material partitions and team masks in baked models', () => {
+  it('bakes per-vertex partition colors + team masks for multi-material production models', () => {
+    const bundle = validateBakedBundle(bakedBundleRaw);
+    const m4a1 = bundle.models['weapon:m4a1'];
+    expect(m4a1.colors).toBeDefined();
+    expect(m4a1.colors).toHaveLength(m4a1.vertexCount * 4);
+    const weaponColors = new Set<string>();
+    for (let i = 0; i < m4a1.vertexCount; i += 1) {
+      weaponColors.add(
+        `${m4a1.colors![i * 4]},${m4a1.colors![i * 4 + 1]},${m4a1.colors![i * 4 + 2]},${m4a1.colors![i * 4 + 3]}`,
+      );
+    }
+    // primary / detail / accent partitions render different colors; weapons have no team tint.
+    expect(weaponColors.size).toBeGreaterThanOrEqual(3);
+    expect([...weaponColors].every((entry) => entry.endsWith(',0'))).toBe(true);
+
+    const assault = bundle.models['character:assault'];
+    expect(assault.colors).toBeDefined();
+    const alphaValues = new Set<number>();
+    for (let i = 0; i < assault.vertexCount; i += 1) alphaValues.add(assault.colors![i * 4 + 3]);
+    // Team markers use alpha 1 (tinted by instanceColor); body/gear stay untinted (0).
+    expect(alphaValues.has(0)).toBe(true);
+    expect(alphaValues.has(1)).toBe(true);
+    expect(assault.material.name.endsWith('_primary')).toBe(true);
+
+    // Legacy synthetic fixtures keep the single-material path without colors.
+    expect(bundle.models.character.colors).toBeUndefined();
+    expect(bundle.models.weapon.colors).toBeUndefined();
+  });
+
+  it('accepts optional colors in baked validation and rejects malformed masks', () => {
+    const bundle = validateBakedBundle(bakedBundleRaw);
+    const base = bundle.models['weapon:m4a1'];
+    expect(validateBakedModel(JSON.parse(JSON.stringify(base))).colors).toHaveLength(
+      base.vertexCount * 4,
+    );
+    const badLength = clone(base) as unknown as Record<string, unknown>;
+    badLength.colors = [1, 0, 0];
+    expect(() => validateBakedModel(badLength)).toThrow(/colors length mismatch/);
+    const badRange = clone(base) as unknown as Record<string, unknown>;
+    const colors = [...base.colors!];
+    colors[3] = 2;
+    badRange.colors = colors;
+    expect(() => validateBakedModel(badRange)).toThrow(/invalid team tint mask|out of range/);
+  });
+
+  it('enables the VAT partition shader define only on partitioned models', () => {
+    const bundle = validateBakedBundle(bakedBundleRaw);
+    const partitioned = createVatMaterial(bundle.models['character:assault']);
+    expect(partitioned.defines.USE_PART_COLOR).toBeDefined();
+    expect(partitioned.vertexShader).toContain('aPartColor');
+    expect(partitioned.fragmentShader).toContain('vPartColor');
+    expect(partitioned.fragmentShader).toContain('mix(vec3(1.0), vColor');
+    expect(partitioned.userData.partitioned).toBe(true);
+    const legacy = createVatMaterial(bundle.models.character);
+    expect(legacy.defines.USE_PART_COLOR).toBeUndefined();
+    expect(legacy.userData.partitioned).toBe(false);
+  });
+});

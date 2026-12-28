@@ -5,9 +5,36 @@ import type { ModelCatalog } from '../models/catalog';
 import { getDefaultModelCatalog } from '../models/default-catalog';
 import { resolveCatalogModel, weaponModelKey } from '../models/mappings';
 import { WORLD_LIGHTING } from './lighting';
+import { createFirstPersonHands, type FirstPersonHands } from './first-person-hands';
+import {
+  WeaponAnimator,
+  createDefaultWeaponAnimationConfig,
+  type WeaponAnimationConfig,
+  type WeaponAnimationConfigPatch,
+  type WeaponAnimationDebug,
+  type WeaponAnimationPose,
+} from './weapon-animation';
 
 export const FIRST_PERSON_EYE_HEIGHT = 1.62;
 export const FIRST_PERSON_PITCH_LIMIT = (89 * Math.PI) / 180;
+/** 第一人称水平 FOV 基线 90°（hip）；ADS 使用可配置 fovScale（默认 0.7）。 */
+export const FIRST_PERSON_HORIZONTAL_FOV_DEG = 90;
+
+/** 将水平 FOV 换算为 PerspectiveCamera 使用的垂直 FOV（按宽高比）。 */
+export function verticalFovForHorizontal(horizontalFovDeg: number, aspect: number): number {
+  const h = (Math.max(1, horizontalFovDeg) * Math.PI) / 180;
+  const a = Math.max(0.01, aspect);
+  const v = 2 * Math.atan(Math.tan(h / 2) / a);
+  return (v * 180) / Math.PI;
+}
+
+/** 将垂直 FOV 换算为水平 FOV（用于断言/调试）。 */
+export function horizontalFovForVertical(verticalFovDeg: number, aspect: number): number {
+  const v = (Math.max(1, verticalFovDeg) * Math.PI) / 180;
+  const a = Math.max(0.01, aspect);
+  const h = 2 * Math.atan(Math.tan(v / 2) * a);
+  return (h * 180) / Math.PI;
+}
 
 export interface LocalPlayerPose {
   pos: { x: number; y: number; z: number };
@@ -73,6 +100,15 @@ export function buildWeaponGeometryFromBaked(baked: BakedModel): THREE.BufferGeo
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(baked.positions, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(baked.normals, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(baked.uvs, 2));
+  if (baked.colors && baked.colors.length === baked.vertexCount * 4) {
+    const rgb = new Float32Array(baked.vertexCount * 3);
+    for (let i = 0; i < baked.vertexCount; i += 1) {
+      rgb[i * 3] = baked.colors[i * 4];
+      rgb[i * 3 + 1] = baked.colors[i * 4 + 1];
+      rgb[i * 3 + 2] = baked.colors[i * 4 + 2];
+    }
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(rgb, 3));
+  }
   geometry.setIndex(baked.indices);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
@@ -86,20 +122,59 @@ export interface WeaponModelInfo {
   triangleCount: number;
 }
 
+export interface WeaponLayerAnimationInput {
+  dt: number;
+  speed?: number;
+  sprinting?: boolean;
+  lookDeltaYaw?: number;
+  lookDeltaPitch?: number;
+  reloading?: boolean;
+  reloadDuration?: number;
+  switching?: boolean;
+  switchDuration?: number;
+  reducedMotion?: boolean;
+}
+
+export interface WeaponLayerAnimationDebug extends WeaponAnimationDebug {
+  baseFov: number;
+  horizontalFov: number;
+  fov: number;
+  aiming: boolean;
+  hipPosition: [number, number, number];
+  adsPosition: [number, number, number];
+  meshPosition: [number, number, number];
+  meshRotation: [number, number, number];
+  hands: {
+    visible: boolean;
+    gloves: number;
+    sleeves: number;
+    triangles: number;
+    pistol: boolean;
+  };
+  muzzleVisible: boolean;
+  modelName: string;
+  usingFallback: boolean;
+}
+
 export interface WeaponLayerOptions {
   fov?: number;
+  /** 未提供 fov 时按水平 FOV（默认 90°）与 aspect 推导垂直 FOV。 */
+  horizontalFov?: number;
   aspect?: number;
   catalog?: ModelCatalog;
   /** 显式指定武器模型（null 强制回退程序化占位）。 */
   model?: BakedModel | null;
   /** 玩家当前武器 id（如 m4a1），按 weapon:<id> 从目录解析模型。 */
   weaponId?: string;
+  animation?: WeaponAnimationConfigPatch;
+  reducedMotion?: boolean;
 }
 
 /**
  * 第一人称武器独立层：独立场景 + 独立近裁剪相机（near=0.01），主场景渲染后
  * clearDepth 再渲染，避免武器被世界几何裁剪/遮挡，也不与静态世界合批。
- * 武器几何来自 JSON 模型数据（缺失时回退程序化占位）。
+ * 武器几何来自 JSON 模型数据（缺失时回退程序化占位），附程序化手部/手臂、
+ * 材质分区顶点色、枪口闪光与可配置的程序化动画基线（bob/sway/kick/ADS/reload/switch）。
  */
 export class WeaponLayer {
   readonly scene = new THREE.Scene();
@@ -114,18 +189,31 @@ export class WeaponLayer {
   weaponId: string | null = null;
   /** 渲染前清深度（独立层，防止武器穿墙/被近平面裁剪）。 */
   readonly clearDepthBeforeRender = true;
+  readonly animator: WeaponAnimator;
+  private lastPose: WeaponAnimationPose;
   private aiming = false;
   private baseFov: number;
   private readonly catalog: ModelCatalog;
   private readonly catalogErrors: string[];
   private readonly explicitModel: BakedModel | null | undefined;
   private readonly hasInventoryWeapons: boolean;
-  private readonly basePosition = new THREE.Vector3(0.24, -0.22, -0.48);
-  private readonly adsPosition = new THREE.Vector3(0.0, -0.15, -0.36);
+  private readonly hipPosition = new THREE.Vector3(0.235, -0.2, -0.44);
+  private readonly hipRotation = new THREE.Euler(0.02, 0.09, -0.02, 'XYZ');
+  private readonly adsPosition = new THREE.Vector3(0, -0.16, -0.34);
+  private readonly adsRotation = new THREE.Euler(0, 0, 0, 'XYZ');
+  private hands: FirstPersonHands | null = null;
+  private muzzleFlash: THREE.Mesh;
+  private readonly muzzleGeometry: THREE.ConeGeometry;
+  private readonly muzzleMaterial: THREE.MeshBasicMaterial;
+  private muzzleBaseZ = -0.6;
+  private muzzleBaseY = 0.02;
 
   constructor(options: WeaponLayerOptions = {}) {
-    this.baseFov = options.fov ?? 60;
-    this.camera = new THREE.PerspectiveCamera(this.baseFov, options.aspect ?? 16 / 9, 0.01, 10);
+    const aspect = options.aspect ?? 16 / 9;
+    this.baseFov =
+      options.fov ??
+      verticalFovForHorizontal(options.horizontalFov ?? FIRST_PERSON_HORIZONTAL_FOV_DEG, aspect);
+    this.camera = new THREE.PerspectiveCamera(this.baseFov, aspect, 0.01, 10);
     const catalog = options.catalog ?? getDefaultModelCatalog();
     this.catalog = catalog;
     this.catalogErrors = [...catalog.errors];
@@ -140,24 +228,59 @@ export class WeaponLayer {
 
     this.mesh = new THREE.Mesh(this.geometry, this.material);
     this.mesh.name = 'first-person:weapon';
-    this.mesh.position.copy(this.basePosition);
-    this.mesh.rotation.set(0.02, 0.08, 0.0);
     this.mesh.frustumCulled = false;
     this.mesh.renderOrder = 10;
     this.scene.add(this.mesh);
 
+    const reducedDefault =
+      Boolean(options.reducedMotion) ||
+      (typeof window !== 'undefined' &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const animationConfig = {
+      ...options.animation,
+      reducedMotion: options.animation?.reducedMotion ?? reducedDefault,
+    };
+    this.animator = new WeaponAnimator(animationConfig);
+    this.lastPose = this.animator.getPose();
+
+    this.muzzleGeometry = new THREE.ConeGeometry(0.042, 0.13, 5);
+    this.muzzleGeometry.rotateX(-Math.PI / 2);
+    this.muzzleMaterial = new THREE.MeshBasicMaterial({
+      color: 0xffd166,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+    });
+    this.muzzleFlash = new THREE.Mesh(this.muzzleGeometry, this.muzzleMaterial);
+    this.muzzleFlash.name = 'first-person:muzzle-flash';
+    this.muzzleFlash.visible = false;
+    this.muzzleFlash.frustumCulled = false;
+    this.muzzleFlash.renderOrder = 12;
+    this.mesh.add(this.muzzleFlash);
+
+    this.rebuildHands();
+    this.applyPose(this.lastPose);
+
     // 与主世界共享光照色温/环境色（方向光略降强度避免近景武器过曝），保持两面一致。
+    const sunOffset = new THREE.Vector3(
+      WORLD_LIGHTING.sunOffset[0],
+      WORLD_LIGHTING.sunOffset[1],
+      WORLD_LIGHTING.sunOffset[2],
+    ).normalize();
     const key = new THREE.DirectionalLight(
       WORLD_LIGHTING.sunColor,
       WORLD_LIGHTING.sunIntensity * 0.9,
     );
-    key.position.set(0.4, 0.8, 0.3);
+    key.position.copy(sunOffset);
+    key.name = 'weapon:key';
     this.scene.add(key);
     const fill = new THREE.HemisphereLight(
       WORLD_LIGHTING.hemiSky,
       WORLD_LIGHTING.hemiGround,
       WORLD_LIGHTING.hemiIntensity * 0.95,
     );
+    fill.name = 'weapon:fill';
     this.scene.add(fill);
   }
 
@@ -183,14 +306,18 @@ export class WeaponLayer {
     if (baked) {
       try {
         const geometry = buildWeaponGeometryFromBaked(baked);
+        const hasPartColors = geometry.getAttribute('color') !== undefined;
         const material = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(
-            baked.material.baseColorFactor[0],
-            baked.material.baseColorFactor[1],
-            baked.material.baseColorFactor[2],
-          ),
+          color: hasPartColors
+            ? new THREE.Color(1, 1, 1)
+            : new THREE.Color(
+                baked.material.baseColorFactor[0],
+                baked.material.baseColorFactor[1],
+                baked.material.baseColorFactor[2],
+              ),
           roughness: baked.material.roughnessFactor,
           metalness: baked.material.metallicFactor,
+          vertexColors: hasPartColors,
         });
         material.userData = { kind: 'model-weapon', modelName: baked.name };
         return { geometry, material };
@@ -235,10 +362,160 @@ export class WeaponLayer {
       this.usingFallback = true;
       this.modelName = 'procedural_weapon';
     }
+    if (!this.geometry.boundingBox) this.geometry.computeBoundingBox();
+    this.updateWeaponLayout();
+  }
+
+  private updateWeaponLayout(): void {
+    const box = this.geometry.boundingBox;
+    if (box) {
+      // ADS: align weapon horizontally, place the top of the model just below
+      // the view centre so the receiver/optic never covers the screen centre.
+      this.adsPosition.set(0, -box.max.y - 0.008, -0.34);
+      this.muzzleBaseZ = box.min.z - 0.07;
+      this.muzzleBaseY = (box.max.y + box.min.y) * 0.35;
+    } else {
+      this.adsPosition.set(0, -0.16, -0.34);
+      this.muzzleBaseZ = -0.66;
+      this.muzzleBaseY = 0.02;
+    }
+    if (this.muzzleFlash) {
+      this.muzzleFlash.position.set(0, this.muzzleBaseY, this.muzzleBaseZ);
+    }
+  }
+
+  private rebuildHands(): void {
+    if (this.hands) {
+      this.mesh?.remove(this.hands.group);
+      this.hands.dispose();
+      this.hands = null;
+    }
+    const box = this.geometry.boundingBox;
+    const bounds = box
+      ? { min: [box.min.x, box.min.y, box.min.z], max: [box.max.x, box.max.y, box.max.z] }
+      : { min: [-0.06, -0.2, -0.62], max: [0.06, 0.08, 0.12] };
+    const hands = createFirstPersonHands(bounds);
+    this.hands = hands;
+    if (this.mesh) {
+      this.mesh.add(hands.group);
+    } else {
+      // constructor: mesh not assigned yet; attach after mesh creation below.
+    }
+  }
+
+  private attachHandsToMesh(): void {
+    if (this.hands && !this.hands.group.parent && this.mesh) {
+      this.mesh.add(this.hands.group);
+    }
+  }
+
+  private applyPose(pose: WeaponAnimationPose): void {
+    this.lastPose = pose;
+    const blend = pose.adsBlend;
+    const baseX = this.hipPosition.x + (this.adsPosition.x - this.hipPosition.x) * blend;
+    const baseY = this.hipPosition.y + (this.adsPosition.y - this.hipPosition.y) * blend;
+    const baseZ = this.hipPosition.z + (this.adsPosition.z - this.hipPosition.z) * blend;
+    const rx = this.hipRotation.x + (this.adsRotation.x - this.hipRotation.x) * blend;
+    const ry = this.hipRotation.y + (this.adsRotation.y - this.hipRotation.y) * blend;
+    const rz = this.hipRotation.z + (this.adsRotation.z - this.hipRotation.z) * blend;
+    if (this.mesh) {
+      this.mesh.position.set(
+        baseX + pose.position.x,
+        baseY + pose.position.y,
+        baseZ + pose.position.z,
+      );
+      this.mesh.rotation.set(
+        rx + pose.rotation.x,
+        ry + pose.rotation.y,
+        rz + pose.rotation.z,
+        'XYZ',
+      );
+    }
+    const fov = this.baseFov * pose.fovScale;
+    if (Math.abs(this.camera.fov - fov) > 1e-4) {
+      this.camera.fov = fov;
+      this.camera.updateProjectionMatrix();
+    }
+    if (this.muzzleFlash) {
+      const visible = pose.muzzleFlash > 0 && this.animator.animationConfig.enabled;
+      this.muzzleFlash.visible = visible;
+      if (visible) {
+        const flashSeconds = Math.max(
+          0.01,
+          this.animator.animationConfig.muzzleFlashSeconds,
+        );
+        const pulse = 0.8 + Math.min(1, pose.muzzleFlash / flashSeconds) * 0.5;
+        this.muzzleFlash.scale.set(pulse, pulse, pulse);
+        this.muzzleFlash.rotation.z = (pose.recoil.yaw + pose.bobPhase) * 3;
+      }
+    }
+  }
+
+  /** 开关镜目标（默认平滑过渡；immediate 用于重生/切枪硬切）。 */
+  setAiming(aiming: boolean, options: { immediate?: boolean } = {}): void {
+    this.aiming = aiming;
+    this.animator.setAiming(aiming, options.immediate === true);
+    if (options.immediate === true || !this.animator.animationConfig.enabled) {
+      this.applyPose(this.animator.getPose());
+    }
+  }
+
+  get aimingDownSights(): boolean {
+    return this.aiming;
+  }
+
+  /** 每帧推进程序化动画（速度/鼠标增量/服务器换弹切枪状态），仅本地表现。 */
+  update(dt: number, input: Omit<WeaponLayerAnimationInput, 'dt'> & { dt?: number } = {}): WeaponAnimationPose {
+    const pose = this.animator.update({
+      ...input,
+      dt: input.dt ?? dt,
+    });
+    this.applyPose(pose);
+    return pose;
+  }
+
+  updateAnimation(dt: number, input: Omit<WeaponLayerAnimationInput, 'dt'> = {}): WeaponAnimationPose {
+    return this.update(dt, input);
+  }
+
+  /** 本地开火视觉后坐 kick + 枪口闪光（只在本地表现，不涉及弹道/伤害）。 */
+  notifyFire(strength = 1): void {
+    this.animator.triggerFire(strength);
+    this.applyPose(this.animator.getPose());
+  }
+
+  /** 服务器权威切枪/本地切换时启动 lower/raise 曲线。 */
+  notifyWeaponChanged(durationSeconds?: number): void {
+    this.animator.notifyWeaponChanged(durationSeconds);
+  }
+
+  setAnimationConfig(patch: WeaponAnimationConfigPatch): void {
+    this.animator.setConfig(patch);
+    this.applyPose(this.animator.getPose());
+  }
+
+  getAnimationConfig(): WeaponAnimationConfig {
+    return this.animator.animationConfig;
+  }
+
+  setReducedMotion(reduced: boolean): void {
+    this.animator.setReducedMotion(reduced);
+  }
+
+  resetAnimation(): void {
+    this.animator.reset();
+    this.aiming = false;
+    this.applyPose(this.animator.getPose());
+  }
+
+  /** 调试/视觉检查用：本地触发一次换弹曲线（不改变服务器状态）。 */
+  debugTriggerReload(durationSeconds?: number): void {
+    this.animator.debugTriggerReload(durationSeconds);
   }
 
   /** 切换本地玩家武器模型（weapon:<id> → 目录解析，缺失回退占位）。 */
   setWeaponId(weaponId: string): WeaponModelInfo {
+    const changed = this.weaponId !== weaponId;
     this.weaponId = weaponId;
     const baked = this.resolveWeaponModel(weaponId);
     const previousGeometry = this.geometry;
@@ -247,6 +524,10 @@ export class WeaponLayer {
     this.applyResources(built, baked);
     this.mesh.geometry = this.geometry;
     this.mesh.material = this.material;
+    this.rebuildHands();
+    this.attachHandsToMesh();
+    if (changed) this.animator.notifyWeaponChanged();
+    this.applyPose(this.animator.getPose());
     if (previousGeometry && previousGeometry !== this.geometry) previousGeometry.dispose();
     if (previousMaterial && previousMaterial !== this.material) previousMaterial.dispose();
     return this.getModelInfo();
@@ -259,19 +540,7 @@ export class WeaponLayer {
 
   setBaseFov(fov: number): void {
     this.baseFov = fov;
-    this.camera.fov = this.aiming ? fov * 0.7 : fov;
-    this.camera.updateProjectionMatrix();
-  }
-
-  setAiming(aiming: boolean): void {
-    this.aiming = aiming;
-    this.mesh.position.copy(aiming ? this.adsPosition : this.basePosition);
-    this.camera.fov = aiming ? this.baseFov * 0.7 : this.baseFov;
-    this.camera.updateProjectionMatrix();
-  }
-
-  get aimingDownSights(): boolean {
-    return this.aiming;
+    this.applyPose(this.lastPose);
   }
 
   getModelInfo(): WeaponModelInfo {
@@ -285,6 +554,32 @@ export class WeaponLayer {
     };
   }
 
+  getAnimationDebug(): WeaponLayerAnimationDebug {
+    const d = this.animator.getDebug();
+    const handsInfo = this.hands?.info;
+    return {
+      ...d,
+      baseFov: this.baseFov,
+      horizontalFov: horizontalFovForVertical(this.camera.fov, this.camera.aspect),
+      fov: this.camera.fov,
+      aiming: this.aiming,
+      hipPosition: [this.hipPosition.x, this.hipPosition.y, this.hipPosition.z],
+      adsPosition: [this.adsPosition.x, this.adsPosition.y, this.adsPosition.z],
+      meshPosition: [this.mesh.position.x, this.mesh.position.y, this.mesh.position.z],
+      meshRotation: [this.mesh.rotation.x, this.mesh.rotation.y, this.mesh.rotation.z],
+      hands: {
+        visible: Boolean(this.hands?.group.visible) && Boolean(this.hands?.group.parent),
+        gloves: handsInfo?.gloveBoxes ?? 0,
+        sleeves: handsInfo?.sleeveBoxes ?? 0,
+        triangles: (handsInfo?.gloveTriangles ?? 0) + (handsInfo?.sleeveTriangles ?? 0),
+        pistol: handsInfo?.pistol ?? false,
+      },
+      muzzleVisible: this.muzzleFlash.visible,
+      modelName: this.modelName,
+      usingFallback: this.usingFallback,
+    };
+  }
+
   /**
    * 独立层渲染：仅清理深度缓冲后渲染武器场景，保留主场景颜色。
    * 返回本帧实际执行的渲染描述，便于调试与断言。
@@ -293,8 +588,12 @@ export class WeaponLayer {
     renderer: THREE.WebGLRenderer,
     baseFov: number,
   ): { clearDepth: boolean; scene: string; near: number; fov: number } {
-    if (Math.abs(this.camera.fov - (this.aiming ? baseFov * 0.7 : baseFov)) > 1e-4) {
-      this.camera.fov = this.aiming ? baseFov * 0.7 : baseFov;
+    if (Math.abs(this.baseFov - baseFov) > 1e-4) {
+      this.baseFov = baseFov;
+    }
+    const fov = this.baseFov * this.lastPose.fovScale;
+    if (Math.abs(this.camera.fov - fov) > 1e-4) {
+      this.camera.fov = fov;
       this.camera.updateProjectionMatrix();
     }
     const prevAutoClear = renderer.autoClear;
@@ -313,6 +612,9 @@ export class WeaponLayer {
   dispose(): void {
     this.geometry.dispose();
     this.material.dispose();
+    this.hands?.dispose();
+    this.muzzleGeometry.dispose();
+    this.muzzleMaterial.dispose();
     this.scene.removeFromParent();
   }
 }
@@ -334,3 +636,5 @@ export function isWeaponLayerIsolated(
     !worldScene.children.includes(weaponLayer.mesh)
   );
 }
+
+export { createDefaultWeaponAnimationConfig };

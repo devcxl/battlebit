@@ -97,7 +97,30 @@ describe('T36 model inventory and mappings', () => {
     expect(stress.vehicleDrawCalls).toBe(3);
     expect(stress.weaponDrawCalls).toBe(47);
     expect(stress.totalEntityDrawCalls).toBe(55);
-    expect(stress.totalEntityTriangles).toBeGreaterThan(0);
-    expect(stress.totalEntityTriangles).toBeLessThan(100_000);
+    expect(stress.totalEntityTriangles).toBeGreaterThan(50_000);
+    expect(stress.totalEntityTriangles).toBeLessThan(200_000);
+    // New partitioned models carry per-vertex colors + team markers while staying
+    // within the 256-entity / 600k visible-triangle render budget.
+    const assault = bundle.models['character:assault'];
+    expect(assault.colors).toBeDefined();
+    expect(assault.colors!.length).toBe(assault.vertexCount * 4);
+    const teamMaskCount = Array.from({ length: assault.vertexCount }, (_, i) => assault.colors![i * 4 + 3]).filter(
+      (a) => a > 0.5,
+    ).length;
+    expect(teamMaskCount).toBeGreaterThan(0);
+    expect(teamMaskCount).toBeLessThan(assault.vertexCount);
+    expect(bundle.models['weapon:m4a1'].colors).toBeDefined();
+    expect(bundle.models['vehicle:apc'].colors).toBeDefined();
+    expect(bundle.models.weapon.colors).toBeUndefined(); // legacy synthetic fixture keeps old path
+    expect(stress.totalEntityTriangles).toBeLessThan(400_000);
+    // Baked bundle must stay compact even with richer partitioned models
+    // (compact numeric arrays + 0.1mm geometry quantization keep raw JSON small).
+    expect(JSON.stringify(bakedBundleRaw).length).toBeLessThan(3_000_000);
+    expect(report.totalVramBytes).toBeLessThan(16 * 1024 * 1024);
+    for (const key of ['character:assault', 'weapon:m4a1', 'vehicle:apc']) {
+      const model = bundle.models[key];
+      expect(model.triangleCount).toBeGreaterThan(100);
+      expect(model.colors).toHaveLength(model.vertexCount * 4);
+    }
   });
 });

@@ -244,3 +244,81 @@ func TestRepositoryModelSetVerifies(t *testing.T) {
 		t.Fatalf("raw asset check: %v", err)
 	}
 }
+
+func TestMaterialPartitionsDetailsAndBudget(t *testing.T) {
+	files, err := RenderAll()
+	if err != nil {
+		t.Fatalf("RenderAll: %v", err)
+	}
+	totalTris := 0
+	totalVerts := 0
+	for rel, data := range files {
+		if len(rel) < 5 || rel[len(rel)-5:] != ".json" || filepath.Base(rel) == "registry.json" {
+			continue
+		}
+		if len(rel) >= 14 && rel[len(rel)-14:] == ".manifest.json" {
+			continue
+		}
+		var m modelimport.Model
+		if err := json.Unmarshal(data, &m); err != nil {
+			t.Fatalf("%s: %v", rel, err)
+		}
+		if m.Type != "character" && m.Type != "weapon" && m.Type != "vehicle" {
+			continue
+		}
+		verts, tris := 0, 0
+		for _, mesh := range m.Meshes {
+			verts += len(mesh.Positions)
+			tris += len(mesh.Indices) / 3
+		}
+		totalVerts += verts
+		totalTris += tris
+		if len(m.Materials) < 3 {
+			t.Fatalf("%s: expected >=3 material partitions, got %d", rel, len(m.Materials))
+		}
+		slots := map[string][4]float64{}
+		hasTeam := false
+		for _, mat := range m.Materials {
+			for _, suffix := range []string{"primary", "detail", "accent", "team", "hull"} {
+				if len(mat.Name) >= len(suffix) && mat.Name[len(mat.Name)-len(suffix):] == suffix {
+					slots[suffix] = mat.BaseColorFactor
+					if suffix == "team" {
+						hasTeam = true
+					}
+				}
+			}
+		}
+		if m.Type == "character" || m.Type == "vehicle" {
+			if !hasTeam {
+				t.Fatalf("%s: missing team marker material slot", rel)
+			}
+			primarySlot := "primary"
+			if m.Type == "vehicle" {
+				primarySlot = "hull"
+			}
+			if slots[primarySlot] == slots["team"] {
+				t.Fatalf("%s: team slot must be distinct from body color", rel)
+			}
+		}
+		switch m.Type {
+		case "character":
+			if tris < 250 || tris > 600 {
+				t.Fatalf("%s: character tris %d outside detail budget 250..600", rel, tris)
+			}
+		case "weapon":
+			if tris < 120 || tris > 400 {
+				t.Fatalf("%s: weapon tris %d outside detail budget 120..400", rel, tris)
+			}
+		case "vehicle":
+			if tris < 300 || tris > 900 {
+				t.Fatalf("%s: vehicle tris %d outside detail budget 300..900", rel, tris)
+			}
+		}
+	}
+	if totalTris > 18000 {
+		t.Fatalf("total production triangles %d exceeds budget 18000", totalTris)
+	}
+	if totalVerts > 28000 {
+		t.Fatalf("total production vertices %d exceeds budget 28000", totalVerts)
+	}
+}

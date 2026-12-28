@@ -175,6 +175,13 @@ export interface BakedModel {
   bounds: ModelBounds;
   jointCount: number;
   material: BakedMaterial;
+  /**
+   * Optional per-vertex material partition colors (RGBA, length = vertexCount*4):
+   * RGB is the baked material base color, A is the team-color mask (1 = apply
+   * instanceColor team tint, 0 = untinted). Omitted on legacy single-material
+   * models which keep the uBaseColor * instanceColor behavior.
+   */
+  colors?: number[];
   animations: BakedAnimation[];
   /**
    * VAT texture: width = jointCount * 4 (4 column texels per joint),

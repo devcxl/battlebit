@@ -10,12 +10,12 @@
 - `schema/manifest.schema.json`：manifest JSON 的 JSON Schema。
 - `examples/synthetic_character.json`、`examples/synthetic_character.manifest.json`：由 `tools/model-import` 合成 fixture + 示例改形配置生成的示例产物，Go 测试会校验其与工具输出同步。
 - `examples/synthetic_vehicle.json`、`examples/synthetic_weapon.json` 及对应 manifest：T35 合成载具/第一人称武器 fixture（手写合成数据，非原版资源）；registry 保留 `character` / `weapon` / `vehicle` 旧键兼容。
-- `characters/*.json` + `*.manifest.json`：T36 的 5 个兵种人物模型（`assault` / `medic` / `engineer` / `support` / `recon`），7 关节骨骼 + `idle`/`run` 动画。
-- `weapons/*.json` + `*.manifest.json`：T36 的 47 把武器模型（9 类：AR 13、Carbine 2、PDW 3、SMG 6、LSG 2、LMG 2、DMR 5、Sniper 7、Pistol 7），第一/第三人称按 `weapon:<id>` 使用。
-- `vehicles/*.json` + `*.manifest.json`：T36 的 3 个载具模型（`apc` / `truck` / `helicopter`），6/6/4 关节与 `idle`/`run` 动画。
+- `characters/*.json` + `*.manifest.json`：5 个兵种人物模型（`assault` / `medic` / `engineer` / `support` / `recon`），7 关节骨骼 + `idle`/`run` 动画；4 个材质分区（`primary/detail/accent/team`）与队伍标识部件。
+- `weapons/*.json` + `*.manifest.json`：47 把武器模型（9 类：AR 13、Carbine 2、PDW 3、SMG 6、LSG 2、LMG 2、DMR 5、Sniper 7、Pistol 7），第一/第三人称按 `weapon:<id>` 使用；3 个材质分区（`primary/detail/accent`），含瞄具/枪口/弹匣/握把/枪托/脚架等细节。
+- `vehicles/*.json` + `*.manifest.json`：3 个载具模型（`apc` / `truck` / `helicopter`），10/8/4 关节（APC 8 轮、卡车 6 轮、直升机主/尾旋翼）与 `idle`/`run` 动画；4 个材质分区与队伍识别条/徽标。
 - `registry.json`：客户端模型槽位到 manifest 的映射（`battlebit.model-registry/v1`），共 58 条：`character:<class>` 5 + `weapon:<id>` 47 + `vehicle:<type>` 3 + 旧 `character`/`weapon`/`vehicle` 3。
-- `baked/models.baked.json`：客户端构建期烘焙产物（`battlebit.model-baked-bundle/v1`），由 `client/scripts/bake-models.ts` 从 registry → manifest → 模型 JSON 生成，包含 LOD0 合并几何、skin 权重/关节、材质、动画帧表与 VAT 数据（每个动画帧每关节 4 个 RGBA 矩阵列纹素）。构建命令：`npm run bake:models`（`npm run build` 自动运行；`npm run bake:models:check --workspace client` 校验一致性）。管线说明见 `docs/dev/model-rendering.md`。
-- T36 模型由确定性生成器 `server/internal/modelgen`（`project-model-gen/1.2`）生成 raw-unpack 中间文档后，走 `modelimport` 导入/改形管线产出；来源如实记录为 `project_generated`（本机无原版游戏资源，未使用/未伪造原版转换来源）。分析报告见 `docs/dev/model-assets-report.md`。
+- `baked/models.baked.json`：客户端构建期烘焙产物（`battlebit.model-baked-bundle/v1`），由 `client/scripts/bake-models.ts` 从 registry → manifest → 模型 JSON 生成，包含 LOD0 合并几何、skin 权重/关节、材质、可选分区顶点色 `colors`（RGBA，A=队伍色遮罩）、动画帧表与 VAT 数据（每个动画帧每关节 4 个 RGBA 矩阵列纹素）；几何量化到 4 位小数、数值数组紧凑序列化控制包体。构建命令：`npm run bake:models`（`npm run build` 自动运行；`npm run bake:models:check --workspace client` 校验一致性）。管线说明见 `docs/dev/model-rendering.md`、`docs/dev/visual-b.md`。
+- T36 模型由确定性生成器 `server/internal/modelgen`（`project-model-gen/1.3`，#151 起）生成 raw-unpack 中间文档后，走 `modelimport` 导入/改形管线产出；来源如实记录为 `project_generated`（本机无原版游戏资源，未使用/未伪造原版转换来源）。分析报告见 `docs/dev/model-assets-report.md`。
 
 ## 模型 JSON（`battlebit.model/v1`）
 

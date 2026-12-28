@@ -37,7 +37,7 @@ export interface ModelAssetReport {
 
 export function estimateBakedModel(baked: BakedModel): ModelVramEstimate {
   const geometryBytes =
-    baked.vertexCount * VERTEX_ATTR_FLOATS * FLOAT_BYTES +
+    baked.vertexCount * (VERTEX_ATTR_FLOATS + (baked.colors ? 4 : 0)) * FLOAT_BYTES +
     baked.triangleCount * 3 * 4;
   const vatBytes = baked.vat.width * baked.vat.height * 4 * FLOAT_BYTES;
   const jsonBytes = new TextEncoder().encode(JSON.stringify(baked)).length;

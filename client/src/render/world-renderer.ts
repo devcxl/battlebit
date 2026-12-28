@@ -44,11 +44,15 @@ import {
 } from './quality';
 import { PostProcessPass } from './postprocess';
 import {
+  FIRST_PERSON_HORIZONTAL_FOV_DEG,
   WeaponLayer,
   applyFirstPersonPose,
   isWeaponLayerIsolated,
+  verticalFovForHorizontal,
   type LocalPlayerPose,
+  type WeaponLayerAnimationDebug,
 } from './first-person';
+import type { WeaponAnimationConfigPatch } from './weapon-animation';
 import {
   BenchmarkCollector,
   BenchmarkScenario,
@@ -150,6 +154,13 @@ export interface WorldDebugApi {
   getFirstPerson(): boolean;
   setWeaponId(weaponId: string): boolean;
   getWeaponId(): string;
+  getWeaponAnimation(): WeaponLayerAnimationDebug;
+  triggerWeaponFire(strength?: number): WeaponLayerAnimationDebug;
+  triggerWeaponReload(durationSeconds?: number): WeaponLayerAnimationDebug;
+  triggerWeaponSwitch(durationSeconds?: number): WeaponLayerAnimationDebug;
+  setWeaponAnimationConfig(patch: WeaponAnimationConfigPatch): WeaponLayerAnimationDebug;
+  setReducedMotion(enabled: boolean): WeaponLayerAnimationDebug;
+  resetWeaponAnimation(): WeaponLayerAnimationDebug;
   setCharacterClass(classId: string): boolean;
   getCharacterClass(): string;
   setLocalPose(pose: LocalPlayerPose | null): void;
@@ -413,6 +424,9 @@ export class WorldRenderer {
   private unsubscribeReconEvent: (() => void) | null = null;
   private firstPersonEnabled = false;
   private fallbackLocalPose: LocalPlayerPose | null = null;
+  private lastFirstPersonAim: { yaw: number; pitch: number } | null = null;
+  private lastWeaponFireCount = 0;
+  private weaponFireInitialized = false;
   private localWeaponId: string = DEFAULT_WEAPON_ID;
   private localCharacterClass: string = DEFAULT_CHARACTER_CLASS;
 
@@ -521,10 +535,13 @@ export class WorldRenderer {
       this.scene.add(this.markersView.group);
       this.beaconView = new BeaconView();
       this.scene.add(this.beaconView.group);
+      const reducedSearch =
+        options.urlSearch ?? (typeof window !== 'undefined' ? window.location.search : '');
       this.weaponLayer = new WeaponLayer({
         fov: this.camera.fov,
         aspect: width / height,
         weaponId: this.localWeaponId,
+        reducedMotion: /(?:^|[?&])reducedMotion=1(?:&|$)/.test(reducedSearch),
       });
       this.destructionView = new DestructionView({
         pkg,
@@ -789,8 +806,19 @@ export class WorldRenderer {
     }
     this.firstPersonEnabled = enabled;
     this.controls.enabled = !enabled;
+    this.lastFirstPersonAim = null;
     if (enabled) {
       this.controls.presetId = '';
+      this.camera.fov = verticalFovForHorizontal(
+        FIRST_PERSON_HORIZONTAL_FOV_DEG,
+        this.camera.aspect,
+      );
+      this.camera.updateProjectionMatrix();
+      this.weaponLayer.resetAnimation();
+    } else {
+      this.camera.fov = 60;
+      this.camera.updateProjectionMatrix();
+      this.weaponLayer.resetAnimation();
     }
     this.publishState();
     return true;
@@ -999,6 +1027,12 @@ export class WorldRenderer {
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
     this.camera.aspect = this.width / Math.max(this.height, 1);
+    if (this.firstPersonEnabled) {
+      this.camera.fov = verticalFovForHorizontal(
+        FIRST_PERSON_HORIZONTAL_FOV_DEG,
+        this.camera.aspect,
+      );
+    }
     this.camera.updateProjectionMatrix();
     this.weaponLayer.setAspect(this.camera.aspect);
     this.postProcess?.setSize(this.width, this.height, ratio);
@@ -1111,6 +1145,31 @@ export class WorldRenderer {
       getFirstPerson: () => this.firstPersonEnabled,
       setWeaponId: (weaponId) => this.setWeaponId(weaponId),
       getWeaponId: () => this.localWeaponId,
+      getWeaponAnimation: () => this.weaponLayer.getAnimationDebug(),
+      triggerWeaponFire: (strength) => {
+        this.weaponLayer.notifyFire(strength ?? 1);
+        return this.weaponLayer.getAnimationDebug();
+      },
+      triggerWeaponReload: (durationSeconds) => {
+        this.weaponLayer.debugTriggerReload(durationSeconds);
+        return this.weaponLayer.getAnimationDebug();
+      },
+      triggerWeaponSwitch: (durationSeconds) => {
+        this.weaponLayer.notifyWeaponChanged(durationSeconds);
+        return this.weaponLayer.getAnimationDebug();
+      },
+      setWeaponAnimationConfig: (patch) => {
+        this.weaponLayer.setAnimationConfig(patch);
+        return this.weaponLayer.getAnimationDebug();
+      },
+      setReducedMotion: (enabled) => {
+        this.weaponLayer.setReducedMotion(Boolean(enabled));
+        return this.weaponLayer.getAnimationDebug();
+      },
+      resetWeaponAnimation: () => {
+        this.weaponLayer.resetAnimation();
+        return this.weaponLayer.getAnimationDebug();
+      },
       setCharacterClass: (classId) => this.setCharacterClass(classId),
       getCharacterClass: () => this.localCharacterClass,
       setLocalPose: (pose) => this.setLocalPose(pose),
@@ -1283,6 +1342,39 @@ export class WorldRenderer {
       if (localPose) {
         applyFirstPersonPose(this.camera, localPose);
         this.weaponLayer.setAiming(Boolean(localPose.aiming));
+        const weaponState = this.session?.getLocalWeaponAnimationState?.() ?? null;
+        if (weaponState) {
+          if (!this.weaponFireInitialized) {
+            this.lastWeaponFireCount = weaponState.fireCount;
+            this.weaponFireInitialized = true;
+          }
+          const shots = Math.max(0, weaponState.fireCount - this.lastWeaponFireCount);
+          this.lastWeaponFireCount = weaponState.fireCount;
+          for (let i = 0; i < shots; i += 1) this.weaponLayer.notifyFire();
+        }
+        let lookDeltaYaw = 0;
+        let lookDeltaPitch = 0;
+        if (this.lastFirstPersonAim) {
+          let dyaw = localPose.yaw - this.lastFirstPersonAim.yaw;
+          while (dyaw > Math.PI) dyaw -= Math.PI * 2;
+          while (dyaw < -Math.PI) dyaw += Math.PI * 2;
+          lookDeltaYaw = dyaw;
+          lookDeltaPitch = localPose.pitch - this.lastFirstPersonAim.pitch;
+        }
+        this.lastFirstPersonAim = { yaw: localPose.yaw, pitch: localPose.pitch };
+        const speed = sampledLocalEntity
+          ? Math.hypot(sampledLocalEntity.vel.x, sampledLocalEntity.vel.z)
+          : 0;
+        this.weaponLayer.update(dt, {
+          speed,
+          sprinting: Boolean(localPose.sprinting),
+          lookDeltaYaw,
+          lookDeltaPitch,
+          reloading: weaponState?.reloading ?? false,
+          reloadDuration: weaponState?.reloadDuration,
+          switching: weaponState?.switching ?? false,
+          switchDuration: weaponState?.switchDuration,
+        });
       }
     } else {
       this.controls.update(dt);
