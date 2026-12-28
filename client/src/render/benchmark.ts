@@ -1,5 +1,10 @@
 import type { RenderEntity } from './interpolation';
 import { ENTITY_ANIM_VEHICLE } from './entities-renderer';
+import {
+  CHARACTER_CLASS_IDS,
+  VEHICLE_TYPE_IDS,
+  WEAPON_IDS,
+} from '../models/mappings';
 import type { QualityPreference, QualityTier } from './quality';
 import { isQualityTier } from './quality';
 import { POST_PROCESS_BUDGET_MS, evaluatePostProcessBudget } from './postprocess';
@@ -190,7 +195,7 @@ export class BenchmarkScenario {
       const y = this.groundHeight(x, z) + (isVehicle ? 0.05 : 0);
       const vx = -Math.sin(angle) * radius * omega;
       const vz = Math.cos(angle) * radius * omega;
-      out.push({
+      const entity: RenderEntity = {
         id: i + 1,
         pos: { x, y, z },
         vel: { x: vx, y: 0, z: vz },
@@ -201,7 +206,15 @@ export class BenchmarkScenario {
         armor: 0,
         anim: isVehicle ? ENTITY_ANIM_VEHICLE : 0,
         flags: 1,
-      });
+      };
+      if (isVehicle) {
+        const vIndex = i - this.characters;
+        entity.vehicleType = VEHICLE_TYPE_IDS[vIndex % VEHICLE_TYPE_IDS.length];
+      } else {
+        entity.classId = CHARACTER_CLASS_IDS[i % CHARACTER_CLASS_IDS.length];
+        entity.weaponId = WEAPON_IDS[i % WEAPON_IDS.length];
+      }
+      out.push(entity);
     }
     return out;
   }

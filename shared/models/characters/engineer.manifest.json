@@ -1,0 +1,141 @@
+{
+  "schemaVersion": "battlebit.model-manifest/v1",
+  "source": {
+    "kind": "project_generated",
+    "gameVersion": "project-model-gen/1.2",
+    "inputName": "engineer.raw.json",
+    "inputSha256": "1063e35f4cc33c08f76a9727e892750dbcdfcfb7ef3d2e257dd6d4e2a3f81398"
+  },
+  "model": {
+    "name": "engineer",
+    "type": "character",
+    "file": "engineer.json",
+    "sha256": "6ebef400af52d33f3bbc5c5a7950a27689a139221eba81e1a4b329329fe6b1ca",
+    "schemaVersion": "battlebit.model/v1",
+    "vertices": 174,
+    "triangles": 86,
+    "lodCount": 2
+  },
+  "changes": [
+    {
+      "rule": "generate_raw",
+      "summary": "project-model-gen/1.2 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+    },
+    {
+      "rule": "import_raw",
+      "summary": "converted battlebit.raw-unpack/v1 document to battlebit.model/v1"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_arm_l -> arm_l"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_arm_r -> arm_r"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_head -> head"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_leg_l -> leg_l"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_leg_r -> leg_r"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_root -> root"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_spine -> spine"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_arm_l_bone -> arm_l"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_arm_r_bone -> arm_r"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_head_bone -> head"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_leg_l_bone -> leg_l"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_leg_r_bone -> leg_r"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_root_bone -> root"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_spine_bone -> spine"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_accent_mat -> accent"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_gear_mat -> gear"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_primary_mat -> primary"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_unused_mat -> unused"
+    },
+    {
+      "rule": "simplify_materials",
+      "summary": "merged 3 material slots"
+    },
+    {
+      "rule": "replace_textures",
+      "summary": "replaced 3 texture references"
+    },
+    {
+      "rule": "adjust_proportions",
+      "summary": "global scale=[1.02 0.99 1]"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_body_mesh: 72 -> 52 triangles (strategy collapse, ratio 0.720)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_head_mesh: 24 -> 17 triangles (strategy collapse, ratio 0.720)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_gear_mesh: 24 -> 17 triangles (strategy collapse, ratio 0.720)"
+    },
+    {
+      "rule": "remove_animation",
+      "summary": "removed animation legacy_death"
+    },
+    {
+      "rule": "remove_animation",
+      "summary": "removed animation unused_reload"
+    },
+    {
+      "rule": "remove_attachment",
+      "summary": "removed attachment orig_legacy_item"
+    }
+  ],
+  "compliance": {
+    "rawGameAssetsIncluded": false,
+    "riskNotice": "Transforms reduce similarity but do not guarantee non-infringement; raw game assets are never committed or distributed. Legal review is required before public release or commercialization."
+  }
+}

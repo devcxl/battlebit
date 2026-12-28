@@ -3,6 +3,7 @@ import { mergeBoxGeometries } from './material-batching';
 import type { BakedModel } from '../models/types';
 import type { ModelCatalog } from '../models/catalog';
 import { getDefaultModelCatalog } from '../models/default-catalog';
+import { resolveCatalogModel, weaponModelKey } from '../models/mappings';
 
 export const FIRST_PERSON_EYE_HEIGHT = 1.62;
 export const FIRST_PERSON_PITCH_LIMIT = (89 * Math.PI) / 180;
@@ -85,6 +86,8 @@ export interface WeaponLayerOptions {
   catalog?: ModelCatalog;
   /** 显式指定武器模型（null 强制回退程序化占位）。 */
   model?: BakedModel | null;
+  /** 玩家当前武器 id（如 m4a1），按 weapon:<id> 从目录解析模型。 */
+  weaponId?: string;
 }
 
 /**
@@ -96,16 +99,21 @@ export class WeaponLayer {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
   readonly mesh: THREE.Mesh;
-  readonly geometry: THREE.BufferGeometry;
-  readonly material: THREE.MeshStandardMaterial;
-  readonly model: BakedModel | null;
-  readonly usingFallback: boolean;
-  readonly modelName: string;
-  readonly modelErrors: string[];
+  geometry!: THREE.BufferGeometry;
+  material!: THREE.MeshStandardMaterial;
+  model: BakedModel | null = null;
+  usingFallback = true;
+  modelName = 'procedural_weapon';
+  modelErrors: string[] = [];
+  weaponId: string | null = null;
   /** 渲染前清深度（独立层，防止武器穿墙/被近平面裁剪）。 */
   readonly clearDepthBeforeRender = true;
   private aiming = false;
   private baseFov: number;
+  private readonly catalog: ModelCatalog;
+  private readonly catalogErrors: string[];
+  private readonly explicitModel: BakedModel | null | undefined;
+  private readonly hasInventoryWeapons: boolean;
   private readonly basePosition = new THREE.Vector3(0.24, -0.22, -0.48);
   private readonly adsPosition = new THREE.Vector3(0.0, -0.15, -0.36);
 
@@ -113,62 +121,16 @@ export class WeaponLayer {
     this.baseFov = options.fov ?? 60;
     this.camera = new THREE.PerspectiveCamera(this.baseFov, options.aspect ?? 16 / 9, 0.01, 10);
     const catalog = options.catalog ?? getDefaultModelCatalog();
+    this.catalog = catalog;
+    this.catalogErrors = [...catalog.errors];
     this.modelErrors = [...catalog.errors];
-    let baked: BakedModel | null;
-    if (options.model !== undefined) {
-      baked = options.model;
-    } else {
-      try {
-        baked = catalog.get('weapon');
-      } catch {
-        baked = null;
-      }
-    }
-
-    let geometry: THREE.BufferGeometry | null = null;
-    let material: THREE.MeshStandardMaterial | null = null;
-    if (baked) {
-      try {
-        geometry = buildWeaponGeometryFromBaked(baked);
-        material = new THREE.MeshStandardMaterial({
-          color: new THREE.Color(
-            baked.material.baseColorFactor[0],
-            baked.material.baseColorFactor[1],
-            baked.material.baseColorFactor[2],
-          ),
-          roughness: baked.material.roughnessFactor,
-          metalness: baked.material.metallicFactor,
-        });
-        material.userData = { kind: 'model-weapon', modelName: baked.name };
-      } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
-        this.modelErrors.push(`weapon: failed to build model ${baked.name}: ${message}`);
-        geometry = null;
-        material = null;
-      }
-    } else {
-      this.modelErrors.push('weapon: model missing');
-    }
-    if (geometry && material) {
-      this.model = baked;
-      this.usingFallback = false;
-      this.modelName = baked?.name ?? 'procedural_weapon';
-      this.geometry = geometry;
-      this.material = material;
-    } else {
-      this.model = null;
-      this.usingFallback = true;
-      this.modelName = 'procedural_weapon';
-      this.geometry = buildFallbackWeaponGeometry();
-      this.material = new THREE.MeshStandardMaterial({
-        color: 0x2f343b,
-        roughness: 0.55,
-        metalness: 0.45,
-      });
-      this.material.userData = { kind: 'procedural-weapon' };
-    }
-    this.material.depthTest = true;
-    this.material.depthWrite = true;
+    this.explicitModel = options.model;
+    this.hasInventoryWeapons = catalog.keys().some((key) => key.startsWith('weapon:'));
+    const initialId = options.weaponId ?? null;
+    this.weaponId = initialId;
+    const baked = this.resolveWeaponModel(initialId);
+    const built = this.buildResources(baked);
+    this.applyResources(built, baked);
 
     this.mesh = new THREE.Mesh(this.geometry, this.material);
     this.mesh.name = 'first-person:weapon';
@@ -183,6 +145,97 @@ export class WeaponLayer {
     this.scene.add(key);
     const fill = new THREE.HemisphereLight(0xdfeeff, 0x40352b, 1.1);
     this.scene.add(fill);
+  }
+
+  private resolveWeaponModel(weaponId: string | null): BakedModel | null {
+    if (this.explicitModel !== undefined) return this.explicitModel;
+    if (weaponId) {
+      const preferred = weaponModelKey(weaponId);
+      const direct = resolveCatalogModel(this.catalog, preferred);
+      if (direct) return direct;
+      if (!this.hasInventoryWeapons) {
+        return resolveCatalogModel(this.catalog, 'weapon');
+      }
+      return null;
+    }
+    return resolveCatalogModel(this.catalog, 'weapon');
+  }
+
+  private buildResources(baked: BakedModel | null): {
+    geometry: THREE.BufferGeometry;
+    material: THREE.MeshStandardMaterial;
+    error?: string;
+  } {
+    if (baked) {
+      try {
+        const geometry = buildWeaponGeometryFromBaked(baked);
+        const material = new THREE.MeshStandardMaterial({
+          color: new THREE.Color(
+            baked.material.baseColorFactor[0],
+            baked.material.baseColorFactor[1],
+            baked.material.baseColorFactor[2],
+          ),
+          roughness: baked.material.roughnessFactor,
+          metalness: baked.material.metallicFactor,
+        });
+        material.userData = { kind: 'model-weapon', modelName: baked.name };
+        return { geometry, material };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        return {
+          geometry: buildFallbackWeaponGeometry(),
+          material: new THREE.MeshStandardMaterial({
+            color: 0x2f343b,
+            roughness: 0.55,
+            metalness: 0.45,
+          }),
+          error: `weapon: failed to build model ${baked.name}: ${message}`,
+        };
+      }
+    }
+    const material = new THREE.MeshStandardMaterial({
+      color: 0x2f343b,
+      roughness: 0.55,
+      metalness: 0.45,
+    });
+    material.userData = { kind: 'procedural-weapon' };
+    return { geometry: buildFallbackWeaponGeometry(), material, error: 'weapon: model missing' };
+  }
+
+  private applyResources(
+    built: { geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial; error?: string },
+    baked: BakedModel | null,
+  ): void {
+    this.modelErrors = [...this.catalogErrors];
+    if (built.error) this.modelErrors.push(built.error);
+    built.material.depthTest = true;
+    built.material.depthWrite = true;
+    this.geometry = built.geometry;
+    this.material = built.material;
+    if (baked && !built.error) {
+      this.model = baked;
+      this.usingFallback = false;
+      this.modelName = baked.name;
+    } else {
+      this.model = null;
+      this.usingFallback = true;
+      this.modelName = 'procedural_weapon';
+    }
+  }
+
+  /** 切换本地玩家武器模型（weapon:<id> → 目录解析，缺失回退占位）。 */
+  setWeaponId(weaponId: string): WeaponModelInfo {
+    this.weaponId = weaponId;
+    const baked = this.resolveWeaponModel(weaponId);
+    const previousGeometry = this.geometry;
+    const previousMaterial = this.material;
+    const built = this.buildResources(baked);
+    this.applyResources(built, baked);
+    this.mesh.geometry = this.geometry;
+    this.mesh.material = this.material;
+    if (previousGeometry && previousGeometry !== this.geometry) previousGeometry.dispose();
+    if (previousMaterial && previousMaterial !== this.material) previousMaterial.dispose();
+    return this.getModelInfo();
   }
 
   setAspect(aspect: number): void {

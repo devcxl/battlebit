@@ -30,6 +30,7 @@ import {
 } from '../auth/api';
 import { AudioControls } from '../audio/AudioControls';
 import { VoicePanel } from '../voice/VoicePanel';
+import { ModelPreviewPanel } from './ModelPreviewPanel';
 
 type HealthState = 'checking' | 'ok' | 'unavailable';
 type AuthState =
@@ -737,6 +738,10 @@ export function App() {
             >
               运行 256 占位基准
             </button>
+            <ModelPreviewPanel
+              onWeaponChange={(weaponId) => rendererRef.current?.setWeaponId(weaponId)}
+              onClassChange={(classId) => rendererRef.current?.setCharacterClass(classId)}
+            />
             {world.benchmark && (
               <p className="hint" data-testid="benchmark-result">
                 基准：{world.benchmark.frameTime.fps.toFixed(1)} fps（目标 {world.benchmark.targetFps}）·

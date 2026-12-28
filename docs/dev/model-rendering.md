@@ -13,7 +13,11 @@
   - `client/src/render/entities-renderer.ts`：角色/载具 VAT 实例化渲染 + 占位兜底
   - `client/src/render/first-person.ts`：第一人称独立武器层（数据驱动武器模型 + 占位兜底）
   - `client/scripts/bake-models.ts`：构建期确定性烘焙脚本
-  - `shared/models/registry.json`、`shared/models/examples/synthetic_*.json`、`shared/models/baked/models.baked.json`
+  - `client/src/models/mappings.ts`：兵种/载具类型/武器 id → 模型 key 映射与归一化
+  - `client/src/models/report.ts`：模型包体/VRAM/256 场景估算
+  - `client/src/ui/ModelPreviewPanel.tsx`：调试面板模型选择（兵种/武器）
+  - `shared/models/registry.json`（58 条）、`shared/models/{characters,weapons,vehicles}/`、`shared/models/examples/synthetic_*.json`、`shared/models/baked/models.baked.json`
+  - `server/internal/modelgen` / `server/cmd/model-gen`：T36 确定性模型生成器（`project_generated`）
 
 ## 1. 数据驱动管线
 
@@ -30,10 +34,10 @@ flowchart LR
   Cat --> FP["WeaponLayer<br/>第一人称独立层"]
 ```
 
-- **manifest 入口**：`shared/models/registry.json`（`battlebit.model-registry/v1`）把渲染槽位（`character` / `vehicle` / `weapon`）映射到各自 manifest；manifest 继续使用 ADR-8 的 `battlebit.model-manifest/v1`，记录来源、游戏版本、输入哈希、模型文件、SHA-256、顶点/三角形/LOD 统计、改形改动与合规标记。
+- **manifest 入口**：`shared/models/registry.json`（`battlebit.model-registry/v1`）共 58 条：`character:<class>`（5 兵种）、`weapon:<id>`（47 武器）、`vehicle:<type>`（3 载具）+ 旧 `character`/`vehicle`/`weapon` 3 条 synthetic 兼容键；manifest 继续使用 ADR-8 的 `battlebit.model-manifest/v1`，记录来源（T36 诚实记录为 `project_generated`，本机无原版资源）、游戏版本/生成器版本、输入哈希、模型文件、SHA-256、顶点/三角形/LOD 统计、改形改动与合规标记。
 - **校验**：`server/internal/modelimport` 的 Go 实现仍是权威校验器（`./tools/model-import/model-import.sh verify -dir shared/models`）。客户端 `validate.ts` 镜像校验模型/manifest/registry/烘焙产物，供构建脚本与运行时兜底使用；烘焙脚本校验模型 SHA-256 与 manifest 一致，模型/类型/schemaVersion 一致。
-- **替换模型**：替换 `shared/models/...` 下的 JSON 模型（并更新 manifest SHA/统计与 registry 指向）后运行 `npm run bake:models`（`npm run build` 也会自动执行）即可让客户端展示新模型。客户端没有任何硬编码角色/载具/武器网格（仅保留缺失时的程序化占位）。
-- **合成 fixture**：`shared/models/examples/synthetic_character.json`（带骨骼与 `idle`/`run` 动画）、`synthetic_vehicle.json`、`synthetic_weapon.json` 均为手写合成数据，不含任何商业游戏原始资产；后两者与各自 manifest 由合成 fixture 规则生成。
+- **替换模型**：替换 `shared/models/...` 下的 JSON 模型（并更新 manifest SHA/统计与 registry 指向）后运行 `npm run bake:models`（`npm run build` 也会自动执行）即可让客户端展示新模型。T36 完整模型集由 `cd server && go run ./cmd/model-gen -dir ../shared/models` 确定性生成；客户端没有任何硬编码角色/载具/武器网格（仅保留缺失时的程序化占位）。
+- **合成 fixture**：`shared/models/examples/synthetic_character.json`（带骨骼与 `idle`/`run` 动画）、`synthetic_vehicle.json`、`synthetic_weapon.json` 均为手写合成数据，不含任何商业游戏原始资产；后两者与各自 manifest 由合成 fixture 规则生成，registry 保留旧键兼容。
 
 ## 2. 构建期烘焙与 VAT 布局
 
@@ -49,8 +53,9 @@ flowchart LR
 
 ## 3. GPU instanced skinning 运行时
 
-- `EntitiesRenderer` 从烘焙目录读取 `character` / `vehicle` 模型：
-  - 角色容量 512 的单个 `InstancedMesh`、载具容量 128 的单个 `InstancedMesh`；256 人场景（240 角色 + 16 载具）固定 2 个 draw call。
+- `EntitiesRenderer` 从烘焙目录读取角色/载具/武器模型（T36 起按 5 兵种/3 载具/47 武器分层）：
+  - 角色按 `classId`（或实体 id 确定性映射）使用 `character:<class>` 模型，5 层、每层容量 512 的 `InstancedMesh`；载具按 `vehicleType` 使用 `vehicle:<type>` 模型，3 层、每层容量 128；第三人称武器按 `weaponId` 使用 `weapon:<id>` 模型，按需为出现过的武器创建 47 层（容量 512）并挂在角色右手位置。没有对应 inventory 模型时兼容旧 `character`/`vehicle`/`weapon` 单层路径；模型缺失/损坏回退程序化占位。
+  - 256 压力场景（240 角色 + 16 载具 + 240 第三人称武器）：实体 55 draw calls（5+3+47）/ 45,332 三角形；叠加 training-400m 世界实测 71–81 draw calls / 101,896–125,584 三角形，仍远低于 400 / 600k 预算。
   - 实例属性：`instanceMatrix`（位置 + yaw 朝向，沿用 T12 插值/缓冲区动态更新逻辑）、`instanceColor`（队伍颜色）、`aAnimState`（动画索引）、`aTimeOffset`（每实例时间偏移，由实体 id 确定性哈希得到 `[0,1)` 秒）。
   - 几何属性：`position` / `normal` / `uv` / 索引来自 JSON 烘焙数据；`aSkinIndex`（四元关节索引）/ `aSkinWeight`（四元权重）来自模型 JSON skin。
 - `vat-material.ts` 自定义 `ShaderMaterial`：
@@ -61,14 +66,14 @@ flowchart LR
   - `entity.anim` 低 7 位（`0x7f`）作为显式状态：`0` 为 idle/自动，`1` 为 run，其余按索引钳制；位 7（`0x80`）保留为 T12 载具标记。
   - 状态 0 且水平速度 > 0.1 时自动切到 `run`（若模型存在同名动画），否则 `idle`；模型无对应动画时回退到 `animations[0]`。
   - CPU 参考采样器 `sampleVatVertex` / `sampleVatJointMatrix` 与着色器采用相同帧插值/矩阵布局，测试断言 idle/run 顶点位移（躯干关节 ±0.01m、头部随骨骼层级继承位移）、循环与时间偏移。
-- 车辆模型同样走 VAT 管线；合成载具无骨骼时烘焙为恒等 1 关节动画（`idle` 2 帧）。
+- 车辆模型同样走 VAT 管线；T36 载具带车轮/旋翼关节与 `idle`/`run` 动画（合成载具无骨骼时烘焙为恒等 1 关节动画 `idle` 2 帧）。
 - 阴影：`castShadow` 仍开启；当前阴影深度材质使用绑定姿态几何，未实现 VAT 深度变形（见未验证项）。
 
 ## 4. 第一人称武器独立层
 
 - `WeaponLayer` 保持 T12 独立 `Scene` + 独立 `PerspectiveCamera(near=0.01, far=10)`；主场景渲染后调用 `renderer.clearDepth()` 再渲染武器层（`autoClear=false`），武器网格永不加入世界场景，因此不会被墙体/世界几何深度裁剪，也不参与静态合批。
 - 武器材质显式 `depthTest=true` / `depthWrite=true`，相机 near/far 与 ADS FOV（×0.7）保持不变；`isWeaponLayerIsolated(layer, worldScene)` 断言独立场景、分离网格、near 范围与 `depthTest`。
-- 武器几何数据驱动：默认从烘焙目录的 `weapon` 槽位读取 `synthetic_weapon` 的顶点/法线/UV/索引与材质（`baseColorFactor`/金属度/粗糙度），缺失或构建失败时回退到程序化占位枪模（T12 几何）。调试 API `window.__worldDebug.getModelInfo()` 返回角色/载具/武器模型来源与 fallback 状态。
+- 武器几何数据驱动：`WorldRenderer` 以 `weaponId`（默认 `m4a1`）构造 `WeaponLayer`，按 `weapon:<id>` 读取 47 把武器模型；未指定 `weaponId` 或不存在 inventory 时兼容旧 `weapon` 槽位（`synthetic_weapon`）；缺失或构建失败回退程序化占位枪模。调试 API `window.__worldDebug.setWeaponId(id)` / `setCharacterClass(id)` 切换，`getModelInfo()` 返回角色/载具/武器模型来源与 fallback 状态、`getModelLayerInfo()` 返回层明细；调试面板 `ModelPreviewPanel` 提供兵种/武器下拉选择。
 
 ## 5. 缺失/失败回退
 
@@ -80,10 +85,10 @@ flowchart LR
 
 ### 6.1 256 压力场景统计（自动化测试与浏览器实测一致）
 
-- 场景：`BenchmarkScenario({entities:256})` = 240 角色 + 16 载具。
-- 实体几何：角色 12 三角形/实例 × 240 = 2,880；载具 6 三角形/实例 × 16 = 96；合计 **2,976 三角形**，实体 draw calls = **2**（角色 1 + 载具 1）。
-- 与 training-400m 静态世界叠加（世界 80,252 三角形 / 26 draw calls）：总计 **83,228 三角形 / 28 draw calls**，满足预算 draw calls <400、可见三角形 <600k。
-- 256 纯角色场景：1 draw call / 3,072 三角形。
+- 场景：`BenchmarkScenario({entities:256})` = 240 角色（5 兵种均匀分布）+ 16 载具（3 类型循环）+ 240 第三人称武器（47 武器按 id 分配），实体带确定性 `classId`/`vehicleType`/`weaponId`。
+- T36 实体几何：角色 86 三角形/实例 × 240 = 20,640；载具 72/89/115 三角形 × 6/5/5 = 1,452；第三人称武器 70–118 三角形 × 240 = 23,240；合计 **45,332 三角形**，实体 draw calls = **55**（角色 5 + 载具 3 + 武器 47）。
+- 与 training-400m 静态世界叠加（中心机位实测 101,896–125,584 三角形 / 71–81 draw calls），满足预算 draw calls <400、可见三角形 <600k。
+- 旧 T35 单批基线（仅 synthetic_character/synthetic_vehicle 2,976 三角形 / 2 draw calls）保留在 legacy catalog 路径与测试中；完整报告见 `docs/dev/model-assets-report.md`。
 - 所有实例属性/矩阵每帧写入动态缓冲区；GPU 端仅更新 `uTime` uniform，无逐实例几何/骨骼矩阵上传。CPU 每帧成本与 T12 占位路径一致（每实体一次矩阵/颜色/两个动画属性写入）。
 
 ### 6.2 本地 headless Chromium（SwiftShader 软件渲染）实测
@@ -115,10 +120,12 @@ npm run preview --workspace client -- --host 127.0.0.1 --port 4173
 ## 7. 测试与门禁
 
 - `client/src/models/models.test.ts`：模型/ manifest / registry 校验与错误用例；烘焙输出形状（16 顶点 / 12 三角形 / 3 关节 / 2 动画 / VAT 12×42×RGBA）；提交的 baked bundle 与 fixture 重新烘焙一致；CPU VAT 采样断言 idle/run 顶点位移、骨骼层级、循环与时间偏移；动画状态解析；DataTexture/ShaderMaterial 属性；catalog 缺失/损坏容错；替换 fixture JSON 后几何/材质/索引变化。
-- `client/src/render/vat-renderer.test.ts`：默认模型几何/VAT 材质；256 角色单批 draw call 与预算；240 角色 + 16 载具 2 draw calls / 2,976 三角形预算；实例动画状态/时间偏移属性与 `uTime` 更新及状态切换；缺失模型回退占位 256 渲染；替换模型几何/材质生效（无硬编码网格）。
-- `client/src/render/first-person.test.ts`：原有隔离/clearDepth/ADS 测试基础上新增数据驱动武器模型加载、替换 fixture、缺失回退、近远裁剪范围与隔离判定。
-- Go：`cd server && go test ./... && go build ./...`（含 `VerifyModelsDir(shared/models)` 对新 registry/baked JSON 与新合成 fixture manifest 的合规校验）。
-- 构建：`npm run build` 自动执行 `npm run bake:models`，`npm run bake:models:check` 可做 CI 一致性检查。
+- `client/src/models/model-assets.test.ts`：5/47/3 清单与 9 类武器、58 条 registry、映射/别名归一化、baked catalog 无缺失、VRAM/256 场景估算（55 实体 draw calls / 45,332 三角形）。
+- `client/src/render/vat-renderer.test.ts`：T36 5 兵种/3 载具/47 武器模型层与 VAT 材质；256 角色 5 批 draw call 与预算；240 角色 + 16 载具 + 240 第三人称武器 55 draw calls / 45,332 三角形预算；实例动画状态/时间偏移属性与 `uTime` 更新及状态切换；缺失/损坏模型回退占位；替换模型几何/材质生效（无硬编码网格）。
+- `client/src/render/entities-renderer.test.ts`：256 角色 5 兵种批次、3 载具批次、隐藏本地/容量/空更新、阴影/dispose、47 武器第三人称加载。
+- `client/src/render/first-person.test.ts`：原有隔离/clearDepth/ADS 测试、数据驱动武器模型加载、按 weaponId 切换 47 武器模型（含手枪/狙击长度差异）、缺失回退、近远裁剪范围与隔离判定。
+- Go：`cd server && go test ./... && go build ./...`（新增 `server/internal/modelgen` 覆盖 5/47/3 清单、registry 58 条、来源/改形/哈希审计、提交产物同步、`VerifyModelsDir(shared/models)`；`modelimport` 覆盖 `project_generated` 来源与 `collapse` 减面）。
+- 构建：`npm run build` 自动执行 `npm run bake:models`，`npm run bake:models:check` 校验一致性；CI 增加 `go run ./cmd/model-gen -dir ../shared/models -check` 与 `go run ./cmd/model-import verify -dir ../shared/models`。
 
 未验证项 / 限制：
 
