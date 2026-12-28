@@ -1,0 +1,295 @@
+import {
+  WIRE_BYTES,
+  WIRE_FIXED64,
+  WIRE_VARINT,
+  ProtoReader,
+  ProtoWriter,
+  expectWire,
+  frame,
+  unframe,
+} from './protobuf';
+import { ErrorCode, MessageType, PROTOCOL_VERSION, ProtocolError } from './version';
+
+export interface Handshake {
+  version: number;
+  accessToken: string;
+  clientVersion: string;
+  capabilities: number;
+  nonce: number;
+}
+
+export interface HandshakeAck {
+  accepted: boolean;
+  errorCode: ErrorCode;
+  protocolVersion: number;
+  message: string;
+  serverTimeMs: number;
+}
+
+export interface ErrorMessage {
+  code: ErrorCode;
+  message: string;
+}
+
+export enum EventKind {
+  PlayerJoined = 1,
+  PlayerLeft = 2,
+  PlayerDied = 3,
+  PlayerSpawned = 4,
+  ShotFired = 5,
+  ReloadStarted = 6,
+  WeaponSwitched = 7,
+  GrenadeThrown = 8,
+  PartDestroyed = 9,
+  CaptureProgress = 10,
+  Chat = 11,
+  KillFeed = 12,
+}
+
+export interface Event {
+  kind: EventKind;
+  tick: number;
+  actorId: number;
+  targetId: number;
+  text: string;
+  param1: number;
+  param2: number;
+  value: number;
+}
+
+export function encodeHandshake(h: Handshake): Uint8Array {
+  const w = new ProtoWriter();
+  w.uint32(1, h.version);
+  w.string(2, h.accessToken);
+  w.string(3, h.clientVersion);
+  w.uint64(4, h.capabilities);
+  w.uint64(5, h.nonce);
+  return frame(MessageType.Handshake, w.finish());
+}
+
+export function decodeHandshake(data: Uint8Array): Handshake {
+  const payload = unframe(data, MessageType.Handshake);
+  const out: Handshake = {
+    version: 0,
+    accessToken: '',
+    clientVersion: '',
+    capabilities: 0,
+    nonce: 0,
+  };
+  const r = new ProtoReader(payload);
+  while (!r.done) {
+    const { field, wire } = r.readTag();
+    switch (field) {
+      case 1:
+        expectWire(field, wire, WIRE_VARINT);
+        out.version = r.readVarint();
+        break;
+      case 2:
+        expectWire(field, wire, WIRE_BYTES);
+        out.accessToken = r.readString();
+        break;
+      case 3:
+        expectWire(field, wire, WIRE_BYTES);
+        out.clientVersion = r.readString();
+        break;
+      case 4:
+        expectWire(field, wire, WIRE_VARINT);
+        out.capabilities = r.readVarint();
+        break;
+      case 5:
+        expectWire(field, wire, WIRE_VARINT);
+        out.nonce = r.readVarint();
+        break;
+      default:
+        r.skip(wire);
+    }
+  }
+  return out;
+}
+
+export function encodeHandshakeAck(a: HandshakeAck): Uint8Array {
+  const w = new ProtoWriter();
+  w.bool(1, a.accepted);
+  w.uint32(2, a.errorCode);
+  w.uint32(3, a.protocolVersion);
+  w.string(4, a.message);
+  w.uint64(5, a.serverTimeMs);
+  return frame(MessageType.HandshakeAck, w.finish());
+}
+
+export function decodeHandshakeAck(data: Uint8Array): HandshakeAck {
+  const payload = unframe(data, MessageType.HandshakeAck);
+  const out: HandshakeAck = {
+    accepted: false,
+    errorCode: ErrorCode.OK,
+    protocolVersion: 0,
+    message: '',
+    serverTimeMs: 0,
+  };
+  const r = new ProtoReader(payload);
+  while (!r.done) {
+    const { field, wire } = r.readTag();
+    switch (field) {
+      case 1:
+        expectWire(field, wire, WIRE_VARINT);
+        out.accepted = r.readVarint() !== 0;
+        break;
+      case 2:
+        expectWire(field, wire, WIRE_VARINT);
+        out.errorCode = r.readVarint() as ErrorCode;
+        break;
+      case 3:
+        expectWire(field, wire, WIRE_VARINT);
+        out.protocolVersion = r.readVarint();
+        break;
+      case 4:
+        expectWire(field, wire, WIRE_BYTES);
+        out.message = r.readString();
+        break;
+      case 5:
+        expectWire(field, wire, WIRE_VARINT);
+        out.serverTimeMs = r.readVarint();
+        break;
+      default:
+        r.skip(wire);
+    }
+  }
+  return out;
+}
+
+export function encodeErrorMessage(e: ErrorMessage): Uint8Array {
+  const w = new ProtoWriter();
+  w.uint32(1, e.code);
+  w.string(2, e.message);
+  return frame(MessageType.Error, w.finish());
+}
+
+export function decodeErrorMessage(data: Uint8Array): ErrorMessage {
+  const payload = unframe(data, MessageType.Error);
+  const out: ErrorMessage = { code: ErrorCode.OK, message: '' };
+  const r = new ProtoReader(payload);
+  while (!r.done) {
+    const { field, wire } = r.readTag();
+    switch (field) {
+      case 1:
+        expectWire(field, wire, WIRE_VARINT);
+        out.code = r.readVarint() as ErrorCode;
+        break;
+      case 2:
+        expectWire(field, wire, WIRE_BYTES);
+        out.message = r.readString();
+        break;
+      default:
+        r.skip(wire);
+    }
+  }
+  return out;
+}
+
+export function encodeEvent(ev: Event): Uint8Array {
+  const w = new ProtoWriter();
+  w.uint32(1, ev.kind);
+  w.uint32(2, ev.tick);
+  w.uint32(3, ev.actorId);
+  w.uint32(4, ev.targetId);
+  w.string(5, ev.text);
+  w.uint32(6, ev.param1);
+  w.uint32(7, ev.param2);
+  w.double(8, ev.value);
+  return frame(MessageType.Event, w.finish());
+}
+
+export function decodeEvent(data: Uint8Array): Event {
+  const payload = unframe(data, MessageType.Event);
+  const out: Event = {
+    kind: 0 as EventKind,
+    tick: 0,
+    actorId: 0,
+    targetId: 0,
+    text: '',
+    param1: 0,
+    param2: 0,
+    value: 0,
+  };
+  const r = new ProtoReader(payload);
+  while (!r.done) {
+    const { field, wire } = r.readTag();
+    switch (field) {
+      case 1:
+        expectWire(field, wire, WIRE_VARINT);
+        out.kind = r.readVarint() as EventKind;
+        break;
+      case 2:
+        expectWire(field, wire, WIRE_VARINT);
+        out.tick = r.readVarint();
+        break;
+      case 3:
+        expectWire(field, wire, WIRE_VARINT);
+        out.actorId = r.readVarint();
+        break;
+      case 4:
+        expectWire(field, wire, WIRE_VARINT);
+        out.targetId = r.readVarint();
+        break;
+      case 5:
+        expectWire(field, wire, WIRE_BYTES);
+        out.text = r.readString();
+        break;
+      case 6:
+        expectWire(field, wire, WIRE_VARINT);
+        out.param1 = r.readVarint();
+        break;
+      case 7:
+        expectWire(field, wire, WIRE_VARINT);
+        out.param2 = r.readVarint();
+        break;
+      case 8:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.value = r.readDouble();
+        break;
+      default:
+        r.skip(wire);
+    }
+  }
+  return out;
+}
+
+/**
+ * Strict handshake negotiation: exact protocol version match is required.
+ * Authentication token verification is a placeholder (non-empty token).
+ */
+export function negotiateHandshake(
+  req: Handshake,
+  serverTimeMs: number,
+): { ack: HandshakeAck; error: ProtocolError | null } {
+  if (req.version !== PROTOCOL_VERSION) {
+    const message = `protocol version mismatch: client=${req.version} server=${PROTOCOL_VERSION}`;
+    const ack: HandshakeAck = {
+      accepted: false,
+      errorCode: ErrorCode.ProtocolVersionMismatch,
+      protocolVersion: PROTOCOL_VERSION,
+      message,
+      serverTimeMs,
+    };
+    return { ack, error: new ProtocolError(ErrorCode.ProtocolVersionMismatch, message) };
+  }
+  if (req.accessToken === '') {
+    const message = 'access token required';
+    const ack: HandshakeAck = {
+      accepted: false,
+      errorCode: ErrorCode.AuthenticationFailed,
+      protocolVersion: PROTOCOL_VERSION,
+      message,
+      serverTimeMs,
+    };
+    return { ack, error: new ProtocolError(ErrorCode.AuthenticationFailed, message) };
+  }
+  const ack: HandshakeAck = {
+    accepted: true,
+    errorCode: ErrorCode.OK,
+    protocolVersion: PROTOCOL_VERSION,
+    message: 'ok',
+    serverTimeMs,
+  };
+  return { ack, error: null };
+}

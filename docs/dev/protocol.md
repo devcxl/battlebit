@@ -1,0 +1,212 @@
+# 多人协议契约（Protocol Contract）
+
+- 关联规格：`docs/specs/battlebit-multiplayer-256.md` §3（协议与同步）、§2.1（仓库结构）
+- 关联 ADR：`docs/adr/2026-12-28-battlebit-multiplayer-authority-and-sync.md`（ADR-4）
+- 单一来源：`shared/protocol/golden.json`（跨端 golden 测试向量）
+- Go 实现：`server/internal/protocol`
+- TypeScript 实现：`client/src/protocol`
+
+本文件定义 Go 权威服务端与浏览器客户端共用的二进制协议。所有帧都以 1 字节消息类型开头，随后是载荷。高频消息（输入、快照）使用手写位压缩二进制；控制/事件消息使用确定性 Protobuf wire 编码（手写实现，不引入额外依赖）。
+
+## 1. 协议版本与握手
+
+- 当前协议版本：`PROTOCOL_VERSION = 1`（`uint32`）。
+- 版本策略：握手要求**严格相等**；`client.version != server.version` 立即拒绝，返回可识别错误码与提示。同一版本内 schema 只增不改（字段编号/位布局只追加，不重排不复用）；任何破坏性变更（改字段、挪位、改量化）都必须升版本。
+- 握手请求（`MessageType = 1`，Protobuf）：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `version` | 1 | uint32 | 客户端协议版本 |
+| `accessToken` | 2 | string | EdDSA JWT；本层只做非空占位校验，真实验签在网关层接入 |
+| `clientVersion` | 3 | string | 客户端发布版本（如 `0.2.0`） |
+| `capabilities` | 4 | uint64 | 能力位掩码，预留 |
+| `nonce` | 5 | uint64 | 预留 |
+
+- 握手应答（`MessageType = 2`，Protobuf）：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `accepted` | 1 | bool | 是否接受连接 |
+| `errorCode` | 2 | uint32 | 0 成功；见错误码表 |
+| `protocolVersion` | 3 | uint32 | 服务端协议版本（拒绝时也返回，便于客户端提示更新） |
+| `message` | 4 | string | 可读信息，版本不匹配形如 `protocol version mismatch: client=2 server=1` |
+| `serverTimeMs` | 5 | uint64 | 服务端时间戳 |
+
+- 错误码（`ErrorCode`）：
+
+| 值 | 名称 | 含义 |
+| --- | --- | --- |
+| 0 | `OK` | 成功 |
+| 1 | `ProtocolVersionMismatch` | 协议版本不匹配，握手被拒绝 |
+| 2 | `AuthenticationFailed` | 占位认证失败（缺失 token） |
+
+- 双端入口：Go `NegotiateHandshake(req, serverTimeMs) (HandshakeAck, error)`；TS `negotiateHandshake(req, serverTimeMs) -> { ack, error }`。拒绝时仍返回可编码发送的 `HandshakeAck`，同时给出 `ProtocolError{code, message}`（TS 为 `ProtocolError` 继承 `Error`，`code` 字段为 `ErrorCode`）。传输层收到该应答后应发送并关闭连接。
+
+## 2. 消息清单
+
+| 类型值 | 名称 | 编码 | 方向 | 通道 |
+| --- | --- | --- | --- | --- |
+| 1 | `Handshake` | Protobuf | C → S | 可靠流首帧 |
+| 2 | `HandshakeAck` | Protobuf | S → C | 可靠流 |
+| 3 | `Error` | Protobuf | 双向 | 可靠流 |
+| 4 | `Event` | Protobuf | S → C（少量 C → S） | 可靠流 |
+| 5 | `ClientInput` | 位压缩二进制 | C → S | datagram（WS 回退走可靠） |
+| 6 | `Snapshot` | 位压缩二进制 | S → C | datagram（关键帧/WS 走可靠） |
+
+Protobuf 确定性编码规则（双端一致）：
+
+- 字段按编号升序写出。
+- proto3 风格默认值省略：varint 0、bool false、空字符串、double 0.0 不写。
+- varint 为无符号 LEB128；string 为 UTF-8 长度前缀；double 为 fixed64 小端 IEEE-754。TS 侧 varint 安全整数上限为 `2^53 - 1`。
+
+## 3. 坐标与量化约定
+
+统一采用 Three.js 相机约定：
+
+- **朝向**：`yaw = 0` 朝 `-Z`；右手系、`Y` 轴向上，正 `yaw` 向 `-X` 方向旋转；角度单位为弧度。
+- **俯仰**：`pitch` 限幅 `±89°`（`89 * π / 180`）。
+- **位置**：单位米，量化步长 `1/64 m`，24 位有符号（范围约 ±131 km / 实际地图足够）。
+- **速度**：单位 m/s，量化步长 `1/128 m/s`，16 位有符号（范围约 ±256 m/s）。
+- **移动轴**：`moveX` 横移、`moveZ` 前后，取值 `[-1, 1]` 量化为 8 位有符号（×127）；`moveZ = -1` 为朝当前 `yaw` 正前方。
+
+量化公式（Go/TS 逐运算一致，舍入统一 `floor(x + 0.5)`）：
+
+| 字段 | 编码 | 解码 |
+| --- | --- | --- |
+| 位置/速度 | `clamp(round(v * scale), int_min, int_max)`，二进制补码 | `q / scale` |
+| 移动轴 | `clamp(round(clamp(v,-1,1) * 127), -127, 127)` | `q / 127` |
+| `yaw` | 归一化到 `[0, 2π)` 后 `round(y / 2π * 65536) % 65536` | `q / 65536 * 2π`，`>= π` 时减 `2π` 落到 `[-π, π)` |
+| `pitch` | `clamp(p, ±89°)` 后线性映射到 `[0, 65535]` | `-89° + q / 65535 * 178°` |
+
+## 4. 位压缩二进制消息
+
+位流统一 **LSB-first**（每个字节从 bit0 开始写）。所有整数为定长二进制补码/无符号。
+
+### 4.1 `ClientInput`（类型 5，104 bit = 13 字节）
+
+| 顺序 | 位宽 | 字段 | 说明 |
+| --- | --- | --- | --- |
+| 1 | 8 | type | 固定 5 |
+| 2 | 32 | `seq` | 输入序号，用于和解 |
+| 3 | 32 | `clientTick` | 客户端采样 tick |
+| 4 | 8 | `moveX` | 横移量化值 |
+| 5 | 8 | `moveZ` | 前后量化值（-1 前进） |
+| 6 | 16 | `yaw` | 朝向量化值 |
+| 7 | 16 | `pitch` | 俯仰量化值 |
+| 8 | 16 | `buttons` | 按键位掩码 |
+
+按键位（`Button`）：
+
+| 位 | 名称 | 位 | 名称 |
+| --- | --- | --- | --- |
+| 0 | Fire | 5 | Reload |
+| 1 | ADS | 6 | SwitchWeapon |
+| 2 | Jump | 7 | Interact |
+| 3 | Crouch | 8 | Sprint |
+| 4 | Prone | 9 | UseGadget |
+
+### 4.2 `Snapshot` 关键帧（类型 6，`baselineTick = 0`）
+
+```
+type 8 | tick 32 | baselineTick 32 (=0) | count 16
+per entity (232 bit):
+  id 32 | posX 24 | posY 24 | posZ 24 | yaw 16 | pitch 16
+  | velX 16 | velY 16 | velZ 16
+  | health 8 | armor 8 | team 8 | anim 8 | flags 16
+```
+
+实体在编码前按 `id` 升序排序，保证跨端字节确定性。
+
+### 4.3 `Snapshot` delta（类型 6，`baselineTick != 0`）
+
+```
+type 8 | tick 32 | baselineTick 32
+| removedCount 16 | removedId 32 × removedCount
+| updatedCount 16
+per updated entity:
+  id 32 | mask 16 | 按字段位升序仅写 mask 置位字段
+```
+
+字段掩码：
+
+| 位 | 字段 | 载荷 |
+| --- | --- | --- |
+| 0 | `Pos` | posX/Y/Z 各 24 bit |
+| 1 | `Yaw` | 16 bit |
+| 2 | `Pitch` | 16 bit |
+| 3 | `Vel` | velX/Y/Z 各 16 bit |
+| 4 | `Health` | 8 bit |
+| 5 | `Armor` | 8 bit |
+| 6 | `Team` | 8 bit |
+| 7 | `Anim` | 8 bit |
+| 8 | `Flags` | 16 bit |
+
+规则：
+
+- 编码器以 `base` 为基线：按 `id` 遍历结果快照，仅写与基线不同的实体；基线中不存在的实体必须写全字段（`mask = 0x1FF`）；基线存在但结果中缺失的 `id` 生成升序 `removed` 列表。
+- 解码器以基线重建**完整合并状态**（按 `id` 升序），并回填 `removed`；delta 帧必须带匹配 `baselineTick` 的基线，否则报错。
+- `tick` 必须大于基线 `tick`；周期性关键帧用于丢包/新加入恢复。
+
+## 5. 事件与控制消息（Protobuf）
+
+### 5.1 `Error`（类型 3）
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `code` | 1 | uint32 | `ErrorCode` |
+| `message` | 2 | string | 可读错误信息 |
+
+### 5.2 `Event`（类型 4）
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | 1 | uint32 | 事件类型，见下表 |
+| `tick` | 2 | uint32 | 发生 tick |
+| `actorId` | 3 | uint32 | 触发者实体 id |
+| `targetId` | 4 | uint32 | 目标实体 id（可省略） |
+| `text` | 5 | string | 聊天文本等 |
+| `param1` | 6 | uint32 | 事件参数 1（如武器/道具 id） |
+| `param2` | 7 | uint32 | 事件参数 2 |
+| `value` | 8 | double | 通用数值参数（如坐标/进度/伤害占位） |
+
+`EventKind` 当前清单：
+
+| 值 | 名称 | 值 | 名称 |
+| --- | --- | --- | --- |
+| 1 | PlayerJoined | 7 | WeaponSwitched |
+| 2 | PlayerLeft | 8 | GrenadeThrown |
+| 3 | PlayerDied | 9 | PartDestroyed |
+| 4 | PlayerSpawned | 10 | CaptureProgress |
+| 5 | ShotFired | 11 | Chat |
+| 6 | ReloadStarted | 12 | KillFeed |
+
+新增事件类型只能追加新编号。
+
+## 6. Golden 测试向量与兼容校验流程
+
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天事件、两条输入、关键帧快照、delta 快照。每个向量记录规范化输入值（`value`，delta 另含 `baseline`）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+
+- Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
+- TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。
+- CI：现有 `.github/workflows/ci.yml` 的 `check` job 同时运行 `npm test -- run`（覆盖 TS golden）与 `go test ./...`（覆盖 Go golden）；任一实现偏离共享向量即红灯。
+
+变更流程：
+
+1. 任何协议字段/位布局/量化变更先升 `PROTOCOL_VERSION`（破坏性）或只追加字段（同版本兼容），并同步修改 Go 与 TS 两套实现及 `docs/dev/protocol.md`。
+2. 更新 `golden_test.go` 中的 `goldenSourceVectors` 输入值。
+3. 重新生成向量（仅此脚本会写文件）：
+   ```bash
+   cd server
+   UPDATE_GOLDEN=1 go test ./internal/protocol -run TestUpdateGolden
+   ```
+4. 在仓库根执行完整校验：
+   ```bash
+   npm run typecheck
+   npm test -- run
+   npm run build
+   cd server && go test ./... && go build ./...
+   ```
+   Go 与 TS 必须同时通过；若仅一端通过，说明两套实现漂移，必须修复后再提交。
+5. 评审 golden 文件 diff，确认 `protocolVersion` 与兼容策略一致。
+
+注意：`UPDATE_GOLDEN=1` 只在明确变更协议时手动使用；日常 CI 只校验不生成。

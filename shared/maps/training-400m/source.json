@@ -1,0 +1,338 @@
+{
+  "formatVersion": 1,
+  "id": "training-400m",
+  "name": "Legacy 400m Training Map",
+  "description": "Converted from legacy/src/config/world.ts; used as <=32-player debug room and first renderer scene.",
+  "terrain": {
+    "size": 400,
+    "playableSize": 400,
+    "resolution": 2,
+    "heightmap": {
+      "kind": "procedural",
+      "generator": "flat",
+      "seed": 1337,
+      "baseHeight": 0,
+      "amplitude": 0
+    }
+  },
+  "prefabLibrary": "../prefabs.json",
+  "instances": [
+    {
+      "id": "center-cover-1",
+      "prefab": "center-cover-8x2x4",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "center-cover-2",
+      "prefab": "center-cover-4x2x8",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "north-wall",
+      "prefab": "wall-40x4x2",
+      "position": [
+        0,
+        0,
+        99
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "north-building",
+      "prefab": "building-16x5x15",
+      "position": [
+        0,
+        0,
+        87.5
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "south-wall",
+      "prefab": "wall-40x4x2",
+      "position": [
+        0,
+        0,
+        -99
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "south-building",
+      "prefab": "building-16x5x15",
+      "position": [
+        0,
+        0,
+        -87.5
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "east-wall",
+      "prefab": "wall-2x4x40",
+      "position": [
+        99,
+        0,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "east-platform",
+      "prefab": "platform-10x2x20",
+      "position": [
+        90,
+        0,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "west-wall",
+      "prefab": "wall-2x4x40",
+      "position": [
+        -99,
+        0,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "west-platform",
+      "prefab": "platform-10x2x20",
+      "position": [
+        -90,
+        0,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "crate-1",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -60,
+        0,
+        -40
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "crate-2",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        50,
+        0,
+        30
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "crate-3",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -70,
+        0,
+        50
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "crate-4",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        40,
+        0,
+        -60
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "stairs-1-step1",
+      "prefab": "stairs-step-4x0.5x4",
+      "position": [
+        -3,
+        0,
+        62
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "stairs-1-step2",
+      "prefab": "stairs-step-4x0.5x4",
+      "position": [
+        -3,
+        0.5,
+        60
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "stairs-1-step3",
+      "prefab": "stairs-step-4x0.5x4",
+      "position": [
+        -3,
+        1,
+        58
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "pillar-a-1",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        70,
+        0,
+        80
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "pillar-a-2",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        75,
+        0,
+        75
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "pillar-a-3",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        80,
+        0,
+        70
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "pillar-a-4",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        65,
+        0,
+        85
+      ],
+      "yawDeg": 0
+    }
+  ],
+  "controlPoints": [
+    {
+      "id": "A",
+      "name": "A",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "radius": 18
+    },
+    {
+      "id": "B",
+      "name": "B",
+      "position": [
+        80,
+        0,
+        60
+      ],
+      "radius": 18
+    },
+    {
+      "id": "C",
+      "name": "C",
+      "position": [
+        -80,
+        0,
+        -50
+      ],
+      "radius": 18
+    }
+  ],
+  "spawnZones": [
+    {
+      "id": "blue-spawn",
+      "team": "blue",
+      "min": [
+        -190,
+        0,
+        -190
+      ],
+      "max": [
+        -150,
+        0,
+        -150
+      ],
+      "points": [
+        [
+          -180,
+          0,
+          -180
+        ],
+        [
+          -170,
+          0,
+          -170
+        ],
+        [
+          -180,
+          0,
+          -160
+        ],
+        [
+          -160,
+          0,
+          -180
+        ]
+      ]
+    },
+    {
+      "id": "red-spawn",
+      "team": "red",
+      "min": [
+        150,
+        0,
+        150
+      ],
+      "max": [
+        190,
+        0,
+        190
+      ],
+      "points": [
+        [
+          180,
+          0,
+          180
+        ],
+        [
+          170,
+          0,
+          170
+        ],
+        [
+          180,
+          0,
+          160
+        ],
+        [
+          160,
+          0,
+          180
+        ]
+      ]
+    }
+  ],
+  "vehicleSpawns": []
+}

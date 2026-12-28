@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://battlebit.local/schema/manifest.schema.json",
+  "title": "BattleBit model manifest (battlebit.model-manifest/v1)",
+  "description": "Source, game version, changes, hashes and compliance record. The Go validator in server/internal/modelimport is authoritative.",
+  "type": "object",
+  "required": ["schemaVersion", "source", "model", "changes", "compliance"],
+  "properties": {
+    "schemaVersion": {"const": "battlebit.model-manifest/v1"},
+    "source": {
+      "type": "object",
+      "required": ["kind", "gameVersion"],
+      "properties": {
+        "kind": {"enum": ["local_game_unpack", "synthetic_fixture"]},
+        "gameVersion": {"type": "string", "minLength": 1},
+        "inputName": {"type": "string"},
+        "inputSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": ["name", "type", "file", "sha256", "schemaVersion", "vertices", "triangles"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "type": {"enum": ["character", "weapon", "vehicle", "prop"]},
+        "file": {"type": "string", "pattern": "\\.json$"},
+        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "schemaVersion": {"const": "battlebit.model/v1"},
+        "vertices": {"type": "integer", "minimum": 1},
+        "triangles": {"type": "integer", "minimum": 1},
+        "lodCount": {"type": "integer", "minimum": 0}
+      }
+    },
+    "changes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["rule", "summary"],
+        "properties": {
+          "rule": {"type": "string", "minLength": 1},
+          "summary": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "compliance": {
+      "type": "object",
+      "required": ["rawGameAssetsIncluded"],
+      "properties": {
+        "rawGameAssetsIncluded": {"const": false},
+        "riskNotice": {"type": "string"}
+      }
+    }
+  }
+}

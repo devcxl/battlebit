@@ -1,0 +1,160 @@
+import {
+  Button,
+  ErrorCode,
+  ErrorMessage,
+  Handshake,
+  MessageType,
+  PROTOCOL_VERSION,
+  ProtocolError,
+  Snapshot,
+  decodeErrorMessage,
+  decodeHandshakeAck,
+  decodeInput,
+  decodeSnapshot,
+  encodeErrorMessage,
+  encodeHandshake,
+  encodeHandshakeAck,
+  encodeInput,
+  encodeSnapshot,
+  encodeSnapshotDelta,
+  negotiateHandshake,
+} from './index';
+import { encodePitch, encodeYaw, decodePitch, decodeYaw } from './quantization';
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+describe('protocol version handshake', () => {
+  it('rejects a mismatched protocol version with a recognizable error', () => {
+    const req: Handshake = {
+      version: PROTOCOL_VERSION + 1,
+      accessToken: 'test-access-token',
+      clientVersion: '0.2.0',
+      capabilities: 0,
+      nonce: 0,
+    };
+    const { ack, error } = negotiateHandshake(req, 1704067200000);
+    expect(error).toBeInstanceOf(ProtocolError);
+    expect(error?.code).toBe(ErrorCode.ProtocolVersionMismatch);
+    expect(ack.accepted).toBe(false);
+    expect(ack.errorCode).toBe(ErrorCode.ProtocolVersionMismatch);
+    expect(ack.protocolVersion).toBe(PROTOCOL_VERSION);
+    expect(ack.message).toBe('protocol version mismatch: client=2 server=1');
+
+    const wire = encodeHandshakeAck(ack);
+    expect(wire[0]).toBe(MessageType.HandshakeAck);
+    expect(decodeHandshakeAck(wire)).toEqual(ack);
+  });
+
+  it('accepts matching version and rejects missing token placeholder', () => {
+    const ok = negotiateHandshake(
+      {
+        version: PROTOCOL_VERSION,
+        accessToken: 'test-access-token',
+        clientVersion: '0.2.0',
+        capabilities: 0,
+        nonce: 0,
+      },
+      1704067200000,
+    );
+    expect(ok.error).toBeNull();
+    expect(ok.ack).toMatchObject({
+      accepted: true,
+      errorCode: ErrorCode.OK,
+      protocolVersion: PROTOCOL_VERSION,
+    });
+
+    const noToken = negotiateHandshake(
+      {
+        version: PROTOCOL_VERSION,
+        accessToken: '',
+        clientVersion: '0.2.0',
+        capabilities: 0,
+        nonce: 0,
+      },
+      0,
+    );
+    expect(noToken.error?.code).toBe(ErrorCode.AuthenticationFailed);
+    expect(noToken.ack.accepted).toBe(false);
+    expect(noToken.ack.errorCode).toBe(ErrorCode.AuthenticationFailed);
+  });
+
+  it('keeps stable error code values', () => {
+    expect(ErrorCode.OK).toBe(0);
+    expect(ErrorCode.ProtocolVersionMismatch).toBe(1);
+    expect(ErrorCode.AuthenticationFailed).toBe(2);
+  });
+});
+
+describe('coordinate conventions', () => {
+  it('uses yaw=0 facing -Z and round-trips angles idempotently', () => {
+    expect(Math.abs(decodeYaw(encodeYaw(0)))).toBeLessThan(1e-4);
+    for (const yaw of [0, Math.PI / 2, -Math.PI / 2, Math.PI, -Math.PI, 1.25, -2.75]) {
+      const q = encodeYaw(yaw);
+      const got = decodeYaw(q);
+      const diff = Math.abs(decodeYaw(encodeYaw(got - yaw)));
+      expect(diff).toBeLessThanOrEqual((2 * Math.PI) / 65536);
+      expect(encodeYaw(got)).toBe(q);
+      expect(q).toBeGreaterThanOrEqual(0);
+      expect(q).toBeLessThan(65536);
+    }
+  });
+
+  it('clamps pitch to +/-89 degrees and stays idempotent at the limit', () => {
+    const maxPitch = (89 * Math.PI) / 180;
+    expect(Math.abs(decodePitch(encodePitch(Math.PI / 2)) - maxPitch)).toBeLessThan(1e-4);
+    expect(Math.abs(decodePitch(encodePitch(-Math.PI)) + maxPitch)).toBeLessThan(1e-4);
+    expect(encodePitch(decodePitch(encodePitch(maxPitch)))).toBe(encodePitch(maxPitch));
+  });
+
+  it('quantizes positions in meters and velocities in m/s', () => {
+    const input = { seq: 1, clientTick: 2, moveX: 0, moveZ: -1, yaw: 0, pitch: 0, buttons: Button.Fire };
+    const decoded = decodeInput(encodeInput(input));
+    expect(decoded.moveZ).toBeCloseTo(-1, 6);
+    expect(decoded.buttons).toBe(Button.Fire);
+  });
+});
+
+describe('snapshots', () => {
+  it('round-trips keyframe and delta snapshots', () => {
+    const base: Snapshot = {
+      tick: 10,
+      entities: [
+        { id: 1, pos: { x: 1, y: 2, z: 3 }, yaw: 0, pitch: 0, vel: { x: 0, y: 0, z: 0 }, health: 100, armor: 0, team: 1, anim: 0, flags: 0 },
+        { id: 2, pos: { x: 4, y: 5, z: 6 }, yaw: 0, pitch: 0, vel: { x: 0, y: 0, z: 0 }, health: 80, armor: 0, team: 2, anim: 0, flags: 0 },
+      ],
+      removed: [],
+    };
+    const next: Snapshot = {
+      tick: 20,
+      entities: [
+        { id: 1, pos: { x: 1, y: 2, z: 3 }, yaw: 0, pitch: 0, vel: { x: 0, y: 0, z: 0 }, health: 60, armor: 0, team: 1, anim: 0, flags: 0 },
+        { id: 3, pos: { x: 7, y: 8, z: 9 }, yaw: 0, pitch: 0, vel: { x: 0, y: 0, z: 0 }, health: 100, armor: 0, team: 1, anim: 0, flags: 0 },
+      ],
+      removed: [2],
+    };
+    const delta = encodeSnapshotDelta(base, next);
+    expect(delta.length).toBeLessThan(encodeSnapshot(base).length);
+    const decoded = decodeSnapshot(delta, base);
+    expect(decoded.tick).toBe(20);
+    expect(decoded.removed).toEqual([2]);
+    expect(decoded.entities.map((e) => e.id)).toEqual([1, 3]);
+    expect(decoded.entities[0].health).toBe(60);
+    expect(bytesToHex(encodeSnapshotDelta(base, decoded))).toBe(bytesToHex(delta));
+
+    expect(() => decodeSnapshot(delta)).toThrow(/baseline/);
+    expect(() => decodeSnapshot(delta, { ...base, tick: 11 })).toThrow(/mismatch/);
+  });
+
+  it('rejects wrong message types and truncation', () => {
+    const errMsg: ErrorMessage = { code: ErrorCode.ProtocolVersionMismatch, message: 'x' };
+    expect(() => decodeInput(encodeHandshake({ version: 1, accessToken: 't', clientVersion: '', capabilities: 0, nonce: 0 }))).toThrow();
+    const full = encodeInput({ seq: 1, clientTick: 0, moveX: 0, moveZ: -1, yaw: 0, pitch: 0, buttons: 0 });
+    expect(() => decodeInput(full.slice(0, full.length - 1))).toThrow();
+    expect(() => decodeSnapshot(new Uint8Array([MessageType.Snapshot, 0]))).toThrow();
+    expect(() => decodeErrorMessage(encodeErrorMessage(errMsg).slice(0, 2))).toThrow();
+  });
+});
