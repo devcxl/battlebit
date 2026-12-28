@@ -16,6 +16,7 @@ import (
 //	6 room_id string (optional requested official room; empty = any available)
 //	7..11 appended T17 loadout selection: class_id, primary, secondary,
 //	      gadget, armor (empty fields use class defaults; all empty = legacy join)
+//	12 appended T18 attachment selection string "primary=id,primary=id2,secondary=id"
 type Handshake struct {
 	Version       uint32 `json:"version"`
 	AccessToken   string `json:"accessToken"`
@@ -28,6 +29,7 @@ type Handshake struct {
 	Secondary     string `json:"secondary"`
 	Gadget        string `json:"gadget"`
 	Armor         string `json:"armor"`
+	Attachments   string `json:"attachments"`
 }
 
 // HandshakeAck rejects or accepts a handshake.
@@ -97,15 +99,35 @@ const (
 	EventSquadLeft          EventKind = 23
 	EventSquadLeaderChanged EventKind = 24
 	EventSquadRequestDenied EventKind = 25
-	// T20 medical/downed events (append-only numbering, after T27).
-	EventPlayerDowned    EventKind = 26
-	EventPlayerRevived   EventKind = 27
-	EventBandageUsed     EventKind = 28
-	EventDragChanged     EventKind = 29
-	EventMedicalHeal     EventKind = 30
-	EventMedicKitPlaced  EventKind = 31
-	EventMedicKitRemoved EventKind = 32
-	EventMedicalDenied   EventKind = 33
+	// T30 vehicle events (append-only numbering after T17/T27).
+	EventVehicleEntered     EventKind = 26
+	EventVehicleExited      EventKind = 27
+	EventVehicleSeatChanged EventKind = 28
+	EventVehicleDamaged     EventKind = 29
+	EventVehicleDestroyed   EventKind = 30
+	EventVehicleDenied      EventKind = 31
+	EventVehicleSpawned     EventKind = 32
+	// T29 social events (targeted to the requesting player, append-only).
+	EventChatRejected   EventKind = 33
+	EventMarkerRejected EventKind = 34
+	// T23 engineer toolchain events (append-only numbering after T29).
+	EventRPGExploded        EventKind = 35
+	EventAmmoVariantChanged EventKind = 36
+	EventRepairState        EventKind = 37
+	EventToolDenied         EventKind = 38
+	// T32 append-only helicopter M134 events (after T23 numbering).
+	EventVehicleGunFired          EventKind = 39
+	EventVehicleGunReloadStarted  EventKind = 40
+	EventVehicleGunReloadFinished EventKind = 41
+	// T20 medical/downed events (append-only numbering after T32).
+	EventPlayerDowned    EventKind = 42
+	EventPlayerRevived   EventKind = 43
+	EventBandageUsed     EventKind = 44
+	EventDragChanged     EventKind = 45
+	EventMedicalHeal     EventKind = 46
+	EventMedicKitPlaced  EventKind = 47
+	EventMedicKitRemoved EventKind = 48
+	EventMedicalDenied   EventKind = 49
 )
 
 // Event is a reliable event/control message.
@@ -151,6 +173,7 @@ func EncodeHandshake(h Handshake) []byte {
 	payload = appendStringField(payload, 9, h.Secondary)
 	payload = appendStringField(payload, 10, h.Gadget)
 	payload = appendStringField(payload, 11, h.Armor)
+	payload = appendStringField(payload, 12, h.Attachments)
 	return frame(MessageHandshake, payload)
 }
 
@@ -212,7 +235,7 @@ func DecodeHandshake(data []byte) (Handshake, error) {
 				return h, err
 			}
 			h.Nonce = v
-		case 6, 7, 8, 9, 10, 11:
+		case 6, 7, 8, 9, 10, 11, 12:
 			if err := expectWire(field, wire, wireBytes); err != nil {
 				return h, err
 			}
@@ -233,6 +256,8 @@ func DecodeHandshake(data []byte) (Handshake, error) {
 				h.Gadget = string(b)
 			case 11:
 				h.Armor = string(b)
+			case 12:
+				h.Attachments = string(b)
 			}
 		default:
 			if err := r.skip(wire); err != nil {

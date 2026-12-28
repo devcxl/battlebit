@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "mapId": "training-400m",
-  "sourceHash": "c0946e444aca31cd3f0d052067c3d8b43692baba718a1e78de1ec835cff0815b",
-  "contentHash": "30c1edd3fcc7825556ae15b8e3a89d238e8525481b71e54d9c65c47f6317c988",
+  "sourceHash": "684337ea967ec614c3909a48d19802af4294e945f7f8a5dc2fcf08148d9c2f1c",
+  "contentHash": "0709a9c59b5afe9099fa5aeab648addecdfb0be2d7dfbd0865f69cc1a3f4c3c2",
   "terrain": {
     "size": 400,
     "resolution": 2,
@@ -40991,5 +40991,54 @@
       ]
     }
   ],
-  "vehicleSpawns": []
+  "vehicleSpawns": [
+    {
+      "id": "blue-truck-1",
+      "team": "blue",
+      "vehicle": "truck",
+      "position": [
+        -145,
+        0,
+        -150
+      ],
+      "yawDeg": 90,
+      "cooldownSeconds": 180
+    },
+    {
+      "id": "red-truck-1",
+      "team": "red",
+      "vehicle": "truck",
+      "position": [
+        145,
+        0,
+        150
+      ],
+      "yawDeg": 270,
+      "cooldownSeconds": 180
+    },
+    {
+      "id": "blue-heli-1",
+      "team": "blue",
+      "vehicle": "helicopter",
+      "position": [
+        -165,
+        0,
+        -165
+      ],
+      "yawDeg": 90,
+      "cooldownSeconds": 240
+    },
+    {
+      "id": "red-heli-1",
+      "team": "red",
+      "vehicle": "helicopter",
+      "position": [
+        165,
+        0,
+        165
+      ],
+      "yawDeg": 270,
+      "cooldownSeconds": 240
+    }
+  ]
 }

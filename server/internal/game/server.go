@@ -41,6 +41,7 @@ type Server struct {
 	cfg      Config
 	verifier TokenVerifier
 	pool     *RoomPool
+	reporter *matchReporter
 
 	mu            sync.Mutex
 	sessions      map[string]*Session
@@ -75,14 +76,19 @@ func NewServer(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	pool, err := newRoomPool(normalized.RoomPool, normalized.MapPath, normalized.WeaponsPath, normalized.RulesPath, normalized.Rules, normalized.DestructionPath, normalized.Destruction, normalized.ClassesPath, normalized.MedicalPath, normalized.Medical, normalized.SimSeed, normalized.Placeholders, normalized.RoomInputLimits, normalized.RoomAOI)
+	reporter := newMatchReporter(normalized.MatchReportURL, normalized.MatchReportToken,
+		normalized.MatchReportAttempts, normalized.MatchReportRetryBase,
+		normalized.MatchReportRetryMax, normalized.MatchReportHTTPTimeout, nil)
+	pool, err := newRoomPool(normalized.RoomPool, normalized.MapPath, normalized.WeaponsPath, normalized.RulesPath, normalized.Rules, normalized.DestructionPath, normalized.Destruction, normalized.ClassesPath, normalized.MedicalPath, normalized.Medical, normalized.SimSeed, normalized.Placeholders, normalized.RoomInputLimits, normalized.RoomAOI, normalized.RoomChat, normalized.RoomMarker, reporter)
 	if err != nil {
+		reporter.Close()
 		return nil, fmt.Errorf("init room pool: %w", err)
 	}
 	return &Server{
 		cfg:       normalized,
 		verifier:  normalized.Verifier,
 		pool:      pool,
+		reporter:  reporter,
 		sessions:  make(map[string]*Session),
 		createdAt: time.Now(),
 	}, nil
@@ -292,7 +298,18 @@ func (s *Server) Close() error {
 	}
 	s.wg.Wait()
 	s.pool.Close()
+	if s.reporter != nil {
+		s.reporter.Close()
+	}
 	return nil
+}
+
+// MatchReportStats exposes match reporting delivery counters (tests/debug).
+func (s *Server) MatchReportStats() matchReporterStats {
+	if s.reporter == nil {
+		return matchReporterStats{}
+	}
+	return s.reporter.Stats()
 }
 
 // String implements fmt.Stringer for debugging.

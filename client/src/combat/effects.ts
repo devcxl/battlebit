@@ -6,6 +6,7 @@ import {
   type EntityState,
 } from '../protocol';
 import type { WeaponConfig } from './weapons';
+import { rpgNumericId } from './engineer';
 
 export interface Vec3 {
   x: number;
@@ -111,6 +112,27 @@ export interface CombatHudState {
   ads: boolean;
   kills: number;
   deaths: number;
+  /** T23 engineer tool HUD (RPG variant/ammo, repair progress). */
+  toolId?: string;
+  rpgVariant?: string;
+  rpgAmmo?: number;
+  rpgReserve?: number;
+  repairActive?: boolean;
+  repairTargetId?: number;
+  repairHealth?: number;
+  repairMaxHealth?: number;
+  toolNotice?: string;
+}
+
+export interface ExplosionState {
+  id: number;
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+  variant: string;
+  ttl: number;
+  maxTtl: number;
 }
 
 export interface CombatEffectsState {
@@ -121,7 +143,9 @@ export interface CombatEffectsState {
   hitHeadshot: boolean;
   hitKilled: boolean;
   damageFlash: number;
+  repairFlash?: number;
   tracers: TracerState[];
+  explosions?: ExplosionState[];
   decalCapacity: number;
   decalActive: number;
   decalSpawned: number;
@@ -181,9 +205,14 @@ export class CombatEffects {
   private hitHeadshot = false;
   private hitKilled = false;
   private damageFlash = 0;
+  private repairFlash = 0;
   private tracers: TracerState[] = [];
+  private explosions: ExplosionState[] = [];
   private nextTracerId = 1;
+  private nextExplosionId = 1;
   private fireCount = 0;
+  maxExplosions = 16;
+  explosionDuration = 0.45;
   lastMuzzlePosition: Vec3 | null = null;
   lastFireDirection: Vec3 | null = null;
 
@@ -200,6 +229,15 @@ export class CombatEffects {
     ads: false,
     kills: 0,
     deaths: 0,
+    toolId: '',
+    rpgVariant: 'heat',
+    rpgAmmo: 0,
+    rpgReserve: 0,
+    repairActive: false,
+    repairTargetId: 0,
+    repairHealth: 0,
+    repairMaxHealth: 0,
+    toolNotice: '',
   };
 
   constructor(options: CombatEffectsOptions = {}) {
@@ -221,6 +259,33 @@ export class CombatEffects {
 
   getLocalPlayerId(): number {
     return this.localPlayerId;
+  }
+
+  /** Authoritative ToolState mirror for Engineer HUD (variant/ammo/repair). */
+  syncToolState(tool: {
+    accepted: boolean;
+    reason: string;
+    toolId: string;
+    variant: string;
+    variants: Array<{ id: string; ammo: number; reserve: number }>;
+    repairing: boolean;
+    targetId: number;
+    targetHealth: number;
+    targetMaxHealth: number;
+  }): void {
+    const active = tool.variants.find((v) => v.id === tool.variant);
+    this.hud = {
+      ...this.hud,
+      toolId: tool.toolId,
+      rpgVariant: tool.variant || this.hud.rpgVariant,
+      rpgAmmo: active ? active.ammo : this.hud.rpgAmmo,
+      rpgReserve: active ? active.reserve : this.hud.rpgReserve,
+      repairActive: tool.repairing,
+      repairTargetId: tool.targetId || this.hud.repairTargetId,
+      repairHealth: tool.targetMaxHealth > 0 ? tool.targetHealth : this.hud.repairHealth,
+      repairMaxHealth: tool.targetMaxHealth > 0 ? tool.targetMaxHealth : this.hud.repairMaxHealth,
+      toolNotice: tool.accepted ? '' : tool.reason,
+    };
   }
 
   initializeLocalWeapon(weapon: WeaponConfig): void {
@@ -281,6 +346,20 @@ export class CombatEffects {
     const isLocalActor = this.localPlayerId !== 0 && ev.actorId === this.localPlayerId;
     const isLocalTarget = this.localPlayerId !== 0 && ev.targetId === this.localPlayerId;
     switch (ev.kind) {
+      case EventKind.VehicleGunFired: {
+        const origin = { x: ev.posX ?? 0, y: ev.posY ?? 0, z: ev.posZ ?? 0 };
+        const dir = normalizeDirection({
+          x: ev.dirX ?? 0,
+          y: ev.dirY ?? 0,
+          z: ev.dirZ ?? -1,
+        });
+        this.muzzleFlash = this.muzzleFlashDuration;
+        this.lastMuzzlePosition = origin;
+        this.lastFireDirection = dir;
+        this.addTracer(origin, dir, isLocalActor);
+        // Audio is routed from the server event mapping (vehicle_weapon).
+        break;
+      }
       case EventKind.ShotFired: {
         const origin = { x: ev.posX ?? 0, y: ev.posY ?? 0, z: ev.posZ ?? 0 };
         const dir = normalizeDirection({
@@ -297,10 +376,67 @@ export class CombatEffects {
           this.emitSound(this.weaponAudioSlot(ev.param1), { position: origin, volume: 0.75 });
         }
         if (isLocalActor) {
-          this.hud = { ...this.hud, ammo: ev.param2 };
+          if (ev.param1 === rpgNumericId()) {
+            this.hud = { ...this.hud, rpgAmmo: ev.param2 };
+          } else {
+            this.hud = { ...this.hud, ammo: ev.param2 };
+          }
           this.muzzleFlash = Math.max(this.muzzleFlash, this.muzzleFlashDuration * 0.6);
           this.lastMuzzlePosition = origin;
           this.lastFireDirection = dir;
+        }
+        break;
+      }
+      case EventKind.RPGExploded: {
+        const pos = { x: ev.posX ?? 0, y: ev.posY ?? 0, z: ev.posZ ?? 0 };
+        this.explosions.push({
+          id: this.nextExplosionId++,
+          x: pos.x,
+          y: pos.y,
+          z: pos.z,
+          radius: ev.value > 0 ? ev.value : 6,
+          variant: ev.text || 'heat',
+          ttl: this.explosionDuration,
+          maxTtl: this.explosionDuration,
+        });
+        if (this.explosions.length > this.maxExplosions) {
+          this.explosions.splice(0, this.explosions.length - this.maxExplosions);
+        }
+        this.emitSound('explosion', { position: pos, volume: 0.95 });
+        this.muzzleFlash = Math.max(this.muzzleFlash, this.muzzleFlashDuration * 0.4);
+        break;
+      }
+      case EventKind.AmmoVariantChanged: {
+        if (isLocalActor) {
+          this.hud = {
+            ...this.hud,
+            rpgVariant: ev.text || this.hud.rpgVariant,
+            rpgAmmo: ev.param2,
+            rpgReserve: Math.max(0, Math.round(ev.value)),
+            toolNotice: '',
+          };
+          this.emitSound('weapon_switch', { volume: 0.7 });
+        }
+        break;
+      }
+      case EventKind.RepairState: {
+        if (isLocalActor) {
+          this.repairFlash = this.damageFlashDuration;
+          this.hud = {
+            ...this.hud,
+            repairActive: true,
+            repairTargetId: ev.targetId,
+            repairHealth: ev.param1,
+            repairMaxHealth: ev.param2,
+            toolNotice: '',
+          };
+        }
+        break;
+      }
+      case EventKind.ToolDenied: {
+        if (isLocalActor) {
+          this.hud = { ...this.hud, toolNotice: ev.text || 'rejected' };
+          this.emitSound('ui_error', { volume: 0.6 });
         }
         break;
       }
@@ -426,7 +562,12 @@ export class CombatEffects {
     this.muzzleFlash = Math.max(0, this.muzzleFlash - dt);
     this.hitMarker = Math.max(0, this.hitMarker - dt);
     this.damageFlash = Math.max(0, this.damageFlash - dt);
+    this.repairFlash = Math.max(0, this.repairFlash - dt);
     if (this.hitMarker === 0) this.hitKilled = false;
+    if (this.explosions.length > 0) {
+      for (const e of this.explosions) e.ttl -= dt;
+      this.explosions = this.explosions.filter((e) => e.ttl > 0);
+    }
     const decay = Math.exp(-this.recoilRecovery * dt);
     this.recoilPitch *= decay;
     this.recoilYaw *= decay;
@@ -447,11 +588,13 @@ export class CombatEffects {
       hitHeadshot: this.hitHeadshot,
       hitKilled: this.hitKilled,
       damageFlash: this.damageFlash,
+      repairFlash: this.repairFlash,
       tracers: this.tracers.map((t) => ({
         ...t,
         origin: { ...t.origin },
         direction: { ...t.direction },
       })),
+      explosions: this.explosions.map((e) => ({ ...e })),
       decalCapacity: this.decals.capacity,
       decalActive: this.decals.activeCount(),
       decalSpawned: this.decals.spawned,

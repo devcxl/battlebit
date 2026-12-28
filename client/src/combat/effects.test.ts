@@ -258,6 +258,36 @@ describe('combat effects (client visual echo)', () => {
     expect(effects.decals.getSlots().every((s) => s.active)).toBe(true);
   });
 
+  it('renders M134 server gun fire events as visual tracers without changing HUD ammo', () => {
+    const effects = new CombatEffects();
+    effects.setLocalPlayerId(7);
+    effects.onServerEvent(
+      baseEvent({
+        kind: EventKind.VehicleGunFired,
+        actorId: 7,
+        targetId: 3,
+        text: 'm134_left',
+        param1: 2,
+        param2: 399,
+        value: 850,
+        posX: 8,
+        posY: 2,
+        posZ: -4,
+        dirX: -1,
+        dirY: 0,
+        dirZ: 0,
+      }),
+    );
+    const state = effects.getState();
+    expect(state.tracers).toHaveLength(1);
+    expect(state.tracers[0].origin).toEqual({ x: 8, y: 2, z: -4 });
+    expect(state.tracers[0].local).toBe(true);
+    expect(state.muzzleFlash).toBeGreaterThan(0);
+    expect(effects.lastMuzzlePosition).toEqual({ x: 8, y: 2, z: -4 });
+    // M134 ammo is authoritative in VehiclesState, not combat HUD.
+    expect(state.hud.ammo).toBe(0);
+  });
+
   it('bounds tracers and drops expired visual tracers', () => {
     const effects = new CombatEffects({ maxTracers: 2, tracerDuration: 0.1 });
     for (let i = 0; i < 5; i++) {

@@ -38,14 +38,14 @@ describe('debug overlay data mapping', () => {
         controlPoints: 3,
         spawnZones: 2,
         spawnPoints: 8,
-        vehicleSpawns: 0,
+        vehicleSpawns: 4,
       });
       expect(legacy.root.visible).toBe(false);
       expect(legacy.getLayerGroup('collision').children).toHaveLength(21);
       expect(legacy.getLayerGroup('controlPoints').children.length).toBeGreaterThan(0);
       expect(legacy.getLayerGroup('heightfield').children).toHaveLength(1);
       expect(legacy.getLayerGroup('spawnZones').children.length).toBeGreaterThan(0);
-      expect(legacy.getLayerGroup('vehicleSpawns').children).toHaveLength(0);
+      expect(legacy.getLayerGroup('vehicleSpawns').children).toHaveLength(4);
 
       legacy.setEnabled(true);
       expect(legacy.root.visible).toBe(true);

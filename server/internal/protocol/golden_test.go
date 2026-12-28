@@ -106,13 +106,29 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		Capabilities: 7, Nonce: 42, RoomID: "room-1",
 		ClassID: "medic", Primary: "mp7", Secondary: "m9", Gadget: "medic_kit", Armor: "standard",
 	}
+	handshakeLoadoutAttachments := Handshake{
+		Version: 1, AccessToken: "test-access-token", ClientVersion: "0.2.0",
+		Capabilities: 7, Nonce: 42, RoomID: "room-1",
+		ClassID: "assault", Primary: "m4a1", Secondary: "m9", Gadget: "sledge_hammer", Armor: "heavy",
+		Attachments: "primary=red_dot,primary=suppressor,secondary=laser_sight",
+	}
 	loadoutReq := LoadoutRequest{
 		ClassID: "engineer", Primary: "scorpion_evo", Secondary: "m9", Gadget: "repair_tool", Armor: "standard",
+	}
+	loadoutReqAttachments := LoadoutRequest{
+		ClassID: "assault", Primary: "m4a1", Secondary: "m9", Gadget: "sledge_hammer", Armor: "heavy",
+		Attachments: "primary=extended_mag,primary=compensator",
 	}
 	loadoutState := LoadoutState{
 		Accepted: true, ClassID: "medic", Primary: "mp7", Secondary: "m9", Gadget: "medic_kit", Armor: "standard",
 		Bandages: 20, MaxArmor: 30, MaxHealth: 100, MoveSpeedMultiplier: 1.0,
 		DamageReduction: 0.07, IsCaptain: true, PlayerID: 7, Applied: true,
+	}
+	loadoutStateAttachments := LoadoutState{
+		Accepted: true, ClassID: "assault", Primary: "m4a1", Secondary: "m9", Gadget: "sledge_hammer", Armor: "heavy",
+		Bandages: 6, MaxArmor: 50, MaxHealth: 100, MoveSpeedMultiplier: 1.0,
+		DamageReduction: 0.12, IsCaptain: false, PlayerID: 8, Applied: true,
+		Attachments: "primary=extended_mag,primary=compensator",
 	}
 	eventLoadout := Event{
 		Kind: EventPlayerLoadoutChanged, Tick: 12348, ActorID: 7,
@@ -299,12 +315,124 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		},
 		Downed: true, BleedRemainingMs: 21500, Team: 1, Tick: 1234,
 	}
+	vehiclesState := VehiclesState{
+		Tick: 900,
+		Vehicles: []VehicleState{
+			{
+				ID: 1, Type: "truck", Team: 1,
+				PosX: -140, PosY: 0.5, PosZ: -140,
+				Yaw: 1.5707963267948966, Speed: 6.5,
+				Health: 280, MaxHealth: 300, Alive: true,
+				Seats: []VehicleSeat{{Seat: 0, PlayerID: 7}, {Seat: 2, PlayerID: 42}}, SeatCount: 6,
+			},
+			{
+				ID: 2, Type: "truck", Team: 2,
+				PosX: 140, PosY: 0, PosZ: 140,
+				Yaw: -1.5707963267948966, Speed: 0,
+				Health: 0, MaxHealth: 300, Alive: false, Seats: []VehicleSeat{}, SeatCount: 6,
+			},
+		},
+	}
+	vehicleCommand := VehicleCommand{Action: VehicleActionEnter, VehicleID: 1, Seat: SeatAuto}
+	eventVehicleEntered := Event{
+		Kind: EventVehicleEntered, Tick: 901, ActorID: 7, TargetID: 1,
+		Text: "truck", Param1: 0,
+	}
+	toolCmdSelect := ToolCommand{Action: ToolActionSelectVariant, Variant: "tandem"}
+	toolCmdRepair := ToolCommand{Action: ToolActionRepair, TargetKind: RepairTargetVehicle, TargetID: 4}
+	toolState := ToolState{
+		Accepted: true, ToolID: "rpg7", Variant: "heat",
+		Variants: []ToolVariantAmmo{
+			{ID: "heat", Ammo: 1, Reserve: 5},
+			{ID: "frag", Ammo: 1, Reserve: 5},
+			{ID: "tandem", Ammo: 1, Reserve: 2},
+		},
+		Cooldown: 1.5, Repairing: false,
+	}
+	toolStateRepair := ToolState{
+		Accepted: true, ToolID: "repair_tool", Repairing: true,
+		Variants: []ToolVariantAmmo{},
+		TargetID: 4, TargetHealth: 223, TargetMaxHealth: 300,
+	}
+	eventRPGExploded := Event{
+		Kind: EventRPGExploded, Tick: 902, ActorID: 7,
+		Text: "heat", Param1: 200, Param2: 0, Value: 6.0,
+		PosX: 1.5, PosY: 1.2, PosZ: -12.5,
+	}
+	eventAmmoVariantChanged := Event{
+		Kind: EventAmmoVariantChanged, Tick: 903, ActorID: 7,
+		Text: "tandem", Param1: 2, Param2: 1, Value: 2,
+	}
+	eventRepairState := Event{
+		Kind: EventRepairState, Tick: 904, ActorID: 7, TargetID: 4,
+		Text: "vehicle:4", Param1: 223, Param2: 300, Value: 23,
+	}
+	eventToolDenied := Event{
+		Kind: EventToolDenied, Tick: 905, ActorID: 7, TargetID: 4,
+		Text: "cooldown", Param1: ToolActionRepair,
+	}
+
+	chatSend := ChatSend{Channel: ChatChannelTeam, Text: "need medic at B"}
+	chatMessage := ChatMessage{
+		Tick: 1235, Channel: ChatChannelSquad, SenderID: 7,
+		Text: "push A now", Team: 1, SquadID: "blue-1", TimestampMs: 1704067200123,
+	}
+	markerReq := MarkerRequest{
+		Action: MarkerActionPlace, MarkerType: MarkerTypeAttack, Scope: MarkerScopeSquad,
+		PosX: 12.5, PosY: 1.25, PosZ: -33.5, Yaw: 0.75, MarkerID: 0,
+	}
+	markerReqDelete := MarkerRequest{
+		Action: MarkerActionDelete, MarkerID: 9,
+	}
+	markerState := MarkerState{
+		Tick: 1236,
+		Markers: []Marker{
+			{
+				ID: 9, OwnerID: 7, Team: 1, SquadID: "blue-1", Type: MarkerTypeEnemy,
+				Scope: MarkerScopeTeam, PosX: -4, PosY: 0.5, PosZ: 8, Yaw: -1.5,
+				CreatedTick: 1200, ExpireTick: 2100,
+			},
+			{
+				ID: 10, OwnerID: 9, Team: 1, SquadID: "blue-1", Type: MarkerTypeDefend,
+				Scope: MarkerScopeSquad, PosX: 1.5, PosY: 0, PosZ: 2.5, Yaw: 0.25,
+				CreatedTick: 1210, ExpireTick: 2110,
+			},
+		},
+	}
+
+	vehiclesStateHeli := VehiclesState{
+		Tick: 902,
+		Vehicles: []VehicleState{
+			{
+				ID: 3, Type: "helicopter", Team: 1,
+				PosX: 10, PosY: 12.5, PosZ: -20,
+				Yaw: 0.75, Speed: 5.5,
+				Health: 320, MaxHealth: 350, Alive: true,
+				Seats: []VehicleSeat{{Seat: 0, PlayerID: 7}, {Seat: 2, PlayerID: 42}}, SeatCount: 8,
+				VerticalSpeed: 1.5, Pitch: 0.2, Roll: -0.1,
+				Weapons: []VehicleWeaponState{
+					{Seat: 2, Slot: "m134_left", Ammo: 399, Reserve: 800, Heat: 0.012},
+					{Seat: 3, Slot: "m134_right", Ammo: 400, Reserve: 800, Heat: 0, Overheated: true, Reloading: true},
+				},
+			},
+		},
+	}
+	vehicleCommandGunFire := VehicleCommand{Action: VehicleActionGunFire, VehicleID: 3, Seat: 2}
+	eventVehicleGunFired := Event{
+		Kind: EventVehicleGunFired, Tick: 903, ActorID: 7, TargetID: 3,
+		Text: "m134_left", Param1: 2, Param2: 399, Value: 850,
+		PosX: 8.5, PosY: 13.2, PosZ: -20.5,
+		DirX: -1, DirY: 0.05, DirZ: 0,
+	}
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
 		{Name: "handshake_loadout", Kind: "handshake", Value: mustRaw(t, handshakeLoadout), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeLoadout))},
+		{Name: "handshake_loadout_attachments", Kind: "handshake", Value: mustRaw(t, handshakeLoadoutAttachments), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeLoadoutAttachments))},
 		{Name: "loadout_request", Kind: "loadout_request", Value: mustRaw(t, loadoutReq), EncodedHex: hex.EncodeToString(EncodeLoadoutRequest(loadoutReq))},
+		{Name: "loadout_request_attachments", Kind: "loadout_request", Value: mustRaw(t, loadoutReqAttachments), EncodedHex: hex.EncodeToString(EncodeLoadoutRequest(loadoutReqAttachments))},
 		{Name: "loadout_state", Kind: "loadout_state", Value: mustRaw(t, loadoutState), EncodedHex: hex.EncodeToString(EncodeLoadoutState(loadoutState))},
+		{Name: "loadout_state_attachments", Kind: "loadout_state", Value: mustRaw(t, loadoutStateAttachments), EncodedHex: hex.EncodeToString(EncodeLoadoutState(loadoutStateAttachments))},
 		{Name: "event_player_loadout_changed", Kind: "event", Value: mustRaw(t, eventLoadout), EncodedHex: hex.EncodeToString(EncodeEvent(eventLoadout))},
 		{Name: "handshake_ack_ok", Kind: "handshake_ack", Value: mustRaw(t, ackOK), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackOK))},
 		{Name: "handshake_ack_join_room", Kind: "handshake_ack", Value: mustRaw(t, ackJoin), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackJoin))},
@@ -341,7 +469,25 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "event_player_revived", Kind: "event", Value: mustRaw(t, eventRevived), EncodedHex: hex.EncodeToString(EncodeEvent(eventRevived))},
 		{Name: "event_medical_denied", Kind: "event", Value: mustRaw(t, eventMedicalDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventMedicalDenied))},
 		{Name: "match_state_medical", Kind: "match_state", Value: mustRaw(t, matchStateMed), EncodedHex: hex.EncodeToString(EncodeMatchState(matchStateMed))},
-	}
+		{Name: "vehicles_state", Kind: "vehicles_state", Value: mustRaw(t, vehiclesState), EncodedHex: hex.EncodeToString(EncodeVehiclesState(vehiclesState))},
+		{Name: "vehicle_command", Kind: "vehicle_command", Value: mustRaw(t, vehicleCommand), EncodedHex: hex.EncodeToString(EncodeVehicleCommand(vehicleCommand))},
+		{Name: "event_vehicle_entered", Kind: "event", Value: mustRaw(t, eventVehicleEntered), EncodedHex: hex.EncodeToString(EncodeEvent(eventVehicleEntered))},
+		{Name: "tool_command_select_variant", Kind: "tool_command", Value: mustRaw(t, toolCmdSelect), EncodedHex: hex.EncodeToString(EncodeToolCommand(toolCmdSelect))},
+		{Name: "tool_command_repair", Kind: "tool_command", Value: mustRaw(t, toolCmdRepair), EncodedHex: hex.EncodeToString(EncodeToolCommand(toolCmdRepair))},
+		{Name: "tool_state", Kind: "tool_state", Value: mustRaw(t, toolState), EncodedHex: hex.EncodeToString(EncodeToolState(toolState))},
+		{Name: "tool_state_repair", Kind: "tool_state", Value: mustRaw(t, toolStateRepair), EncodedHex: hex.EncodeToString(EncodeToolState(toolStateRepair))},
+		{Name: "event_rpg_exploded", Kind: "event", Value: mustRaw(t, eventRPGExploded), EncodedHex: hex.EncodeToString(EncodeEvent(eventRPGExploded))},
+		{Name: "event_ammo_variant_changed", Kind: "event", Value: mustRaw(t, eventAmmoVariantChanged), EncodedHex: hex.EncodeToString(EncodeEvent(eventAmmoVariantChanged))},
+		{Name: "event_repair_state", Kind: "event", Value: mustRaw(t, eventRepairState), EncodedHex: hex.EncodeToString(EncodeEvent(eventRepairState))},
+		{Name: "event_tool_denied", Kind: "event", Value: mustRaw(t, eventToolDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventToolDenied))},
+		{Name: "chat_send", Kind: "chat_send", Value: mustRaw(t, chatSend), EncodedHex: hex.EncodeToString(EncodeChatSend(chatSend))},
+		{Name: "chat_message", Kind: "chat_message", Value: mustRaw(t, chatMessage), EncodedHex: hex.EncodeToString(EncodeChatMessage(chatMessage))},
+		{Name: "marker_request_place", Kind: "marker_request", Value: mustRaw(t, markerReq), EncodedHex: hex.EncodeToString(EncodeMarkerRequest(markerReq))},
+		{Name: "marker_request_delete", Kind: "marker_request", Value: mustRaw(t, markerReqDelete), EncodedHex: hex.EncodeToString(EncodeMarkerRequest(markerReqDelete))},
+		{Name: "marker_state", Kind: "marker_state", Value: mustRaw(t, markerState), EncodedHex: hex.EncodeToString(EncodeMarkerState(markerState))},
+		{Name: "vehicles_state_helicopter", Kind: "vehicles_state", Value: mustRaw(t, vehiclesStateHeli), EncodedHex: hex.EncodeToString(EncodeVehiclesState(vehiclesStateHeli))},
+		{Name: "vehicle_command_gun_fire", Kind: "vehicle_command", Value: mustRaw(t, vehicleCommandGunFire), EncodedHex: hex.EncodeToString(EncodeVehicleCommand(vehicleCommandGunFire))},
+		{Name: "event_vehicle_gun_fired", Kind: "event", Value: mustRaw(t, eventVehicleGunFired), EncodedHex: hex.EncodeToString(EncodeEvent(eventVehicleGunFired))}}
 }
 
 // goldenDestructionValue mirrors DestructionState with a numeric array for
@@ -741,6 +887,128 @@ func TestGoldenVectors(t *testing.T) {
 				if got := EncodeMedicalState(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
+			case "vehicles_state":
+				var v VehiclesState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeVehiclesState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeVehiclesState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertVehiclesStateEqual(t, dec, v)
+				if got := EncodeVehiclesState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "vehicle_command":
+				var v VehicleCommand
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeVehicleCommand(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeVehicleCommand(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded vehicle command = %+v, want %+v", dec, v)
+				}
+				if got := EncodeVehicleCommand(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "tool_command":
+				var v ToolCommand
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeToolCommand(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeToolCommand(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded tool command = %+v, want %+v", dec, v)
+				}
+				if got := EncodeToolCommand(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "tool_state":
+				var v ToolState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeToolState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeToolState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertToolStateEqual(t, dec, v)
+				if got := EncodeToolState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "chat_send":
+				var v ChatSend
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeChatSend(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeChatSend(wantBytes)
+				if err != nil {
+					t.Fatalf("decode chat send: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded chat send = %+v, want %+v", dec, v)
+				}
+				if got := EncodeChatSend(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "chat_message":
+				var v ChatMessage
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeChatMessage(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeChatMessage(wantBytes)
+				if err != nil {
+					t.Fatalf("decode chat message: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded chat message = %+v, want %+v", dec, v)
+				}
+				if got := EncodeChatMessage(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "marker_request":
+				var v MarkerRequest
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeMarkerRequest(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeMarkerRequest(wantBytes)
+				if err != nil {
+					t.Fatalf("decode marker request: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded marker request = %+v, want %+v", dec, v)
+				}
+				if got := EncodeMarkerRequest(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "marker_state":
+				var v MarkerState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeMarkerState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeMarkerState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode marker state: %v", err)
+				}
+				assertMarkerStateEqual(t, dec, v)
+				if got := EncodeMarkerState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
 			case "destruction_state":
 				var gv goldenDestructionValue
 				mustUnmarshal(t, vec.Value, &gv)
@@ -788,6 +1056,21 @@ func assertHandshakeEqual(t *testing.T, got, want Handshake) {
 	t.Helper()
 	if got != want {
 		t.Fatalf("handshake = %+v, want %+v", got, want)
+	}
+}
+
+func assertToolStateEqual(t *testing.T, got, want ToolState) {
+	t.Helper()
+	if got.Accepted != want.Accepted || got.Reason != want.Reason || got.ToolID != want.ToolID ||
+		got.Variant != want.Variant || got.Cooldown != want.Cooldown || got.Repairing != want.Repairing ||
+		got.TargetID != want.TargetID || got.TargetHealth != want.TargetHealth ||
+		got.TargetMaxHealth != want.TargetMaxHealth || len(got.Variants) != len(want.Variants) {
+		t.Fatalf("tool state = %+v, want %+v", got, want)
+	}
+	for i := range want.Variants {
+		if got.Variants[i] != want.Variants[i] {
+			t.Fatalf("tool variant[%d] = %+v, want %+v", i, got.Variants[i], want.Variants[i])
+		}
 	}
 }
 
@@ -961,6 +1244,45 @@ func assertDestructionStateEqual(t *testing.T, got, want DestructionState) {
 			!approx(g.MinX, w.MinX) || !approx(g.MinY, w.MinY) || !approx(g.MinZ, w.MinZ) ||
 			!approx(g.MaxX, w.MaxX) || !approx(g.MaxY, w.MaxY) || !approx(g.MaxZ, w.MaxZ) {
 			t.Fatalf("destruction rubble[%d] = %+v, want %+v", i, g, w)
+		}
+	}
+}
+
+func assertVehiclesStateEqual(t *testing.T, got, want VehiclesState) {
+	t.Helper()
+	if got.Tick != want.Tick || len(got.Vehicles) != len(want.Vehicles) {
+		t.Fatalf("vehicles state header = %+v, want %+v", got, want)
+	}
+	for i := range want.Vehicles {
+		g, w := got.Vehicles[i], want.Vehicles[i]
+		if g.ID != w.ID || g.Type != w.Type || g.Team != w.Team ||
+			g.Health != w.Health || g.MaxHealth != w.MaxHealth || g.Alive != w.Alive || g.SeatCount != w.SeatCount ||
+			!approx(g.PosX, w.PosX) || !approx(g.PosY, w.PosY) || !approx(g.PosZ, w.PosZ) ||
+			!approx(g.Yaw, w.Yaw) || !approx(g.Speed, w.Speed) {
+			t.Fatalf("vehicle[%d] = %+v, want %+v", i, g, w)
+		}
+		if len(g.Seats) != len(w.Seats) {
+			t.Fatalf("vehicle[%d] seats = %+v, want %+v", i, g.Seats, w.Seats)
+		}
+		for j := range w.Seats {
+			if g.Seats[j] != w.Seats[j] {
+				t.Fatalf("vehicle[%d] seat[%d] = %+v, want %+v", i, j, g.Seats[j], w.Seats[j])
+			}
+		}
+	}
+}
+
+func assertMarkerStateEqual(t *testing.T, got, want MarkerState) {
+	t.Helper()
+	if got.Tick != want.Tick || len(got.Markers) != len(want.Markers) {
+		t.Fatalf("marker state = %+v, want %+v", got, want)
+	}
+	for i := range want.Markers {
+		g, w := got.Markers[i], want.Markers[i]
+		if g.ID != w.ID || g.OwnerID != w.OwnerID || g.Team != w.Team || g.SquadID != w.SquadID ||
+			g.Type != w.Type || g.Scope != w.Scope || g.PosX != w.PosX || g.PosY != w.PosY ||
+			g.PosZ != w.PosZ || g.Yaw != w.Yaw || g.CreatedTick != w.CreatedTick || g.ExpireTick != w.ExpireTick {
+			t.Fatalf("marker[%d] = %+v, want %+v", i, g, w)
 		}
 	}
 }

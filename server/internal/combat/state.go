@@ -52,10 +52,15 @@ const (
 )
 
 // WeaponInstance is the mutable ammo state of one equipped weapon slot.
+// Effective holds the server-computed effective weapon config (base weapon +
+// attachment modifiers) when attachments are selected; nil means base registry
+// config is used.
 type WeaponInstance struct {
-	ID      string
-	Ammo    int
-	Reserve int
+	ID          string
+	Attachments []string
+	Ammo        int
+	Reserve     int
+	Effective   *Weapon
 }
 
 // WeaponState is the authoritative per-player weapon state machine.
@@ -123,13 +128,46 @@ func NewWeaponState(reg *Registry, loadout []string) WeaponState {
 	return st
 }
 
-// ActiveWeapon returns the currently equipped weapon config.
-func (s *WeaponState) ActiveWeapon(reg *Registry) *Weapon {
-	if s == nil || reg == nil || s.Active < 0 || s.Active >= len(s.Weapons) {
+// NewWeaponStateWithWeapons creates a weapon state from server-computed
+// effective weapon configs (base weapon + attachments). Ammo/reserve start at
+// the effective capacity.
+func NewWeaponStateWithWeapons(effective []*Weapon) WeaponState {
+	st := WeaponState{Weapons: make([]WeaponInstance, 0, len(effective)), initialized: true}
+	for _, w := range effective {
+		if w == nil {
+			continue
+		}
+		st.Weapons = append(st.Weapons, WeaponInstance{
+			ID:        w.ID,
+			Ammo:      w.MagazineSize,
+			Reserve:   w.ReserveAmmo,
+			Effective: w,
+		})
+	}
+	return st
+}
+
+// weaponForSlot resolves the effective (or base) weapon config for a slot.
+func (s *WeaponState) weaponForSlot(reg *Registry, idx int) *Weapon {
+	if s == nil || idx < 0 || idx >= len(s.Weapons) {
 		return nil
 	}
-	w, _ := reg.WeaponByID(s.Weapons[s.Active].ID)
+	if eff := s.Weapons[idx].Effective; eff != nil {
+		return eff
+	}
+	if reg == nil {
+		return nil
+	}
+	w, _ := reg.WeaponByID(s.Weapons[idx].ID)
 	return w
+}
+
+// ActiveWeapon returns the currently equipped weapon config.
+func (s *WeaponState) ActiveWeapon(reg *Registry) *Weapon {
+	if s == nil || s.Active < 0 || s.Active >= len(s.Weapons) {
+		return nil
+	}
+	return s.weaponForSlot(reg, s.Active)
 }
 
 // ActiveAmmo returns current magazine and reserve ammo for the active slot.
@@ -195,7 +233,7 @@ func StepWeapon(reg *Registry, cfg Config, st *WeaponState, buttons uint16, dt f
 			st.ReloadTime = 0
 			idx := st.ReloadSlot
 			if idx >= 0 && idx < len(st.Weapons) {
-				w, _ := reg.WeaponByID(st.Weapons[idx].ID)
+				w := st.weaponForSlot(reg, idx)
 				if w != nil {
 					needed := w.MagazineSize - st.Weapons[idx].Ammo
 					if needed < 0 {
@@ -225,7 +263,7 @@ func StepWeapon(reg *Registry, cfg Config, st *WeaponState, buttons uint16, dt f
 			st.SwitchTime = 0
 			if st.SwitchTo >= 0 && st.SwitchTo < len(st.Weapons) {
 				st.Active = st.SwitchTo
-				if w, _ := reg.WeaponByID(st.Weapons[st.Active].ID); w != nil {
+				if w := st.weaponForSlot(reg, st.Active); w != nil {
 					actions = append(actions, Action{
 						Kind:          ActionWeaponSwitched,
 						WeaponIndex:   st.Active,
@@ -326,8 +364,7 @@ func StepWeapon(reg *Registry, cfg Config, st *WeaponState, buttons uint16, dt f
 		case slotTarget == st.Active || (st.Switching && slotTarget == st.SwitchTo):
 			rejects = append(rejects, Reject{Reason: RejectInvalidSlot, WeaponID: activeID})
 		default:
-			target := st.Weapons[slotTarget].ID
-			targetW, _ := reg.WeaponByID(target)
+			targetW := st.weaponForSlot(reg, slotTarget)
 			if targetW == nil {
 				rejects = append(rejects, Reject{Reason: RejectInvalidSlot, WeaponID: activeID})
 			} else {

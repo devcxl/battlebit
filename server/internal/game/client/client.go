@@ -127,6 +127,26 @@ func (c *Client) SendMedicalRequest(ctx context.Context, req protocol.MedicalReq
 	return c.tr.SendReliable(ctx, protocol.EncodeMedicalRequest(req))
 }
 
+// SendVehicleCommand requests a vehicle enter/exit/seat switch (T30).
+func (c *Client) SendVehicleCommand(ctx context.Context, cmd protocol.VehicleCommand) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeVehicleCommand(cmd))
+}
+
+// SendToolCommand sends an engineer tool command (variant select / repair).
+func (c *Client) SendToolCommand(ctx context.Context, cmd protocol.ToolCommand) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeToolCommand(cmd))
+}
+
+// SendChatSend sends a text chat message request (T29).
+func (c *Client) SendChatSend(ctx context.Context, req protocol.ChatSend) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeChatSend(req))
+}
+
+// SendMarkerRequest sends a marker place/delete request (T29).
+func (c *Client) SendMarkerRequest(ctx context.Context, req protocol.MarkerRequest) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeMarkerRequest(req))
+}
+
 // SendReliable sends a raw protocol frame on the reliable channel.
 func (c *Client) SendReliable(ctx context.Context, frame []byte) error {
 	return c.tr.SendReliable(ctx, frame)
@@ -172,6 +192,7 @@ func handshakeFrame(opts Options) []byte {
 		Secondary:     opts.Loadout.Secondary,
 		Gadget:        opts.Loadout.Gadget,
 		Armor:         opts.Loadout.Armor,
+		Attachments:   opts.Loadout.Attachments,
 	})
 }
 

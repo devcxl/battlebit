@@ -67,16 +67,16 @@ describe('T20 medical protocol', () => {
   });
 
   it('keeps appended message/event/spawn/flag numbering stable', () => {
-    expect(MessageType.MedicalRequest).toBe(17);
-    expect(MessageType.MedicalState).toBe(18);
-    expect(EventKind.PlayerDowned).toBe(26);
-    expect(EventKind.PlayerRevived).toBe(27);
-    expect(EventKind.BandageUsed).toBe(28);
-    expect(EventKind.DragChanged).toBe(29);
-    expect(EventKind.MedicalHeal).toBe(30);
-    expect(EventKind.MedicKitPlaced).toBe(31);
-    expect(EventKind.MedicKitRemoved).toBe(32);
-    expect(EventKind.MedicalDenied).toBe(33);
+    expect(MessageType.MedicalRequest).toBe(25);
+    expect(MessageType.MedicalState).toBe(26);
+    expect(EventKind.PlayerDowned).toBe(42);
+    expect(EventKind.PlayerRevived).toBe(43);
+    expect(EventKind.BandageUsed).toBe(44);
+    expect(EventKind.DragChanged).toBe(45);
+    expect(EventKind.MedicalHeal).toBe(46);
+    expect(EventKind.MedicKitPlaced).toBe(47);
+    expect(EventKind.MedicKitRemoved).toBe(48);
+    expect(EventKind.MedicalDenied).toBe(49);
     expect(SpawnKind.SquadMember).toBe(2);
     expect(SpawnKind.Beacon).toBe(3);
     expect(SpawnKind.Vehicle).toBe(4);

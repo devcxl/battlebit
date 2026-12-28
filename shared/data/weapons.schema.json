@@ -1,0 +1,118 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "battlebit.weapons/v1",
+  "title": "BattleBit multiplayer weapons catalog (T18)",
+  "description": "Documentation schema for shared/data/weapons.json. Runtime authority is server/internal/combat.LoadRegistry (strict Go decoder + semantic validation); client tests validate the same invariants in TypeScript. All 47 official weapons (numericId 100-146) plus two T13 trial compatibility weapons are default-unlocked; unlock/level/currency/inventory fields are forbidden.",
+  "type": "object",
+  "required": ["formatVersion", "officialWeaponCount", "unlocks", "defaultLoadout", "weapons"],
+  "additionalProperties": false,
+  "properties": {
+    "formatVersion": { "const": 1 },
+    "comment": { "type": "string" },
+    "officialWeaponCount": { "const": 47 },
+    "unlocks": {
+      "type": "object",
+      "required": ["enabled", "allDefaultUnlocked"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "const": false },
+        "allDefaultUnlocked": { "const": true },
+        "note": { "type": "string" }
+      }
+    },
+    "defaultLoadout": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" }
+    },
+    "weapons": {
+      "type": "array",
+      "minItems": 49,
+      "maxItems": 49,
+      "items": { "$ref": "#/definitions/weapon" }
+    }
+  },
+  "definitions": {
+    "falloffPoint": {
+      "type": "object",
+      "required": ["distance", "multiplier"],
+      "additionalProperties": false,
+      "properties": {
+        "distance": { "type": "number", "minimum": 0 },
+        "multiplier": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "weapon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id", "numericId", "name", "category", "slot", "audioSlot", "damage",
+        "fireRate", "magazineSize", "reserveAmmo", "reloadTime", "adsTime",
+        "switchTime", "muzzleVelocity", "lifetime", "maxRange", "gravity",
+        "spread", "recoil", "armorDamageMultiplier", "headshotMultiplier",
+        "lightArmorDamage", "heavyArmorDamage", "soundSpread", "falloff",
+        "allowedClasses", "source", "designParameters", "notes"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "numericId": { "type": "integer", "minimum": 1 },
+        "name": { "type": "string", "minLength": 1 },
+        "category": { "enum": ["ar", "carbine", "pdw", "smg", "lsg", "lmg", "dmr", "sniper", "pistol"] },
+        "slot": { "enum": ["primary", "secondary"] },
+        "audioSlot": { "type": "string", "pattern": "^weapon_fire_" },
+        "damage": { "type": "number", "exclusiveMinimum": 0 },
+        "fireRate": { "type": "number", "exclusiveMinimum": 0, "description": "rounds per second; RPM = fireRate * 60" },
+        "magazineSize": { "type": "integer", "minimum": 1 },
+        "reserveAmmo": { "type": "integer", "minimum": 0 },
+        "reloadTime": { "type": "number", "exclusiveMinimum": 0 },
+        "adsTime": { "type": "number", "minimum": 0 },
+        "switchTime": { "type": "number", "minimum": 0 },
+        "muzzleVelocity": { "type": "number", "exclusiveMinimum": 0 },
+        "lifetime": { "type": "number", "exclusiveMinimum": 0 },
+        "maxRange": { "type": "number", "exclusiveMinimum": 0 },
+        "gravity": { "type": "number", "minimum": 0, "description": "multiplier of 9.81 m/s^2; snipers/DMR > 0, others 0" },
+        "spread": {
+          "type": "object",
+          "required": ["hip", "ads"],
+          "additionalProperties": false,
+          "properties": {
+            "hip": { "type": "number", "minimum": 0 },
+            "ads": { "type": "number", "minimum": 0 }
+          }
+        },
+        "recoil": {
+          "type": "object",
+          "required": ["pitch", "yaw"],
+          "additionalProperties": false,
+          "properties": {
+            "pitch": { "type": "number", "minimum": 0 },
+            "yaw": { "type": "number", "minimum": 0 }
+          }
+        },
+        "armorDamageMultiplier": { "type": "number", "exclusiveMinimum": 0 },
+        "headshotMultiplier": { "type": "number", "enum": [1.2, 1.5, 1.9] },
+        "lightArmorDamage": { "type": "number", "minimum": 0 },
+        "heavyArmorDamage": { "type": "number", "minimum": 0 },
+        "soundSpread": { "type": "number", "exclusiveMinimum": 0 },
+        "largeCaliber": { "type": "boolean" },
+        "falloff": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/definitions/falloffPoint" }
+        },
+        "allowedClasses": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "enum": ["assault", "medic", "engineer", "support", "recon"] }
+        },
+        "source": { "type": "string", "minLength": 1 },
+        "designParameters": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "notes": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

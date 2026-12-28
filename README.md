@@ -22,6 +22,12 @@ go test ./...
 go build ./...
 ```
 
+## 对局结算与战绩（T16）
+
+- `game` 在对局结束时带服务令牌异步上报 `POST /internal/matches`（失败指数退避重试、`matchId` 幂等）；`api` 写入 `t_match_record`/`t_match_participant`（迁移 000002）。
+- 查询：`GET /api/me/stats`（JWT，个人汇总+最近对局）、`GET /api/players/{id}/stats`（公开聚合，非法/不存在 id 404）。
+- 客户端：结算浮层（`MatchSettlement`）与个人/玩家战绩页（`StatsPanel`）；详见 `docs/dev/match-records.md`。
+
 ## 语音客户端（T39）
 
 - 浏览器语音链路：麦克风 → AudioWorklet 48kHz 单声道 PCM → RNNoise WASM（默认开启可关，失败回退原生降噪）→ WebCodecs Opus 20ms 24–32kbps → 语音帧 / 每说话者自适应 jitter buffer（60–80ms 目标、150ms 上限）→ Web Audio 播放。当前使用本地 loopback / BroadcastChannel 模拟传输，服务端路由由 T40 接入。
@@ -34,6 +40,12 @@ go build ./...
 - 服务端权威闭环：`shared/data/weapons.json` 数据驱动武器参数（伤害/射速/弹药/换弹/ADS/切枪/初速/生命周期/重力/后坐散布/护甲与爆头倍率/距离衰减曲线）；`server/internal/combat` + `room` 实现射速/弹药/换弹/切枪/ADS/存活校验与审计、服务器投射物与地图/玩家碰撞、护甲先扣/爆头/距离衰减、按 RTT 回溯约 200ms 位姿历史的延迟补偿、击杀/伤害事件；死亡重生由 T14 规则化（见下节）。
 - 客户端仅视觉回显（不预测弹道）：`client/src/combat/` 事件驱动开火/后坐/枪口/曳光/命中反馈与固定容量弹孔池，`client/src/render/combat-effects-view.ts` 提供 Three.js 池化表现层，`NetPanel` 显示武器/弹药/生命/护甲/命中/击杀 HUD，并复用 T37 音频引擎。
 - 协议 append-only：输入按钮位追加武器槽位，`Event` 追加位置/方向字段与 `CombatDamage`/`BulletImpact`/`ReloadFinished` 事件，快照标志位追加 Dead/ADS/Reloading/Switching；详见 `docs/dev/combat.md`、`docs/dev/protocol.md`。
+
+## 全 47 把武器数据表与附件参数化（T18 / Issue #70）
+
+- `shared/data/weapons.json` 完整 47 把正式武器（9 大类：AR/Carbine/PDW/SMG/LSG/LMG/DMR/Sniper/Pistol，numericId 100–146）+ 2 把 T13 兼容试作武器，字段覆盖伤害/射速/弹匣备弹/换弹/ADS/切枪/初速/射程/重力/散布/后坐/护甲与爆头倍率/衰减曲线/来源与设计参数标注/schema；全部默认解锁，无等级/货币/库存；按 `classes.json` 兵种武器池限制并由校验器交叉核对。
+- `shared/data/attachments.json` 定义 7 类附件槽位（瞄具/枪口/下挂/弹匣/枪托/握把/激光）与 25 个附件，修饰模型 `{stat, op(add|mul), value}` 可配置伤害/射速/后坐/散布/ADS/换弹/弹匣/初速/音效传播等；服务器按槽位顺序确定性计算有效参数并实际用于射击/伤害/换弹/ADS/切枪/投射物，非法附件组合（未知/重复槽位/不兼容/格式错误）被拒绝并审计。
+- Go 严格 schema 校验 + 语义规则（测试覆盖 47 武器/附件/兵种交叉校验/有效参数），客户端 `LoadoutPanel` 支持按武器合法附件选择与有效参数预览（服务器权威）；协议 append-only 扩展 Handshake/ LoadoutRequest/LoadoutState 附件字段与 golden 向量。详见 `docs/dev/weapons.md`、`docs/dev/protocol.md`。
 
 ## Conquest 规则与基础死亡重生（T14）
 
@@ -55,6 +67,13 @@ go build ./...
 - 小队成员 `classId` 接入 T17 五兵种并显示兵种名。AOI 常发：小队成员自动加入 `Room` 的 AOI 常发集合，跨屏不会被快照裁剪；客户端 `SquadHud` 嵌入 `BattleHud`，以 10Hz 节流采样显示成员状态/位置/距离/兵种/队长标识与同队小队创建/加入/离开（满员禁用）及错误提示。
 - 预留 T28/T29 接口：`Room.SquadOf`/`SquadMembers`/`TeamSquads` 暴露小队 id/成员/队长结构。
 - E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:squad`（真实 Compose 栈，覆盖创建/加入/满员拒绝/成员 HUD/离开与跨客户端一致）。
+
+## 标记与文字聊天（T29 / Issue #80）
+
+- 文字聊天三频道（All 所有人 / Team 仅同队 / Squad 仅同小队）走可靠流：`ChatSend`（类型 19）→ 服务端权威校验（发送者/队伍/小队/时间由服务端填充、非空/控制字符/UTF-8、默认 ≤200 字符超长拒绝、Squad 频道须在队）→ 按频道隔离投递 `ChatMessage`（类型 20）；每玩家每频道独立 token bucket 限流（默认突发 3 / 1 条每秒，可配）；拒绝写入有界审计并向请求者单发 `EventChatRejected`，不断开连接。详见 `docs/dev/social.md`、`docs/dev/protocol.md` §5.9。
+- 世界标记：存活的队长与队员均可放置/删除标记（`MarkerRequest` 类型 21：类型敌情/地点/进攻/防守）、`MarkerState`（类型 22）按可见性个性化同步（Team 全队可见、Squad 仅同小队可见，敌方不可见）；服务端权威校验位置有限/地图范围/距玩家范围、默认 15s TTL、1s 冷却、每玩家 4 个上限（覆盖最旧）与房间总上限；离队/换队/断线/过期自动清理；`MarkerRejected`（类型 34）定向返回原因。
+- 客户端：`GameSession` 10Hz 暴露聊天/标记状态；`ChatHud`（频道切换/输入/消息滚动/错误限流提示）与 `MarkerHud`（类型/范围/快捷标记键默认 Z 可改键与中键/列表倒计时/删除）嵌入 `BattleHud`；Three.js `world-markers` 扩展 `ping` 标记（类型/拥有者/范围/倒计时/距离/过期移除）并在 `__worldDebug.getMarkerDebug()` 暴露 `pings`。
+- 测试：`server/internal/room/room_social_test.go`、`server/internal/game/social_test.go`、`client/src/ui/ChatHud.test.tsx`、`MarkerHud.test.tsx`、`client/src/render/world-markers.test.ts`、`client/src/protocol/social.test.ts`；真实 Compose 浏览器 E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:social`（覆盖登录→创建/加入小队→标点/队伍与小队可见性/Three 层同步/删除→三频道聊天隔离→超长/限流错误→洪泛后主通道正常）。
 
 ## 本地账号认证
 

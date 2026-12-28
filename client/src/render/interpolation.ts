@@ -20,6 +20,7 @@ export interface RenderEntity {
   classId?: string;
   vehicleType?: string;
   weaponId?: string;
+  roll?: number;
 }
 
 export interface SnapshotInterpolatorOptions {

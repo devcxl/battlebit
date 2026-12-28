@@ -23,6 +23,8 @@ export interface Handshake {
   secondary?: string;
   gadget?: string;
   armor?: string;
+  /** T18 append-only attachment selection string "primary=id,secondary=id". */
+  attachments?: string;
 }
 
 export interface HandshakeAck {
@@ -67,14 +69,30 @@ export enum EventKind {
   SquadLeft = 23,
   SquadLeaderChanged = 24,
   SquadRequestDenied = 25,
-  PlayerDowned = 26,
-  PlayerRevived = 27,
-  BandageUsed = 28,
-  DragChanged = 29,
-  MedicalHeal = 30,
-  MedicKitPlaced = 31,
-  MedicKitRemoved = 32,
-  MedicalDenied = 33,
+  VehicleEntered = 26,
+  VehicleExited = 27,
+  VehicleSeatChanged = 28,
+  VehicleDamaged = 29,
+  VehicleDestroyed = 30,
+  VehicleDenied = 31,
+  VehicleSpawned = 32,
+  ChatRejected = 33,
+  MarkerRejected = 34,
+  RPGExploded = 35,
+  AmmoVariantChanged = 36,
+  RepairState = 37,
+  ToolDenied = 38,
+  VehicleGunFired = 39,
+  VehicleGunReloadStarted = 40,
+  VehicleGunReloadFinished = 41,
+  PlayerDowned = 42,
+  PlayerRevived = 43,
+  BandageUsed = 44,
+  DragChanged = 45,
+  MedicalHeal = 46,
+  MedicKitPlaced = 47,
+  MedicKitRemoved = 48,
+  MedicalDenied = 49,
 }
 
 export interface Event {
@@ -108,6 +126,7 @@ export function encodeHandshake(h: Handshake): Uint8Array {
   w.string(9, h.secondary ?? '');
   w.string(10, h.gadget ?? '');
   w.string(11, h.armor ?? '');
+  w.string(12, h.attachments ?? '');
   return frame(MessageType.Handshake, w.finish());
 }
 
@@ -125,6 +144,7 @@ export function decodeHandshake(data: Uint8Array): Handshake {
     secondary: '',
     gadget: '',
     armor: '',
+    attachments: '',
   };
   const r = new ProtoReader(payload);
   while (!r.done) {
@@ -173,6 +193,10 @@ export function decodeHandshake(data: Uint8Array): Handshake {
       case 11:
         expectWire(field, wire, WIRE_BYTES);
         out.armor = r.readString();
+        break;
+      case 12:
+        expectWire(field, wire, WIRE_BYTES);
+        out.attachments = r.readString();
         break;
       default:
         r.skip(wire);

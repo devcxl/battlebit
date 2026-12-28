@@ -57,6 +57,30 @@ import {
   encodeMedicalRequest,
   type MedicalState,
   type MedicalRequest,
+  decodeVehiclesState,
+  encodeVehiclesState,
+  decodeVehicleCommand,
+  encodeVehicleCommand,
+  type VehiclesState,
+  type VehicleCommand,
+  decodeToolCommand,
+  encodeToolCommand,
+  decodeToolState,
+  encodeToolState,
+  type ToolCommand,
+  type ToolState,
+  decodeChatSend,
+  encodeChatSend,
+  decodeChatMessage,
+  encodeChatMessage,
+  type ChatSend,
+  type ChatMessage,
+  decodeMarkerRequest,
+  encodeMarkerRequest,
+  decodeMarkerState,
+  encodeMarkerState,
+  type MarkerRequest,
+  type MarkerState,
 } from './index';
 
 interface GoldenVector {
@@ -236,6 +260,22 @@ describe('shared protocol golden vectors', () => {
           expect(bytesToHex(encodeSnapshotAck(dec))).toBe(vec.encodedHex);
           break;
         }
+        case 'tool_command': {
+          const v = vec.value as ToolCommand;
+          expect(bytesToHex(encodeToolCommand(v))).toBe(vec.encodedHex);
+          const dec = decodeToolCommand(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeToolCommand(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'tool_state': {
+          const v = vec.value as ToolState;
+          expect(bytesToHex(encodeToolState(v))).toBe(vec.encodedHex);
+          const dec = decodeToolState(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeToolState(dec))).toBe(vec.encodedHex);
+          break;
+        }
         case 'voice_frame': {
           const gv = vec.value as {
             channel: number;
@@ -328,6 +368,38 @@ describe('shared protocol golden vectors', () => {
           expect(bytesToHex(encodeMedicalState(dec))).toBe(vec.encodedHex);
           break;
         }
+        case 'chat_send': {
+          const v = vec.value as ChatSend;
+          expect(bytesToHex(encodeChatSend(v))).toBe(vec.encodedHex);
+          const dec = decodeChatSend(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeChatSend(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'chat_message': {
+          const v = vec.value as ChatMessage;
+          expect(bytesToHex(encodeChatMessage(v))).toBe(vec.encodedHex);
+          const dec = decodeChatMessage(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeChatMessage(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'marker_request': {
+          const v = vec.value as MarkerRequest;
+          expect(bytesToHex(encodeMarkerRequest(v))).toBe(vec.encodedHex);
+          const dec = decodeMarkerRequest(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeMarkerRequest(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'marker_state': {
+          const v = vec.value as MarkerState;
+          expect(bytesToHex(encodeMarkerState(v))).toBe(vec.encodedHex);
+          const dec = decodeMarkerState(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeMarkerState(dec))).toBe(vec.encodedHex);
+          break;
+        }
         case 'destruction_state': {
           const v = vec.value as DestructionState;
           expect(bytesToHex(encodeDestructionState(v))).toBe(vec.encodedHex);
@@ -349,6 +421,40 @@ describe('shared protocol golden vectors', () => {
             expectApprox(g.maxZ, w.maxZ, `rubble[${i}].maxZ`);
           }
           expect(bytesToHex(encodeDestructionState(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'vehicles_state': {
+          const v = vec.value as VehiclesState;
+          expect(bytesToHex(encodeVehiclesState(v))).toBe(vec.encodedHex);
+          const dec = decodeVehiclesState(wantBytes);
+          expect(dec.tick).toBe(v.tick);
+          expect(dec.vehicles.length).toBe(v.vehicles.length);
+          for (let i = 0; i < v.vehicles.length; i += 1) {
+            const g = dec.vehicles[i];
+            const w = v.vehicles[i];
+            expect(g.id).toBe(w.id);
+            expect(g.type).toBe(w.type);
+            expect(g.team).toBe(w.team);
+            expect(g.health).toBe(w.health);
+            expect(g.maxHealth).toBe(w.maxHealth);
+            expect(g.alive).toBe(w.alive);
+            expect(g.seatCount).toBe(w.seatCount);
+            expectApprox(g.posX, w.posX, `vehicle[${i}].posX`);
+            expectApprox(g.posY, w.posY, `vehicle[${i}].posY`);
+            expectApprox(g.posZ, w.posZ, `vehicle[${i}].posZ`);
+            expectApprox(g.yaw, w.yaw, `vehicle[${i}].yaw`);
+            expectApprox(g.speed, w.speed, `vehicle[${i}].speed`);
+            expect(g.seats).toEqual(w.seats);
+          }
+          expect(bytesToHex(encodeVehiclesState(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'vehicle_command': {
+          const v = vec.value as VehicleCommand;
+          expect(bytesToHex(encodeVehicleCommand(v))).toBe(vec.encodedHex);
+          const dec = decodeVehicleCommand(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeVehicleCommand(dec))).toBe(vec.encodedHex);
           break;
         }
         default:

@@ -1,6 +1,7 @@
 import { MatchStatus, type MatchState } from '../protocol';
 import type { CombatEffectsState } from '../combat/effects';
 import { getWeaponByNumericId, type WeaponConfig } from '../combat/weapons';
+import { resolveServerEffectiveWeapon } from '../combat/effective-stats';
 import type { FeedEntry } from '../net/event-feed';
 import type { GameSessionDebug } from '../net/game-client';
 import { classColor, classShortLabel } from '../classes/loadout';
@@ -207,7 +208,10 @@ export function buildHudModel(debug: GameSessionDebug | null): HudModel | null {
   if (!debug) return null;
   const combat = debug.combat;
   const hud = combat.hud;
-  const weaponConfig = getWeaponByNumericId(hud.weaponNumericId);
+  const baseWeaponConfig = getWeaponByNumericId(hud.weaponNumericId);
+  const weaponConfig = baseWeaponConfig
+    ? resolveServerEffectiveWeapon(debug.loadout, baseWeaponConfig)
+    : undefined;
   const weapon: HudWeapon = {
     numericId: hud.weaponNumericId,
     name: weaponConfig?.name ?? (hud.weaponNumericId ? `#${hud.weaponNumericId}` : '—'),

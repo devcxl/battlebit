@@ -15,9 +15,9 @@ import (
 // `go run ./cmd/map-tool bake --source ../shared/maps/training-400m/source.json`
 // and update these expected hashes in the same commit.
 const (
-	expectedLegacySourceHash    = "c0946e444aca31cd3f0d052067c3d8b43692baba718a1e78de1ec835cff0815b"
-	expectedLegacyCollisionHash = "30c1edd3fcc7825556ae15b8e3a89d238e8525481b71e54d9c65c47f6317c988"
-	expectedLegacyRenderHash    = "3ddab808ee26478b0f7858c23f3b6edb0d17be1cbb361cfb52f1ee7318a68655"
+	expectedLegacySourceHash    = "684337ea967ec614c3909a48d19802af4294e945f7f8a5dc2fcf08148d9c2f1c"
+	expectedLegacyCollisionHash = "0709a9c59b5afe9099fa5aeab648addecdfb0be2d7dfbd0865f69cc1a3f4c3c2"
+	expectedLegacyRenderHash    = "4967fe36043110ee3a910c505c038c19b98dab4884024d5739496734b9cf4b04"
 
 	// Hash gate constants for shared/maps/saltline-2km/source.json + prefabs-2km.json.
 	expectedSaltlineSourceHash    = "38b84f9631464955ee61884314ec5a2ef31067882933a68d0f8e03c6b89d0531"

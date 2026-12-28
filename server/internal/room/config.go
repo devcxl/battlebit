@@ -13,10 +13,12 @@ import (
 	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/destruction"
+	"github.com/devcxl/battlebit/server/internal/engineer"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/medical"
 	"github.com/devcxl/battlebit/server/internal/rules"
+	"github.com/devcxl/battlebit/server/internal/vehicles"
 )
 
 // MoveConfig carries all player movement physics parameters. Every value is
@@ -148,6 +150,112 @@ func (l InputLimits) normalize() InputLimits {
 	return l
 }
 
+// ChatConfig configures authoritative text chat validation and rate limits.
+// All values are tunable design parameters (see docs/dev/social.md).
+type ChatConfig struct {
+	// MaxLength is the maximum accepted message length in characters (runes).
+	// Default 200.
+	MaxLength int
+	// RateBurst is the per-player, per-channel token bucket burst. Default 3.
+	RateBurst float64
+	// RatePerSecond is the per-player, per-channel sustained refill rate.
+	// Default 1/s (tick-time deterministic).
+	RatePerSecond float64
+}
+
+// DefaultChatConfig returns the default chat validation/rate parameters.
+func DefaultChatConfig() ChatConfig {
+	return ChatConfig{MaxLength: 200, RateBurst: 3, RatePerSecond: 1}
+}
+
+func (c ChatConfig) normalize() (ChatConfig, error) {
+	d := DefaultChatConfig()
+	if c.MaxLength == 0 {
+		c.MaxLength = d.MaxLength
+	}
+	if c.RateBurst == 0 {
+		c.RateBurst = d.RateBurst
+	}
+	if c.RatePerSecond == 0 {
+		c.RatePerSecond = d.RatePerSecond
+	}
+	if c.MaxLength < 1 || c.MaxLength > 2000 {
+		return c, fmt.Errorf("room: chat max length %d out of range", c.MaxLength)
+	}
+	if c.RateBurst < 1 || c.RatePerSecond <= 0 {
+		return c, errors.New("room: invalid chat rate limits")
+	}
+	return c, nil
+}
+
+// MarkerConfig configures authoritative world markers (ping/目标点提示).
+type MarkerConfig struct {
+	// TTLSeconds is the marker lifetime in seconds (converted to ticks at
+	// TickRate). Default 15s.
+	TTLSeconds float64
+	// CooldownTicks is the minimum ticks between placements by one player
+	// (default 60 = 1s at 60Hz; 1 effectively allows one per tick).
+	CooldownTicks uint32
+	// MaxPerPlayer caps a player's active markers; placing beyond the cap
+	// overwrites the oldest owned marker. Default 4.
+	MaxPerPlayer int
+	// MaxActive caps total active markers per room (stability bound). Default 128.
+	MaxActive int
+	// MaxRange limits the placement distance from the player in meters (0
+	// disables the range check; default 600m).
+	MaxRange float64
+	// StateInterval is the tick cadence for periodic personalized MarkerState
+	// frames (default 60 = 1Hz at 60Hz); changes force an immediate state.
+	StateInterval uint32
+}
+
+// DefaultMarkerConfig returns default marker parameters (design parameters).
+func DefaultMarkerConfig() MarkerConfig {
+	return MarkerConfig{
+		TTLSeconds:    15,
+		CooldownTicks: 60,
+		MaxPerPlayer:  4,
+		MaxActive:     128,
+		MaxRange:      600,
+		StateInterval: 60,
+	}
+}
+
+func (c MarkerConfig) normalize() (MarkerConfig, error) {
+	d := DefaultMarkerConfig()
+	if c.TTLSeconds == 0 {
+		c.TTLSeconds = d.TTLSeconds
+	}
+	if c.CooldownTicks == 0 {
+		c.CooldownTicks = d.CooldownTicks
+	}
+	if c.MaxPerPlayer == 0 {
+		c.MaxPerPlayer = d.MaxPerPlayer
+	}
+	if c.MaxActive == 0 {
+		c.MaxActive = d.MaxActive
+	}
+	if c.MaxRange == 0 {
+		c.MaxRange = d.MaxRange
+	}
+	if c.StateInterval == 0 {
+		c.StateInterval = d.StateInterval
+	}
+	if c.TTLSeconds < 0 || c.TTLSeconds > 3600 {
+		return c, fmt.Errorf("room: marker ttl %.3f out of range", c.TTLSeconds)
+	}
+	if c.MaxPerPlayer < 1 || c.MaxPerPlayer > 64 {
+		return c, fmt.Errorf("room: marker max per player %d out of range", c.MaxPerPlayer)
+	}
+	if c.MaxActive < 1 || c.MaxActive > 4096 {
+		return c, fmt.Errorf("room: marker max active %d out of range", c.MaxActive)
+	}
+	if c.MaxRange < 0 {
+		return c, errors.New("room: marker max range must not be negative")
+	}
+	return c, nil
+}
+
 // Config configures a Room simulation instance.
 type Config struct {
 	Name    string
@@ -157,6 +265,8 @@ type Config struct {
 	World *mapcollision.World
 	// WeaponsPath optionally overrides shared/data/weapons.json.
 	WeaponsPath string
+	// AttachmentsPath optionally overrides shared/data/attachments.json.
+	AttachmentsPath string
 	// RulesPath optionally loads shared/data/rules.json for Conquest rules.
 	// Rules fields act as non-zero overrides on top of the file/defaults.
 	RulesPath string
@@ -169,6 +279,16 @@ type Config struct {
 	// MedicalPath optionally overrides shared/data/medical.json (T20 medical
 	// design parameters). Medical fields act as non-zero overrides on top.
 	MedicalPath string
+	// EngineerPath optionally overrides shared/data/engineer.json (T23 RPG-7
+	// variants and repair tool parameters).
+	EngineerPath string
+	// VehiclesDamagePath optionally overrides shared/data/vehicles-damage.json
+	// (T23 generic L-Armor/H-Armor damage table).
+	VehiclesDamagePath string
+	// Engineer optionally overrides the loaded engineer tool configuration.
+	Engineer *engineer.Config
+	// VehicleDamage optionally overrides the loaded vehicle damage table.
+	VehicleDamage *vehicles.DamageTable
 
 	Move        MoveConfig
 	Input       InputLimits
@@ -176,6 +296,9 @@ type Config struct {
 	Rules       rules.Config
 	Medical     medical.Config
 	Destruction destruction.Config
+	// Vehicles configures T30 ground vehicles (enter range, respawn cooldown,
+	// state cadence, optional type-definition overrides).
+	Vehicles vehicles.Config
 	// MatchStateInterval is the tick cadence for personalized MatchState
 	// frames (default 6 = 10Hz at 60Hz); state changes also force a send.
 	MatchStateInterval uint32
@@ -187,6 +310,10 @@ type Config struct {
 	MedicalStateInterval uint32
 	// SquadMaxMembers overrides the per-squad cap (default 8).
 	SquadMaxMembers int
+	// Chat configures authoritative text chat validation/rate limits.
+	Chat ChatConfig
+	// Marker configures authoritative world markers (TTL, cooldown, visibility).
+	Marker MarkerConfig
 
 	// Placeholders spawns deterministic non-session placeholder entities
 	// (used by the T12 256-entity render benchmark / wind tunnel). They are
@@ -226,6 +353,9 @@ func (c Config) normalize() (Config, error) {
 	}
 	if c.WeaponsPath != "" && c.Combat.WeaponsPath == "" && c.Combat.Registry == nil {
 		c.Combat.WeaponsPath = c.WeaponsPath
+	}
+	if c.AttachmentsPath != "" && c.Combat.AttachmentsPath == "" && c.Combat.Attachments == nil {
+		c.Combat.AttachmentsPath = c.AttachmentsPath
 	}
 	combatCfg, err := c.Combat.Normalize()
 	if err != nil {
@@ -286,6 +416,42 @@ func (c Config) normalize() (Config, error) {
 		return c, fmt.Errorf("room.Destruction: %w", err)
 	}
 	c.Destruction = normalizedDest
+	vehicleCfg, err := c.Vehicles.Normalize()
+	if err != nil {
+		return c, fmt.Errorf("room.Vehicles: %w", err)
+	}
+	c.Vehicles = vehicleCfg
+	if c.Engineer == nil {
+		path := c.EngineerPath
+		if path == "" {
+			path = engineer.DefaultEngineerPath()
+		}
+		if path == "" {
+			return c, errors.New("room: engineer configuration not found")
+		}
+		eng, err := engineer.LoadConfigFile(path)
+		if err != nil {
+			return c, fmt.Errorf("room.Engineer: %w", err)
+		}
+		c.Engineer = eng
+		c.EngineerPath = path
+	}
+	if c.VehicleDamage == nil {
+		path := c.VehiclesDamagePath
+		if path == "" {
+			path = vehicles.DefaultDamageTablePath()
+		}
+		if path == "" {
+			c.VehicleDamage = vehicles.DefaultDamageTable()
+		} else {
+			dt, err := vehicles.LoadDamageTableFile(path)
+			if err != nil {
+				return c, fmt.Errorf("room.VehicleDamage: %w", err)
+			}
+			c.VehicleDamage = dt
+			c.VehiclesDamagePath = path
+		}
+	}
 	if c.MatchStateInterval == 0 {
 		c.MatchStateInterval = 6
 	}
@@ -301,6 +467,16 @@ func (c Config) normalize() (Config, error) {
 	if c.SquadMaxMembers > 8 {
 		return c, fmt.Errorf("room: squad max members %d exceeds 8", c.SquadMaxMembers)
 	}
+	chatCfg, err := c.Chat.normalize()
+	if err != nil {
+		return c, err
+	}
+	c.Chat = chatCfg
+	markerCfg, err := c.Marker.normalize()
+	if err != nil {
+		return c, err
+	}
+	c.Marker = markerCfg
 	if c.StateAckInterval == 0 {
 		c.StateAckInterval = 3
 	}

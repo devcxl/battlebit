@@ -14,12 +14,14 @@ import (
 	"github.com/devcxl/battlebit/server/internal/classes"
 	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/destruction"
+	"github.com/devcxl/battlebit/server/internal/engineer"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/medical"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/squad"
+	"github.com/devcxl/battlebit/server/internal/vehicles"
 )
 
 const (
@@ -121,6 +123,18 @@ type Player struct {
 	ArmorReduction      float64
 	IsCaptain           bool
 
+	// T30 vehicle riding state (0 = on foot).
+	RidingVehicle uint32
+	VehicleSeat   uint32
+	// T23 engineer tool state (RPG-7 variants ammo/cooldown or repair tool).
+	Tool PlayerTool
+	// lastControlInput holds the most recently received real client input for
+	// vehicle control hold-over across low client input rates.
+	lastControlInput protocol.ClientInput
+	lastControlTick  uint32
+	prevInputButtons uint16
+	lastGunButtons   uint16
+
 	// T14 conquest/respawn state.
 	DeathProcessed   bool
 	RespawnReadyTick uint32
@@ -151,6 +165,8 @@ type Player struct {
 	pendingHeal               float64
 	pendingHealSource         uint32
 	pendingHealKind           uint32
+	// T16 account identity (0 for placeholders/bots).
+	UserID int64
 
 	pending []protocol.ClientInput
 	// currentInput is the input selected for the current/next movement stage.
@@ -162,6 +178,13 @@ type Player struct {
 	hasClientTick    bool
 	tokens           float64
 	placeholder      bool
+
+	// T29 social state: per-channel chat token buckets and marker cooldown.
+	chatTokens     [3]float64
+	chatLastTick   [3]uint32
+	chatInit       bool
+	lastMarkerTick uint32
+	hasMarkerTick  bool
 }
 
 // placeholderSpec describes the deterministic motion of one placeholder entity.
@@ -236,16 +259,44 @@ type Room struct {
 	vehicleSpawns            []VehicleSpawnPoint
 	projectiles              []*combat.Projectile
 	nextProjectileID         uint64
+	vehicleEntries           []*vehicleEntry
+	vehicleByID              map[uint32]*vehicleEntry
+	vehicleRejectCounts      map[string]uint64
+	vehicleRejectLog         []VehicleRejectRecord
+	forceVehiclesState       bool
+	engineerCfg              *engineer.Config
+	vehicleDamage            *vehicles.DamageTable
+	rpgProjectiles           []*engineer.Projectile
+	nextRPGProjectileID      uint64
+	toolDirty                map[uint32]bool
+	toolRejected             map[uint32]string
+	toolRejectCounts         map[string]uint64
+	toolRejectLog            []ToolRejectRecord
 	pendingEvents            []protocol.Event
 	combatRejectCounts       map[string]uint64
 	combatRejectLog          []RejectRecord
 	totalCombatRejects       uint64
 	totalShots               uint64
 	totalKills               uint64
+	// T29 social chat/marker authoritative state + audit.
+	chatRejectCounts    map[string]uint64
+	chatRejectLog       []ChatRejectRecord
+	chatTotal           uint64
+	pendingDirect       []directFrame
+	markers             []*Marker
+	nextMarkerID        uint32
+	markerDirty         bool
+	markerForceByPlayer map[uint32]bool
+	markerRejectCounts  map[string]uint64
+	markerRejectLog     []MarkerRejectRecord
 	// alwaysSendFn returns extra always-send entity IDs per listener (squad,
 	// capture points, events). Self is always included by the room.
 	alwaysSendFn func(listenerID uint32) []uint32
 	snapStates   map[uint32]*snapshotState
+
+	// T16 per-account match participants (accumulated even after Leave so a
+	// finished match includes players who disconnected mid-match).
+	matchParticipants map[int64]*MatchParticipant
 
 	accepted uint64
 	rejected uint64
@@ -291,6 +342,12 @@ func New(cfg Config) (*Room, error) {
 		loadoutDirty:            make(map[uint32]bool),
 		loadoutRejected:         make(map[uint32]string),
 		respawnRejectCounts:     make(map[string]uint64),
+		vehicleRejectCounts:     make(map[string]uint64),
+		engineerCfg:             normalized.Engineer,
+		vehicleDamage:           normalized.VehicleDamage,
+		toolDirty:               make(map[uint32]bool),
+		toolRejected:            make(map[uint32]string),
+		toolRejectCounts:        make(map[string]uint64),
 		forceMatchStateByPlayer: make(map[uint32]bool),
 		squad:                   squad.NewManager(normalized.SquadMaxMembers),
 		squadForceByPlayer:      make(map[uint32]bool),
@@ -300,6 +357,10 @@ func New(cfg Config) (*Room, error) {
 		medicalDirty:            make(map[uint32]bool),
 		spawnProviders:          []SpawnProvider{squadSpawnProvider(), beaconSpawnProvider(), vehicleSpawnProvider()},
 		destructionPending:      make(map[uint32]bool),
+		matchParticipants:       make(map[int64]*MatchParticipant),
+		chatRejectCounts:        make(map[string]uint64),
+		markerForceByPlayer:     make(map[uint32]bool),
+		markerRejectCounts:      make(map[string]uint64),
 	}
 	classesPath := normalized.ClassesPath
 	if classesPath == "" {
@@ -310,6 +371,9 @@ func New(cfg Config) (*Room, error) {
 	}
 	classReg, err := classes.LoadCatalogFile(classesPath)
 	if err != nil {
+		return nil, fmt.Errorf("room classes: %w", err)
+	}
+	if err := classReg.ValidateWeaponCatalog(normalized.Combat.Registry); err != nil {
 		return nil, fmt.Errorf("room classes: %w", err)
 	}
 	r.classReg = classReg
@@ -338,6 +402,7 @@ func New(cfg Config) (*Room, error) {
 	}
 	r.interest = interest
 	r.loadSpawns()
+	r.initVehiclesLocked()
 	r.spawnPlaceholdersLocked()
 	return r, nil
 }
@@ -512,14 +577,25 @@ func (r *Room) AddHook(stage Stage, fn func(*Room)) func() {
 // Join allocates the lowest free stable uint32 slot and spawns the player in
 // its deterministic team spawn zone with the legacy T13 trial loadout.
 func (r *Room) Join() (uint32, error) {
-	return r.joinWithLoadout(classes.Loadout{}, false)
+	return r.joinWithUserAndLoadout(0, classes.Loadout{}, false)
 }
 
 // JoinWithLoadout validates the requested five-class loadout and spawns the
 // player with its class armor/health/bandages/passives/weapon pool. An empty
 // loadout is treated as the legacy Join path.
 func (r *Room) JoinWithLoadout(l classes.Loadout) (uint32, error) {
-	return r.joinWithLoadout(l, false)
+	return r.joinWithUserAndLoadout(0, l, false)
+}
+
+// JoinWithUser allocates a player entity linked to an account id and records
+// the account as a match participant for T16 reporting.
+func (r *Room) JoinWithUser(userID int64) (uint32, error) {
+	return r.joinWithUserAndLoadout(userID, classes.Loadout{}, false)
+}
+
+// JoinWithUserAndLoadout combines account identity with a five-class loadout.
+func (r *Room) JoinWithUserAndLoadout(userID int64, l classes.Loadout) (uint32, error) {
+	return r.joinWithUserAndLoadout(userID, l, false)
 }
 
 func (r *Room) spawnPositionLocked(team uint8, slot uint32) mapbake.Vec3 {
@@ -564,10 +640,20 @@ func (r *Room) Leave(playerID uint32) {
 	if !ok || p.placeholder {
 		return
 	}
+	if p.RidingVehicle != 0 {
+		if v := r.vehicleByID[p.RidingVehicle]; v != nil {
+			r.removeOccupantLocked(v, p, "disconnect")
+		} else {
+			p.RidingVehicle = 0
+			p.VehicleSeat = 0
+		}
+	}
 	team := p.Team
 	wasCaptain := p.IsCaptain
 	r.cleanupMedicalOnLeaveLocked(p)
 	r.cleanupSquadOnRemovalLocked(playerID)
+	r.removeMarkersOwnedByLocked(playerID, false)
+	delete(r.markerForceByPlayer, playerID)
 	delete(r.players, playerID)
 	delete(r.slots, playerID)
 	delete(r.snapStates, playerID)
@@ -767,10 +853,13 @@ func (r *Room) Step() []Outbound {
 		refill := r.cfg.Input.PerSecond / float64(r.cfg.TickRate)
 		for _, p := range r.sortedPlayersLocked() {
 			p.tokens = math.Min(r.cfg.Input.Burst, p.tokens+refill)
+			p.prevInputButtons = p.currentInput.Buttons
 			if len(p.pending) > 0 {
 				in := p.pending[0]
 				p.pending = p.pending[1:]
 				p.currentInput = in
+				p.lastControlInput = in
+				p.lastControlTick = r.tick
 				p.LastProcessedSeq = in.Seq
 			} else {
 				p.currentInput = protocol.ClientInput{
@@ -788,6 +877,17 @@ func (r *Room) Step() []Outbound {
 		for _, p := range r.sortedPlayersLocked() {
 			if p.placeholder {
 				continue
+			}
+			if p.RidingVehicle != 0 {
+				if v := r.vehicleByID[p.RidingVehicle]; v != nil && v.Alive && int(p.VehicleSeat) < len(v.Seats) && v.Seats[p.VehicleSeat] == p.ID {
+					r.syncOccupantPoseLocked(p, v, int(p.VehicleSeat))
+				} else {
+					p.RidingVehicle = 0
+					p.VehicleSeat = 0
+				}
+				if p.RidingVehicle != 0 {
+					continue
+				}
 			}
 			if !p.Dead && !p.Downed {
 				moveCfg := r.cfg.Move
@@ -822,11 +922,14 @@ func (r *Room) Step() []Outbound {
 	})
 	r.runStageLocked(StageProjectilesVehicles, func() {
 		r.stageProjectilesLocked()
+		r.stageRPGProjectilesLocked()
+		r.stageVehiclesLocked()
 	})
 	r.runStageLocked(StageCaptureRules, func() {
 		r.stageRulesLocked()
 	})
 	r.runStageLocked(StageAOISnapshot, func() {
+		r.expireMarkersLocked()
 		frames = r.buildOutboundLocked()
 		frames = append(frames, r.flushEventFramesLocked()...)
 	})
@@ -888,6 +991,8 @@ func (r *Room) buildOutboundLocked() []Outbound {
 	frames = r.appendDestructionFramesLocked(frames, real)
 	frames = r.appendSquadFramesLocked(frames, real)
 	frames = r.appendMedicalFramesLocked(frames, real)
+	frames = r.appendMarkerFramesLocked(frames, real)
+	frames = append(frames, r.flushDirectFramesLocked()...)
 	if r.rules != nil {
 		dueAll := r.forceMatchState || r.tick%r.cfg.MatchStateInterval == 0
 		for _, p := range real {
@@ -902,6 +1007,13 @@ func (r *Room) buildOutboundLocked() []Outbound {
 			r.forceMatchStateByPlayer = make(map[uint32]bool)
 		}
 	}
+	if len(r.vehicleEntries) > 0 && (r.forceVehiclesState || (r.cfg.Vehicles.StateInterval > 0 && r.tick%r.cfg.Vehicles.StateInterval == 0)) {
+		stateFrame := protocol.EncodeVehiclesState(r.vehicleStateMessageLocked())
+		for _, p := range real {
+			frames = append(frames, Outbound{PlayerID: p.ID, Data: stateFrame, Reliable: true})
+		}
+		r.forceVehiclesState = false
+	}
 	for _, p := range real {
 		if !r.loadoutDirty[p.ID] {
 			continue
@@ -910,6 +1022,14 @@ func (r *Room) buildOutboundLocked() []Outbound {
 		frames = append(frames, Outbound{PlayerID: p.ID, Data: protocol.EncodeLoadoutState(st), Reliable: true})
 		delete(r.loadoutDirty, p.ID)
 		delete(r.loadoutRejected, p.ID)
+	}
+	for _, p := range real {
+		if !r.toolDirty[p.ID] {
+			continue
+		}
+		frames = append(frames, Outbound{PlayerID: p.ID, Data: protocol.EncodeToolState(r.toolStateLocked(p)), Reliable: true})
+		delete(r.toolDirty, p.ID)
+		delete(r.toolRejected, p.ID)
 	}
 	for _, f := range frames {
 		r.outboundFrames++
@@ -1152,13 +1272,15 @@ func (r *Room) Digest() string {
 			h.Write([]byte{0})
 		}
 		writeU32(uint32(len(p.pending)))
+		writeU32(p.RidingVehicle)
+		writeU32(p.VehicleSeat)
 		h.Write([]byte{p.Health, p.Armor})
 		if p.Dead {
 			h.Write([]byte{1})
 		} else {
 			h.Write([]byte{0})
 		}
-		for _, s := range []string{p.ClassID, p.Loadout.Primary, p.Loadout.Secondary, p.Loadout.Gadget, p.Loadout.Armor, p.PendingLoadout.ClassID, p.PendingLoadout.Primary, p.ArmorClass} {
+		for _, s := range []string{p.ClassID, p.Loadout.Primary, p.Loadout.Secondary, p.Loadout.Gadget, p.Loadout.Armor, p.Loadout.Attachments, p.PendingLoadout.ClassID, p.PendingLoadout.Primary, p.PendingLoadout.Attachments, p.ArmorClass} {
 			h.Write([]byte(s))
 			h.Write([]byte{0})
 		}
@@ -1212,6 +1334,31 @@ func (r *Room) Digest() string {
 			writeU32(uint32(inst.Ammo))
 			writeU32(uint32(inst.Reserve))
 		}
+		// T23 engineer tool state.
+		for _, s := range []string{p.Tool.ToolID, p.Tool.Variant, p.Tool.lastTargetText} {
+			h.Write([]byte(s))
+			h.Write([]byte{0})
+		}
+		writeF64(p.Tool.FireTimer)
+		if p.Tool.Reloading {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		writeF64(p.Tool.ReloadTime)
+		for _, id := range r.engineerVariantOrder() {
+			writeU32(uint32(p.Tool.Loaded[id]))
+			writeU32(uint32(p.Tool.Reserve[id]))
+		}
+		if p.Tool.hasRepair {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		writeU32(p.Tool.lastRepairTick)
+		writeU32(p.Tool.lastTargetID)
+		writeU32(uint32(maxInt(p.Tool.lastTargetHealth, 0)))
+		writeU32(uint32(maxInt(p.Tool.lastTargetMax, 0)))
 		if p.history != nil {
 			samples := p.history.Samples()
 			writeU32(uint32(len(samples)))
@@ -1253,6 +1400,24 @@ func (r *Room) Digest() string {
 			writeF64(pose.Radius)
 			writeF64(pose.Height)
 		}
+	}
+	writeU32(uint32(len(r.rpgProjectiles)))
+	for _, proj := range r.rpgProjectiles {
+		writeU64(proj.ID)
+		writeU32(proj.OwnerID)
+		h.Write([]byte{proj.Team})
+		h.Write([]byte(proj.Variant))
+		h.Write([]byte{0})
+		h.Write([]byte(proj.AmmoType))
+		h.Write([]byte{0})
+		for k := 0; k < 3; k++ {
+			writeF64(proj.Pos[k])
+			writeF64(proj.Vel[k])
+		}
+		writeF64(proj.Life)
+		writeF64(proj.MaxRange)
+		writeF64(proj.Traveled)
+		writeF64(proj.Gravity)
 	}
 	if r.rules != nil {
 		res := r.rules.Result()
@@ -1373,6 +1538,54 @@ func (r *Room) Digest() string {
 		h.Write([]byte(ev.Text))
 		h.Write([]byte{0})
 	}
+	writeU32(uint32(len(r.vehicleEntries)))
+	for _, v := range r.sortedVehiclesLocked() {
+		writeU32(v.ID)
+		h.Write([]byte(v.SpawnID))
+		h.Write([]byte{0})
+		h.Write([]byte(v.Def.Type))
+		h.Write([]byte{0})
+		h.Write([]byte{byte(v.Team)})
+		if v.Alive {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		for k := 0; k < 3; k++ {
+			writeF64(v.State.Pos[k])
+		}
+		writeF64(v.State.Yaw)
+		writeF64(v.State.Speed)
+		writeF64(v.State.VerticalSpeed)
+		writeF64(v.State.Pitch)
+		writeF64(v.State.Roll)
+		writeU32(v.LastDamageTick)
+		writeU32(uint32(len(v.Guns)))
+		for _, gun := range v.Guns {
+			writeU32(uint32(gun.Ammo))
+			writeU32(uint32(gun.Reserve))
+			writeF64(gun.Heat)
+			if gun.Overheated {
+				h.Write([]byte{1})
+			} else {
+				h.Write([]byte{0})
+			}
+			if gun.Reloading {
+				h.Write([]byte{1})
+			} else {
+				h.Write([]byte{0})
+			}
+			writeF64(gun.ReloadRemaining)
+			writeF64(gun.Cooldown)
+		}
+		writeU32(uint32(v.Health))
+		writeU32(v.RespawnTick)
+		writeU32(v.CooldownTicks)
+		writeU32(uint32(len(v.Seats)))
+		for _, occupant := range v.Seats {
+			writeU32(occupant)
+		}
+	}
 	if r.destruction != nil {
 		d := r.destruction.Digest()
 		writeU32(uint32(len(d)))
@@ -1383,6 +1596,25 @@ func (r *Room) Digest() string {
 		writeU32(uint32(len(d)))
 		h.Write([]byte(d))
 	}
+	// T29 social state (markers sorted by id; chat counters/audit).
+	writeU32(uint32(len(r.markers)))
+	for _, m := range r.markers {
+		writeU32(m.ID)
+		writeU32(m.OwnerID)
+		h.Write([]byte{m.Team})
+		h.Write([]byte(m.SquadID))
+		h.Write([]byte{0})
+		writeU32(m.Type)
+		writeU32(m.Scope)
+		for k := 0; k < 3; k++ {
+			writeF64(m.Pos[k])
+		}
+		writeF64(m.Yaw)
+		writeU32(m.CreatedTick)
+		writeU32(m.ExpireTick)
+	}
+	writeU64(r.chatTotal)
+	writeU32(uint32(r.nextMarkerID))
 	return hex.EncodeToString(h.Sum(nil))
 }
 

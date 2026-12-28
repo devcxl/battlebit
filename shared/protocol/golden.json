@@ -15,7 +15,8 @@
         "primary": "",
         "secondary": "",
         "gadget": "",
-        "armor": ""
+        "armor": "",
+        "attachments": ""
       },
       "encodedHex": "0108011211746573742d6163636573732d746f6b656e1a05302e322e302007282a"
     },
@@ -33,7 +34,8 @@
         "primary": "",
         "secondary": "",
         "gadget": "",
-        "armor": ""
+        "armor": "",
+        "attachments": ""
       },
       "encodedHex": "0108011211746573742d6163636573732d746f6b656e1a05302e322e302007282a3206726f6f6d2d31"
     },
@@ -51,9 +53,29 @@
         "primary": "mp7",
         "secondary": "m9",
         "gadget": "medic_kit",
-        "armor": "standard"
+        "armor": "standard",
+        "attachments": ""
       },
       "encodedHex": "0108011211746573742d6163636573732d746f6b656e1a05302e322e302007282a3206726f6f6d2d313a056d6564696342036d70374a026d3952096d656469635f6b69745a087374616e64617264"
+    },
+    {
+      "name": "handshake_loadout_attachments",
+      "kind": "handshake",
+      "value": {
+        "version": 1,
+        "accessToken": "test-access-token",
+        "clientVersion": "0.2.0",
+        "capabilities": 7,
+        "nonce": 42,
+        "roomId": "room-1",
+        "classId": "assault",
+        "primary": "m4a1",
+        "secondary": "m9",
+        "gadget": "sledge_hammer",
+        "armor": "heavy",
+        "attachments": "primary=red_dot,primary=suppressor,secondary=laser_sight"
+      },
+      "encodedHex": "0108011211746573742d6163636573732d746f6b656e1a05302e322e302007282a3206726f6f6d2d313a0761737361756c7442046d3461314a026d39520d736c656467655f68616d6d65725a05686561767962387072696d6172793d7265645f646f742c7072696d6172793d73757070726573736f722c7365636f6e646172793d6c617365725f7369676874"
     },
     {
       "name": "loadout_request",
@@ -63,9 +85,23 @@
         "primary": "scorpion_evo",
         "secondary": "m9",
         "gadget": "repair_tool",
-        "armor": "standard"
+        "armor": "standard",
+        "attachments": ""
       },
       "encodedHex": "0d0a08656e67696e656572120c73636f7270696f6e5f65766f1a026d39220b7265706169725f746f6f6c2a087374616e64617264"
+    },
+    {
+      "name": "loadout_request_attachments",
+      "kind": "loadout_request",
+      "value": {
+        "classId": "assault",
+        "primary": "m4a1",
+        "secondary": "m9",
+        "gadget": "sledge_hammer",
+        "armor": "heavy",
+        "attachments": "primary=extended_mag,primary=compensator"
+      },
+      "encodedHex": "0d0a0761737361756c7412046d3461311a026d39220d736c656467655f68616d6d65722a05686561767932287072696d6172793d657874656e6465645f6d61672c7072696d6172793d636f6d70656e7361746f72"
     },
     {
       "name": "loadout_state",
@@ -85,9 +121,33 @@
         "damageReduction": 0.07,
         "isCaptain": true,
         "playerId": 7,
-        "applied": true
+        "applied": true,
+        "attachments": ""
       },
       "encodedHex": "0e08011a056d6564696322036d70372a026d3932096d656469635f6b69743a087374616e646172644014481e506459000000000000f03f61ec51b81e85ebb13f680170077801"
+    },
+    {
+      "name": "loadout_state_attachments",
+      "kind": "loadout_state",
+      "value": {
+        "accepted": true,
+        "reason": "",
+        "classId": "assault",
+        "primary": "m4a1",
+        "secondary": "m9",
+        "gadget": "sledge_hammer",
+        "armor": "heavy",
+        "bandages": 6,
+        "maxArmor": 50,
+        "maxHealth": 100,
+        "moveSpeedMultiplier": 1,
+        "damageReduction": 0.12,
+        "isCaptain": false,
+        "playerId": 8,
+        "applied": true,
+        "attachments": "primary=extended_mag,primary=compensator"
+      },
+      "encodedHex": "0e08011a0761737361756c7422046d3461312a026d39320d736c656467655f68616d6d65723a05686561767940064832506459000000000000f03f61b81e85eb51b8be3f700878018201287072696d6172793d657874656e6465645f6d61672c7072696d6172793d636f6d70656e7361746f72"
     },
     {
       "name": "event_player_loadout_changed",
@@ -793,7 +853,7 @@
         "action": 3,
         "targetId": 9
       },
-      "encodedHex": "1108031009"
+      "encodedHex": "1908031009"
     },
     {
       "name": "medical_state",
@@ -836,13 +896,13 @@
         ],
         "canGiveUp": true
       },
-      "encodedHex": "1208d20910071801306438fca7014013481450f403700979000000000000e03f80010b9001019801c03ea001e05da801b817b201310803100b180121000000000000f83f29000000000000e03f3100000000000002c038504064489875510000000000001440b80101"
+      "encodedHex": "1a08d20910071801306438fca7014013481450f403700979000000000000e03f80010b9001019801c03ea001e05da801b817b201310803100b180121000000000000f83f29000000000000e03f3100000000000002c038504064489875510000000000001440b80101"
     },
     {
       "name": "event_player_downed",
       "kind": "event",
       "value": {
-        "kind": 26,
+        "kind": 42,
         "tick": 1240,
         "actorId": 3,
         "targetId": 7,
@@ -857,13 +917,13 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04081a10d8091803200730793801410000000000004140"
+      "encodedHex": "04082a10d8091803200730793801410000000000004140"
     },
     {
       "name": "event_player_revived",
       "kind": "event",
       "value": {
-        "kind": 27,
+        "kind": 43,
         "tick": 1260,
         "actorId": 9,
         "targetId": 7,
@@ -878,13 +938,13 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04081b10ec09180920073013410000000000004940"
+      "encodedHex": "04082b10ec09180920073013410000000000004940"
     },
     {
       "name": "event_medical_denied",
       "kind": "event",
       "value": {
-        "kind": 33,
+        "kind": 49,
         "tick": 1261,
         "actorId": 7,
         "targetId": 0,
@@ -899,7 +959,7 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04082110ed0918072a06646f776e65643002"
+      "encodedHex": "04083110ed0918072a06646f776e65643002"
     },
     {
       "name": "match_state_medical",
@@ -975,6 +1035,423 @@
         "bleedRemainingMs": 21500
       },
       "encodedHex": "0a0801110000000000207f40190000000000407f4020a84628e80730904e4a330a01411001280131000000000000f03f3900000000000000404100000000000008404900000000000024405206486172626f7252100a046261736518013206e59fbae59cb052220a0463703a41100120012a0c737061776e5f6c6f636b65643208e68daee782b9204152180a0773717561643a39100218013209e9989fe58f8b20233952380a10626561636f6e3a64656d6f2d626c756510032a10626561636f6e5f64657374726f7965643210e4bfa1e6a0872064656d6f2d626c756552290a1176656869636c653a64656d6f2d626c7565100418013210e8bdbde585b72064656d6f2d626c7565700178d2098001018801fca701"
+    },
+    {
+      "name": "vehicles_state",
+      "kind": "vehicles_state",
+      "value": {
+        "tick": 900,
+        "vehicles": [
+          {
+            "id": 1,
+            "type": "truck",
+            "team": 1,
+            "posX": -140,
+            "posY": 0.5,
+            "posZ": -140,
+            "yaw": 1.5707963267948966,
+            "speed": 6.5,
+            "health": 280,
+            "maxHealth": 300,
+            "alive": true,
+            "seats": [
+              {
+                "seat": 0,
+                "playerId": 7
+              },
+              {
+                "seat": 2,
+                "playerId": 42
+              }
+            ],
+            "seatCount": 6
+          },
+          {
+            "id": 2,
+            "type": "truck",
+            "team": 2,
+            "posX": 140,
+            "posY": 0,
+            "posZ": 140,
+            "yaw": -1.5707963267948966,
+            "speed": 0,
+            "health": 0,
+            "maxHealth": 300,
+            "alive": false,
+            "seats": [],
+            "seatCount": 6
+          }
+        ]
+      },
+      "encodedHex": "11088407124c08011205747275636b18012100000000008061c029000000000000e03f3100000000008061c039182d4454fb21f93f410000000000001a4048980250ac0258016202100762040802102a6806122b08021205747275636b180221000000000080614031000000000080614039182d4454fb21f9bf50ac026806"
+    },
+    {
+      "name": "vehicle_command",
+      "kind": "vehicle_command",
+      "value": {
+        "action": 0,
+        "vehicleId": 1,
+        "seat": 4294967295
+      },
+      "encodedHex": "12100118ffffffff0f"
+    },
+    {
+      "name": "event_vehicle_entered",
+      "kind": "event",
+      "value": {
+        "kind": 26,
+        "tick": 901,
+        "actorId": 7,
+        "targetId": 1,
+        "text": "truck",
+        "param1": 0,
+        "param2": 0,
+        "value": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04081a108507180720012a05747275636b"
+    },
+    {
+      "name": "tool_command_select_variant",
+      "kind": "tool_command",
+      "value": {
+        "action": 0,
+        "variant": "tandem",
+        "targetId": 0,
+        "targetKind": 0,
+        "targetText": ""
+      },
+      "encodedHex": "17120674616e64656d"
+    },
+    {
+      "name": "tool_command_repair",
+      "kind": "tool_command",
+      "value": {
+        "action": 1,
+        "variant": "",
+        "targetId": 4,
+        "targetKind": 0,
+        "targetText": ""
+      },
+      "encodedHex": "1708011804"
+    },
+    {
+      "name": "tool_state",
+      "kind": "tool_state",
+      "value": {
+        "accepted": true,
+        "reason": "",
+        "toolId": "rpg7",
+        "variant": "heat",
+        "variants": [
+          {
+            "id": "heat",
+            "ammo": 1,
+            "reserve": 5
+          },
+          {
+            "id": "frag",
+            "ammo": 1,
+            "reserve": 5
+          },
+          {
+            "id": "tandem",
+            "ammo": 1,
+            "reserve": 2
+          }
+        ],
+        "cooldown": 1.5,
+        "repairing": false,
+        "targetId": 0,
+        "targetHealth": 0,
+        "targetMaxHealth": 0
+      },
+      "encodedHex": "1808011a04727067372204686561742a0a0a0468656174100118052a0a0a0466726167100118052a0c0a0674616e64656d1001180231000000000000f83f"
+    },
+    {
+      "name": "tool_state_repair",
+      "kind": "tool_state",
+      "value": {
+        "accepted": true,
+        "reason": "",
+        "toolId": "repair_tool",
+        "variant": "",
+        "variants": [],
+        "cooldown": 0,
+        "repairing": true,
+        "targetId": 4,
+        "targetHealth": 223,
+        "targetMaxHealth": 300
+      },
+      "encodedHex": "1808011a0b7265706169725f746f6f6c3801400448df0150ac02"
+    },
+    {
+      "name": "event_rpg_exploded",
+      "kind": "event",
+      "value": {
+        "kind": 35,
+        "tick": 902,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "heat",
+        "param1": 200,
+        "param2": 0,
+        "value": 6,
+        "posX": 1.5,
+        "posY": 1.2,
+        "posZ": -12.5,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04082310860718072a046865617430c80141000000000000184049000000000000f83f51333333333333f33f5900000000000029c0"
+    },
+    {
+      "name": "event_ammo_variant_changed",
+      "kind": "event",
+      "value": {
+        "kind": 36,
+        "tick": 903,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "tandem",
+        "param1": 2,
+        "param2": 1,
+        "value": 2,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04082410870718072a0674616e64656d30023801410000000000000040"
+    },
+    {
+      "name": "event_repair_state",
+      "kind": "event",
+      "value": {
+        "kind": 37,
+        "tick": 904,
+        "actorId": 7,
+        "targetId": 4,
+        "text": "vehicle:4",
+        "param1": 223,
+        "param2": 300,
+        "value": 23,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "040825108807180720042a0976656869636c653a3430df0138ac02410000000000003740"
+    },
+    {
+      "name": "event_tool_denied",
+      "kind": "event",
+      "value": {
+        "kind": 38,
+        "tick": 905,
+        "actorId": 7,
+        "targetId": 4,
+        "text": "cooldown",
+        "param1": 1,
+        "param2": 0,
+        "value": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "040826108907180720042a08636f6f6c646f776e3001"
+    },
+    {
+      "name": "chat_send",
+      "kind": "chat_send",
+      "value": {
+        "channel": 1,
+        "text": "need medic at B"
+      },
+      "encodedHex": "130801120f6e656564206d656469632061742042"
+    },
+    {
+      "name": "chat_message",
+      "kind": "chat_message",
+      "value": {
+        "tick": 1235,
+        "channel": 2,
+        "senderId": 7,
+        "text": "push A now",
+        "team": 1,
+        "squadId": "blue-1",
+        "timestampMs": 1704067200123
+      },
+      "encodedHex": "1408d30910021807220a707573682041206e6f7728013206626c75652d3138fbe8c792cc31"
+    },
+    {
+      "name": "marker_request_place",
+      "kind": "marker_request",
+      "value": {
+        "action": 0,
+        "markerType": 3,
+        "scope": 1,
+        "posX": 12.5,
+        "posY": 1.25,
+        "posZ": -33.5,
+        "yaw": 0.75,
+        "markerId": 0
+      },
+      "encodedHex": "151003180121000000000000294029000000000000f43f310000000000c040c039000000000000e83f"
+    },
+    {
+      "name": "marker_request_delete",
+      "kind": "marker_request",
+      "value": {
+        "action": 1,
+        "markerType": 0,
+        "scope": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "yaw": 0,
+        "markerId": 9
+      },
+      "encodedHex": "1508014009"
+    },
+    {
+      "name": "marker_state",
+      "kind": "marker_state",
+      "value": {
+        "tick": 1236,
+        "markers": [
+          {
+            "id": 9,
+            "ownerId": 7,
+            "team": 1,
+            "squadId": "blue-1",
+            "type": 1,
+            "scope": 0,
+            "posX": -4,
+            "posY": 0.5,
+            "posZ": 8,
+            "yaw": -1.5,
+            "createdTick": 1200,
+            "expireTick": 2100
+          },
+          {
+            "id": 10,
+            "ownerId": 9,
+            "team": 1,
+            "squadId": "blue-1",
+            "type": 4,
+            "scope": 1,
+            "posX": 1.5,
+            "posY": 0,
+            "posZ": 2.5,
+            "yaw": 0.25,
+            "createdTick": 1210,
+            "expireTick": 2110
+          }
+        ]
+      },
+      "encodedHex": "1608d409123a0809100718012206626c75652d3128013900000000000010c041000000000000e03f49000000000000204051000000000000f8bf58b00960b4101233080a100918012206626c75652d312804300139000000000000f83f49000000000000044051000000000000d03f58ba0960be10"
+    },
+    {
+      "name": "vehicles_state_helicopter",
+      "kind": "vehicles_state",
+      "value": {
+        "tick": 902,
+        "vehicles": [
+          {
+            "id": 3,
+            "type": "helicopter",
+            "team": 1,
+            "posX": 10,
+            "posY": 12.5,
+            "posZ": -20,
+            "yaw": 0.75,
+            "speed": 5.5,
+            "health": 320,
+            "maxHealth": 350,
+            "alive": true,
+            "seats": [
+              {
+                "seat": 0,
+                "playerId": 7
+              },
+              {
+                "seat": 2,
+                "playerId": 42
+              }
+            ],
+            "seatCount": 8,
+            "verticalSpeed": 1.5,
+            "pitch": 0.2,
+            "roll": -0.1,
+            "weapons": [
+              {
+                "seat": 2,
+                "slot": "m134_left",
+                "ammo": 399,
+                "reserve": 800,
+                "heat": 0.012,
+                "overheated": false,
+                "reloading": false
+              },
+              {
+                "seat": 3,
+                "slot": "m134_right",
+                "ammo": 400,
+                "reserve": 800,
+                "heat": 0,
+                "overheated": true,
+                "reloading": true
+              }
+            ]
+          }
+        ]
+      },
+      "encodedHex": "1108860712a7010803120a68656c69636f7074657218012100000000000024402900000000000029403100000000000034c039000000000000e83f41000000000000164048c00250de0258016202100762040802102a680871000000000000f83f799a9999999999c93f81019a9999999999b9bf8a011c080212096d3133345f6c656674188f0320a00629fa7e6abc7493883f8a01180803120a6d3133345f726967687418900320a00630013801"
+    },
+    {
+      "name": "vehicle_command_gun_fire",
+      "kind": "vehicle_command",
+      "value": {
+        "action": 3,
+        "vehicleId": 3,
+        "seat": 2
+      },
+      "encodedHex": "12080310031802"
+    },
+    {
+      "name": "event_vehicle_gun_fired",
+      "kind": "event",
+      "value": {
+        "kind": 39,
+        "tick": 903,
+        "actorId": 7,
+        "targetId": 3,
+        "text": "m134_left",
+        "param1": 2,
+        "param2": 399,
+        "value": 850,
+        "posX": 8.5,
+        "posY": 13.2,
+        "posZ": -20.5,
+        "dirX": -1,
+        "dirY": 0.05,
+        "dirZ": 0
+      },
+      "encodedHex": "040827108707180720032a096d3133345f6c6566743002388f03410000000000908a40490000000000002140516666666666662a405900000000008034c061000000000000f0bf699a9999999999a93f"
     }
   ]
 }

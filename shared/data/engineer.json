@@ -1,0 +1,115 @@
+{
+  "formatVersion": 1,
+  "comment": "T23 Engineer anti-vehicle toolchain (RPG-7 variants HEAT/FRAG/TANDEM + repair tool). All numeric values are tunable design parameters; BattleBit 2.2.5 does not publish exact projectile/explosion/repair numbers. RPG-7 and repair tool are Engineer-only gadgets (classes.json engineer.gadgets).",
+  "source": "BattleBit facts baseline: Engineer owns RPG-7, repair tool, C4 and anti-vehicle mines (docs/dev/research/battlebit-facts.md §2). Variant ammo/velocity/damage/radius/repair rate are design parameters.",
+  "designParameters": [
+    "rpg7.fireRate",
+    "rpg7.reloadTime",
+    "rpg7.switchTime",
+    "rpg7.variants[].magazineSize",
+    "rpg7.variants[].reserveAmmo",
+    "rpg7.variants[].muzzleVelocity",
+    "rpg7.variants[].gravity",
+    "rpg7.variants[].lifetime",
+    "rpg7.variants[].maxRange",
+    "rpg7.variants[].explosionRadius",
+    "rpg7.variants[].explosionFalloff",
+    "rpg7.variants[].playerDamage",
+    "rpg7.variants[].structureDamage",
+    "rpg7.variants[].vehicleDamage",
+    "rpg7.variants[].ammoType",
+    "repairTool.range",
+    "repairTool.ratePerSecond",
+    "repairTool.intervalSeconds"
+  ],
+  "rpg7": {
+    "id": "rpg7",
+    "name": "RPG-7",
+    "numericId": 200,
+    "requiredClass": "engineer",
+    "slot": "gadget",
+    "audioSlot": "weapon_fire_rpg",
+    "fireRate": 0.5,
+    "reloadTime": 3.0,
+    "switchTime": 0.5,
+    "spread": 0.0,
+    "defaultVariant": "heat",
+    "variantOrder": ["heat", "frag", "tandem"],
+    "variants": [
+      {
+        "id": "heat",
+        "name": "HEAT",
+        "ammoType": "rpg_heat",
+        "magazineSize": 1,
+        "reserveAmmo": 5,
+        "muzzleVelocity": 110,
+        "gravity": 0.35,
+        "lifetime": 4.0,
+        "maxRange": 600,
+        "explosionRadius": 6.0,
+        "explosionFalloff": [
+          { "fraction": 0.0, "multiplier": 1.0 },
+          { "fraction": 0.5, "multiplier": 0.55 },
+          { "fraction": 1.0, "multiplier": 0.15 }
+        ],
+        "playerDamage": 85,
+        "structureDamage": 180,
+        "vehicleDamage": 160,
+        "notes": "Anti-vehicle shaped charge: strong against L-Armor and moderate H-Armor penetration; modest infantry blast."
+      },
+      {
+        "id": "frag",
+        "name": "FRAG",
+        "ammoType": "rpg_frag",
+        "magazineSize": 1,
+        "reserveAmmo": 5,
+        "muzzleVelocity": 100,
+        "gravity": 0.4,
+        "lifetime": 4.0,
+        "maxRange": 550,
+        "explosionRadius": 8.5,
+        "explosionFalloff": [
+          { "fraction": 0.0, "multiplier": 1.0 },
+          { "fraction": 0.4, "multiplier": 0.7 },
+          { "fraction": 1.0, "multiplier": 0.2 }
+        ],
+        "playerDamage": 150,
+        "structureDamage": 120,
+        "vehicleDamage": 55,
+        "notes": "Anti-infantry fragmentation round: wide lethal blast, poor armor penetration."
+      },
+      {
+        "id": "tandem",
+        "name": "TANDEM",
+        "ammoType": "rpg_tandem",
+        "magazineSize": 1,
+        "reserveAmmo": 2,
+        "muzzleVelocity": 135,
+        "gravity": 0.3,
+        "lifetime": 4.5,
+        "maxRange": 650,
+        "explosionRadius": 5.0,
+        "explosionFalloff": [
+          { "fraction": 0.0, "multiplier": 1.0 },
+          { "fraction": 0.5, "multiplier": 0.5 },
+          { "fraction": 1.0, "multiplier": 0.1 }
+        ],
+        "playerDamage": 60,
+        "structureDamage": 160,
+        "vehicleDamage": 220,
+        "notes": "Tandem high-penetration warhead: best H-Armor damage, limited supply (reserve 2) and slower reload."
+      }
+    ]
+  },
+  "repairTool": {
+    "id": "repair_tool",
+    "name": "维修工具",
+    "requiredClass": "engineer",
+    "slot": "gadget",
+    "range": 5.5,
+    "ratePerSecond": 60.0,
+    "intervalSeconds": 0.25,
+    "targets": ["vehicle", "structure"],
+    "audioSlot": "weapon_switch"
+  }
+}

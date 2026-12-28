@@ -12,12 +12,14 @@ import "math"
 //	3 secondary string
 //	4 gadget string
 //	5 armor string
+//	6 attachments string (T18 append-only canonical "primary=id,secondary=id")
 type LoadoutRequest struct {
-	ClassID   string `json:"classId"`
-	Primary   string `json:"primary"`
-	Secondary string `json:"secondary"`
-	Gadget    string `json:"gadget"`
-	Armor     string `json:"armor"`
+	ClassID     string `json:"classId"`
+	Primary     string `json:"primary"`
+	Secondary   string `json:"secondary"`
+	Gadget      string `json:"gadget"`
+	Armor       string `json:"armor"`
+	Attachments string `json:"attachments"`
 }
 
 // LoadoutState is the authoritative personalized loadout state (message type
@@ -41,6 +43,8 @@ type LoadoutRequest struct {
 //	13 is_captain bool
 //	14 player_id uint32
 //	15 applied bool
+//	16 attachments string (T18 append-only canonical selection)
+//	17 effective_stats string (T19 append-only JSON effective weapon params)
 type LoadoutState struct {
 	Accepted            bool    `json:"accepted"`
 	Reason              string  `json:"reason"`
@@ -57,6 +61,8 @@ type LoadoutState struct {
 	IsCaptain           bool    `json:"isCaptain"`
 	PlayerID            uint32  `json:"playerId"`
 	Applied             bool    `json:"applied"`
+	Attachments         string  `json:"attachments"`
+	EffectiveStats      string  `json:"effectiveStats,omitempty"`
 }
 
 // EncodeLoadoutRequest encodes a LoadoutRequest frame (including type byte).
@@ -67,6 +73,7 @@ func EncodeLoadoutRequest(req LoadoutRequest) []byte {
 	payload = appendStringField(payload, 3, req.Secondary)
 	payload = appendStringField(payload, 4, req.Gadget)
 	payload = appendStringField(payload, 5, req.Armor)
+	payload = appendStringField(payload, 6, req.Attachments)
 	return frame(MessageLoadoutRequest, payload)
 }
 
@@ -84,7 +91,7 @@ func DecodeLoadoutRequest(data []byte) (LoadoutRequest, error) {
 			return req, err
 		}
 		switch field {
-		case 1, 2, 3, 4, 5:
+		case 1, 2, 3, 4, 5, 6:
 			if err := expectWire(field, wire, wireBytes); err != nil {
 				return req, err
 			}
@@ -103,6 +110,8 @@ func DecodeLoadoutRequest(data []byte) (LoadoutRequest, error) {
 				req.Gadget = string(b)
 			case 5:
 				req.Armor = string(b)
+			case 6:
+				req.Attachments = string(b)
 			}
 		default:
 			if err := r.skip(wire); err != nil {
@@ -131,6 +140,8 @@ func EncodeLoadoutState(s LoadoutState) []byte {
 	payload = appendBoolField(payload, 13, s.IsCaptain)
 	payload = appendUint32Field(payload, 14, s.PlayerID)
 	payload = appendBoolField(payload, 15, s.Applied)
+	payload = appendStringField(payload, 16, s.Attachments)
+	payload = appendStringField(payload, 17, s.EffectiveStats)
 	return frame(MessageLoadoutState, payload)
 }
 
@@ -164,7 +175,7 @@ func DecodeLoadoutState(data []byte) (LoadoutState, error) {
 			case 15:
 				s.Applied = v != 0
 			}
-		case 2, 3, 4, 5, 6, 7:
+		case 2, 3, 4, 5, 6, 7, 16, 17:
 			if err := expectWire(field, wire, wireBytes); err != nil {
 				return s, err
 			}
@@ -185,6 +196,10 @@ func DecodeLoadoutState(data []byte) (LoadoutState, error) {
 				s.Gadget = string(b)
 			case 7:
 				s.Armor = string(b)
+			case 16:
+				s.Attachments = string(b)
+			case 17:
+				s.EffectiveStats = string(b)
 			}
 		case 8, 9, 10, 14:
 			if err := expectWire(field, wire, wireVarint); err != nil {

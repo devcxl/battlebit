@@ -113,6 +113,7 @@ func (r *Room) RequestSquad(playerID uint32, action uint32, squadID string) erro
 	}
 	_ = created
 	if action == protocol.SquadActionLeave {
+		r.removeSquadMarkersForPlayerLocked(playerID)
 		r.queueSquadLeaveEventsLocked(change)
 	} else {
 		r.queueSquadJoinedEventLocked(change, p.Team)
@@ -131,6 +132,7 @@ func (r *Room) cleanupSquadOnRemovalLocked(playerID uint32) {
 	if change != nil {
 		r.queueSquadLeaveEventsLocked(*change)
 	}
+	r.removeSquadMarkersForPlayerLocked(playerID)
 	r.squadForceAll = true
 }
 
@@ -151,6 +153,7 @@ func (r *Room) SetPlayerTeam(playerID uint32, team uint8) bool {
 		return true
 	}
 	r.cleanupSquadOnRemovalLocked(playerID)
+	r.removeMarkersOwnedByLocked(playerID, false)
 	p.Team = team
 	r.forceMatchStateByPlayer[playerID] = true
 	r.squadForceByPlayer[playerID] = true

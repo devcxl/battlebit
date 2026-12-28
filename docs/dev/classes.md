@@ -2,7 +2,7 @@
 
 - 关联规格：`docs/specs/battlebit-multiplayer-256.md` §7.1 兵种与装备、§7.2 武器池、§7.6 绷带/护甲/医疗基础、§8.1 档案兵种偏好
 - 事实基线：`docs/dev/research/battlebit-facts.md` §2（5 兵种/武器类别/绷带/护甲特点）
-- 配置数据：`shared/data/classes.json`（兵种定义/武器池/护甲/装备/被动，可扩展字段）、`shared/data/weapons.json`（补充 47 把武器 id 的类别与占位数值，T18 继续校准）
+- 配置数据：`shared/data/classes.json`（兵种定义/武器池/护甲/装备/被动，可扩展字段）、`shared/data/weapons.json`（T18 全 47 把武器完整参数表 + 2 把 T13 兼容试作武器）、`shared/data/attachments.json`（附件槽位/修饰模型）
 - 服务端：`server/internal/classes`（配置加载与配装校验）、`server/internal/room/room_loadout.go`（选择/应用/审计/队长）、`server/internal/combat`（护甲减伤/被动时序）、`server/internal/game/session.go`（握手与 `LoadoutRequest` / `LoadoutState`）
 - 客户端：`client/src/classes/loadout.ts`（与共享 JSON 一致的本地校验/持久化）、`client/src/ui/LoadoutPanel.tsx`（独立配装 UI）、`client/src/ui/hud-model.ts`/`BattleHud.tsx`（兵种/队长标识）、`client/src/net/game-client.ts`/`gateway.ts`、`client/src/render/world-renderer.ts`
 - 协议：`docs/dev/protocol.md`（Handshake 7..11 追加字段、消息类型 13/14、事件 21、错误码 9）
@@ -23,9 +23,9 @@
 
 装备池字段（`gadgets`、`kit`、`tools`、`specialEquipment`）与被动字段已为后续票预留：T20 完整医疗（绷带使用/救起、Medic Kit）、T23/T24/T25/T26 工具/工事/反载具/特殊装备/载具；本票实现校验与当前可落地效果（绷带数量、护甲、生命、移速、Assault 换弹/ADS/切枪、护甲减伤），未接入效果仅存数据字段。
 
-## 2. 武器表扩展（T36 / T18 兼容）
+## 2. 武器表与附件（T36 / T18）
 
-`shared/data/weapons.json` 保留 T13 的 `trial_rifle`（numericId 1）/`trial_pistol`（2）以保证旧测试与 legacy 加入路径兼容，并补充 T36 模型清单中的 47 把武器（id 与 `client/src/models/mappings.ts`、`server/internal/modelgen/inventory.go` 一致，numericId 100–146）。类别按 9 类划分（ar 13 / carbine 2 / pdw 3 / smg 6 / lsg 2 / lmg 2 / dmr 5 / sniper 7 / pistol 7），基础数值为按类别可区分的**占位设计参数**（如 SMG 爆头 ×1.2、狙击 ×1.9、DMR/狙击 `gravity` 配置、狙击远距增伤曲线），T18 可直接替换/校准数值而不改 schema；`defaultLoadout` 仍为 `trial_rifle`/`trial_pistol`。
+`shared/data/weapons.json` 保留 T13 的 `trial_rifle`（numericId 1）/`trial_pistol`（2）以保证旧测试与 legacy 加入路径兼容，并完整实现 T36 模型清单中的 47 把正式武器（id 与 `client/src/models/mappings.ts`、`server/internal/modelgen/inventory.go` 一致，numericId 100–146）。类别按 9 类划分（ar 13 / carbine 2 / pdw 3 / smg 6 / lsg 2 / lmg 2 / dmr 5 / sniper 7 / pistol 7），每条包含伤害/射速/弹药/换弹/ADS/切枪/初速/射程/重力/散布/后坐/护甲与爆头倍率/衰减曲线/来源与设计参数标注，全部默认解锁无等级/货币/库存；`defaultLoadout` 仍为 `trial_rifle`/`trial_pistol`。每把武器的 `allowedClasses` 由类别经 `classes.json` 武器池推导，`classes.Catalog.ValidateWeaponCatalog` 在 Room 启动时交叉校验。附件数据与服务器参数化见 `docs/dev/weapons.md`。
 
 ## 3. 配装校验（服务端权威）
 
@@ -39,8 +39,12 @@
 | `weapon_not_allowed` | 主武器类别/允许列表不在该兵种武器池内（如 Medic + m249、Support + m4a1、Recon + mp7） |
 | `invalid_gadget` | 装备不在该兵种 gadgets 池（如 Medic + rpg7） |
 | `invalid_armor` | 护甲不在该兵种 armorOptions（如 Recon + exo） |
+| `invalid_attachment_selection` | 附件字符串格式错误/未知武器槽位/注册表缺失/有效参数越界 |
+| `unknown_attachment` | 附件 id 不存在 |
+| `duplicate_attachment_slot` | 同一武器同一附件槽位重复选择 |
+| `attachment_not_compatible` | 附件不兼容该武器类别/武器 id |
 
-副武器所有兵种通用但必须是 `slot=secondary` 且 `category=pistol`；缺省主/副武器/装备/护甲自动取兵种默认值。校验失败在加入握手时返回 `HandshakeAck{errorCode=InvalidLoadout, message="invalid loadout: ..."}` 且不占会话/房间槽位；运行中 `LoadoutRequest` 失败不断开连接，写入房间审计（`LoadoutRejectCounts()` / `LoadoutRejectLog()` 最近 256 条、日志 `loadout: rejected ...`）并返回 `LoadoutState{accepted=false, reason=...}`。客户端 `LoadoutPanel` 只展示兵种合法选项并本地做同规则校验（`validateLoadout`），持久化到 `localStorage`（`battlebit.loadout.v1`）；非法本地数据会回退并显示错误。
+副武器所有兵种通用但必须是 `slot=secondary` 且 `category=pistol`；缺省主/副武器/装备/护甲自动取兵种默认值。`Loadout.Attachments`（`primary=id,secondary=id`）经同一校验入口解析并对主/副武器分别校验附件槽位/兼容性/重复槽位，规范化后保存在配装中；有效武器参数（基础 + 附件修饰）由 `Resolved.EffectivePrimary/EffectiveSecondary` 提供。校验失败在加入握手时返回 `HandshakeAck{errorCode=InvalidLoadout, message="invalid loadout: ..."}` 且不占会话/房间槽位；运行中 `LoadoutRequest` 失败不断开连接，写入房间审计（`LoadoutRejectCounts()` / `LoadoutRejectLog()` 最近 256 条、日志 `loadout: rejected ...`）并返回 `LoadoutState{accepted=false, reason=...}`。客户端 `LoadoutPanel` 只展示兵种合法选项并本地做同规则校验（`validateLoadout`），持久化到 `localStorage`（`battlebit.loadout.v1`）；非法本地数据会回退并显示错误。
 
 ## 4. 服务器应用与生命周期
 
@@ -65,16 +69,16 @@
 
 ## 6. 协议（append-only，版本仍为 1）
 
-- `Handshake` 追加字段 7..11：`class_id`、`primary`、`secondary`、`gadget`、`armor`（默认值省略，旧 golden 字节不变；新增 `handshake_loadout` 向量）。
-- `MessageType.LoadoutRequest = 13`：字段 1..5（classId/primary/secondary/gadget/armor），C→S 可靠。
-- `MessageType.LoadoutState = 14`：字段 1 accepted、2 reason、3..7 classId/primary/secondary/gadget/armor、8 bandages、9 max_armor、10 max_health、11 move_speed_multiplier、12 damage_reduction、13 is_captain、14 player_id、15 applied；S→C 可靠个性化，加入/请求/响应/重生时下发。
+- `Handshake` 追加字段 7..11：`class_id`、`primary`、`secondary`、`gadget`、`armor`（默认值省略，旧 golden 字节不变；新增 `handshake_loadout` 向量）；T18 追加字段 12 `attachments`（字符串，默认值省略；新增 `handshake_loadout_attachments` 向量）。
+- `MessageType.LoadoutRequest = 13`：字段 1..5（classId/primary/secondary/gadget/armor）+ T18 字段 6 `attachments`，C→S 可靠。
+- `MessageType.LoadoutState = 14`：字段 1 accepted、2 reason、3..7 classId/primary/secondary/gadget/armor、8 bandages、9 max_armor、10 max_health、11 move_speed_multiplier、12 damage_reduction、13 is_captain、14 player_id、15 applied + T18 字段 16 `attachments` + T19 字段 17 `effectiveStats`（有效武器参数 JSON）；S→C 可靠个性化，加入/请求/响应/重生时下发。
 - `ErrorCode.InvalidLoadout = 9`：握手配装非法拒绝码。
 - `EventKind.PlayerLoadoutChanged = 21`：`actorId`=玩家，`text`=兵种 id，`param1`=主武器数字 id，`param2`=副武器数字 id，`value`=当前护甲值。
 - `shared/protocol/golden.json` 追加 `handshake_loadout`、`loadout_request`、`loadout_state`、`event_player_loadout_changed` 向量；Go/TS golden 测试同步。
 
 ## 7. 客户端
 
-- `LoadoutPanel`（独立组件，登录后在 NetPanel 内渲染，进入服务器前与入房后/重生前可用）：五兵种按钮（配色标识）、主武器仅列该兵种合法池、副武器仅手枪、装备/护甲按兵种选项、显示绷带/护甲/生命/移速/武器池类别/被动/工具；本地校验失败显示 `loadout-error` 并不可保存非法组合；合法改动即时保存 localStorage 并通过 `onChange` 通知 NetPanel 的 `GameSession.sendLoadout`。
+- `LoadoutPanel`（独立组件，登录后在 NetPanel 内渲染，进入服务器前与入房后/重生前可用）：五兵种按钮（配色标识）、主武器仅列该兵种合法池、副武器仅手枪、装备/护甲按兵种选项、全部 47 把正式武器浏览（9 类筛选/搜索、默认解锁、非法兵种池禁用原因）、7 槽位全部附件按武器兼容性展示与装备/卸下、显示绷带/护甲/生命/移速/武器池类别/被动/工具及服务器权威有效参数（详见 `docs/dev/loadout-ui.md`）；本地校验失败显示 `loadout-error` 并不可保存非法组合；合法改动即时保存 localStorage 并通过 `onChange` 通知 NetPanel 的 `GameSession.sendLoadout`。
 - 客户端 `GameSession` 握手携带本地配装；处理 `LoadoutState`/`PlayerLoadoutChanged`，`getDebug().loadout` 供 UI 10Hz 节流读取；`NetPanel` 显示兵种/绷带/护甲/队长/生效状态与服务器拒绝原因；`BattleHud` 显示兵种徽标、队长标识、绷带数量与按 `maxHealth/maxArmor` 缩放的血甲条；`ServersPanel` 的网关握手同样携带配装。
 - 兵种偏好本地保存（`localStorage`）；未改 `/api/me` 档案 API（`preferredClass` 字段保持现状，后续可接入）。
 
@@ -90,7 +94,7 @@
 
 ## 9. 后续接口
 
-- T18：替换 `weapons.json` 47 把武器占位数值与附件；`classes.json` 仍按类别限制。
+- T18（已完成）：47 把武器完整数据表 + schema 校验、附件槽位/修饰模型、服务器有效参数计算与非法组合拒绝；`classes.json` 仍按类别限制。详见 `docs/dev/weapons.md`。
 - T20（已实现，见 `docs/dev/medical.md`）：使用 `Bandages/MaxBandages`、Medic Kit、`bandageUseSpeedMultiplier`/`reviveSpeedMultiplier` 实现医疗、倒地、拖拽、救起、自疗、Medic Kit 与完整重生点。
 - T23/T24/T25/T26：按 `gadgets`/`kit`/`tools`/`specialEquipment` 与被动扩展工具、工事、反载具、特殊装备与载具；Room 的 `PendingLoadout`/`SetCaptain` 接口可直接复用。
 - T27：小队系统可将 `Room.SetCaptain`/`IsCaptain`/`CaptainForTeam` 接入 8 人小队与小队类型，队长身份保持任意兵种。

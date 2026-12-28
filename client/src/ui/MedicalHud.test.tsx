@@ -99,6 +99,7 @@ function baseDebug(medical: MedicalState, overrides: Partial<GameSessionDebug> =
       isCaptain: false,
       playerId: 1,
       applied: true,
+      attachments: '',
     },
     feed: [],
     roomId: 'room-1',

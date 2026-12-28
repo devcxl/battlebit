@@ -49,7 +49,7 @@ Alive ──(HP→0: 子弹/SetPlayerVitals)──▶ Downed/Bleeding ──(被
                                            └─(放弃 GiveUp: give_up)──────▶ Dead(扣 1 票, 5s 重生冷却)
 ```
 
-- **进入倒地**：`enterDownedLocked` 令 `Downed=true, Health=0, BleedEndTick=tick+ceil(bleedDurationSeconds×TickRate)`，记录击倒者/武器/爆头标志，清除武器换弹/切枪/ADS、医疗动作、拖拽关系，广播 `PlayerDowned`（26）并增加击杀计数（`Stats.Kills` 在击倒时计一次，最终死亡不重复计数）。**不设置 Dead，不扣票**。
+- **进入倒地**：`enterDownedLocked` 令 `Downed=true, Health=0, BleedEndTick=tick+ceil(bleedDurationSeconds×TickRate)`，记录击倒者/武器/爆头标志，清除武器换弹/切枪/ADS、医疗动作、拖拽关系，广播 `PlayerDowned`（42）并增加击杀计数（`Stats.Kills` 在击倒时计一次，最终死亡不重复计数）。**不设置 Dead，不扣票**。
 - **倒地输入受限**：`Downed` 玩家在移动阶段不能自行移动/跳跃（只更新视角），可被拖拽跟随；战斗阶段按 `alive=false` 执行且审计原因映射为 `downed`（`CombatRejectCounts()["downed"]`、`CombatRejectLog()`），不产生投射物/伤害；不能自疗/救起/拖拽/使用 Medic Kit（`EventMedicalDenied` + 审计）；允许放弃与 `Cancel`；语音/聊天/小队等非战斗输入不受影响（语音帧/聊天链路未改动）。
 - **最终死亡**：`finalizeDeathLocked` 设置 `Dead=true, Downed=false, Health=0`、清理拖拽/医疗动作/被救起动作，立即设置 `RespawnReadyTick=tick+respawnDelayTicks`（防止同 tick GiveUp→Respawn 绕过冷却，tick 内规则阶段仍会扣票），广播 `PlayerDied`（`text`=`bled_out`/`give_up`，`actorId`=击倒者，`param1`=武器数字 id，`param2` bit0 爆头）。
 - **票数一致性**：`capture_rules` 阶段先运行医疗计时/动作/流血/治疗，再进入原有 T14 死亡检测（`Dead && !DeathProcessed` → 按队扣 `deathTicketCost`，默认 1）。倒地与被救起期间 `Dead=false`，因此**不扣票**；放弃或流血死亡才扣 1 票。`PlayerDied` 事件只在最终死亡时广播。`SetPlayerVitals(id, 0, 0)` 现在进入倒地状态（调试/测试语义），最终死亡需放弃或等待流血。
@@ -57,7 +57,7 @@ Alive ──(HP→0: 子弹/SetPlayerVitals)──▶ Downed/Bleeding ──(被
 
 ## 3. Bandage、救起与自疗
 
-- 通过可靠消息 `MedicalRequest`（17，action/targetId）提交，服务端 `Room.RequestMedicalAction` 在房间锁内串行裁决；拒绝写入 `MedicalRejectCounts()` / `MedicalRejectLog()`（最近 256 条：tick/player/action/target/reason）、日志 `medical: rejected ...`、广播 `MedicalDenied`（33）并强制刷新状态，不断开连接。
+- 通过可靠消息 `MedicalRequest`（25，action/targetId）提交，服务端 `Room.RequestMedicalAction` 在房间锁内串行裁决；拒绝写入 `MedicalRejectCounts()` / `MedicalRejectLog()`（最近 256 条：tick/player/action/target/reason）、日志 `medical: rejected ...`、广播 `MedicalDenied`（49）并强制刷新状态，不断开连接。
 - **Bandage 自疗**（action=2）：非倒地且存活、绷带 >0、HP < 最大生命、不在冷却/忙碌；持续时间 `bandageSelfSeconds / bandageUseSpeedMultiplier`；完成时消耗 1 绷带、恢复 `min(bandageSelfHeal, missingHP)`，设置冷却并广播 `BandageUsed`（28：actor=target=使用者，`param1`=剩余绷带，`value`=实际恢复量）。重复请求同一动作幂等（不重置进度/不重复扣绷带）；倒地自疗拒绝 `downed`。
 - **救起**（action=3，targetId 必填）：施救者与目标同队、施救者存活未倒地、目标处于倒地未死亡、距离 ≤ `reviveRange`、有绷带、不在冷却/忙碌；持续时间 `reviveSeconds / reviveSpeedMultiplier`（Medic 2 倍速）。持续期间每 tick 校验目标仍倒地、同队、距离和自身状态，失效则取消且不消耗绷带。完成时消耗 1 绷带、目标 `Downed=false`、HP=`min(reviveHealth, maxHealth)`、清除目标拖拽/其他施救动作，广播 `PlayerRevived`（27：actor=施救者，target=被救起者，`param1`=施救者剩余绷带，`value`=目标 HP）。重复请求同一目标幂等；多人同时救起时按玩家 id 确定顺序，首个完成者生效并只扣 1 绷带，其余动作被取消且不扣绷带、不会重复触发事件。
 - **放弃**（action=4）：仅倒地玩家可用，立即进入最终死亡（`give_up`）。
@@ -98,17 +98,17 @@ Alive ──(HP→0: 子弹/SetPlayerVitals)──▶ Downed/Bleeding ──(被
 
 ## 7. 协议（append-only，协议版本仍为 1）
 
-- `MessageType.MedicalRequest = 17`（C→S 可靠）：`action`(1 uint32)、`targetId`(2 uint32)。动作码：0 拖拽切换、1 释放拖拽、2 绷带自疗、3 救起、4 放弃、5 Medic Kit 持续治疗开关、6 放置治疗包、7 取消。
-- `MessageType.MedicalState = 18`（S→C 可靠个性化，默认 `MedicalStateInterval=6` = 10Hz + 状态变化强制）：`tick`(1)、`playerId`(2)、`downed`(3)、`dead`(4)、`health`(5)、`maxHealth`(6)、`bleedingRemainingMs`(7)、`bandages`(8)、`maxBandages`(9)、`bandageCooldownMs`(10)、`action`(11: 0/1 自疗/2 救起)、`actionTargetId`(12)、`actionProgress`(13 double)、`beingRevivedBy`(14)、`reviveProgress`(15 double)、`draggedBy`(16)、`draggingTargetId`(17)、`medicKitActive`(18)、`medicKitRemainingMs`(19)、`medicKitCooldownMs`(20)、`medicKitPlaceCooldownMs`(21)、`kits`(22 repeated `MedicalKitState`：1 id/2 ownerId/3 team/4..6 pos/7 health/8 maxHealth/9 remainingMs/10 radius)、`canGiveUp`(23)。
+- `MessageType.MedicalRequest = 25`（C→S 可靠）：`action`(1 uint32)、`targetId`(2 uint32)。动作码：0 拖拽切换、1 释放拖拽、2 绷带自疗、3 救起、4 放弃、5 Medic Kit 持续治疗开关、6 放置治疗包、7 取消。
+- `MessageType.MedicalState = 26`（S→C 可靠个性化，默认 `MedicalStateInterval=6` = 10Hz + 状态变化强制）：`tick`(1)、`playerId`(2)、`downed`(3)、`dead`(4)、`health`(5)、`maxHealth`(6)、`bleedingRemainingMs`(7)、`bandages`(8)、`maxBandages`(9)、`bandageCooldownMs`(10)、`action`(11: 0/1 自疗/2 救起)、`actionTargetId`(12)、`actionProgress`(13 double)、`beingRevivedBy`(14)、`reviveProgress`(15 double)、`draggedBy`(16)、`draggingTargetId`(17)、`medicKitActive`(18)、`medicKitRemainingMs`(19)、`medicKitCooldownMs`(20)、`medicKitPlaceCooldownMs`(21)、`kits`(22 repeated `MedicalKitState`：1 id/2 ownerId/3 team/4..6 pos/7 health/8 maxHealth/9 remainingMs/10 radius)、`canGiveUp`(23)。
 - `MatchState` 追加字段：16 `downed` bool、17 `bleedRemainingMs` uint32；`SpawnOption` 追加字段：5 `reason` string、6 `name` string；`SpawnKind` 追加 2 小队成员/3 信标/4 载具。
-- `AuthorityState`/`Snapshot` 实体 `Flags` 追加 bit6 `Downed`（`AuthorityFlagDowned=1<<6`）。
-- `EventKind` 追加：`PlayerDowned=26`（actor=击倒者，target=倒地者，param1=武器，param2 bit0 爆头，value=伤害）、`PlayerRevived=27`（actor=施救者，target=被救起者，param1=施救者剩余绷带，value=目标 HP）、`BandageUsed=28`（actor=target=使用者，param1=剩余绷带，value=实际恢复量）、`DragChanged=29`（actor=拖拽者，target=被拖拽者，param1=1 开始/0 结束，text=原因）、`MedicalHeal=30`（actor=来源，target=受治疗者，param1=1 持续/2 放置，value=本次回血）、`MedicKitPlaced=31`（actor=放置者，target/param1=治疗包 id，pos*=位置）、`MedicKitRemoved=32`（actor=操作者，target=治疗包 id，text=原因）、`MedicalDenied=33`（actor=请求者，target=目标，text=拒绝原因，param1=action）。
+- `AuthorityState`/`Snapshot` 实体 `Flags` 追加 bit7 `Downed`（`AuthorityFlagDowned=1<<7`；bit6 为 T30 `Riding`）。
+- `EventKind` 追加：`PlayerDowned=42`（actor=击倒者，target=倒地者，param1=武器，param2 bit0 爆头，value=伤害）、`PlayerRevived=43`（actor=施救者，target=被救起者，param1=施救者剩余绷带，value=目标 HP）、`BandageUsed=44`（actor=target=使用者，param1=剩余绷带，value=实际恢复量）、`DragChanged=45`（actor=拖拽者，target=被拖拽者，param1=1 开始/0 结束，text=原因）、`MedicalHeal=46`（actor=来源，target=受治疗者，param1=1 持续/2 放置，value=本次回血）、`MedicKitPlaced=47`（actor=放置者，target/param1=治疗包 id，pos*=位置）、`MedicKitRemoved=48`（actor=操作者，target=治疗包 id，text=原因）、`MedicalDenied=49`（actor=请求者，target=目标，text=拒绝原因，param1=action）。
 - 事件语义补充：`PlayerDied` 额外携带 `text`=`bled_out`/`give_up`（仍在最终死亡时广播）；`PlayerDowned` 取代原先“HP 归零即 PlayerDied”。
 - `shared/protocol/golden.json` 追加 `medical_request`、`medical_state`、`event_player_downed`、`event_player_revived`、`event_medical_denied`、`match_state_medical` 向量；Go/TS golden 测试同步。
 
 ## 8. 客户端 HUD 与交互
 
-- `client/src/protocol/medical-state.ts`：`MedicalRequest`/`MedicalState` 编解码与动作/状态常量，`MessageType` 17/18、`EventKind` 26–33、`SpawnKind` 2–4、`AuthorityFlags.Downed`。
+- `client/src/protocol/medical-state.ts`：`MedicalRequest`/`MedicalState` 编解码与动作/状态常量，`MessageType` 25/26、`EventKind` 42–49、`SpawnKind` 2–4、`AuthorityFlags.Riding=1<<6`/`Downed=1<<7`。
 - `GameSession`：解码 `MedicalState` 进 `getDebug().medical`；提供 `sendMedicalRequest(action,targetId)`；键位 `F` 拖拽/释放、`H` 绷带自疗、`G` 持续治疗开关、`P` 放置治疗包、`X` 放弃；倒地/阵亡时本地输入（移动/开火/换弹等）归零并禁止本地开火视觉，仅发送医疗/社区消息；语音/聊天链路不受影响。
 - `MedicalHud`（独立组件，嵌入 `BattleHud`）：倒地/流血倒计时、输入受限提示、被拖拽/被救起进度条、放弃按钮；绷带数量/上限/冷却/自疗按钮与进度；拖拽提示/拖拽中目标；Medic Kit 持续治疗状态/冷却/倒计时、放置治疗包按钮、存活治疗包列表；固定 `data-testid`（`medical-hud`、`medical-status`、`medical-downed`、`medical-bleed`、`medical-input-restricted`、`medical-dragged-by`、`medical-being-revived`、`medical-revive-progress`、`medical-give-up`、`medical-bandages`、`medical-bandage-self`、`medical-bandage-cooldown`、`medical-action-progress`、`medical-drag-hint`、`medical-dragging`、`medical-medic-kit`、`medical-kit-state`、`medical-kit-toggle`、`medical-kit-place`、`medical-kit-list`、`medical-kit-<id>` 等）。
 - `BattleHud`：倒地时存活状态显示“倒地”、隐藏准星、绷带显示当前/上限；`NetPanel` 传入医疗回调并显示医疗调试行；`MatchHud` 支持小队成员/信标/载具出生点标签与不可用原因（`重生锁定`/`队友已倒地`/`队友已阵亡`/`队友正忙`/`队友正在交战`/`信标已被摧毁`/`载具不可用`等），倒计时沿用服务器 `respawnRemainingMs`。
