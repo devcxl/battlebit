@@ -79,7 +79,7 @@ describe('HUD class and captain identity', () => {
     expect(screen.getByTestId('hud-class')).toHaveAttribute('data-class-id', 'support');
     expect(screen.getByTestId('hud-class')).toHaveAttribute('data-captain', 'true');
     expect(screen.getByTestId('hud-class-label')).toHaveTextContent('支援兵');
-    expect(screen.getByTestId('hud-captain')).toHaveTextContent('队长');
+    expect(screen.getByTestId('hud-captain')).toHaveTextContent('房间队长');
     expect(screen.getByTestId('hud-bandages')).toHaveTextContent('绷带 6');
     expect(screen.getByTestId('hud-health-bar')).toHaveStyle({ width: '100%' });
     expect(screen.getByTestId('hud-armor-bar')).toHaveStyle({ width: '100%' });

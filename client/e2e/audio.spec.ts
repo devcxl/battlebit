@@ -24,6 +24,8 @@ test.describe('runtime audio engine', () => {
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
     await page.goto('/');
+    await page.getByTestId('open-settings').click();
+    await page.getByTestId('settings-tab-audio').click();
     const unlockButton = page.getByTestId('audio-unlock');
     await expect(unlockButton).toBeVisible();
 
@@ -72,6 +74,8 @@ test.describe('runtime audio engine', () => {
     page.on('pageerror', (error) => pageErrors.push(error.message));
 
     await page.goto('/');
+    await page.getByTestId('open-settings').click();
+    await page.getByTestId('settings-tab-audio').click();
     await page.getByTestId('audio-unlock').click();
     await page.waitForFunction(() => {
       const api = (window as unknown as { __battlebitAudio?: { getDebugState: () => DebugState } })

@@ -19,7 +19,7 @@ export function SquadHud({ debug, onSquadAction }: SquadHudProps) {
       <h3>小队（最多 {model.maxMembers} 人）</h3>
       <p className="hint" data-testid="squad-status">
         {model.inSquad
-          ? `当前小队：${model.squadId} · 队长：玩家#${model.leaderId} · ${model.teamLabel}`
+          ? `当前小队：${model.squadId} · 小队队长：玩家#${model.leaderId} · ${model.teamLabel}`
           : `未加入小队 · ${model.teamLabel}`}
       </p>
       {model.deniedText && (
@@ -62,7 +62,7 @@ export function SquadHud({ debug, onSquadAction }: SquadHudProps) {
             >
               <strong>{m.name}</strong>
               {m.isSelf ? '（你）' : ''}
-              {m.leader ? <span className="squad-leader-badge"> 队长</span> : null}
+              {m.leader ? <span className="squad-leader-badge"> 小队队长</span> : null}
               <span> · {m.classLabel}</span>
               <span> · {m.statusText}</span>
               <span> · HP {m.health}</span>

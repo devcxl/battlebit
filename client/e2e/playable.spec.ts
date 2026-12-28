@@ -343,10 +343,13 @@ test.describe('T15 playable loop on legacy 400m debug room', () => {
       expect(room.maxPlayers).toBe(32);
       await expect(page.getByTestId(`server-${room.id}-count`)).toContainText('/ 32');
 
-      // Join via server list, then leave and join the playable session.
+      // Join via server list enters gameplay directly, then leave back to lobby.
       await page.getByTestId(`join-${room.id}`).click();
+      await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: 10_000 });
       await expect(page.getByTestId('join-joined')).toContainText(room.id);
-      await page.getByTestId('leave-room').click();
+      await page.getByTestId('game-menu-button').click();
+      await page.getByTestId('net-disconnect').click();
+      await expect(page.getByTestId('lobby-panel')).toBeVisible();
       await expect(page.getByTestId('join-status')).toHaveCount(0);
       await expect
         .poll(async () => {
@@ -714,10 +717,12 @@ test.describe('T15 playable loop on legacy 400m debug room', () => {
       expect(Math.abs(Number(blueText) - latest.blueTickets)).toBeLessThanOrEqual(1);
       expect(Math.abs(Number(redText) - latest.redTickets)).toBeLessThanOrEqual(1);
 
-      // Close the settlement overlay, refresh the personal stats panel and
-      // verify it shows the same persisted numbers.
+      // Close the settlement overlay, open stats from settings and verify the
+      // persisted numbers.
       await page.getByTestId('settlement-close').click();
       await expect(page.getByTestId('match-settlement')).toHaveCount(0);
+      await page.getByTestId('open-settings').click();
+      await page.getByTestId('settings-tab-stats').click();
       await page.getByTestId('stats-refresh').click();
       await expect(page.getByTestId('stats-matches')).toHaveText(String(myStats!.summary.matches), { timeout: 10_000 });
       await expect(page.getByTestId('stats-wins')).toHaveText(String(myStats!.summary.wins));
@@ -741,6 +746,7 @@ test.describe('T15 playable loop on legacy 400m debug room', () => {
       await expect(playerPanel.getByTestId('stats-matches')).toHaveText(String(myStats!.summary.matches));
       await expect(playerPanel.getByTestId('stats-kills')).toHaveText(String(myStats!.summary.kills));
 
+      await page.getByTestId('settings-close').click();
       await stopBrowserAutoPlay(page);
       await page.getByTestId('hud-toggle').evaluate((el) => (el as HTMLElement).click());
       await expect(page.getByTestId('battle-hud')).toHaveCount(0);

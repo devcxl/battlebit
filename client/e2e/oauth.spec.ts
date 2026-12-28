@@ -49,6 +49,7 @@ test.describe('GitHub OAuth login and explicit binding (mock provider)', () => {
     // Fresh reload restores the OAuth-created account through refresh rotation.
     await page.reload();
     await expect(page.getByTestId('profile-nickname')).toBeVisible();
+    await page.getByTestId('open-settings').click();
     await expect(page.getByTestId('identity-github')).toHaveText('GitHub：已绑定');
   });
 
@@ -92,9 +93,10 @@ test.describe('GitHub OAuth login and explicit binding (mock provider)', () => {
     await page.getByLabel('密码').fill(oldPassword);
     await page.getByTestId('auth-submit').click();
     await expect(page.getByTestId('profile-nickname')).toHaveText(nickname);
+    await page.getByTestId('open-settings').click();
     await expect(page.getByTestId('identity-github')).toHaveText('GitHub：未绑定');
 
-    // Bind GitHub through the mock provider.
+    // Bind GitHub through the mock provider (callback opens the account settings tab).
     await page.getByTestId('bind-github').click();
     await expect(page.getByTestId('profile-notice')).toContainText('GitHub 已绑定', { timeout: 20_000 });
     await expect(page.getByTestId('identity-github')).toHaveText('GitHub：已绑定');
@@ -111,6 +113,7 @@ test.describe('GitHub OAuth login and explicit binding (mock provider)', () => {
     await expect(page.getByTestId('github-login')).toBeVisible();
     await page.getByTestId('github-login').click();
     await expect(page.getByTestId('profile-nickname')).toHaveText(nickname, { timeout: 20_000 });
+    await page.getByTestId('open-settings').click();
     await expect(page.getByTestId('identity-github')).toHaveText('GitHub：已绑定');
 
     // Reset the local password from the recent OAuth session.

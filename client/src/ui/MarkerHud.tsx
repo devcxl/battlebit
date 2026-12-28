@@ -53,7 +53,8 @@ export function MarkerHud({ debug, onPlace, onDelete }: MarkerHudProps) {
         tag === 'input' ||
         tag === 'textarea' ||
         tag === 'select' ||
-        target?.isContentEditable
+        target?.isContentEditable ||
+        target?.closest?.('.ui-modal, .game-menu, .settings-modal')
       ) {
         return;
       }
@@ -65,7 +66,7 @@ export function MarkerHud({ debug, onPlace, onDelete }: MarkerHudProps) {
     const onMouseDown = (event: MouseEvent) => {
       if (event.button !== 1) return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest?.('.panel')) return;
+      if (target?.closest?.('.panel, .ui-modal, .game-menu, button, input, select, textarea')) return;
       event.preventDefault();
       onPlace?.(markerType, effectiveScope);
     };

@@ -1,6 +1,155 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from './App';
 
+const fakeState = vi.hoisted(() => ({
+  instances: [] as Array<{
+    options: { roomId?: string; token?: string; loadout?: unknown };
+    debug: Record<string, unknown>;
+    disconnected: boolean;
+  }>,
+  connectDeferred: false,
+  resolvers: [] as Array<() => void>,
+}));
+
+function makeFakeDebug(options: { roomId?: string }) {
+  return {
+    status: 'connected',
+    error: null,
+    url: 'ws://test',
+    playerId: 1,
+    serverTick: 100,
+    lastProcessedSeq: 5,
+    nextSeq: 6,
+    pendingInputs: 1,
+    predictedPos: { x: 0, y: 0, z: 0 },
+    displayedPos: { x: 0, y: 0, z: 0 },
+    authoritativePos: { x: 0, y: 0, z: 0 },
+    predictedYaw: 0,
+    grounded: true,
+    latencyMs: 20,
+    entities: 2,
+    corrections: 0,
+    lastCorrection: 0,
+    combat: {
+      recoilPitch: 0,
+      recoilYaw: 0,
+      muzzleFlash: 0,
+      hitMarker: 0,
+      hitHeadshot: false,
+      hitKilled: false,
+      damageFlash: 0,
+      tracers: [],
+      decalCapacity: 32,
+      decalActive: 0,
+      decalSpawned: 0,
+      decalReuses: 0,
+      hud: {
+        health: 100,
+        armor: 100,
+        dead: false,
+        ammo: 30,
+        reserve: 120,
+        weaponNumericId: 1,
+        reloading: false,
+        switching: false,
+        ads: false,
+        kills: 0,
+        deaths: 0,
+      },
+    },
+    match: null,
+    loadout: {
+      playerId: 1,
+      classId: 'assault',
+      maxHealth: 100,
+      maxArmor: 100,
+      bandages: 6,
+      isCaptain: true,
+      applied: true,
+      accepted: true,
+      reason: '',
+      primary: 'm4a1',
+      secondary: 'm9',
+      gadget: 'sledge_hammer',
+      armor: 'heavy',
+      attachments: '',
+      effectiveStats: '',
+    },
+    feed: [],
+    medical: null,
+    squad: null,
+    beacons: null,
+    markers: null,
+    roomId: options.roomId || 'room-quick',
+    mapId: 'training-400m',
+    queued: false,
+    queuePosition: 0,
+  };
+}
+
+vi.mock('../net/game-client', () => {
+  class FakeGameSession {
+    options: { roomId?: string; token?: string; loadout?: unknown };
+    debug: Record<string, unknown>;
+    disconnected = false;
+    constructor(options: { roomId?: string; token?: string; loadout?: unknown }) {
+      this.options = options;
+      this.debug = makeFakeDebug(options);
+      fakeState.instances.push(this);
+    }
+    connect() {
+      if (fakeState.connectDeferred) {
+        return new Promise<void>((resolve) => {
+          fakeState.resolvers.push(resolve);
+        });
+      }
+      return Promise.resolve();
+    }
+    disconnect() {
+      this.disconnected = true;
+      (this.debug as { status: string }).status = 'closed';
+    }
+    getDebug() {
+      return { ...this.debug };
+    }
+    getRoomMapId() {
+      return 'training-400m';
+    }
+    getPlayerId() {
+      return 1;
+    }
+    onPlayerIdChange() {
+      return () => {};
+    }
+    createVoiceGatewayLink() {
+      return {
+        sendFrameBytes: () => false,
+        onVoiceFrame: () => () => {},
+        isOpen: () => false,
+        kind: () => 'ws-fallback',
+      };
+    }
+    sendLoadout() {
+      return true;
+    }
+    setInputBlocked() {}
+    requestRespawn() {}
+    sendSquadRequest() {}
+    sendBeaconRequest() {}
+    sendMedicalRequest() {}
+    sendChat() {
+      return true;
+    }
+    placeMarker() {
+      return true;
+    }
+    deleteMarker() {
+      return true;
+    }
+  }
+  return { GameSession: FakeGameSession };
+});
+
 function jsonResponse(body: unknown, status = 200) {
   return {
     ok: status >= 200 && status < 300,
@@ -11,15 +160,68 @@ function jsonResponse(body: unknown, status = 200) {
 
 type FetchCall = { url: string; init?: RequestInit };
 
-describe('App placeholder shell', () => {
+function stubAuthenticatedFetch(calls: FetchCall[] = []) {
+  const user = { id: '1', nickname: 'NickOne', preferredClass: '' };
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      calls.push({ url, init });
+      if (url === '/api/health') return jsonResponse({ status: 'ok', mysql: 'ok' });
+      if (url === '/api/auth/refresh') {
+        return jsonResponse({ accessToken: 'tok', tokenType: 'Bearer', expiresIn: 900, user });
+      }
+      if (url === '/api/me') return jsonResponse(user);
+      if (url === '/api/me/identities') {
+        return jsonResponse({
+          identities: [{ provider: 'local', hasPassword: true }],
+        });
+      }
+      if (url === '/api/servers') {
+        return jsonResponse({
+          servers: [
+            {
+              id: 'room-1',
+              map: 'training-400m',
+              mode: 'conquest',
+              players: 1,
+              maxPlayers: 32,
+              status: 'open',
+              queue: 0,
+            },
+          ],
+        });
+      }
+      if (url.startsWith('/api/stats/')) {
+        return jsonResponse({
+          userId: '1',
+          nickname: 'NickOne',
+          summary: {
+            matches: 0,
+            wins: 0,
+            losses: 0,
+            draws: 0,
+            winRate: 0,
+            kills: 0,
+            deaths: 0,
+            kd: 0,
+            score: 0,
+            captures: 0,
+          },
+          recentMatches: [],
+        });
+      }
+      if (url === '/api/auth/logout') return jsonResponse({ ok: true });
+      return jsonResponse({ error: 'not found' }, 404);
+    }),
+  );
+}
+
+describe('App lobby shell', () => {
   beforeEach(() => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue({
-        ok: true,
-        json: async () => ({ status: 'ok', mysql: 'ok' }),
-      }),
-    );
+    fakeState.instances = [];
+    fakeState.connectDeferred = false;
+    fakeState.resolvers = [];
   });
 
   afterEach(() => {
@@ -27,9 +229,11 @@ describe('App placeholder shell', () => {
   });
 
   it('renders title and reports API health', async () => {
+    stubAuthenticatedFetch();
     render(<App />);
     expect(screen.getByRole('heading', { name: /BattleBit Remastered/ })).toBeInTheDocument();
     await waitFor(() => expect(screen.getByTestId('api-health')).toHaveTextContent('正常'));
+    expect(screen.queryByText(/后续里程碑接入/)).not.toBeInTheDocument();
   });
 
   it('falls back gracefully when API is unavailable', async () => {
@@ -44,7 +248,7 @@ describe('App local auth UI', () => {
     vi.unstubAllGlobals();
   });
 
-  it('registers, logs in with Bearer token, and logs out', async () => {
+  it('registers, logs in with Bearer token, and logs out from the settings modal', async () => {
     const calls: FetchCall[] = [];
     const user = { id: '1', nickname: 'NickOne', preferredClass: '' };
     vi.stubGlobal(
@@ -59,6 +263,8 @@ describe('App local auth UI', () => {
           return jsonResponse({ accessToken: 'tok', tokenType: 'Bearer', expiresIn: 900, user });
         }
         if (url === '/api/me') return jsonResponse(user);
+        if (url === '/api/me/identities') return jsonResponse({ identities: [] });
+        if (url === '/api/servers') return jsonResponse({ servers: [] });
         if (url === '/api/auth/logout') return jsonResponse({ ok: true });
         return jsonResponse({ error: 'not found' }, 404);
       }),
@@ -87,6 +293,11 @@ describe('App local auth UI', () => {
     const loginCall = calls.find((c) => c.url === '/api/auth/login');
     expect(loginCall?.init?.credentials).toBe('include');
 
+    // 账号/绑定/密码/退出登录收纳在设置弹窗内。
+    expect(screen.getByTestId('settings-backdrop')).toHaveAttribute('hidden');
+    fireEvent.click(screen.getByTestId('open-settings'));
+    expect(screen.getByTestId('settings-backdrop')).not.toHaveAttribute('hidden');
+    expect(screen.getByTestId('settings-modal')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('logout-button'));
     await waitFor(() => expect(screen.getByTestId('tab-login')).toBeInTheDocument());
     const logoutCall = calls.find((c) => c.url === '/api/auth/logout');
@@ -106,6 +317,8 @@ describe('App local auth UI', () => {
           return jsonResponse({ accessToken: 'tok2', tokenType: 'Bearer', expiresIn: 900, user });
         }
         if (url === '/api/me') return jsonResponse(user);
+        if (url === '/api/me/identities') return jsonResponse({ identities: [] });
+        if (url === '/api/servers') return jsonResponse({ servers: [] });
         return jsonResponse({ error: 'not found' }, 404);
       }),
     );
@@ -139,5 +352,108 @@ describe('App local auth UI', () => {
     await waitFor(() =>
       expect(screen.getByTestId('auth-error')).toHaveTextContent('invalid credentials'),
     );
+  });
+});
+
+describe('App lobby IA, single join flow and scene state', () => {
+  beforeEach(() => {
+    fakeState.instances = [];
+    fakeState.connectDeferred = false;
+    fakeState.resolvers = [];
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('prioritizes start-game, keeps settings/account in modal tabs, and closes on Escape', async () => {
+    stubAuthenticatedFetch();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('profile-nickname')).toHaveTextContent('NickOne'));
+
+    expect(screen.getByTestId('start-game')).toBeInTheDocument();
+    expect(screen.getByTestId('net-connect')).toHaveTextContent('快速加入');
+    expect(screen.getByTestId('servers-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('loadout-panel')).toBeInTheDocument();
+    expect(screen.getByTestId('lobby-loadout')).toBeInTheDocument();
+    expect(screen.getByTestId('settings-backdrop')).toHaveAttribute('hidden');
+    expect(screen.getByTestId('account-settings')).toBeInTheDocument();
+    expect(screen.queryByTestId('world-debug')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('battle-hud')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('open-settings'));
+    await waitFor(() => expect(screen.getByTestId('identity-github')).toBeInTheDocument());
+    expect(screen.getByTestId('account-settings')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('settings-tab-game'));
+    expect(screen.getByTestId('settings-game')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('settings-tab-stats'));
+    await waitFor(() => expect(screen.getByTestId('stats-panel')).toBeInTheDocument());
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByTestId('settings-backdrop')).toHaveAttribute('hidden');
+  });
+
+  it('joins with a single GameSession, auto-enters first person state and hides lobby/debug by default', async () => {
+    stubAuthenticatedFetch();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('net-connect')).toBeInTheDocument());
+
+    // 调试面板默认隐藏（仅 ?debug=1 / F3 显式开启）
+    expect(screen.getByTestId('net-panel')).toHaveAttribute('hidden');
+
+    fireEvent.click(screen.getByTestId('net-connect'));
+    await waitFor(() => expect(screen.getByTestId('battle-hud')).toBeInTheDocument());
+    expect(fakeState.instances).toHaveLength(1);
+    expect(fakeState.instances[0].options.roomId).toBe('');
+    expect(screen.queryByTestId('lobby-panel')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('world-debug')).not.toBeInTheDocument();
+    expect(screen.getByTestId('join-joined')).toHaveTextContent('已加入服务器 room-quick');
+    expect(screen.getByTestId('game-topbar')).toBeInTheDocument();
+    expect(screen.getByTestId('pointer-lock-hint')).toHaveTextContent('按 Esc');
+
+    // F3 显式开启调试面板
+    fireEvent.keyDown(window, { key: 'F3' });
+    expect(screen.getByTestId('net-panel')).not.toHaveAttribute('hidden');
+    fireEvent.keyDown(window, { key: 'F3' });
+    expect(screen.getByTestId('net-panel')).toHaveAttribute('hidden');
+
+    // 局内菜单可打开配装与设置，离开房间回大厅
+    fireEvent.click(screen.getByTestId('game-menu-button'));
+    expect(screen.getByTestId('game-menu')).toBeInTheDocument();
+    expect(screen.getByTestId('loadout-panel')).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('game-menu')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('game-menu-button'));
+    fireEvent.click(screen.getByTestId('net-disconnect'));
+    await waitFor(() => expect(screen.getByTestId('lobby-panel')).toBeInTheDocument());
+    expect(fakeState.instances[0].disconnected).toBe(true);
+    expect(screen.queryByTestId('battle-hud')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('game-menu')).not.toBeInTheDocument();
+  });
+
+  it('shows queued state and lets the player cancel without opening a second connection', async () => {
+    fakeState.connectDeferred = true;
+    stubAuthenticatedFetch();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('net-connect')).toBeInTheDocument());
+
+    fireEvent.click(screen.getByTestId('net-connect'));
+    await waitFor(() => expect(fakeState.instances).toHaveLength(1));
+    expect(screen.getByTestId('net-connect')).toBeDisabled();
+    // 重复点击不会创建第二个并发连接（生产单账号单会话约束）
+    fireEvent.click(screen.getByTestId('net-connect'));
+    expect(fakeState.instances).toHaveLength(1);
+
+    const debug = fakeState.instances[0].debug as { queued: boolean; queuePosition: number };
+    debug.queued = true;
+    debug.queuePosition = 2;
+    await waitFor(() => expect(screen.getByTestId('join-queued')).toHaveTextContent('第 2 位'));
+    expect(screen.getByTestId('leave-room')).toHaveTextContent('取消排队');
+
+    fireEvent.click(screen.getByTestId('leave-room'));
+    expect(fakeState.instances[0].disconnected).toBe(true);
+    expect(screen.queryByTestId('join-status')).not.toBeInTheDocument();
   });
 });

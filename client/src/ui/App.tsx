@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   WorldRenderer,
   createInitialWorldUiState,
@@ -13,7 +13,7 @@ import {
   loadWorldPackageById,
   parseWorldQuery,
 } from '../render/map-registry';
-import type { GameSession } from '../net/game-client';
+import { GameSession } from '../net/game-client';
 import { parseDebugQuery } from '../render/debug-overlay';
 import { DebugOverlayControls } from './DebugOverlayControls';
 import { CommandBus } from '../state/command-bus';
@@ -21,7 +21,13 @@ import { WorldStore } from '../state/world-store';
 import { useWorldStore } from '../state/use-world-store';
 import { NetPanel } from './NetPanel';
 import { ServersPanel } from './ServersPanel';
-import { StatsPanel } from './StatsPanel';
+import { LoadoutPanel } from './LoadoutPanel';
+import { RoomView } from './RoomView';
+import { SettingsModal, type SettingsTab } from './SettingsModal';
+import { useThrottledSessionDebug } from './use-throttled-debug';
+import { GatewayVoiceTransport } from '../voice/transport';
+import { setGatewayVoiceTransport, setLocalVoicePlayerId } from '../voice/gateway-bridge';
+import { defaultLoadoutForClass, loadSavedLoadout } from '../classes/loadout';
 import {
   beginOAuthBind,
   changePassword,
@@ -29,6 +35,7 @@ import {
   exchangeOAuthCode,
   fetchIdentities,
   fetchMe,
+  getAccessToken,
   login,
   logout,
   oauthErrorText,
@@ -40,8 +47,6 @@ import {
   type IdentityInfo,
   type User,
 } from '../auth/api';
-import { AudioControls } from '../audio/AudioControls';
-import { VoicePanel } from '../voice/VoicePanel';
 import { ModelPreviewPanel } from './ModelPreviewPanel';
 
 type HealthState = 'checking' | 'ok' | 'unavailable';
@@ -50,6 +55,13 @@ type AuthState =
   | { status: 'anonymous' }
   | { status: 'authenticated'; user: User };
 type AuthMode = 'login' | 'register';
+export type JoinPhase = 'idle' | 'connecting' | 'queued' | 'joined' | 'error';
+export interface JoinUiState {
+  phase: JoinPhase;
+  roomLabel?: string;
+  queuePosition?: number;
+  message?: string;
+}
 
 function callbackRedirectUri(): string {
   return `${window.location.origin}/auth/callback`;
@@ -76,11 +88,20 @@ export function App() {
   const storeRef = useRef<WorldStore<WorldUiState> | null>(null);
   const busRef = useRef<CommandBus | null>(null);
   const activeSessionRef = useRef<GameSession | null>(null);
+  const voiceUnsubRef = useRef<(() => void) | null>(null);
+  const joiningRef = useRef(false);
+  const joinedRef = useRef(false);
+  const wantFirstPersonRef = useRef(false);
   const initialQueryRef = useRef<ReturnType<typeof parseWorldQuery> | null>(null);
+  const initialDebugRef = useRef<boolean | null>(null);
   if (!initialQueryRef.current) {
     initialQueryRef.current = parseWorldQuery(
       typeof window === 'undefined' ? '' : window.location.search,
     );
+  }
+  if (initialDebugRef.current === null) {
+    initialDebugRef.current =
+      typeof window !== 'undefined' && parseDebugQuery(window.location.search).enabled;
   }
   const [renderMapId, setRenderMapId] = useState(initialQueryRef.current.mapId);
   if (!storeRef.current) {
@@ -110,6 +131,129 @@ export function App() {
   const [newPassword, setNewPassword] = useState('');
   const [resetNewPassword, setResetNewPassword] = useState('');
 
+  const [debugVisible, setDebugVisible] = useState(Boolean(initialDebugRef.current));
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('account');
+
+  const [session, setSession] = useState<GameSession | null>(null);
+  const [joined, setJoined] = useState(false);
+  const [joinedRoomId, setJoinedRoomId] = useState('');
+  const [joinState, setJoinState] = useState<JoinUiState>({ phase: 'idle' });
+  const [hudVisible, setHudVisible] = useState(true);
+  const [gameMenuOpen, setGameMenuOpen] = useState(false);
+
+  const debug = useThrottledSessionDebug(session, Boolean(session));
+
+  const authRef = useRef<AuthState>(auth);
+  authRef.current = auth;
+  const openSettings = useCallback((tab: SettingsTab) => {
+    setSettingsTab(!authRef.current && tab === 'account' ? 'audio' : tab);
+    setSettingsOpen(true);
+  }, []);
+
+  const teardownVoice = useCallback(() => {
+    voiceUnsubRef.current?.();
+    voiceUnsubRef.current = null;
+    setGatewayVoiceTransport(null);
+    setLocalVoicePlayerId(0);
+  }, []);
+
+  const setupVoice = useCallback((next: GameSession) => {
+    teardownVoice();
+    setGatewayVoiceTransport(new GatewayVoiceTransport(next.createVoiceGatewayLink()));
+    voiceUnsubRef.current = next.onPlayerIdChange((id) => setLocalVoicePlayerId(id));
+  }, [teardownVoice]);
+
+  const cleanupSession = useCallback(
+    (restoreLobbyMap: boolean) => {
+      joiningRef.current = false;
+      teardownVoice();
+      const current = activeSessionRef.current;
+      activeSessionRef.current = null;
+      setSession(null);
+      if (current) current.disconnect();
+      rendererRef.current?.attachSession(null);
+      wantFirstPersonRef.current = false;
+      joinedRef.current = false;
+      setJoined(false);
+      setJoinedRoomId('');
+      setGameMenuOpen(false);
+      setHudVisible(true);
+      setJoinState({ phase: 'idle' });
+      if (restoreLobbyMap) {
+        rendererRef.current?.setFirstPerson(false);
+        bus.execute('camera.setPreset', 'overview');
+        setRenderMapId((currentMap) => {
+          const preselected = initialQueryRef.current?.mapId ?? DEFAULT_MAP_ID;
+          return currentMap === preselected ? currentMap : preselected;
+        });
+      }
+    },
+    [bus, teardownVoice],
+  );
+
+  const joinRoom = useCallback(
+    async (roomId: string) => {
+      if (joiningRef.current) return;
+      joiningRef.current = true;
+      if (activeSessionRef.current) {
+        cleanupSession(false);
+        joiningRef.current = true;
+      }
+      setJoinState({ phase: 'connecting', roomLabel: roomId || '快速加入' });
+      try {
+        let token = getAccessToken();
+        if (!token) {
+          const restored = await refreshSession();
+          token = restored?.accessToken ?? null;
+        }
+        if (!token) throw new Error('请先登录');
+        const loadout = loadSavedLoadout() ?? defaultLoadoutForClass('assault');
+        const next = new GameSession({ token, loadout, roomId });
+        activeSessionRef.current = next;
+        setSession(next);
+        rendererRef.current?.attachSession(next);
+        setupVoice(next);
+        await next.connect();
+        if (activeSessionRef.current !== next) {
+          next.disconnect();
+          return;
+        }
+        joiningRef.current = false;
+        wantFirstPersonRef.current = true;
+        joinedRef.current = true;
+        setJoined(true);
+        setJoinedRoomId(next.getDebug().roomId || roomId || '');
+        setJoinState({ phase: 'idle' });
+        setGameMenuOpen(false);
+        setHudVisible(true);
+        const mapId = next.getRoomMapId();
+        if (mapId && getMapDefinition(mapId)) {
+          setRenderMapId((current) => (current === mapId ? current : mapId));
+        }
+        // 加入成功即进入第一人称并退出鸟瞰/轨道相机；地图切换重挂载后由 initWorld 再应用。
+        rendererRef.current?.setFirstPerson(true);
+        const id = next.getPlayerId();
+        if (id > 0) setLocalVoicePlayerId(id);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        const failed = activeSessionRef.current;
+        activeSessionRef.current = null;
+        teardownVoice();
+        setSession(null);
+        rendererRef.current?.attachSession(null);
+        failed?.disconnect();
+        joiningRef.current = false;
+        setJoinState({ phase: 'error', roomLabel: roomId || '快速加入', message });
+      }
+    },
+    [cleanupSession, setupVoice, teardownVoice],
+  );
+
+  const handleLeaveRoom = useCallback(() => {
+    cleanupSession(true);
+  }, [cleanupSession]);
+
   useEffect(() => {
     let cancelled = false;
     let renderer: WorldRenderer | undefined;
@@ -132,6 +276,7 @@ export function App() {
         rendererRef.current = renderer;
         if (activeSessionRef.current) {
           renderer.attachSession(activeSessionRef.current);
+          if (wantFirstPersonRef.current) renderer.setFirstPerson(true);
         }
       } catch (err) {
         if (cancelled) return;
@@ -230,7 +375,11 @@ export function App() {
         if (!cancelled) {
           setAuth({ status: 'authenticated', user });
           if (pendingError) setProfileError(pendingError);
-          if (pendingNotice) setProfileNotice(pendingNotice);
+          if (pendingNotice) {
+            setProfileNotice(pendingNotice);
+            setSettingsTab('account');
+            setSettingsOpen(true);
+          }
         }
       } catch {
         if (!cancelled) {
@@ -268,6 +417,65 @@ export function App() {
       cancelled = true;
     };
   }, [auth]);
+
+  // 排队/远程关闭状态同步。
+  useEffect(() => {
+    if (!debug) return;
+    if (!joined && activeSessionRef.current && debug.queued) {
+      setJoinState((prev) =>
+        prev.phase === 'queued' && prev.queuePosition === debug.queuePosition
+          ? prev
+          : { phase: 'queued', roomLabel: prev.roomLabel, queuePosition: debug.queuePosition },
+      );
+    }
+    if (joined && activeSessionRef.current && (debug.status === 'closed' || debug.status === 'error')) {
+      const message = debug.error ?? '与服务器的连接已断开';
+      cleanupSession(true);
+      setJoinState({ phase: 'error', message });
+    }
+  }, [debug, joined, cleanupSession]);
+
+  // 弹窗/菜单打开时冻结游戏键鼠输入。
+  useEffect(() => {
+    session?.setInputBlocked(settingsOpen || gameMenuOpen);
+  }, [session, settingsOpen, gameMenuOpen]);
+
+  // F3 显式切换调试面板/统计；Esc 关闭弹窗或开关游戏菜单。
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName?.toLowerCase();
+      const editable =
+        tag === 'input' || tag === 'textarea' || tag === 'select' || Boolean(target?.isContentEditable);
+      if (event.key === 'F3' && !editable) {
+        event.preventDefault();
+        setDebugVisible((v) => !v);
+        return;
+      }
+      if (event.key === 'Escape') {
+        if (settingsOpen) {
+          event.preventDefault();
+          setSettingsOpen(false);
+          return;
+        }
+        if (joinedRef.current) {
+          event.preventDefault();
+          setGameMenuOpen((open) => !open);
+        }
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [settingsOpen]);
+
+  // 离开房间/退出登录时清理活动会话，确保单账号单会话连接不并发。
+  useEffect(() => {
+    return () => {
+      teardownVoice();
+      activeSessionRef.current?.disconnect();
+      activeSessionRef.current = null;
+    };
+  }, [teardownVoice]);
 
   const reloadIdentities = async () => {
     try {
@@ -326,6 +534,8 @@ export function App() {
   };
 
   const handleLogout = async () => {
+    cleanupSession(true);
+    setSettingsOpen(false);
     setAuthError(null);
     setNotice(null);
     setProfileError(null);
@@ -407,164 +617,70 @@ export function App() {
     }
   };
 
-  return (
-    <main className="shell">
-      <div className="scene" ref={mountRef} data-testid="scene-mount" />
-      <section className="panel">
-        <h1>BattleBit Remastered 多人版</h1>
-        <p>
-          新客户端静态世界渲染（旧 400m 调试图与 2km 新图 Saltline）与本地账号登录；联机玩法将在后续里程碑接入。
-        </p>
-        <dl>
-          <dt>API 健康</dt>
-          <dd data-testid="api-health">
-            {health === 'checking' ? '检查中…' : health === 'ok' ? '正常' : '不可用'}
-          </dd>
-          <dt>世界渲染</dt>
-          <dd data-testid="scene-state">
-            {world.status === 'ready'
-              ? '已加载'
-              : world.status === 'error'
-                ? '降级（无 WebGL）'
-                : '加载中…'}
-          </dd>
-          {world.status === 'error' && world.error && (
-            <dd className="error" data-testid="world-error">
-              {world.error}
-            </dd>
-          )}
-        </dl>
+  const joinBusy = joinState.phase === 'connecting' || joinState.phase === 'queued';
 
-        <div className="auth">
+  return (
+    <main className={`shell ${joined ? 'in-room' : 'lobby'}`}>
+      <div className="scene" ref={mountRef} data-testid="scene-mount" />
+
+      {!joined && (
+        <section className="panel lobby-panel" data-testid="lobby-panel">
+          <header className="lobby-header">
+            <div>
+              <h1>BattleBit Remastered 多人版</h1>
+              <p>占点对抗射击：加入房间即可直接进入第一人称战场。</p>
+            </div>
+            <div className="lobby-toolbar">
+              {auth.status === 'authenticated' && (
+                <span className="lobby-user">
+                  玩家：<strong data-testid="profile-nickname">{auth.user.nickname}</strong>
+                </span>
+              )}
+              <button
+                type="button"
+                className="btn secondary small"
+                data-testid="open-settings"
+                onClick={() => openSettings('account')}
+              >
+                设置
+              </button>
+              {auth.status === 'authenticated' && (
+                <button
+                  type="button"
+                  className="btn secondary small"
+                  data-testid="open-stats"
+                  onClick={() => openSettings('stats')}
+                >
+                  战绩
+                </button>
+              )}
+            </div>
+          </header>
+
+          <dl className="status-row">
+            <dt>API 健康</dt>
+            <dd data-testid="api-health">
+              {health === 'checking' ? '检查中…' : health === 'ok' ? '正常' : '不可用'}
+            </dd>
+            <dt>世界渲染</dt>
+            <dd data-testid="scene-state">
+              {world.status === 'ready'
+                ? '已加载'
+                : world.status === 'error'
+                  ? '降级（无 WebGL）'
+                  : '加载中…'}
+            </dd>
+            {world.status === 'error' && world.error && (
+              <dd className="error" data-testid="world-error">
+                {world.error}
+              </dd>
+            )}
+          </dl>
+
           {auth.status === 'checking' && (
             <p className="muted" data-testid="auth-checking">
               检查登录状态…
             </p>
-          )}
-
-          {auth.status === 'authenticated' && (
-            <div className="auth-profile" data-testid="auth-profile">
-              <p>
-                已登录：<strong data-testid="profile-nickname">{auth.user.nickname}</strong>
-              </p>
-              <button
-                type="button"
-                className="btn secondary"
-                data-testid="logout-button"
-                onClick={handleLogout}
-                disabled={busy}
-              >
-                退出登录
-              </button>
-
-              <div className="settings" data-testid="account-settings">
-                <h2>登录方式</h2>
-                {identitiesLoading ? (
-                  <p className="muted" data-testid="identities-loading">
-                    读取登录方式…
-                  </p>
-                ) : (
-                  <ul className="identity-list" data-testid="identity-list">
-                    <li data-testid="identity-local">
-                      本地账号：{hasLocal ? (hasLocalPassword ? '已设置密码' : '未设置密码') : '未绑定'}
-                    </li>
-                    <li data-testid="identity-github">GitHub：{hasGitHub ? '已绑定' : '未绑定'}</li>
-                  </ul>
-                )}
-                {hasGitHub ? (
-                  <button
-                    type="button"
-                    className="btn secondary"
-                    data-testid="unbind-github"
-                    onClick={handleUnbindGitHub}
-                    disabled={busy}
-                  >
-                    解绑 GitHub
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn secondary"
-                    data-testid="bind-github"
-                    onClick={handleBindGitHub}
-                    disabled={busy}
-                  >
-                    绑定 GitHub
-                  </button>
-                )}
-
-                {hasLocal && (
-                  <form className="auth-form settings-form" data-testid="change-password-form" onSubmit={handleChangePassword}>
-                    <h2>{hasLocalPassword ? '修改密码' : '设置密码'}</h2>
-                    {hasLocalPassword && (
-                      <label>
-                        当前密码
-                        <input
-                          name="currentPassword"
-                          type="password"
-                          autoComplete="current-password"
-                          value={currentPassword}
-                          onChange={(e) => setCurrentPassword(e.target.value)}
-                          required
-                        />
-                      </label>
-                    )}
-                    <label>
-                      新密码
-                      <input
-                        name="newPassword"
-                        type="password"
-                        autoComplete="new-password"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        required
-                      />
-                    </label>
-                    <button type="submit" className="btn" data-testid="change-password-submit" disabled={busy}>
-                      {busy ? '处理中…' : hasLocalPassword ? '修改密码' : '设置密码'}
-                    </button>
-                  </form>
-                )}
-
-                {hasLocal && hasGitHub && (
-                  <form className="auth-form settings-form" data-testid="reset-password-form" onSubmit={handleResetPassword}>
-                    <h2>通过 GitHub 重设密码</h2>
-                    <p className="hint">刚通过 GitHub 登录后可免旧密码重设本地密码。</p>
-                    <label>
-                      GitHub 新密码
-                      <input
-                        name="resetNewPassword"
-                        type="password"
-                        autoComplete="new-password"
-                        value={resetNewPassword}
-                        onChange={(e) => setResetNewPassword(e.target.value)}
-                        required
-                      />
-                    </label>
-                    <button type="submit" className="btn secondary" data-testid="reset-password-submit" disabled={busy}>
-                      {busy ? '处理中…' : '重设密码'}
-                    </button>
-                  </form>
-                )}
-
-                {!hasLocal && !identitiesLoading && (
-                  <p className="hint" data-testid="oauth-only-hint">
-                    当前账号仅通过 GitHub 登录，尚无本地密码身份。
-                  </p>
-                )}
-
-                {profileError && (
-                  <p className="error" role="alert" data-testid="profile-error">
-                    {profileError}
-                  </p>
-                )}
-                {profileNotice && (
-                  <p className="notice" data-testid="profile-notice">
-                    {profileNotice}
-                  </p>
-                )}
-              </div>
-            </div>
           )}
 
           {auth.status === 'anonymous' && (
@@ -626,7 +742,9 @@ export function App() {
                   />
                 </label>
                 {mode === 'register' && (
-                  <p className="hint">用户名 3-24 位字母/数字/下划线；密码至少 8 位且包含字母和数字；昵称 2-20 位。</p>
+                  <p className="hint">
+                    用户名 3-24 位字母/数字/下划线；密码至少 8 位且包含字母和数字；昵称 2-20 位。
+                  </p>
                 )}
                 {authError && (
                   <p className="error" role="alert" data-testid="auth-error">
@@ -653,35 +771,94 @@ export function App() {
               </button>
             </div>
           )}
-        </div>
 
-        {auth.status === 'authenticated' && <ServersPanel />}
-        {auth.status === 'authenticated' && <StatsPanel />}
-        <NetPanel
-          authenticated={auth.status === 'authenticated'}
-          onSessionChange={(session) => {
-            activeSessionRef.current = session;
-            rendererRef.current?.attachSession(session);
-            if (!session) {
-              setRenderMapId((current) => {
-                const preselected = initialQueryRef.current?.mapId ?? DEFAULT_MAP_ID;
-                return current === preselected ? current : preselected;
-              });
-            }
-          }}
-          onSessionMapChange={(mapId) => {
-            if (!getMapDefinition(mapId)) return;
-            setRenderMapId((current) => (current === mapId ? current : mapId));
-          }}
+          {auth.status === 'authenticated' && (
+            <>
+              <section className="start-card" data-testid="start-game">
+                <div className="start-header">
+                  <div>
+                    <h2>开始游戏</h2>
+                    <p className="hint">选择一个服务器加入，或快速加入匹配一个可用房间。</p>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn primary-join"
+                    data-testid="net-connect"
+                    onClick={() => void joinRoom('')}
+                    disabled={joinBusy}
+                  >
+                    {joinState.phase === 'connecting'
+                      ? '连接中…'
+                      : joinState.phase === 'queued'
+                        ? '排队中…'
+                        : '快速加入'}
+                  </button>
+                </div>
+
+                {joinState.phase !== 'idle' && (
+                  <div className="join-status" data-testid="join-status">
+                    {joinState.phase === 'connecting' && (
+                      <p>正在连接 {joinState.roomLabel}…</p>
+                    )}
+                    {joinState.phase === 'queued' && (
+                      <>
+                        <p className="notice" data-testid="join-queued">
+                          服务器已满，排队中（第 {joinState.queuePosition ?? 0} 位）…
+                        </p>
+                        <button
+                          type="button"
+                          className="btn secondary small"
+                          data-testid="leave-room"
+                          onClick={handleLeaveRoom}
+                        >
+                          取消排队
+                        </button>
+                      </>
+                    )}
+                    {joinState.phase === 'error' && (
+                      <p className="error" role="alert" data-testid="join-error">
+                        {joinState.message}
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <ServersPanel
+                  onJoinRoom={(roomId) => void joinRoom(roomId)}
+                  activeRoomId={joined ? joinedRoomId : null}
+                  busy={joinBusy}
+                />
+              </section>
+
+              <section className="lobby-loadout" data-testid="lobby-loadout">
+                <LoadoutPanel heading="配装（对局前）" />
+              </section>
+            </>
+          )}
+        </section>
+      )}
+
+      {joined && (
+        <RoomView
+          session={session}
+          debug={debug}
+          roomId={joinedRoomId}
+          hudVisible={hudVisible}
+          onToggleHud={() => setHudVisible((v) => !v)}
+          menuOpen={gameMenuOpen}
+          onMenuOpen={() => setGameMenuOpen(true)}
+          onMenuClose={() => setGameMenuOpen(false)}
+          onOpenSettings={() => openSettings('game')}
+          onLeaveRoom={handleLeaveRoom}
         />
-        <AudioControls />
-        <VoicePanel />
-      </section>
+      )}
 
-      {world.status === 'ready' && (
+      <NetPanel debug={debug} visible={debugVisible} />
+
+      {debugVisible && world.status === 'ready' && (
         <aside className="debug-overlay" data-testid="world-debug">
           <h2>世界渲染统计</h2>
-          <p className="debug-note">UI 订阅节流 10Hz（Three.js 只读世界快照）</p>
+          <p className="debug-note">调试模式：UI 订阅节流 10Hz</p>
           {world.stats ? (
             <dl>
               <dt>Draw calls</dt>
@@ -711,10 +888,10 @@ export function App() {
                 {world.stats.instances.visible} / {world.stats.instances.total}（
                 {world.stats.instances.instancedMeshes} 个 InstancedMesh）
               </dd>
-              <dt>占位实体</dt>
+              <dt>实体</dt>
               <dd data-testid="stat-entities">
-                角色 {world.stats.entities.characters} · 载具 {world.stats.entities.vehicles} ·
-                {' '}{world.stats.entities.drawCalls} draws
+                角色 {world.stats.entities.characters} · 载具 {world.stats.entities.vehicles} ·{' '}
+                {world.stats.entities.drawCalls} draws
               </dd>
               <dt>后处理</dt>
               <dd data-testid="stat-postprocess">
@@ -783,7 +960,7 @@ export function App() {
           </div>
 
           <div className="quality-panel" data-testid="quality-panel">
-            <h3>画质（T12）</h3>
+            <h3>画质</h3>
             <label>
               档位
               <select
@@ -817,7 +994,7 @@ export function App() {
               data-testid="benchmark-run"
               onClick={() => bus.execute('benchmark.run')}
             >
-              运行 256 占位基准
+              运行渲染基准
             </button>
             <ModelPreviewPanel
               onWeaponChange={(weaponId) => rendererRef.current?.setWeaponId(weaponId)}
@@ -834,6 +1011,33 @@ export function App() {
           </div>
         </aside>
       )}
+
+      <SettingsModal
+          open={settingsOpen}
+          tab={settingsTab}
+          onTabChange={setSettingsTab}
+          onClose={() => setSettingsOpen(false)}
+          authenticated={auth.status === 'authenticated'}
+          user={auth.status === 'authenticated' ? auth.user : null}
+          identitiesLoading={identitiesLoading}
+          hasLocal={hasLocal}
+          hasLocalPassword={hasLocalPassword}
+          hasGitHub={hasGitHub}
+          profileError={profileError}
+          profileNotice={profileNotice}
+          currentPassword={currentPassword}
+          onCurrentPasswordChange={setCurrentPassword}
+          newPassword={newPassword}
+          onNewPasswordChange={setNewPassword}
+          resetNewPassword={resetNewPassword}
+          onResetNewPasswordChange={setResetNewPassword}
+          busy={busy}
+          onLogout={() => void handleLogout()}
+          onBindGitHub={() => void handleBindGitHub()}
+          onUnbindGitHub={() => void handleUnbindGitHub()}
+          onChangePassword={(e) => void handleChangePassword(e)}
+          onResetPassword={(e) => void handleResetPassword(e)}
+        />
     </main>
   );
 }

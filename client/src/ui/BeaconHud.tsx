@@ -52,7 +52,7 @@ export function BeaconHud({ debug, onBeaconRequest }: BeaconHudProps) {
       data-leader={isLeader ? 'true' : 'false'}
       data-in-squad={inSquad ? 'true' : 'false'}
     >
-      <h3>小队重生信标（T28）</h3>
+      <h3>小队重生信标</h3>
       <p className="hint" data-testid="beacon-status">
         {statusText}
       </p>

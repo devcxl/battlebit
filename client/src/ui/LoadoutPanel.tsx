@@ -476,7 +476,7 @@ export function LoadoutPanel({
     >
       <h3>{heading}</h3>
       <p className="hint" data-testid="loadout-captain-note">
-        队长为身份而非兵种，任意兵种均可担任队长。
+        房间队长（每队一名）为身份而非兵种，任意兵种均可担任房间队长。
       </p>
 
       <div className="loadout-classes" role="group" aria-label="兵种">
@@ -565,7 +565,7 @@ export function LoadoutPanel({
       </div>
 
       <div className="loadout-weapon-browser" data-testid="loadout-weapon-browser">
-        <h4>全部武器（47 把正式武器 · 全部默认解锁，无等级/货币/库存锁定）</h4>
+        <h4>全部武器（47 把，全部可用）</h4>
         <div className="loadout-weapon-filters">
           <label>
             类别筛选

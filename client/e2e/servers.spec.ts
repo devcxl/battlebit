@@ -111,11 +111,17 @@ test.describe('server list, join and queue flow', () => {
           return '';
         })
         .not.toBe('');
-      if (await page.getByTestId('servers-empty').isVisible()) {
-        await page.getByTestId('join-auto').click();
-        await expect(page.getByTestId('join-joined')).toContainText('已加入服务器');
-        await page.getByTestId('leave-room').click();
+      const leaveRoomToLobby = async () => {
+        await page.getByTestId('game-menu-button').click();
+        await page.getByTestId('net-disconnect').click();
+        await expect(page.getByTestId('lobby-panel')).toBeVisible();
         await expect(page.getByTestId('join-status')).toHaveCount(0);
+      };
+      if (await page.getByTestId('servers-empty').isVisible()) {
+        await page.getByTestId('net-connect').click();
+        await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: 10_000 });
+        await expect(page.getByTestId('join-joined')).toContainText('已加入服务器');
+        await leaveRoomToLobby();
       }
 
       let servers: ServerRow[] = [];
@@ -130,11 +136,11 @@ test.describe('server list, join and queue flow', () => {
       expect(room.mode).toBeTruthy();
       await expect(page.getByTestId(`server-${room.id}-count`)).toBeVisible();
 
-      // Join the room through the gateway.
+      // Join the room through the single join flow: enters first person gameplay directly.
       await page.getByTestId(`join-${room.id}`).click();
+      await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: 10_000 });
       await expect(page.getByTestId('join-joined')).toContainText(room.id);
-      await page.getByTestId('leave-room').click();
-      await expect(page.getByTestId('join-status')).toHaveCount(0);
+      await leaveRoomToLobby();
 
       // Wait for live list to reflect the leave and fill remaining slots with
       // headless WebSocket gateway sessions using the same access token.
@@ -171,8 +177,9 @@ test.describe('server list, join and queue flow', () => {
 
       // Free one slot; the queued browser session is promoted into the room.
       fillers.pop()?.close();
+      await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: 10_000 });
       await expect(page.getByTestId('join-joined')).toContainText(room.id, { timeout: 10_000 });
-      await page.getByTestId('leave-room').click();
+      await leaveRoomToLobby();
     } finally {
       for (const ws of fillers) {
         try {

@@ -43,6 +43,11 @@ async function voiceState(page: Page): Promise<VoiceStatus> {
   });
 }
 
+async function openVoiceSettings(page: Page): Promise<void> {
+  await page.getByTestId('open-settings').click();
+  await page.getByTestId('settings-tab-voice').click();
+}
+
 async function waitReady(page: Page): Promise<void> {
   await page.waitForFunction(() => {
     const api = (window as unknown as { __battlebitVoice?: VoiceDebug }).__battlebitVoice;
@@ -55,6 +60,7 @@ test.describe('voice client browser chain', () => {
     const pageErrors: string[] = [];
     page.on('pageerror', (err) => pageErrors.push(err.message));
     await page.goto('/');
+    await openVoiceSettings(page);
     await page.waitForFunction(() => {
       const api = (window as unknown as { __battlebitVoice?: VoiceDebug }).__battlebitVoice;
       return api?.getDebugState().lifecycle === 'disabled' || api?.getDebugState().lifecycle === 'unsupported';
@@ -134,6 +140,7 @@ test.describe('voice client browser chain', () => {
 
     await pageA.goto('/');
     await pageB.goto('/');
+    await Promise.all([openVoiceSettings(pageA), openVoiceSettings(pageB)]);
     await Promise.all([pageA.getByTestId('voice-enable').click(), pageB.getByTestId('voice-enable').click()]);
     await Promise.all([waitReady(pageA), waitReady(pageB)]);
 
@@ -168,6 +175,7 @@ test.describe('voice client browser chain', () => {
     pageB.on('pageerror', (err) => errorsB.push(err.message));
     await pageA.goto('/');
     await pageB.goto('/');
+    await Promise.all([openVoiceSettings(pageA), openVoiceSettings(pageB)]);
     await Promise.all([pageA.getByTestId('voice-enable').click(), pageB.getByTestId('voice-enable').click()]);
     await Promise.all([waitReady(pageA), waitReady(pageB)]);
     await Promise.all([
@@ -211,6 +219,7 @@ test.describe('voice client browser chain', () => {
       (window as unknown as { __battlebitForceRnnoiseFailure?: boolean }).__battlebitForceRnnoiseFailure = true;
     });
     await page.goto('/');
+    await openVoiceSettings(page);
     await page.waitForFunction(() => {
       const api = (window as unknown as { __battlebitVoice?: VoiceDebug }).__battlebitVoice;
       return !!api && api.getDebugState().lifecycle === 'disabled';
@@ -244,6 +253,7 @@ test.describe('voice client browser chain', () => {
       Object.defineProperty(window, 'AudioDecoder', { value: undefined, configurable: true });
     });
     await page.goto('/');
+    await openVoiceSettings(page);
     await expect(page.getByTestId('voice-unsupported')).toBeVisible();
     await expect(page.getByTestId('voice-unsupported')).toContainText('语音已禁用');
     await expect(page.getByTestId('voice-enable')).toBeDisabled();
@@ -261,6 +271,7 @@ test.describe('voice client browser chain', () => {
       });
     });
     await page.goto('/');
+    await openVoiceSettings(page);
     await page.waitForFunction(() => {
       const api = (window as unknown as { __battlebitVoice?: VoiceDebug }).__battlebitVoice;
       return !!api && api.getDebugState().lifecycle === 'disabled';
