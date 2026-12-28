@@ -1,5 +1,6 @@
 import rawGolden from '../../../shared/protocol/golden.json';
 import {
+  AuthorityState,
   ClientInput,
   EntityState,
   Event,
@@ -7,19 +8,24 @@ import {
   HandshakeAck,
   PROTOCOL_VERSION,
   Snapshot,
+  decodeAuthorityState,
   decodeErrorMessage,
   decodeEvent,
   decodeHandshake,
   decodeHandshakeAck,
   decodeInput,
   decodeSnapshot,
+  encodeAuthorityState,
   encodeErrorMessage,
   encodeEvent,
   encodeHandshake,
   encodeHandshakeAck,
   encodeInput,
   encodeSnapshot,
+  encodeSnapshotAck,
   encodeSnapshotDelta,
+  decodeSnapshotAck,
+  SnapshotAck,
 } from './index';
 
 interface GoldenVector {
@@ -154,6 +160,26 @@ describe('shared protocol golden vectors', () => {
           expect(bytesToHex(encodeInput(dec))).toBe(vec.encodedHex);
           break;
         }
+        case 'authority_state': {
+          const v = vec.value as AuthorityState;
+          expect(bytesToHex(encodeAuthorityState(v))).toBe(vec.encodedHex);
+          const dec = decodeAuthorityState(wantBytes);
+          expect(dec.tick).toBe(v.tick);
+          expect(dec.playerId).toBe(v.playerId);
+          expect(dec.lastProcessedSeq).toBe(v.lastProcessedSeq);
+          expect(dec.flags).toBe(v.flags);
+          expect(dec.stamina).toBe(v.stamina);
+          expectApprox(dec.pos.x, v.pos.x, 'pos.x');
+          expectApprox(dec.pos.y, v.pos.y, 'pos.y');
+          expectApprox(dec.pos.z, v.pos.z, 'pos.z');
+          expectApprox(dec.vel.x, v.vel.x, 'vel.x');
+          expectApprox(dec.vel.y, v.vel.y, 'vel.y');
+          expectApprox(dec.vel.z, v.vel.z, 'vel.z');
+          expectApprox(dec.yaw, v.yaw, 'yaw');
+          expectApprox(dec.pitch, v.pitch, 'pitch');
+          expect(bytesToHex(encodeAuthorityState(dec))).toBe(vec.encodedHex);
+          break;
+        }
         case 'snapshot_keyframe': {
           const v = vec.value as Snapshot;
           expect(bytesToHex(encodeSnapshot(v))).toBe(vec.encodedHex);
@@ -169,6 +195,14 @@ describe('shared protocol golden vectors', () => {
           const dec = decodeSnapshot(wantBytes, base);
           expectSnapshotApprox(dec, v);
           expect(bytesToHex(encodeSnapshotDelta(base, dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'snapshot_ack': {
+          const v = vec.value as SnapshotAck;
+          expect(bytesToHex(encodeSnapshotAck(v))).toBe(vec.encodedHex);
+          const dec = decodeSnapshotAck(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeSnapshotAck(dec))).toBe(vec.encodedHex);
           break;
         }
         default:

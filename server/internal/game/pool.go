@@ -9,7 +9,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/protocol"
+	simroom "github.com/devcxl/battlebit/server/internal/room"
 )
 
 // FullPolicy controls what happens when every official room is full.
@@ -138,38 +140,52 @@ type RoomPool struct {
 	queue []*queueEntry
 	now   func() time.Time
 
+	mapPath     string
+	simSeed     int64
+	inputLimits simroom.InputLimits
+	aoiConfig   aoi.Config
+
 	closed    bool
 	stopCh    chan struct{}
 	closeOnce sync.Once
 	wg        sync.WaitGroup
 }
 
-func newRoomPool(cfg RoomPoolConfig) (*RoomPool, error) {
+func newRoomPool(cfg RoomPoolConfig, mapPath string, seed int64, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*RoomPool, error) {
 	normalized, err := cfg.normalize()
 	if err != nil {
 		return nil, err
 	}
 	p := &RoomPool{
-		cfg:    normalized,
-		rooms:  make(map[string]*Room),
-		now:    time.Now,
-		stopCh: make(chan struct{}),
+		cfg:         normalized,
+		rooms:       make(map[string]*Room),
+		now:         time.Now,
+		mapPath:     mapPath,
+		simSeed:     seed,
+		inputLimits: inputLimits,
+		aoiConfig:   aoiCfg,
+		stopCh:      make(chan struct{}),
 	}
 	for i := 0; i < normalized.Template.InitialRooms; i++ {
-		p.createRoomLocked()
+		if _, err := p.createRoomLocked(); err != nil {
+			return nil, err
+		}
 	}
 	p.wg.Add(1)
 	go p.janitor()
 	return p, nil
 }
 
-func (p *RoomPool) createRoomLocked() *Room {
+func (p *RoomPool) createRoomLocked() (*Room, error) {
 	p.next++
 	name := fmt.Sprintf("%s-%d", p.cfg.IDPrefix, p.next)
-	room := newRoom(p.cfg.Template, name)
+	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.simSeed+int64(p.next-1), p.inputLimits, p.aoiConfig)
+	if err != nil {
+		return nil, fmt.Errorf("create room %s: %w", name, err)
+	}
 	p.rooms[name] = room
 	p.order = append(p.order, name)
-	return room
+	return room, nil
 }
 
 // assign places a session into a room or the waiting queue. requestedRoomID
@@ -203,7 +219,10 @@ func (p *RoomPool) assign(sess *Session, requestedRoomID string) (string, bool, 
 		}
 	}
 	if len(p.rooms) == 0 || (p.cfg.Template.FullPolicy == FullPolicyNewRoom && (p.cfg.Template.MaxRooms == 0 || len(p.rooms) < p.cfg.Template.MaxRooms)) {
-		room := p.createRoomLocked()
+		room, err := p.createRoomLocked()
+		if err != nil {
+			return "", false, 0, err
+		}
 		if room.reserve(sess) {
 			sess.setRoom(room)
 			return room.name, false, 0, nil
@@ -229,14 +248,14 @@ func (p *RoomPool) release(sess *Session) {
 		return
 	}
 	sess.setRoom(nil)
-	members, removed := room.removeMember(sess.playerID, p.now())
+	members, removed := room.removeMember(sess.PlayerID(), p.now())
 	notices := p.fillQueueLocked()
 	p.mu.Unlock()
 
 	if removed && len(members) > 0 {
 		frame := protocol.EncodeEvent(protocol.Event{
 			Kind:    protocol.EventPlayerLeft,
-			ActorID: sess.playerID,
+			ActorID: sess.PlayerID(),
 		})
 		for _, m := range members {
 			_ = m.sendReliable(frame)
@@ -295,7 +314,11 @@ func (p *RoomPool) findRoomForQueuedLocked(entry *queueEntry) *Room {
 		}
 	}
 	if p.cfg.Template.FullPolicy == FullPolicyNewRoom && (p.cfg.Template.MaxRooms == 0 || len(p.rooms) < p.cfg.Template.MaxRooms) {
-		return p.createRoomLocked()
+		room, err := p.createRoomLocked()
+		if err != nil {
+			return nil
+		}
+		return room
 	}
 	return nil
 }
@@ -304,7 +327,7 @@ func (p *RoomPool) dispatch(notices []assignment) {
 	for _, n := range notices {
 		frame := protocol.EncodeEvent(protocol.Event{
 			Kind:    protocol.EventRoomAssigned,
-			ActorID: n.sess.playerID,
+			ActorID: n.sess.PlayerID(),
 			Text:    n.room.name,
 		})
 		_ = n.sess.sendReliable(frame)
@@ -394,9 +417,9 @@ func (p *RoomPool) janitor() {
 
 func (p *RoomPool) reclaimEmpty() {
 	p.mu.Lock()
-	defer p.mu.Unlock()
 	now := p.now()
 	delay := p.cfg.Template.EmptyReclaimDelay
+	var reclaimed []*Room
 	for id, room := range p.rooms {
 		if room.memberCount() != 0 {
 			continue
@@ -412,6 +435,11 @@ func (p *RoomPool) reclaimEmpty() {
 				break
 			}
 		}
+		reclaimed = append(reclaimed, room)
+	}
+	p.mu.Unlock()
+	for _, room := range reclaimed {
+		room.close()
 	}
 }
 
@@ -425,9 +453,29 @@ func (p *RoomPool) Close() {
 		p.mu.Unlock()
 		p.wg.Wait()
 		p.mu.Lock()
+		rooms := make([]*Room, 0, len(p.rooms))
+		for _, room := range p.rooms {
+			rooms = append(rooms, room)
+		}
 		p.rooms = make(map[string]*Room)
 		p.order = nil
 		p.queue = nil
 		p.mu.Unlock()
+		for _, room := range rooms {
+			room.close()
+		}
 	})
+}
+
+// FirstSimulation returns the simulation of the first active room (used by
+// compatibility debug helpers/tests).
+func (p *RoomPool) FirstSimulation() *simroom.Room {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, id := range p.order {
+		if room := p.rooms[id]; room != nil {
+			return room.sim
+		}
+	}
+	return nil
 }

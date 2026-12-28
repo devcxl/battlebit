@@ -1,0 +1,150 @@
+# 音效资产管线与运行时音频引擎（T37 / #89）
+
+关联：规格 §2.1、§5.3、§5.7；ADR-9（`docs/adr/2026-12-28-battlebit-audio-asset-policy.md`）；CC0 资源规范（`docs/dev/guides/cc0-asset-policy.md`）。
+
+## 1. 策略摘要
+
+1. **CC0 优先**：每个音效槽位先在 CC0 资源中匹配，登记来源 URL、作者、`CC0-1.0` 许可与 SHA-256。
+2. **原版兜底**：无合适 CC0 时，从本地 BattleBit 原版游戏离线提取对应音效，经转换/处理（重编码、裁剪、变调、EQ、响度归一、去尾、重命名）为项目音频格式入库；manifest 记录游戏版本与逐项处理步骤。
+3. **程序化兜底**：无原版/CC0 需求的通用提示音与当前初始槽位由项目内程序化 DSP 合成，作为原创作品以 `CC0-1.0` 献给公有领域。
+4. **原始文件不入库**：原始解包音频、游戏包、未处理原始 fixture 与解包工具只允许在本地临时目录使用，不提交仓库、不随构建产物分发。
+5. **风险声明**：原版音效转换/处理降低相似度但不保证不构成版权侵权；公开发布或商业化前需法务评估，必要时回退 CC0/程序化方案。
+
+## 2. 目录与数据
+
+```text
+shared/audio/
+├── slots.json          # 音效槽位清单（battlebit.audio-slots/v1）
+├── manifest.json       # 逐槽位来源/许可/SHA-256/处理步骤/格式（battlebit.audio-manifest/v1）
+├── LICENSE.md          # 许可证说明（当前程序化音频 CC0-1.0）
+├── CC0-1.0.txt         # CC0 1.0 法律文本
+├── README.md
+└── <slot>.wav          # 与槽位对应的音频文件（当前 14 个，约 270KB）
+server/internal/audioimport/   # Go 实现：WAV 编解码、处理管线、合成、manifest 校验
+server/cmd/audio-import/       # CLI：fixture / convert / synthesize / verify / inspect
+tools/audio-import/            # README、转换配置示例、合成 fixture 参数与薄封装脚本
+client/src/audio/              # 运行时 Web Audio 引擎、加载/兜底/声音池/混响/UI 控件
+docs/dev/audio-pipeline.md     # 本文档
+```
+
+`slots.json` 初始槽位（T38 扩展完整集合）：
+
+| 槽位 | 类别 | 关键音 | 循环 | 空间化 | 并发上限 | 优先级 | 说明 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `ui_click` | ui | 否 | 否 | 否 | 3 | 6 | UI 点击 |
+| `ui_confirm` | ui | **是** | 否 | 否 | 2 | 8 | 用户手势解锁后播放的关键确认音 |
+| `ui_error` | ui | 否 | 否 | 否 | 2 | 7 | UI 错误/拒绝 |
+| `weapon_fire_rifle` | weapon | **是** | 否 | 是 | 8 | 9 | 步枪开火 |
+| `weapon_fire_pistol` | weapon | 否 | 否 | 是 | 6 | 8 | 手枪开火 |
+| `weapon_reload` | weapon | **是** | 否 | 是 | 2 | 6 | 换弹机械声 |
+| `weapon_dry_fire` | weapon | 否 | 否 | 是 | 2 | 4 | 空仓击发 |
+| `player_footstep` | movement | **是** | 否 | 是 | 4 | 5 | 脚步 |
+| `player_jump` | movement | 否 | 否 | 是 | 2 | 4 | 跳跃/翻越 |
+| `hit_marker` | combat | **是** | 否 | 否 | 4 | 10 | 命中反馈 |
+| `damage_taken` | combat | 否 | 否 | 否 | 3 | 8 | 受伤反馈 |
+| `explosion` | combat | 否 | 否 | 是 | 4 | 9 | 爆炸 |
+| `vehicle_engine` | vehicle | 否 | 是 | 是 | 2 | 5 | 载具引擎循环 |
+| `ambience_wind` | ambient | 否 | 是 | 否 | 1 | 2 | 环境风声循环 |
+
+每个槽位在 `manifest.json` 中扩展记录：
+
+- 槽位元数据（与 `slots.json` 保持一致，CI 校验同步）
+- `asset.file`：相对 `shared/audio/` 的输出音频路径（仅允许 `.wav`/`.ogg`/`.opus`）
+- `asset.sha256`：文件 SHA-256（verify 时重新计算比对）
+- `asset.format`：容器、编码、采样率、声道、时长、峰值
+- `asset.source`：来源类型（`cc0` / `converted-original` / `procedural`）、来源说明、作者/来源 URL、许可、游戏版本（`converted-original` 必填）等
+- `asset.processing`：逐项处理步骤（至少一项；`converted-original` 必须包含非登记类的转换步骤）
+- 顶层 `compliance`：`rawGameAssetsIncluded=false`、原始音频策略与风险声明
+
+### 当前已入库音频来源
+
+当前 14 个槽位的 WAV 均由 `audio-import synthesize` 按 `slots.json` 中的 `synth` 配方确定性合成：`source.type=procedural`、`source.origin=project-generated`、`source.author="battlebit project"`、`source.license=CC0-1.0`，不含任何外部采样或游戏提取音频。详见 `shared/audio/README.md` 与 `LICENSE.md`。
+
+## 3. 工具：`tools/audio-import`
+
+Go 实现位于 `server/internal/audioimport` + `server/cmd/audio-import`，随 `go test ./...` / `go build ./...` 进入 CI。用法详见 `tools/audio-import/README.md`，常用命令：
+
+```bash
+# 生成合成 fixture 原始 WAV 到临时目录（严禁提交）
+./tools/audio-import/audio-import.sh fixture \
+  -spec tools/audio-import/fixtures/synthetic_tone.spec.json \
+  -out /tmp/raw-fixture.wav
+
+# converted-original 转换管线：重编码/裁剪/变调/EQ/响度/去尾/重命名 + manifest
+./tools/audio-import/audio-import.sh convert \
+  -in /tmp/raw-fixture.wav \
+  -out /tmp/audio-out/weapon_fire_example.wav \
+  -manifest /tmp/audio-out/manifest.json \
+  -config tools/audio-import/config/convert.example.json \
+  -source-kind converted-original \
+  -game-version 2.2.5-hotfix \
+  -slot weapon_fire_rifle
+
+# CC0 资源导入登记
+./tools/audio-import/audio-import.sh convert \
+  -in /tmp/cc0-source.wav -out shared/audio/example.wav \
+  -manifest shared/audio/manifest.json \
+  -source-kind cc0 -source-url "https://..." -author "Author" -license CC0-1.0 \
+  -slot example_slot
+
+# 重新生成项目内程序化 CC0 资源与 manifest
+./tools/audio-import/audio-import.sh synthesize -dir shared/audio
+
+# 校验 shared/audio 与 tools 合规（CI 门禁）
+./tools/audio-import/audio-import.sh verify \
+  -dir shared/audio -tools tools/audio-import
+
+# 查看 WAV 元数据
+./tools/audio-import/audio-import.sh inspect -in shared/audio/ui_confirm.wav
+```
+
+### 转换处理阶段（固定顺序）
+
+`trim`（裁剪）→ `trim_tail`（按 dBFS 阈值去尾并保留 padding）→ `pitch_shift`（变速重采样变调）→ `eq`（biquad：peak/lowshelf/highshelf/highpass/lowpass/bandpass）→ `loudness_normalize`（RMS 归一 + 峰值上限）→ `normalize_peak`（峰值归一）→ `fade`（边缘淡化）→ `reencode_resample`（重采样；输出统一 16-bit PCM mono WAV）→ `rename`（重命名记录）。
+
+`convert` 同时在 manifest 记录输入文件名与输入 SHA-256（输入原始文件本身不入库）。
+
+### 合规校验规则（`audio-import verify` + Go 测试）
+
+- **禁止原始音频/游戏包入库**：`shared/audio` 拒绝 `.pak/.ucas/.utoc/.uasset/.umap/.upk/.fsb/.bank/.bnk/.wem/.mp3/.flac/...` 与疑似未处理 `.raw.` 文件，拒绝原始解包文档与 `rawGameAssetsIncluded=true`。
+- **禁止未登记音频**：`shared/audio` 下所有 `.wav/.ogg/.opus` 文件必须被 manifest 引用且哈希/格式一致，否则失败。
+- **工具目录零音频**：`tools/audio-import` 下禁止提交任何音频/游戏包文件；合成 fixture 只生成到临时目录。
+- **来源记录完整**：每个槽位必须有来源记录与许可；`cc0` 需 `sourceUrl` + `author`；`converted-original` 需 `gameVersion` 且至少一项转换步骤。
+- **槽位一致**：`slots.json` 与 `manifest.json` 槽位元数据必须一致。
+- **CI**：`.github/workflows/ci.yml` 在 `go test ./...` 之外增加 `audio-import verify` 步骤，同时校验 `shared/audio` 与 `tools/audio-import`。
+
+## 4. 运行时音频引擎（`client/src/audio/`）
+
+实现基于 Web Audio API，但通过 `AudioContextLike` 抽象允许注入 fake 上下文做单元测试：
+
+- `manifest-data.ts` / `asset-urls.ts`：直接导入 `shared/audio/manifest.json` 与各 WAV 的 Vite 资源 URL（构建时作为独立文件输出，不内联到 JS）。
+- `engine.ts`：`AudioEngine`
+  - **加载策略**：`start()` 先加载所有 `key=true` 关键槽位；关键音就绪后再异步启动其余槽位加载，不阻塞 `start()`。`whenKeyReady()` / `whenAllReady()` 可用于测试/调试。
+  - **同步兜底**：资源缺失、fetch/解码失败、或播放时槽位仍在加载中，立即用 `synthesis.ts` 的纯 JS 程序化 DSP 生成对应槽位的 fallback `AudioBuffer`，不抛异常、不崩溃；失败状态记录在 debug 状态中。
+  - **声音池与并发**：全局 `maxVoices`（默认 24）与槽位 `maxConcurrent` 上限；槽位内达到上限时抢占该槽位最旧声音。
+  - **优先级**：全局池满时，若新声音优先级严格高于池中最低优先级，则抢占其中最早的声音；否则丢弃新声音并计入 `totalDropped`。
+  - **距离衰减**：`spatial=true` 且传入 `position` 时按监听者位置计算距离，`distance >= maxDistance` 丢弃；否则按 `ref / (ref + rolloff * (max(distance, ref) - ref))` 衰减；非空间槽位忽略距离。监听者默认原点，可用 `setListener()` 更新或通过 `PlayOptions.listener` 临时覆盖。
+  - **轻量混响**：可选（默认开）单个 `ConvolverNode` + 生成的 0.45s 衰减噪声 impulse + 0.18 send；`createConvolver` 不存在或创建失败时自动降级为干声，不影响播放。
+  - **音量与静音**：`setMasterVolume`、`setCategoryVolume(category, volume)`、`setMuted`，master/category 增益节点串联。
+  - **用户手势解锁**：`unlock()` 必须在点击等用户手势调用栈内调用（同步触发 `AudioContext.resume()`），等待关键音就绪后标记已解锁；未解锁时 `play()` 返回 `reason: "locked"`。
+  - **隐私/健壮**：无 `AudioContext` 环境（如部分测试/jsdom）优雅降级，`play()` 返回 `no-context`，不抛错。
+- `AudioControls.tsx`：嵌入 `App.tsx` 面板的控件；显示上下文状态、关键音就绪数、活跃声音、兜底次数；点击「启用音效并播放关键音」按钮（`data-testid="audio-unlock"`）触发 `unlock()` 并播放关键槽位 `ui_confirm`。
+- 调试 API：`window.__battlebitAudio` 暴露 `getDebugState()`（上下文状态、解锁状态、槽位加载状态、活跃声音、丢弃/抢占/兜底计数、`lastPlayed`）、`play(slotId, options)`、`unlock()`、`setMasterVolume()`、`setMuted()`；E2E 与线上排查共用。
+
+### 测试与 E2E
+
+- Go：`cd server && go test ./...`（`internal/audioimport` 与 `cmd/audio-import` 覆盖 WAV 编解码、合成 fixture 转换全流程、CC0/converted-original/procedural 来源校验、已提交 `shared/audio` 与生成结果逐字节同步、合规拒绝场景、CLI 端到端）。
+- 客户端单测（vitest）：`client/src/audio/engine.test.ts` 覆盖音效清单/manifest、关键音优先加载、其余异步加载、缺失/失败兜底、程序化 DSP 确定性、声音池与槽位并发上限、优先级抢占/丢弃、距离衰减与超出距离、监听者位置、用户手势解锁、音量控制、混响降级、无 AudioContext 降级。
+- 浏览器 E2E：`client/e2e/audio.spec.ts` + `client/playwright.audio.config.ts`（自动构建并 preview，Playwright Chromium 启动参数含 `--autoplay-policy=no-user-gesture-required`，但测试仍通过真实按钮点击手势触发解锁）。运行：
+
+```bash
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:audio
+```
+
+验证：点击 `audio-unlock` 后 `AudioContext` 状态为 `running`、`lastPlayed.slotId === "ui_confirm"` 且 `played === true`、关键槽位全部就绪、无页面异常。
+
+## 5. 后续扩展（T38）
+
+- 在 `shared/audio/slots.json` 增加完整游戏槽位，并在 Go 合成器或 `convert` 管线中登记来源。
+- 新槽位优先走 CC0 导入登记；无合适 CC0 时走 `converted-original` 转换管线（务必仅使用本地原版文件并只在临时目录保存原始输入）。
+- 修改 `slots.json` 或生成配方后运行 `audio-import synthesize -dir shared/audio` 更新文件与 manifest；提交前运行 `verify` 与全部测试。

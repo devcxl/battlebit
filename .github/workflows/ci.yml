@@ -29,3 +29,5 @@ jobs:
         working-directory: server
       - run: go run ./cmd/map-tool verify --source ../shared/maps/training-400m/source.json
         working-directory: server
+      - run: go run ./cmd/audio-import verify -dir ../shared/audio -tools ../tools/audio-import
+        working-directory: server

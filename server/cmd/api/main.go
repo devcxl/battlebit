@@ -57,11 +57,61 @@ func main() {
 		log.Fatalf("init auth service: %v", err)
 	}
 
+	oauthMockEnabled := boolEnv("GITHUB_OAUTH_MOCK", false)
+	oauthPublicURL := strings.TrimRight(getenv("OAUTH_PUBLIC_URL", "https://localhost"), "/")
+	oauthClientID := os.Getenv("GITHUB_OAUTH_CLIENT_ID")
+	oauthClientSecret := os.Getenv("GITHUB_OAUTH_CLIENT_SECRET")
+	var oauthProvider auth.OAuthProvider
+	var oauthMock *auth.MockGitHub
+	if oauthMockEnabled {
+		if oauthClientID == "" {
+			oauthClientID = "mock-client"
+		}
+		if oauthClientSecret == "" {
+			oauthClientSecret = "mock-secret"
+		}
+		oauthMock = auth.NewMockGitHub(oauthClientID, oauthClientSecret)
+		internalBase := getenv("OAUTH_INTERNAL_BASE_URL", "http://127.0.0.1:"+port)
+		oauthProvider = auth.NewMockGitHubProvider(oauthPublicURL, internalBase, oauthClientID, oauthClientSecret)
+	} else if oauthClientID != "" && oauthClientSecret != "" {
+		oauthProvider = auth.NewGitHubOAuthProvider(auth.GitHubOAuthConfig{
+			AuthorizeURL: os.Getenv("GITHUB_OAUTH_AUTHORIZE_URL"),
+			TokenURL:     os.Getenv("GITHUB_OAUTH_TOKEN_URL"),
+			UserInfoURL:  os.Getenv("GITHUB_OAUTH_USERINFO_URL"),
+			ClientID:     oauthClientID,
+			ClientSecret: oauthClientSecret,
+			CallbackURL:  getenv("GITHUB_OAUTH_CALLBACK_URL", oauthPublicURL+"/oauth2/callback/github"),
+		})
+	}
+	redirectURIs := splitList(os.Getenv("OAUTH_REDIRECT_URIS"))
+	if len(redirectURIs) == 0 {
+		redirectURIs = splitList(os.Getenv("CORS_ALLOWED_ORIGINS"))
+	}
+	if len(redirectURIs) == 0 {
+		redirectURIs = []string{
+			"https://localhost",
+			"https://127.0.0.1",
+			"http://localhost:5173",
+			"http://127.0.0.1:5173",
+		}
+	}
+	providers := map[string]auth.OAuthProvider{}
+	if oauthProvider != nil {
+		providers[auth.ProviderGitHub] = oauthProvider
+	}
+	service.ConfigureOAuth(auth.OAuthConfig{
+		Providers:           providers,
+		AllowedRedirectURIs: redirectURIs,
+		StateTTL:            durationEnv("OAUTH_STATE_TTL", 10*time.Minute),
+		CodeTTL:             durationEnv("OAUTH_CODE_TTL", 60*time.Second),
+	})
+
 	cfg := api.Config{
 		Auth:            service,
 		RefreshTTL:      refreshTTL,
 		CookieSecure:    boolEnv("COOKIE_SECURE", true),
 		AllowedOrigins:  splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
+		OAuthMock:       oauthMock,
 		ServersGameURL:  getenv("GAME_INTERNAL_URL", "http://game:8081"),
 		ServiceToken:    getenv("SERVICE_TOKEN", servicetoken.DefaultDevToken),
 		ServersCacheTTL: durationEnv("SERVERS_CACHE_TTL", 1500*time.Millisecond),

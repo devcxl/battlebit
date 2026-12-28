@@ -177,3 +177,83 @@ func TestDecodeRejectsWrongMessageTypeAndTruncation(t *testing.T) {
 		t.Fatal("DecodeEvent should reject wrong message type")
 	}
 }
+
+func TestAuthorityStateRoundTripAndRejectTrailing(t *testing.T) {
+	st := AuthorityState{
+		Tick: 10, PlayerID: 3, LastProcessedSeq: 99,
+		Pos: Vec3{X: 1.25, Y: 0.5, Z: -2.75},
+		Vel: Vec3{X: 0, Y: 0, Z: -4.5},
+		Yaw: 1.5, Pitch: -0.25,
+		Flags: AuthorityFlagGrounded, Stamina: 42,
+	}
+	wire := EncodeAuthorityState(st)
+	dec, err := DecodeAuthorityState(wire)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if dec.Tick != st.Tick || dec.PlayerID != st.PlayerID || dec.LastProcessedSeq != st.LastProcessedSeq ||
+		dec.Flags != st.Flags || dec.Stamina != st.Stamina {
+		t.Fatalf("header mismatch: %+v vs %+v", dec, st)
+	}
+	if math.Abs(dec.Pos.X-st.Pos.X) > 0.02 || math.Abs(dec.Pos.Z-st.Pos.Z) > 0.02 ||
+		math.Abs(dec.Vel.Z-st.Vel.Z) > 0.01 || math.Abs(dec.Yaw-st.Yaw) > 0.01 {
+		t.Fatalf("payload mismatch: %+v vs %+v", dec, st)
+	}
+	if _, err := DecodeAuthorityState(append(append([]byte(nil), wire...), 0)); err == nil {
+		t.Fatal("expected trailing bits to be rejected")
+	}
+	if _, err := DecodeAuthorityState(wire[:len(wire)-1]); err == nil {
+		t.Fatal("expected truncated authority state to be rejected")
+	}
+}
+
+func TestDecodeInputRejectsTrailingPositionPayload(t *testing.T) {
+	frame := EncodeInput(ClientInput{Seq: 1, ClientTick: 1, MoveZ: -1})
+	tampered := append(append([]byte(nil), frame...), 0x01, 0x02, 0x03)
+	if _, err := DecodeInput(tampered); err == nil {
+		t.Fatal("expected trailing bytes (position payload) to be rejected")
+	}
+}
+
+func TestSnapshotAckRoundTripAndHeader(t *testing.T) {
+	ack := SnapshotAck{Tick: 1234, Flags: SnapshotAckFlagKeyframeRequest}
+	wire := EncodeSnapshotAck(ack)
+	if len(wire) != 6 {
+		t.Fatalf("snapshot ack length = %d, want 6", len(wire))
+	}
+	dec, err := DecodeSnapshotAck(wire)
+	if err != nil {
+		t.Fatalf("decode ack: %v", err)
+	}
+	if dec != ack {
+		t.Fatalf("decoded ack = %+v, want %+v", dec, ack)
+	}
+	if _, err := DecodeSnapshotAck(wire[:len(wire)-1]); err == nil {
+		t.Fatal("truncated snapshot ack must fail")
+	}
+	if _, err := DecodeSnapshotAck(append(append([]byte(nil), wire...), 0)); err == nil {
+		t.Fatal("snapshot ack with trailing bits must fail")
+	}
+	if _, err := DecodeSnapshotAck([]byte{byte(MessageSnapshot)}); err == nil {
+		t.Fatal("wrong message type must fail")
+	}
+
+	keyframe := EncodeSnapshot(Snapshot{Tick: 42})
+	tick, base, err := SnapshotHeader(keyframe)
+	if err != nil || tick != 42 || base != 0 {
+		t.Fatalf("keyframe header tick=%d base=%d err=%v", tick, base, err)
+	}
+	baseSnap := Snapshot{Tick: 42, Entities: []EntityState{{ID: 1, Health: 100}}}
+	next := Snapshot{Tick: 43, Entities: []EntityState{{ID: 1, Health: 90}}}
+	delta, err := EncodeSnapshotDelta(baseSnap, next)
+	if err != nil {
+		t.Fatalf("encode delta: %v", err)
+	}
+	tick, base, err = SnapshotHeader(delta)
+	if err != nil || tick != 43 || base != 42 {
+		t.Fatalf("delta header tick=%d base=%d err=%v", tick, base, err)
+	}
+	if _, _, err := SnapshotHeader([]byte{byte(MessageError)}); err == nil {
+		t.Fatal("SnapshotHeader must reject wrong message type")
+	}
+}

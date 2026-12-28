@@ -108,6 +108,27 @@ func (w *World) Size() float64 { return w.size }
 // CellSize returns the static-box spatial hash cell size in meters.
 func (w *World) CellSize() float64 { return w.cellSize }
 
+// PlayableSize returns the playable square edge length in meters.
+func (w *World) PlayableSize() float64 {
+	if w.pkg.PlayableSize > 0 {
+		return w.pkg.PlayableSize
+	}
+	return w.size
+}
+
+// MapID returns the baked map identifier.
+func (w *World) MapID() string { return w.pkg.MapID }
+
+// SpawnZones returns the baked team spawn zones.
+func (w *World) SpawnZones() []mapbake.SpawnZone {
+	return append([]mapbake.SpawnZone(nil), w.pkg.SpawnZones...)
+}
+
+// ControlPoints returns the baked control points.
+func (w *World) ControlPoints() []mapbake.ControlPoint {
+	return append([]mapbake.ControlPoint(nil), w.pkg.ControlPoints...)
+}
+
 // Bounds returns the baked world bounds.
 func (w *World) Bounds() mapbake.Box3 { return w.pkg.Bounds }
 

@@ -1,0 +1,495 @@
+import {
+  Button,
+  MessageType,
+  PROTOCOL_VERSION,
+  decodeAuthorityState,
+  decodeErrorMessage,
+  decodeEvent,
+  decodeHandshakeAck,
+  decodeSnapshot,
+  decodeSnapshotHeader,
+  encodeHandshake,
+  encodeInput,
+  encodeSnapshotAck,
+  SnapshotAckFlags,
+  type AuthorityState,
+  type ClientInput,
+  type Snapshot,
+} from '../protocol';
+import type { CollisionWorld, Vec3 } from './collision';
+import { loadDefaultCollisionWorld } from './default-world';
+import { FIXED_DT, type MoveConfig, type PlayerMoveState } from './movement';
+import { MovementPredictor } from './predictor';
+
+export type GameSessionStatus = 'idle' | 'connecting' | 'connected' | 'closed' | 'error';
+
+export interface GameSessionDebug {
+  status: GameSessionStatus;
+  error: string | null;
+  url: string;
+  playerId: number;
+  serverTick: number;
+  lastProcessedSeq: number;
+  nextSeq: number;
+  pendingInputs: number;
+  predictedPos: Vec3 | null;
+  displayedPos: Vec3 | null;
+  authoritativePos: Vec3 | null;
+  predictedYaw: number;
+  grounded: boolean;
+  latencyMs: number;
+  entities: number;
+  corrections: number;
+  lastCorrection: number;
+}
+
+export interface VirtualInput {
+  moveX: number;
+  moveZ: number;
+  yaw: number;
+  pitch: number;
+  buttons: number;
+}
+
+export interface GameSessionOptions {
+  token: string;
+  url?: string;
+  world?: CollisionWorld;
+  config?: MoveConfig;
+  clientVersion?: string;
+  attachKeyboard?: boolean;
+}
+
+function sendableBytes(data: Uint8Array): ArrayBuffer {
+  const copy = new Uint8Array(data.length);
+  copy.set(data);
+  return copy.buffer;
+}
+
+export function defaultGameUrl(): string {
+  if (typeof window === 'undefined') return 'ws://localhost:8081/ws';
+  const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
+  return `${scheme}://${window.location.host}/ws`;
+}
+
+/**
+ * Browser WebSocket client for the authoritative gateway. Handles handshake,
+ * heartbeat pong, 60Hz input submission, local prediction and authority
+ * reconciliation, plus snapshot/event decoding for debug/rendering.
+ */
+export class GameSession {
+  readonly world: CollisionWorld;
+  readonly predictor: MovementPredictor;
+  readonly url: string;
+
+  private readonly token: string;
+  private readonly clientVersion: string;
+  private readonly attachKeyboardEnabled: boolean;
+  private ws: WebSocket | null = null;
+  private status: GameSessionStatus = 'idle';
+  private error: string | null = null;
+  private seq = 0;
+  private clientTick = 0;
+  private lastAuthority: AuthorityState | null = null;
+  private snapshot: Snapshot | null = null;
+  private snapshotHistory = new Map<number, Snapshot>();
+  private sentAt = new Map<number, number>();
+  private latencyMs = 0;
+  private tickTimer: ReturnType<typeof setTimeout> | null = null;
+  private keys = new Set<string>();
+  private input: VirtualInput = { moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0 };
+  private connectResolve: (() => void) | null = null;
+  private connectReject: ((err: Error) => void) | null = null;
+  private keyboardAttached = false;
+  private debugInstalled = false;
+
+  constructor(options: GameSessionOptions) {
+    this.token = options.token;
+    this.url = options.url ?? defaultGameUrl();
+    this.world = options.world ?? loadDefaultCollisionWorld();
+    this.predictor = new MovementPredictor(this.world, { config: options.config });
+    this.clientVersion = options.clientVersion ?? 'battlebit-client-t8';
+    this.attachKeyboardEnabled = options.attachKeyboard ?? true;
+  }
+
+  connect(): Promise<void> {
+    if (typeof WebSocket === 'undefined') {
+      return Promise.reject(new Error('WebSocket is not available in this environment'));
+    }
+    if (this.status === 'connecting' || this.status === 'connected') {
+      return Promise.resolve();
+    }
+    this.status = 'connecting';
+    this.error = null;
+    return new Promise<void>((resolve, reject) => {
+      this.connectResolve = resolve;
+      this.connectReject = reject;
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(this.url);
+      } catch (err) {
+        reject(err instanceof Error ? err : new Error(String(err)));
+        this.status = 'error';
+        return;
+      }
+      ws.binaryType = 'arraybuffer';
+      this.ws = ws;
+      ws.onopen = () => {
+        try {
+          ws.send(
+            sendableBytes(
+              encodeHandshake({
+                version: PROTOCOL_VERSION,
+                accessToken: this.token,
+                clientVersion: this.clientVersion,
+                capabilities: 0,
+                nonce: 0,
+              }),
+            ),
+          );
+        } catch (err) {
+          this.fail(err instanceof Error ? err.message : String(err));
+        }
+      };
+      ws.onmessage = (event: MessageEvent) => {
+        if (typeof event.data === 'string') return;
+        let data: Uint8Array;
+        if (event.data instanceof ArrayBuffer) {
+          data = new Uint8Array(event.data);
+        } else if (ArrayBuffer.isView(event.data)) {
+          data = new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength);
+        } else {
+          return;
+        }
+        try {
+          this.handleFrame(data);
+        } catch (err) {
+          this.fail(err instanceof Error ? err.message : String(err));
+        }
+      };
+      ws.onerror = () => {
+        if (this.status !== 'connected') this.fail('websocket connection error');
+      };
+      ws.onclose = () => {
+        if (this.status === 'connecting') {
+          this.fail('websocket closed during handshake');
+          return;
+        }
+        if (this.status === 'connected') {
+          this.status = 'closed';
+        }
+        this.stopLoop();
+        this.cleanupKeyboard();
+        this.removeDebugWindow();
+      };
+    });
+  }
+
+  disconnect(): void {
+    this.stopLoop();
+    this.cleanupKeyboard();
+    this.removeDebugWindow();
+    if (this.ws) {
+      try {
+        this.ws.close(1000, 'client closed');
+      } catch {
+        // Ignore close errors.
+      }
+      this.ws = null;
+    }
+    if (this.status !== 'error') this.status = 'closed';
+    if (this.connectReject) {
+      const reject = this.connectReject;
+      this.connectResolve = null;
+      this.connectReject = null;
+      reject(new Error('disconnected'));
+    }
+  }
+
+  setVirtualInput(partial: Partial<VirtualInput>): void {
+    this.input = { ...this.input, ...partial };
+  }
+
+  getDebug(): GameSessionDebug {
+    const hasAuth = this.predictor.hasAuthority;
+    const pred: PlayerMoveState | null = hasAuth ? this.predictor.getPredictedState() : null;
+    const disp: PlayerMoveState | null = hasAuth ? this.predictor.getDisplayState() : null;
+    return {
+      status: this.status,
+      error: this.error,
+      url: this.url,
+      playerId: this.predictor.playerId,
+      serverTick: this.lastAuthority?.tick ?? 0,
+      lastProcessedSeq: this.predictor.lastProcessedSeq,
+      nextSeq: this.seq,
+      pendingInputs: this.predictor.pendingCount(),
+      predictedPos: pred ? { ...pred.pos } : null,
+      displayedPos: disp ? { ...disp.pos } : null,
+      authoritativePos: this.lastAuthority
+        ? {
+            x: this.lastAuthority.pos.x,
+            y: this.lastAuthority.pos.y,
+            z: this.lastAuthority.pos.z,
+          }
+        : null,
+      predictedYaw: pred?.yaw ?? 0,
+      grounded: pred?.grounded ?? true,
+      latencyMs: Math.round(this.latencyMs),
+      entities: this.snapshot?.entities.length ?? 0,
+      corrections: this.predictor.correctionCount,
+      lastCorrection: this.predictor.lastCorrection,
+    };
+  }
+
+  private handleFrame(data: Uint8Array): void {
+    if (data.length === 0) {
+      // Server heartbeat: respond with an empty pong frame.
+      if (this.ws && this.ws.readyState === 1) {
+        this.ws.send(new ArrayBuffer(0));
+      }
+      return;
+    }
+    switch (data[0]) {
+      case MessageType.HandshakeAck: {
+        const ack = decodeHandshakeAck(data);
+        if (!ack.accepted) {
+          this.fail(`handshake rejected: ${ack.errorCode} ${ack.message}`);
+          return;
+        }
+        this.status = 'connected';
+        this.error = null;
+        if (this.attachKeyboardEnabled) this.attachKeyboard();
+        this.installDebugWindow();
+        this.startLoop();
+        if (this.connectResolve) {
+          const resolve = this.connectResolve;
+          this.connectResolve = null;
+          this.connectReject = null;
+          resolve();
+        }
+        break;
+      }
+      case MessageType.AuthorityState: {
+        const auth = decodeAuthorityState(data);
+        this.lastAuthority = auth;
+        this.predictor.applyAuthority(auth);
+        const t = this.sentAt.get(auth.lastProcessedSeq);
+        if (t !== undefined) {
+          this.latencyMs = Math.max(0, performance.now() - t);
+          this.sentAt.delete(auth.lastProcessedSeq);
+          for (const seq of this.sentAt.keys()) {
+            if (seq <= auth.lastProcessedSeq) this.sentAt.delete(seq);
+          }
+        }
+        // Wait for the first authority state before sending inputs so local
+        // prediction starts from the authoritative spawn.
+        break;
+      }
+      case MessageType.Snapshot: {
+        this.handleSnapshotFrame(data);
+        break;
+      }
+      case MessageType.Event: {
+        decodeEvent(data);
+        break;
+      }
+      case MessageType.Error: {
+        const em = decodeErrorMessage(data);
+        this.fail(`server error ${em.code}: ${em.message}`);
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  private handleSnapshotFrame(data: Uint8Array): void {
+    let header: { tick: number; baselineTick: number };
+    try {
+      header = decodeSnapshotHeader(data);
+    } catch {
+      return;
+    }
+    let snap: Snapshot;
+    if (header.baselineTick === 0) {
+      try {
+        snap = decodeSnapshot(data);
+      } catch {
+        this.requestKeyframe();
+        return;
+      }
+    } else {
+      const base = this.snapshotHistory.get(header.baselineTick);
+      if (!base) {
+        this.requestKeyframe();
+        return;
+      }
+      try {
+        snap = decodeSnapshot(data, base);
+      } catch {
+        this.requestKeyframe();
+        return;
+      }
+    }
+    this.snapshot = snap;
+    this.snapshotHistory.set(snap.tick, snap);
+    while (this.snapshotHistory.size > 16) {
+      const oldest = this.snapshotHistory.keys().next().value;
+      if (oldest === undefined) break;
+      this.snapshotHistory.delete(oldest);
+    }
+    this.sendSnapshotAck(snap.tick, 0);
+  }
+
+  private requestKeyframe(): void {
+    this.sendSnapshotAck(this.snapshot?.tick ?? 0, SnapshotAckFlags.KeyframeRequest);
+  }
+
+  private sendSnapshotAck(tick: number, flags: number): void {
+    if (!this.ws || this.ws.readyState !== 1) return;
+    try {
+      this.ws.send(sendableBytes(encodeSnapshotAck({ tick, flags })));
+    } catch {
+      // The close handler will transition status.
+    }
+  }
+
+  private fail(message: string): void {
+    this.error = message;
+    this.status = 'error';
+    this.stopLoop();
+    this.cleanupKeyboard();
+    if (this.connectReject) {
+      const reject = this.connectReject;
+      this.connectResolve = null;
+      this.connectReject = null;
+      reject(new Error(message));
+    }
+    if (this.ws) {
+      try {
+        this.ws.close();
+      } catch {
+        // Ignore close errors.
+      }
+    }
+  }
+
+  private startLoop(): void {
+    if (this.tickTimer !== null) return;
+    const loop = () => {
+      this.tickTimer = null;
+      if (!this.ws || this.ws.readyState !== 1) return;
+      this.updateInputFromKeys();
+      this.predictor.update(FIXED_DT);
+      if (this.predictor.hasAuthority) {
+        this.seq += 1;
+        this.clientTick += 1;
+        const input: ClientInput = {
+          seq: this.seq,
+          clientTick: this.clientTick,
+          moveX: this.input.moveX,
+          moveZ: this.input.moveZ,
+          yaw: this.input.yaw,
+          pitch: this.input.pitch,
+          buttons: this.input.buttons,
+        };
+        this.predictor.applyLocalInput(input);
+        this.sentAt.set(input.seq, performance.now());
+        if (this.sentAt.size > 240) {
+          const oldest = this.sentAt.keys().next().value;
+          if (oldest !== undefined) this.sentAt.delete(oldest);
+        }
+        try {
+          this.ws.send(sendableBytes(encodeInput(input)));
+        } catch {
+          // The close handler will transition status.
+        }
+      }
+      this.tickTimer = setTimeout(loop, 1000 / 60);
+    };
+    loop();
+  }
+
+  private stopLoop(): void {
+    if (this.tickTimer !== null) {
+      clearTimeout(this.tickTimer);
+      this.tickTimer = null;
+    }
+  }
+
+  private updateInputFromKeys(): void {
+    if (!this.attachKeyboardEnabled) return;
+    const k = this.keys;
+    let moveX = 0;
+    let moveZ = 0;
+    if (k.has('KeyW') || k.has('ArrowUp')) moveZ -= 1;
+    if (k.has('KeyS') || k.has('ArrowDown')) moveZ += 1;
+    if (k.has('KeyD') || k.has('ArrowRight')) moveX += 1;
+    if (k.has('KeyA') || k.has('ArrowLeft')) moveX -= 1;
+    let buttons = 0;
+    if (k.has('ShiftLeft') || k.has('ShiftRight')) buttons |= Button.Sprint;
+    if (k.has('Space')) buttons |= Button.Jump;
+    this.input = { ...this.input, moveX, moveZ, buttons };
+  }
+
+  private attachKeyboard(): void {
+    if (this.keyboardAttached || typeof window === 'undefined') return;
+    window.addEventListener('keydown', this.onKeyDown);
+    window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur);
+    this.keyboardAttached = true;
+  }
+
+  private cleanupKeyboard(): void {
+    if (!this.keyboardAttached || typeof window === 'undefined') return;
+    window.removeEventListener('keydown', this.onKeyDown);
+    window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onBlur);
+    this.keyboardAttached = false;
+    this.keys.clear();
+  }
+
+  private onKeyDown = (event: KeyboardEvent): void => {
+    const target = event.target as HTMLElement | null;
+    const tag = target?.tagName?.toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    this.keys.add(event.code);
+    if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
+  };
+
+  private onKeyUp = (event: KeyboardEvent): void => {
+    this.keys.delete(event.code);
+  };
+
+  private onBlur = (): void => {
+    this.keys.clear();
+  };
+
+  private installDebugWindow(): void {
+    if (this.debugInstalled || typeof window === 'undefined') return;
+    const w = window as unknown as {
+      __netDebug?: {
+        getDebug: () => GameSessionDebug;
+        setVirtualInput: (partial: Partial<VirtualInput>) => void;
+        disconnect: () => void;
+        session: GameSession;
+      };
+    };
+    w.__netDebug = {
+      getDebug: () => this.getDebug(),
+      setVirtualInput: (partial) => this.setVirtualInput(partial),
+      disconnect: () => this.disconnect(),
+      session: this,
+    };
+    this.debugInstalled = true;
+  }
+
+  private removeDebugWindow(): void {
+    if (!this.debugInstalled || typeof window === 'undefined') return;
+    const w = window as unknown as {
+      __netDebug?: { session?: GameSession };
+    };
+    if (w.__netDebug?.session === this) delete w.__netDebug;
+    this.debugInstalled = false;
+  }
+}

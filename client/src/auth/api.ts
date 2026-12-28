@@ -4,6 +4,13 @@ export interface User {
   preferredClass: string;
 }
 
+export interface SessionResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: User;
+}
+
 export interface ServerInfo {
   id: string;
   map: string;
@@ -14,11 +21,9 @@ export interface ServerInfo {
   queue: number;
 }
 
-export interface SessionResponse {
-  accessToken: string;
-  tokenType: string;
-  expiresIn: number;
-  user: User;
+export interface IdentityInfo {
+  provider: string;
+  hasPassword?: boolean;
 }
 
 export class ApiError extends Error {
@@ -168,6 +173,83 @@ export async function fetchMe(): Promise<User> {
   return data;
 }
 
+async function requestWithRefresh(path: string, options: RequestOptions = {}): Promise<Response> {
+  let res = await request(path, options);
+  if (res.status === 401) {
+    const refreshed = await refreshSession();
+    if (!refreshed) throw new ApiError(401, 'unauthorized');
+    res = await request(path, options);
+  }
+  return res;
+}
+
+export async function exchangeOAuthCode(code: string): Promise<SessionResponse> {
+  const res = await request('/api/auth/oauth/exchange', {
+    method: 'POST',
+    body: { code },
+    token: null,
+  });
+  if (!res.ok) throw await toApiError(res);
+  const data: unknown = await res.json();
+  if (!isSession(data)) throw new ApiError(500, 'invalid response');
+  setAccessToken(data.accessToken);
+  return data;
+}
+
+export async function fetchIdentities(): Promise<IdentityInfo[]> {
+  const res = await requestWithRefresh('/api/me/identities');
+  if (!res.ok) throw await toApiError(res);
+  const data = (await res.json()) as { identities?: unknown };
+  if (!Array.isArray(data.identities)) throw new ApiError(500, 'invalid response');
+  const out: IdentityInfo[] = [];
+  for (const item of data.identities) {
+    if (!item || typeof item !== 'object') throw new ApiError(500, 'invalid response');
+    const rec = item as Record<string, unknown>;
+    if (typeof rec.provider !== 'string') throw new ApiError(500, 'invalid response');
+    out.push({
+      provider: rec.provider,
+      hasPassword: typeof rec.hasPassword === 'boolean' ? rec.hasPassword : undefined,
+    });
+  }
+  return out;
+}
+
+export async function beginOAuthBind(provider: string, redirectUri: string): Promise<string> {
+  const res = await requestWithRefresh(`/api/me/identities/${encodeURIComponent(provider)}/bind`, {
+    method: 'POST',
+    body: { redirectUri },
+  });
+  if (!res.ok) throw await toApiError(res);
+  const data = (await res.json()) as { authorizeUrl?: unknown };
+  if (typeof data.authorizeUrl !== 'string' || !data.authorizeUrl) {
+    throw new ApiError(500, 'invalid response');
+  }
+  return data.authorizeUrl;
+}
+
+export async function unlinkOAuth(provider: string): Promise<void> {
+  const res = await requestWithRefresh(`/api/me/identities/${encodeURIComponent(provider)}`, {
+    method: 'DELETE',
+  });
+  if (!res.ok) throw await toApiError(res);
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  const res = await requestWithRefresh('/api/me/password', {
+    method: 'POST',
+    body: { currentPassword, newPassword },
+  });
+  if (!res.ok) throw await toApiError(res);
+}
+
+export async function resetPasswordWithOAuth(newPassword: string): Promise<void> {
+  const res = await requestWithRefresh('/api/auth/reset-password', {
+    method: 'POST',
+    body: { newPassword },
+  });
+  if (!res.ok) throw await toApiError(res);
+}
+
 function isServer(value: unknown): value is ServerInfo {
   if (!value || typeof value !== 'object') return false;
   const s = value as Record<string, unknown>;
@@ -183,12 +265,7 @@ function isServer(value: unknown): value is ServerInfo {
 }
 
 export async function fetchServers(): Promise<ServerInfo[]> {
-  let res = await request('/api/servers');
-  if (res.status === 401) {
-    const refreshed = await refreshSession();
-    if (!refreshed) throw new ApiError(401, 'unauthorized');
-    res = await request('/api/servers');
-  }
+  const res = await requestWithRefresh('/api/servers');
   if (!res.ok) throw await toApiError(res);
   const data = (await res.json()) as { servers?: unknown };
   if (!Array.isArray(data.servers) || !data.servers.every(isServer)) {
@@ -197,8 +274,25 @@ export async function fetchServers(): Promise<ServerInfo[]> {
   return data.servers;
 }
 
+const errorMessages: Record<string, string> = {
+  invalid_code: '登录码无效或已过期，请重新登录',
+  oauth_denied: '已取消 GitHub 授权',
+  oauth_failed: 'GitHub 登录失败，请重试',
+  identity_taken: '该 GitHub 账号已绑定其他用户',
+  oauth_login_required: '请先通过 GitHub 登录后再重设密码',
+  identity_not_found: '尚未绑定该登录方式',
+  last_identity: '至少保留一种登录方式',
+  invalid_redirect_uri: '回调地址不在白名单中',
+  oauth_not_configured: 'GitHub 登录尚未配置',
+  no_local_identity: '当前账号没有本地密码身份',
+};
+
+export function oauthErrorText(code: string): string {
+  return errorMessages[code] ?? code;
+}
+
 export function errorText(err: unknown): string {
-  if (err instanceof ApiError) return err.code;
+  if (err instanceof ApiError) return oauthErrorText(err.code);
   if (err instanceof Error && err.message) return err.message;
   return 'request failed';
 }

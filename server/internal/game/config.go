@@ -5,7 +5,9 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/auth"
+	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
@@ -87,20 +89,28 @@ type Config struct {
 	// AllowedOrigins lists extra browser Origins accepted for WS/WebTransport.
 	// Same-host origins are always accepted.
 	AllowedOrigins []string
-	// RoomName is the fallback room name reported in stats when no rooms are
-	// active. Default "room-1".
+	// RoomName is the name of the initial minimal room. Default "room-1".
 	RoomName string
+	// WebTransportPath is the URL path served over HTTP/3 for WebTransport.
+	// Default "/webtransport".
+	WebTransportPath string
+	// WriteTimeout bounds reliable writes to a peer. Default 5s.
+	WriteTimeout time.Duration
+	// MapPath overrides the baked collision package used by the room. Defaults
+	// to the repository's training-400m collision package.
+	MapPath string
+	// SimSeed seeds the deterministic room simulation. Default 1.
+	SimSeed int64
+	// RoomInputLimits overrides per-player room input validation limits.
+	RoomInputLimits simroom.InputLimits
+	// RoomAOI overrides room interest management/snapshot settings.
+	RoomAOI aoi.Config
 	// RoomPool configures the official room pool (map, mode, max players,
 	// full-room policy, empty-room reclaim delay).
 	RoomPool RoomPoolConfig
 	// ServiceToken authenticates /internal/* requests (X-Service-Token header).
 	// Defaults to servicetoken.DefaultDevToken when empty.
 	ServiceToken string
-	// WebTransportPath is the URL path served over HTTP/3 for WebTransport.
-	// Default "/webtransport".
-	WebTransportPath string
-	// WriteTimeout bounds reliable writes to a peer. Default 5s.
-	WriteTimeout time.Duration
 }
 
 func (c Config) normalize() (Config, error) {
@@ -132,6 +142,15 @@ func (c Config) normalize() (Config, error) {
 	}
 	if c.WriteTimeout <= 0 {
 		c.WriteTimeout = 5 * time.Second
+	}
+	if c.MapPath == "" {
+		c.MapPath = simroom.DefaultMapPath()
+	}
+	if c.MapPath == "" {
+		return c, errors.New("game.Config.MapPath: default collision map not found")
+	}
+	if c.SimSeed == 0 {
+		c.SimSeed = 1
 	}
 	if c.ServiceToken == "" {
 		c.ServiceToken = servicetoken.DefaultDevToken

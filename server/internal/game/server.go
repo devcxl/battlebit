@@ -17,6 +17,7 @@ import (
 	"github.com/quic-go/quic-go/http3"
 	"github.com/quic-go/webtransport-go"
 
+	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
@@ -33,7 +34,7 @@ type Stats struct {
 
 // Server is the game network gateway: HTTP handler for WebSocket + health/
 // internal endpoints, plus a WebTransport (HTTP/3 over UDP) endpoint. It owns
-// sessions and the initial minimal room.
+// sessions and the official room pool.
 type Server struct {
 	cfg      Config
 	verifier TokenVerifier
@@ -43,7 +44,6 @@ type Server struct {
 	sessions      map[string]*Session
 	closed        bool
 	nextSessionID atomic.Uint64
-	nextPlayerID  atomic.Uint32
 
 	totalAccepted atomic.Uint64
 	totalRejected atomic.Uint64
@@ -60,7 +60,7 @@ func NewServer(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	pool, err := newRoomPool(normalized.RoomPool)
+	pool, err := newRoomPool(normalized.RoomPool, normalized.MapPath, normalized.SimSeed, normalized.RoomInputLimits, normalized.RoomAOI)
 	if err != nil {
 		return nil, fmt.Errorf("init room pool: %w", err)
 	}
@@ -111,6 +111,10 @@ func (s *Server) requireServiceToken(c *gin.Context) {
 	}
 	c.Next()
 }
+
+// RoomSimulation returns the first active room's authoritative simulation
+// (tests/debug compatibility helper).
+func (s *Server) RoomSimulation() *simroom.Room { return s.pool.FirstSimulation() }
 
 // ActiveSessions returns the number of authenticated sessions currently open.
 func (s *Server) ActiveSessions() int {
@@ -224,8 +228,8 @@ func (s *Server) ServeWebTransport(conn net.PacketConn, tlsConf *tls.Config) err
 	return <-errCh
 }
 
-// Close stops WebTransport, closes all sessions, and waits for session
-// goroutines to exit. It is safe to call more than once.
+// Close stops WebTransport, closes all sessions, stops room goroutines and
+// waits for session goroutines to exit. It is safe to call more than once.
 func (s *Server) Close() error {
 	s.mu.Lock()
 	if s.closed {

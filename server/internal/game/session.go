@@ -12,6 +12,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/protocol"
+	simroom "github.com/devcxl/battlebit/server/internal/room"
 )
 
 // Session is one authenticated game connection.
@@ -25,7 +26,7 @@ type Session struct {
 	queuedAtHandshake bool
 
 	id       string
-	playerID uint32
+	playerID atomic.Uint32
 	userID   string
 	tokenSID string
 
@@ -46,7 +47,6 @@ func newSession(parent context.Context, srv *Server, tr transport, claims *auth.
 		server:    srv,
 		transport: tr,
 		id:        fmt.Sprintf("s%d", srv.nextSessionID.Add(1)),
-		playerID:  srv.nextPlayerID.Add(1),
 		userID:    claims.Subject,
 		tokenSID:  claims.SessionID,
 		limiter:   newTokenBucket(srv.cfg.Limits.RateBurst, srv.cfg.Limits.RatePerSecond, time.Now()),
@@ -59,7 +59,7 @@ func newSession(parent context.Context, srv *Server, tr transport, claims *auth.
 }
 
 // PlayerID returns the session's room entity id.
-func (s *Session) PlayerID() uint32 { return s.playerID }
+func (s *Session) PlayerID() uint32 { return s.playerID.Load() }
 
 func (s *Session) setRoom(room *Room) {
 	s.roomMu.Lock()
@@ -85,7 +85,7 @@ func (s *Session) announceJoin() {
 		return
 	}
 	s.announced = true
-	playerID := s.playerID
+	playerID := s.playerID.Load()
 	s.roomMu.Unlock()
 	room.announceJoin(playerID)
 }
@@ -123,6 +123,18 @@ func (s *Session) sendReliable(frame []byte) error {
 	ctx, cancel := context.WithTimeout(s.ctx, s.server.cfg.WriteTimeout)
 	defer cancel()
 	return s.transport.SendReliable(ctx, frame)
+}
+
+func (s *Session) sendReliableTimeout(frame []byte, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(s.ctx, timeout)
+	defer cancel()
+	return s.transport.SendReliable(ctx, frame)
+}
+
+func (s *Session) sendDatagramTimeout(frame []byte, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(s.ctx, timeout)
+	defer cancel()
+	return s.transport.SendDatagram(ctx, frame)
 }
 
 func (s *Session) sendError(code protocol.ErrorCode, msg string) {
@@ -180,6 +192,33 @@ func (s *Session) loop() {
 	}
 }
 
+// handleRoomInput submits a decoded input to the authoritative room and maps
+// validation failures to protocol errors. Stale duplicates are ignored.
+func (s *Session) handleRoomInput(input protocol.ClientInput) bool {
+	room := s.getRoom()
+	if room == nil {
+		// Queued sessions may send inputs before assignment; ignore them.
+		return true
+	}
+	err := room.recordInput(s.playerID.Load(), input)
+	if err == nil {
+		return true
+	}
+	switch {
+	case errors.Is(err, simroom.ErrStaleInput):
+		return true
+	case errors.Is(err, simroom.ErrInputRateLimited):
+		s.sendError(protocol.ErrorRateLimited, "input rate limit exceeded")
+		return false
+	case errors.Is(err, simroom.ErrInvalidInput):
+		s.sendError(protocol.ErrorInvalidMessage, "invalid client input")
+		return false
+	default:
+		s.sendError(protocol.ErrorInvalidMessage, "invalid client input")
+		return false
+	}
+}
+
 // handleInbound processes one message and reports whether the session should
 // stay alive.
 func (s *Session) handleInbound(in inbound) bool {
@@ -213,10 +252,7 @@ func (s *Session) handleInbound(in inbound) bool {
 			s.sendError(protocol.ErrorInvalidMessage, "invalid client input")
 			return false
 		}
-		if room := s.getRoom(); room != nil {
-			room.recordInput(s.playerID, input)
-		}
-		return true
+		return s.handleRoomInput(input)
 	}
 
 	switch protocol.MessageTypeOf(in.data) {
@@ -226,8 +262,21 @@ func (s *Session) handleInbound(in inbound) bool {
 			s.sendError(protocol.ErrorInvalidMessage, "invalid client input")
 			return false
 		}
+		if !s.handleRoomInput(input) {
+			return false
+		}
+	case protocol.MessageSnapshotAck:
+		ack, err := protocol.DecodeSnapshotAck(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid snapshot ack")
+			return false
+		}
 		if room := s.getRoom(); room != nil {
-			room.recordInput(s.playerID, input)
+			room.ackSnapshot(
+				s.playerID.Load(),
+				ack.Tick,
+				ack.Flags&protocol.SnapshotAckFlagKeyframeRequest != 0,
+			)
 		}
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.
@@ -341,13 +390,14 @@ func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom
 		if errors.Is(err, ErrRoomNotFound) {
 			return nil, "", false, 0, protocol.ErrorRoomNotFound
 		}
+		log.Printf("gateway: room assign failed: %v", err)
 		return nil, "", false, 0, protocol.ErrorServerFull
 	}
 	sess.queuedAtHandshake = queued
 	s.sessions[sess.id] = sess
 	s.totalAccepted.Add(1)
 	s.wg.Add(1)
-	log.Printf("gateway: session %s accepted user=%s transport=%s player=%d room=%q queued=%v", sess.id, sess.userID, tr.Name(), sess.playerID, roomID, queued)
+	log.Printf("gateway: session %s accepted user=%s transport=%s player=%d room=%q queued=%v", sess.id, sess.userID, tr.Name(), sess.PlayerID(), roomID, queued)
 	return sess, roomID, queued, queuePos, protocol.ErrorOK
 }
 

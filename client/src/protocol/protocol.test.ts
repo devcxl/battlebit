@@ -14,13 +14,17 @@ import {
   decodeHandshakeAck,
   decodeInput,
   decodeSnapshot,
+  decodeSnapshotAck,
+  decodeSnapshotHeader,
   encodeErrorMessage,
   encodeHandshake,
   encodeHandshakeAck,
   encodeInput,
   encodeSnapshot,
+  encodeSnapshotAck,
   encodeSnapshotDelta,
   negotiateHandshake,
+  SnapshotAckFlags,
 } from './index';
 import { encodePitch, encodeYaw, decodePitch, decodeYaw } from './quantization';
 
@@ -150,6 +154,22 @@ describe('snapshots', () => {
 
     expect(() => decodeSnapshot(delta)).toThrow(/baseline/);
     expect(() => decodeSnapshot(delta, { ...base, tick: 11 })).toThrow(/mismatch/);
+  });
+
+  it('encodes snapshot ack and reads snapshot headers', () => {
+    const ack = { tick: 1234, flags: SnapshotAckFlags.KeyframeRequest };
+    const wire = encodeSnapshotAck(ack);
+    expect(wire.length).toBe(6);
+    expect(decodeSnapshotAck(wire)).toEqual(ack);
+    expect(() => decodeSnapshotAck(wire.slice(0, 5))).toThrow();
+    expect(() => decodeSnapshotAck(new Uint8Array([...wire, 0]))).toThrow();
+
+    const keyframe = encodeSnapshot({ tick: 42, entities: [], removed: [] });
+    expect(decodeSnapshotHeader(keyframe)).toEqual({ tick: 42, baselineTick: 0 });
+    const base: Snapshot = { tick: 42, entities: [], removed: [] };
+    const next: Snapshot = { tick: 43, entities: [], removed: [] };
+    const delta = encodeSnapshotDelta(base, next);
+    expect(decodeSnapshotHeader(delta)).toEqual({ tick: 43, baselineTick: 42 });
   });
 
   it('rejects wrong message types and truncation', () => {
