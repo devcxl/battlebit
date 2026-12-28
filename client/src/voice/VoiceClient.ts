@@ -50,6 +50,15 @@ export interface MicEffectiveSettings {
   deviceId?: string;
 }
 
+export const VOICE_SPEAKING_TIMEOUT_MS = 1000;
+
+export interface ActiveSpeaker {
+  speakerId: number;
+  channel: VoiceChannel;
+  lastFrameAt: number;
+  expiresInMs: number;
+}
+
 export interface VoiceStatus {
   lifecycle: VoiceLifecycle;
   voiceSupported: boolean;
@@ -71,6 +80,9 @@ export interface VoiceStatus {
   framesDecoded: number;
   framesPlayed: number;
   mutedDropped: number;
+  selfSpeakerId: number;
+  activeSpeakers: ActiveSpeaker[];
+  knownSpeakerIds: number[];
   speakers: Array<{ key: string; speakerId: number; channel: VoiceChannel; stats: JitterBufferStats }>;
 }
 
@@ -119,6 +131,7 @@ interface SpeakerState {
   decoder: VoiceDecoder | null;
   decoderReady: boolean;
   lastSamples: Float32Array | null;
+  lastFrameAt: number;
 }
 
 interface PendingEncode {
@@ -138,9 +151,10 @@ export class VoiceClient {
   private readonly captureFactory: CaptureFactory;
   private readonly clock: () => number;
   private readonly scheduleTick: (cb: () => void) => () => void;
-  private readonly selfSpeakerId: number;
+  private selfSpeakerId: number;
   private readonly injectedTransport: VoiceTransport | null;
   private readonly injectedPlayback: PlaybackSink | null;
+  private gatewayTransport: VoiceTransport | null = null;
 
   private listeners = new Set<(status: VoiceStatus) => void>();
   private lifecycle: VoiceLifecycle = 'idle';
@@ -177,6 +191,7 @@ export class VoiceClient {
   private framesPlayed = 0;
   private mutedDropped = 0;
   private readonly speakers = new Map<string, SpeakerState>();
+  private readonly knownSpeakers = new Set<number>();
   private readonly pendingEncode: PendingEncode[] = [];
 
   constructor(deps: VoiceClientDeps = {}) {
@@ -284,17 +299,24 @@ export class VoiceClient {
       this.emit();
       return;
     }
+    await this.acquireCapture();
+  }
 
+  private async acquireCapture(): Promise<void> {
+    this.stopMedia();
+    const settings = this.settingsStore.get();
     let stream: MediaStreamLike;
     try {
-      stream = await this.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: this.settingsStore.get().agc,
-          channelCount: 1,
-        },
-      });
+      const audio: MediaTrackConstraints = {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: settings.agc,
+        channelCount: 1,
+      };
+      if (settings.inputDeviceId) {
+        audio.deviceId = { exact: settings.inputDeviceId } as ConstrainDOMStringParameters;
+      }
+      stream = await this.getUserMedia({ audio });
     } catch (err) {
       this.micPermission = 'denied';
       this.micSettings = null;
@@ -377,8 +399,12 @@ export class VoiceClient {
     this.playback.setMasterVolume?.(this.settingsStore.get().masterVolume);
 
     if (!this.transport) {
-      this.transport = this.injectedTransport ?? createLoopbackTransport({ echo: false });
-      this.unsubscribeTransport = this.transport.onFrame((frame, meta) => {
+      const transport =
+        this.injectedTransport ?? this.gatewayTransport ?? createLoopbackTransport({ echo: false });
+      this.transport = transport;
+      const kindFn = (transport as unknown as { getKind?: () => VoiceTransportKind }).getKind;
+      if (kindFn) this.transportKind = kindFn.call(transport);
+      this.unsubscribeTransport = transport.onFrame((frame, meta) => {
         this.transportKind = meta.transport;
         this.handleRemoteFrame(frame);
       });
@@ -516,12 +542,15 @@ export class VoiceClient {
 
   private handleRemoteFrame(frame: VoiceFrame): void {
     this.framesReceived += 1;
+    this.knownSpeakers.add(frame.speakerId);
     if (this.settingsStore.isPlayerMuted(frame.speakerId)) {
       this.mutedDropped += 1;
       return;
     }
+    const now = this.clock();
     const key = `${frame.speakerId}:${frame.channel}`;
     let state = this.speakers.get(key);
+    const wasInactive = !state || now - state.lastFrameAt > VOICE_SPEAKING_TIMEOUT_MS;
     if (!state) {
       const decoder = this.createDecoder({
         onSamples: (decoded) => this.handleDecodedSamples(key, decoded.samples),
@@ -538,6 +567,7 @@ export class VoiceClient {
         decoder,
         decoderReady: false,
         lastSamples: null,
+        lastFrameAt: now,
       };
       this.speakers.set(key, state);
       decoder.configure().then(
@@ -550,7 +580,9 @@ export class VoiceClient {
         },
       );
     }
-    state.buffer.push(frame, this.clock());
+    state.lastFrameAt = now;
+    state.buffer.push(frame, now);
+    if (wasInactive) this.emit();
   }
 
   private handleDecodedSamples(key: string, samples: Float32Array): void {
@@ -655,6 +687,91 @@ export class VoiceClient {
     this.emit();
   }
 
+  isPlayerMuted(playerId: string | number): boolean {
+    return this.settingsStore.isPlayerMuted(playerId);
+  }
+
+  setSelfSpeakerId(id: number): void {
+    if (Number.isInteger(id) && id > 0 && id <= 0xffff) {
+      this.selfSpeakerId = id;
+      this.emit();
+    }
+  }
+
+  /** Switch the active voice transport when a real gateway session connects. */
+  setGatewayTransport(transport: VoiceTransport | null): void {
+    const previousGateway = this.gatewayTransport;
+    this.gatewayTransport = transport;
+    if (this.injectedTransport) return;
+    if (!this.transport) {
+      if (previousGateway && previousGateway !== transport) {
+        try {
+          previousGateway.close();
+        } catch {
+          // Ignore close errors from the previous gateway transport.
+        }
+      }
+      const kindFn = (transport as unknown as { getKind?: () => VoiceTransportKind } | null)?.getKind;
+      if (kindFn && transport) this.transportKind = kindFn.call(transport);
+      return;
+    }
+    const old = this.transport;
+    this.unsubscribeTransport?.();
+    this.unsubscribeTransport = null;
+    try {
+      old.close();
+    } catch {
+      // Ignore close errors from the previous transport.
+    }
+    const next = transport ?? createLoopbackTransport({ echo: false });
+    this.transport = next;
+    this.transportKind = 'wt-datagram';
+    const kindFn = (next as unknown as { getKind?: () => VoiceTransportKind }).getKind;
+    if (kindFn) this.transportKind = kindFn.call(next);
+    this.unsubscribeTransport = next.onFrame((frame, meta) => {
+      this.transportKind = meta.transport;
+      this.handleRemoteFrame(frame);
+    });
+    this.emit();
+  }
+
+  setTransportKind(kind: VoiceTransportKind): void {
+    const transport = this.transport as unknown as {
+      setTransportKind?: (k: VoiceTransportKind) => void;
+      kind?: VoiceTransportKind;
+    } | null;
+    transport?.setTransportKind?.(kind);
+    if (transport && 'kind' in transport) transport.kind = kind;
+    this.transportKind = kind;
+    this.emit();
+  }
+
+  async setEnabled(enabled: boolean): Promise<void> {
+    if (enabled) await this.enable();
+    else await this.disable();
+  }
+
+  async setInputDevice(deviceId: string): Promise<void> {
+    this.settingsStore.update({ inputDeviceId: deviceId });
+    this.emit();
+    if (this.lifecycle === 'ready' || this.lifecycle === 'listening-only') {
+      await this.acquireCapture();
+    }
+  }
+
+  async setAgc(enabled: boolean): Promise<void> {
+    this.settingsStore.update({ agc: enabled });
+    this.emit();
+    if (this.lifecycle === 'ready') {
+      await this.acquireCapture();
+    }
+  }
+
+  setInputGain(value: number): void {
+    this.settingsStore.update({ inputGain: value });
+    this.emit();
+  }
+
   setEcho(echo: boolean): void {
     const transport = this.transport as unknown as { setEcho?: (v: boolean) => void } | null;
     transport?.setEcho?.(echo);
@@ -669,7 +786,9 @@ export class VoiceClient {
     this.stopTicker = null;
     this.unsubscribeTransport?.();
     this.unsubscribeTransport = null;
-    this.transport?.close();
+    if (this.transport && this.transport !== this.gatewayTransport) {
+      this.transport.close();
+    }
     this.transport = null;
     for (const state of this.speakers.values()) {
       state.decoder?.close();
@@ -730,6 +849,16 @@ export class VoiceClient {
       framesDecoded: this.framesDecoded,
       framesPlayed: this.framesPlayed,
       mutedDropped: this.mutedDropped,
+      selfSpeakerId: this.selfSpeakerId,
+      activeSpeakers: this.activeSpeakers(),
+      knownSpeakerIds: Array.from(
+        new Set([
+          ...Array.from(this.knownSpeakers),
+          ...settings.mutedPlayers
+            .map((id) => Number(id))
+            .filter((id) => Number.isFinite(id)),
+        ]),
+      ).sort((a, b) => a - b),
       speakers: Array.from(this.speakers.values()).map((s) => ({
         key: s.key,
         speakerId: s.speakerId,
@@ -737,6 +866,23 @@ export class VoiceClient {
         stats: s.buffer.stats,
       })),
     };
+  }
+
+  private activeSpeakers(): ActiveSpeaker[] {
+    const now = this.clock();
+    const out: ActiveSpeaker[] = [];
+    for (const state of this.speakers.values()) {
+      const elapsed = now - state.lastFrameAt;
+      if (elapsed > VOICE_SPEAKING_TIMEOUT_MS) continue;
+      if (this.settingsStore.isPlayerMuted(state.speakerId)) continue;
+      out.push({
+        speakerId: state.speakerId,
+        channel: state.channel,
+        lastFrameAt: state.lastFrameAt,
+        expiresInMs: Math.max(0, VOICE_SPEAKING_TIMEOUT_MS - elapsed),
+      });
+    }
+    return out;
   }
 
   private noiseMode(): RnnoiseMode {

@@ -256,6 +256,7 @@ per updated entity:
 - 编码器输入 48kHz 单声道 20ms PCM（960 样本），Opus 码率 24–32kbps 可配（默认 28kbps）。`AudioEncoder` 可能不保证 1 次 `encode()` 严格对应 1 个 chunk，帧序号/时间戳由客户端按输出 chunk 维护。
 - 传输：WebTransport 走 datagram（单包 ≤1000B 载荷）；WebTransport 不可用时整连接回退 WS，每帧封装为一条二进制 WS 消息（同帧格式、同 seq）。接收端对过期/重复 seq 丢弃，抖动缓冲按 seq 排序，丢包用上一帧衰减隐藏、不重传。
 - Go：`EncodeVoiceFrame` / `DecodeVoiceFrame`；TS：`encodeVoiceFrame` / `decodeVoiceFrame`，以及 `encodeVoiceDatagram` / `encodeVoiceWsMessage` 等封装 helper。Go/TS 共享 golden 向量（`voice_frame_spatial`、`voice_frame_squad`）。
+- 服务端路由/过滤见 `docs/dev/voice-server.md`：只解析头部并按权威房间状态转发原始帧（不解码/不混音/不落盘），说话指示由客户端基于收到的有效帧 + 1s 超时推断，不新增协议消息。
 
 ## 5. 事件与控制消息（Protobuf）
 

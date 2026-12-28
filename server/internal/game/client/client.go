@@ -152,6 +152,16 @@ func (c *Client) SendMarkerRequest(ctx context.Context, req protocol.MarkerReque
 	return c.tr.SendReliable(ctx, protocol.EncodeMarkerRequest(req))
 }
 
+// SendVoice sends one VoiceFrame as a WebTransport datagram (or a binary WS
+// message on the fallback). The server validates SpeakerID matches the session.
+func (c *Client) SendVoice(ctx context.Context, frame protocol.VoiceFrame) error {
+	raw, err := protocol.EncodeVoiceFrame(frame)
+	if err != nil {
+		return err
+	}
+	return c.tr.SendDatagram(ctx, raw)
+}
+
 // SendReliable sends a raw protocol frame on the reliable channel.
 func (c *Client) SendReliable(ctx context.Context, frame []byte) error {
 	return c.tr.SendReliable(ctx, frame)

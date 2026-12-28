@@ -90,6 +90,10 @@ export class LoopbackVoiceTransport implements VoiceTransport {
     this.echo = echo;
   }
 
+  setTransportKind(kind: VoiceTransportKind): void {
+    (this as unknown as { kind: VoiceTransportKind }).kind = kind;
+  }
+
   close(): void {
     this.handlers.clear();
     this.removeEndpoint();
@@ -191,6 +195,10 @@ export class BroadcastChannelVoiceTransport implements VoiceTransport {
     this.echo = echo;
   }
 
+  setTransportKind(kind: VoiceTransportKind): void {
+    (this as unknown as { kind: VoiceTransportKind }).kind = kind;
+  }
+
   close(): void {
     this.handlers.clear();
     this.channel?.close();
@@ -243,6 +251,57 @@ export function sendVoiceOverWebSocket(ws: WebSocketSenderLike, frame: VoiceFram
 export function receiveVoiceFromWebSocket(data: ArrayBuffer | Uint8Array): VoiceFrame {
   const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
   return decodeVoiceWsMessage(bytes);
+}
+
+/** Minimal gateway link abstraction implemented by GameSession (WS / WT). */
+export interface VoiceGatewayLink {
+  sendFrameBytes(data: Uint8Array, kind: VoiceTransportKind): boolean;
+  onVoiceFrame(handler: (frame: VoiceFrame, kind: VoiceTransportKind) => void): () => void;
+  isOpen(): boolean;
+  kind(): VoiceTransportKind;
+}
+
+/**
+ * VoiceTransport backed by a real game gateway session. Frames are sent as
+ * one binary WS message (ws-fallback) or one datagram (wt-datagram) using the
+ * exact protocol voice frame format; incoming frames are already decoded by
+ * the gateway session and passed through.
+ */
+export class GatewayVoiceTransport implements VoiceTransport {
+  private readonly handlers = new Set<VoiceTransportHandler>();
+  private readonly unsubscribe: () => void;
+  private closed = false;
+
+  constructor(private readonly link: VoiceGatewayLink) {
+    this.unsubscribe = link.onVoiceFrame((frame, kind) => {
+      if (this.closed) return;
+      const meta: VoiceTransportMeta = { transport: kind };
+      for (const handler of Array.from(this.handlers)) handler(frame, meta);
+    });
+  }
+
+  getKind(): VoiceTransportKind {
+    return this.link.kind();
+  }
+
+  send(frame: VoiceFrame, transport?: VoiceTransportKind): void {
+    if (this.closed || !this.link.isOpen()) return;
+    const kind = transport ?? this.link.kind();
+    const bytes = kind === 'ws-fallback' ? encodeVoiceWsMessage(frame) : encodeVoiceDatagram(frame);
+    this.link.sendFrameBytes(bytes, kind);
+  }
+
+  onFrame(handler: VoiceTransportHandler): () => void {
+    this.handlers.add(handler);
+    return () => this.handlers.delete(handler);
+  }
+
+  close(): void {
+    if (this.closed) return;
+    this.closed = true;
+    this.handlers.clear();
+    this.unsubscribe();
+  }
 }
 
 export { encodeVoiceFrame, decodeVoiceFrame };
