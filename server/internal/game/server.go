@@ -75,7 +75,7 @@ func NewServer(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	pool, err := newRoomPool(normalized.RoomPool, normalized.MapPath, normalized.SimSeed, normalized.RoomInputLimits, normalized.RoomAOI)
+	pool, err := newRoomPool(normalized.RoomPool, normalized.MapPath, normalized.SimSeed, normalized.Placeholders, normalized.RoomInputLimits, normalized.RoomAOI)
 	if err != nil {
 		return nil, fmt.Errorf("init room pool: %w", err)
 	}

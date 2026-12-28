@@ -97,6 +97,16 @@ type Player struct {
 	lastClientTick   uint32
 	hasClientTick    bool
 	tokens           float64
+	placeholder      bool
+}
+
+// placeholderSpec describes the deterministic motion of one placeholder entity.
+type placeholderSpec struct {
+	baseX, baseZ float64
+	radius       float64
+	phase        float64
+	omega        float64
+	bobAmp       float64
 }
 
 // maxPendingSnapshots bounds the per-listener history used to resolve
@@ -125,11 +135,12 @@ type Room struct {
 	rng    *rng
 	spawns map[uint8][]SpawnZone
 
-	mu       sync.Mutex
-	players  map[uint32]*Player
-	slots    map[uint32]bool
-	tick     uint32
-	interest *aoi.Manager
+	mu          sync.Mutex
+	players     map[uint32]*Player
+	slots       map[uint32]bool
+	placeholder map[uint32]placeholderSpec
+	tick        uint32
+	interest    *aoi.Manager
 	// alwaysSendFn returns extra always-send entity IDs per listener (squad,
 	// capture points, events). Self is always included by the room.
 	alwaysSendFn func(listenerID uint32) []uint32
@@ -163,15 +174,16 @@ func New(cfg Config) (*Room, error) {
 		return nil, err
 	}
 	r := &Room{
-		cfg:        normalized,
-		world:      normalized.World,
-		dt:         1.0 / float64(normalized.TickRate),
-		rng:        newRNG(normalized.Seed),
-		spawns:     make(map[uint8][]SpawnZone),
-		players:    make(map[uint32]*Player),
-		slots:      make(map[uint32]bool),
-		snapStates: make(map[uint32]*snapshotState),
-		hooks:      make(map[Stage][]*stageHook),
+		cfg:         normalized,
+		world:       normalized.World,
+		dt:          1.0 / float64(normalized.TickRate),
+		rng:         newRNG(normalized.Seed),
+		spawns:      make(map[uint8][]SpawnZone),
+		players:     make(map[uint32]*Player),
+		slots:       make(map[uint32]bool),
+		placeholder: make(map[uint32]placeholderSpec),
+		snapStates:  make(map[uint32]*snapshotState),
+		hooks:       make(map[Stage][]*stageHook),
 	}
 	aoiCfg := normalized.AOI
 	aoiCfg.AlwaysSend = func(listenerID uint32) []uint32 {
@@ -187,7 +199,126 @@ func New(cfg Config) (*Room, error) {
 	}
 	r.interest = interest
 	r.loadSpawns()
+	r.spawnPlaceholdersLocked()
 	return r, nil
+}
+
+// spawnPlaceholdersLocked creates deterministic placeholder entities clustered
+// near the blue spawn within one AOI radius so a default smoke client observes
+// all of them in its snapshots.
+func (r *Room) spawnPlaceholdersLocked() {
+	count := r.cfg.Placeholders
+	if count == 0 {
+		return
+	}
+	playable := r.world.PlayableSize()
+	limit := playable/2 - r.cfg.Move.Radius
+	centerX, centerZ := -playable*0.35, -playable*0.35
+	if points := r.spawnPoints(TeamBlue); len(points) > 0 {
+		var sx, sz float64
+		for _, pt := range points {
+			sx += pt[0]
+			sz += pt[2]
+		}
+		centerX = sx / float64(len(points))
+		centerZ = sz / float64(len(points))
+	}
+	// Shift toward the map center so spawn + placeholders stay inside AOI.
+	originX := centerX * 0.78
+	originZ := centerZ * 0.78
+	cols := 1
+	for cols*cols < count {
+		cols++
+	}
+	const spacing = 2.5
+	for i := 0; i < count; i++ {
+		col := i % cols
+		row := i / cols
+		baseX := originX + (float64(col)-float64(cols-1)/2)*spacing
+		baseZ := originZ + (float64(row)-float64(cols-1)/2)*spacing
+		baseX = clamp(baseX, -limit, limit)
+		baseZ = clamp(baseZ, -limit, limit)
+		phase := float64(i) * 0.61803398875
+		radius := 0.8 + float64(i%5)*0.35
+		x := clamp(baseX+radius*math.Cos(phase), -limit, limit)
+		z := clamp(baseZ+radius*math.Sin(phase), -limit, limit)
+		y := r.world.HeightAt(x, z)
+		slot := uint32(i + 1)
+		team := TeamBlue
+		if slot%2 == 0 {
+			team = TeamRed
+		}
+		r.slots[slot] = true
+		r.players[slot] = &Player{
+			ID:          slot,
+			Team:        team,
+			Health:      100,
+			placeholder: true,
+			Move: MoveState{
+				Pos:      mapbake.Vec3{x, y, z},
+				Grounded: true,
+				Stamina:  r.cfg.Move.StaminaMax,
+			},
+		}
+		r.placeholder[slot] = placeholderSpec{
+			baseX:  baseX,
+			baseZ:  baseZ,
+			radius: radius,
+			phase:  phase,
+			omega:  0.35 + float64(i%7)*0.03,
+			bobAmp: 0.15,
+		}
+	}
+}
+
+// PlaceholderCount returns the number of deterministic placeholder entities.
+func (r *Room) PlaceholderCount() int {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return len(r.placeholder)
+}
+
+func (r *Room) spawnPoints(team uint8) [][3]float64 {
+	var points [][3]float64
+	for _, z := range r.spawns[team] {
+		for _, pt := range z.Points {
+			points = append(points, [3]float64{pt[0], pt[1], pt[2]})
+		}
+	}
+	return points
+}
+
+// stepPlaceholdersLocked advances deterministic placeholder motion. They are
+// replicated like players but ignore inputs and do not emit authority frames.
+func (r *Room) stepPlaceholdersLocked() {
+	if len(r.placeholder) == 0 {
+		return
+	}
+	t := float64(r.tick) * r.dt
+	playable := r.world.PlayableSize()
+	limit := playable/2 - r.cfg.Move.Radius
+	for id, spec := range r.placeholder {
+		p := r.players[id]
+		if p == nil {
+			continue
+		}
+		ang := spec.phase + spec.omega*t
+		x := clamp(spec.baseX+spec.radius*math.Cos(ang), -limit, limit)
+		z := clamp(spec.baseZ+spec.radius*math.Sin(ang), -limit, limit)
+		vx := -spec.radius * spec.omega * math.Sin(ang)
+		vy := spec.bobAmp * spec.omega * math.Cos(ang*2)
+		vz := spec.radius * spec.omega * math.Cos(ang)
+		y := r.world.HeightAt(x, z)
+		yaw := math.Atan2(-vx, -vz)
+		p.Move = MoveState{
+			Pos:      mapbake.Vec3{x, y, z},
+			Vel:      mapbake.Vec3{vx, vy, vz},
+			Yaw:      yaw,
+			Pitch:    0,
+			Grounded: true,
+			Stamina:  r.cfg.Move.StaminaMax,
+		}
+	}
 }
 
 func (r *Room) loadSpawns() {
@@ -311,7 +442,8 @@ func (r *Room) spawnPositionLocked(team uint8, slot uint32) mapbake.Vec3 {
 func (r *Room) Leave(playerID uint32) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if _, ok := r.players[playerID]; !ok {
+	p, ok := r.players[playerID]
+	if !ok || p.placeholder {
 		return
 	}
 	delete(r.players, playerID)
@@ -401,6 +533,20 @@ func (r *Room) sortedPlayersLocked() []*Player {
 	return out
 }
 
+// sortedRealPlayersLocked returns only session-backed players (excludes
+// deterministic placeholders) in stable ID order.
+func (r *Room) sortedRealPlayersLocked() []*Player {
+	out := make([]*Player, 0, len(r.players))
+	for _, p := range r.players {
+		if p.placeholder {
+			continue
+		}
+		out = append(out, p)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	return out
+}
+
 // SubmitInput validates and queues a client input. Inputs never carry a
 // position or velocity; sequence/rate/parameter checks reject tampering and
 // spam deterministically in tick time.
@@ -408,7 +554,7 @@ func (r *Room) SubmitInput(playerID uint32, in protocol.ClientInput) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	p, ok := r.players[playerID]
-	if !ok {
+	if !ok || p.placeholder {
 		return ErrUnknownPlayer
 	}
 	if p.tokens < 1 {
@@ -509,7 +655,11 @@ func (r *Room) Step() []Outbound {
 		}
 	})
 	r.runStageLocked(StageMovement, func() {
+		r.stepPlaceholdersLocked()
 		for _, p := range r.sortedPlayersLocked() {
+			if p.placeholder {
+				continue
+			}
 			StepMovement(r.world, r.cfg.Move, &p.Move, p.currentInput, r.dt)
 		}
 	})
@@ -534,25 +684,28 @@ func (r *Room) runStageLocked(stage Stage, base func()) {
 }
 
 func (r *Room) buildOutboundLocked() []Outbound {
-	players := r.sortedPlayersLocked()
-	if len(players) == 0 {
+	all := r.sortedPlayersLocked()
+	real := r.sortedRealPlayersLocked()
+	if len(real) == 0 {
 		return nil
 	}
-	entities := make([]aoi.Entity, len(players))
-	listeners := make([]uint32, len(players))
-	states := make(map[uint32]protocol.EntityState, len(players))
-	for i, p := range players {
+	entities := make([]aoi.Entity, len(all))
+	listeners := make([]uint32, len(real))
+	states := make(map[uint32]protocol.EntityState, len(all))
+	for i, p := range all {
 		entities[i] = aoi.Entity{
 			ID:  p.ID,
 			Pos: aoi.Vec3{X: p.Move.Pos[0], Y: p.Move.Pos[1], Z: p.Move.Pos[2]},
 		}
-		listeners[i] = p.ID
 		states[p.ID] = entityStateLocked(p)
+	}
+	for i, p := range real {
+		listeners[i] = p.ID
 	}
 	r.interest.Update(entities, listeners)
 
 	var frames []Outbound
-	for _, p := range players {
+	for _, p := range real {
 		if !r.interest.ShouldSend(p.ID, r.tick) {
 			continue
 		}
@@ -566,7 +719,7 @@ func (r *Room) buildOutboundLocked() []Outbound {
 		}
 	}
 	if r.tick%r.cfg.StateAckInterval == 0 {
-		for _, p := range players {
+		for _, p := range real {
 			state := encodeAuthorityStateLocked(p, r.tick)
 			frames = append(frames, Outbound{PlayerID: p.ID, Data: state, Reliable: false})
 			r.authorityFrames++
@@ -740,11 +893,12 @@ func (r *Room) Tick() uint32 {
 	return r.tick
 }
 
-// PlayerCount returns the number of connected entities.
+// PlayerCount returns the number of session-backed players (excludes
+// deterministic placeholders).
 func (r *Room) PlayerCount() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return len(r.players)
+	return len(r.players) - len(r.placeholder)
 }
 
 // Stats returns room counters.
