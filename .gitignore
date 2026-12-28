@@ -5,3 +5,7 @@ dist/
 *.log
 
 .env
+
+# Local offline raw game unpacks (never commit)
+tools/model-import/raw/
+tools/model-import/unpacked/
