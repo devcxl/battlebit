@@ -88,6 +88,114 @@ func SynthesizeSlot(spec SlotSpec) (*Clip, []ProcessingStep, error) {
 	case "ambience_wind":
 		samples = synthWindLoop(sampleRate, 1.0)
 		recipeSummary = "seamless loop of integer-cycle sine partials with slow modulation"
+	case "weapon_fire_carbine":
+		samples = synthGunshot(sampleRate, 0.26, 110, 0.07, 1600, 0.045, seed)
+		recipeSummary = "carbine noise burst + 110 Hz body thump"
+	case "weapon_fire_pdw":
+		samples = synthGunshot(sampleRate, 0.17, 165, 0.038, 2400, 0.028, seed)
+		recipeSummary = "compact PDW high-frequency crack + 165 Hz body"
+	case "weapon_fire_smg":
+		samples = synthGunshot(sampleRate, 0.18, 155, 0.04, 2200, 0.03, seed)
+		recipeSummary = "SMG short crack + 155 Hz body"
+	case "weapon_fire_lsg":
+		samples = synthGunshot(sampleRate, 0.38, 75, 0.09, 900, 0.08, seed)
+		recipeSummary = "heavy LSG shotgun boom with wide noise tail"
+	case "weapon_fire_lmg":
+		samples = synthGunshot(sampleRate, 0.32, 88, 0.09, 1150, 0.06, seed)
+		recipeSummary = "LMG heavy shot with 88 Hz body and longer tail"
+	case "weapon_fire_dmr":
+		samples = synthGunshot(sampleRate, 0.42, 80, 0.1, 1500, 0.07, seed)
+		recipeSummary = "DMR sharp crack with 80 Hz body"
+	case "weapon_fire_sniper":
+		samples = synthGunshot(sampleRate, 0.65, 62, 0.14, 1000, 0.11, seed)
+		recipeSummary = "sniper rifle crack with long decay and 62 Hz boom"
+	case "weapon_switch":
+		samples = synthTwoClicks(sampleRate, 0.22, 760, 1080, seed)
+		recipeSummary = "weapon switch two-stage mechanical clack"
+	case "weapon_ads":
+		samples = synthClick(sampleRate, 0.05, 2400, seed)
+		recipeSummary = "ADS sight click"
+	case "player_footstep_alt":
+		samples = synthFootstep(sampleRate, 0.11, 66, 1050, seed)
+		recipeSummary = "alternate footfall low-passed noise with 66 Hz thump"
+	case "player_sprint":
+		samples = synthFootstep(sampleRate, 0.13, 80, 1400, seed)
+		recipeSummary = "heavier sprint footfall with 80 Hz thump"
+	case "player_land":
+		samples = synthFootstep(sampleRate, 0.18, 58, 800, seed)
+		recipeSummary = "landing thump with 58 Hz body"
+	case "headshot_marker":
+		samples = synthChime(sampleRate, 0.10, 2200, 3300, seed)
+		recipeSummary = "bright headshot confirmation chime (2200/3300 Hz)"
+	case "kill_confirm":
+		samples = synthChime(sampleRate, 0.16, 1320, 1760, seed)
+		recipeSummary = "kill confirmation two-tone chime (1320/1760 Hz)"
+	case "player_death":
+		samples = synthSweep(sampleRate, 0.55, 320, 90, seed)
+		recipeSummary = "descending player death sweep (320 Hz -> 90 Hz)"
+	case "bullet_impact_world":
+		samples = synthFootstep(sampleRate, 0.09, 180, 3000, seed)
+		recipeSummary = "hard surface bullet impact tick"
+	case "bullet_impact_flesh":
+		samples = synthFootstep(sampleRate, 0.08, 110, 700, seed)
+		recipeSummary = "soft body bullet impact thud"
+	case "grenade_throw":
+		samples = synthSweep(sampleRate, 0.22, 500, 900, seed)
+		recipeSummary = "grenade throw whoosh sweep (500 Hz -> 900 Hz)"
+	case "grenade_bounce":
+		samples = synthClick(sampleRate, 0.07, 1250, seed)
+		recipeSummary = "grenade bounce metallic clink"
+	case "medical_bandage_use":
+		samples = synthSweep(sampleRate, 0.28, 300, 520, seed)
+		recipeSummary = "bandage wrap rising sweep (300 Hz -> 520 Hz)"
+	case "medical_revive":
+		samples = synthTwoTone(sampleRate, 0.40, 440, 660, 10, seed)
+		recipeSummary = "revive ascending reassuring tones (440 Hz -> 660 Hz)"
+	case "medical_kit_place":
+		samples = synthTwoClicks(sampleRate, 0.25, 540, 820, seed)
+		recipeSummary = "medic kit placement two-part click"
+	case "player_downed":
+		samples = synthTwoTone(sampleRate, 0.45, 330, 220, 8, seed)
+		recipeSummary = "downed warning descending tones (330 Hz -> 220 Hz)"
+	case "part_damaged":
+		samples = synthFootstep(sampleRate, 0.10, 95, 1500, seed)
+		recipeSummary = "destructible part damaged impact"
+	case "part_destroyed":
+		samples = synthCrunch(sampleRate, 0.28, 900, 70, seed)
+		recipeSummary = "destructible part destroyed crack and thud"
+	case "structure_collapsed":
+		samples = synthCollapse(sampleRate, 1.40, seed)
+		recipeSummary = "building collapse low rumble with crackling debris"
+	case "rubble_debris":
+		samples = synthRubble(sampleRate, 1.0, seed)
+		recipeSummary = "scattering rubble granular noise"
+	case "vehicle_engine_heli":
+		samples = synthRotorLoop(sampleRate, 1.0, 42)
+		recipeSummary = "seamless helicopter rotor loop with 18 Hz blade modulation"
+	case "vehicle_horn":
+		samples = synthHorn(sampleRate, 0.55, 280, 350, seed)
+		recipeSummary = "dual-tone vehicle horn (280/350 Hz)"
+	case "vehicle_collision":
+		samples = synthCrunch(sampleRate, 0.30, 700, 65, seed)
+		recipeSummary = "vehicle collision crunch with 65 Hz thump"
+	case "vehicle_weapon":
+		samples = synthGunshot(sampleRate, 0.22, 120, 0.05, 1700, 0.035, seed)
+		recipeSummary = "vehicle mounted weapon shot"
+	case "ui_countdown":
+		samples = synthChime(sampleRate, 0.12, 880, 880, seed)
+		recipeSummary = "countdown tick tone (880 Hz)"
+	case "ui_announce":
+		samples = synthChime(sampleRate, 0.35, 523, 659, seed)
+		recipeSummary = "announcement chime (523/659 Hz)"
+	case "ui_capture":
+		samples = synthChime(sampleRate, 0.45, 440, 660, seed)
+		recipeSummary = "control point captured chime (440/660 Hz)"
+	case "ui_score":
+		samples = synthChime(sampleRate, 0.20, 988, 1319, seed)
+		recipeSummary = "score chime (988/1319 Hz)"
+	case "ui_match_end":
+		samples = synthChime(sampleRate, 0.60, 392, 523, seed)
+		recipeSummary = "match ended result chime (392/523 Hz)"
 	default:
 		samples = synthFallback(sampleRate, 0.15, spec.Category, seed)
 		recipeSummary = "generic category-shaped DSP fallback"
@@ -338,6 +446,134 @@ func synthFallback(sr int, dur float64, category string, seed uint64) []float32 
 		env := math.Min(1, t/0.003) * math.Exp(-t/(dur*0.4))
 		s := math.Sin(2*math.Pi*freq*t) + 0.2*rng.nextFloat()
 		out[i] = float32(env * s)
+	}
+	return out
+}
+
+func synthTwoClicks(sr int, dur, f1, f2 float64, seed uint64) []float32 {
+	n := int(math.Round(dur * float64(sr)))
+	rng := newRNG(seed)
+	out := make([]float32, n)
+	events := []struct {
+		at, freq, decay, gain float64
+	}{
+		{0.01, f1, 0.018, 0.8},
+		{dur * 0.55, f2, 0.014, 0.7},
+	}
+	for i := 0; i < n; i++ {
+		t := float64(i) / float64(sr)
+		var s float64
+		for _, e := range events {
+			if t >= e.at {
+				dt := t - e.at
+				s += e.gain * math.Exp(-dt/e.decay) * math.Sin(2*math.Pi*e.freq*dt)
+			}
+		}
+		s += 0.08 * rng.nextFloat() * math.Exp(-t/(dur*0.5))
+		out[i] = float32(math.Tanh(s))
+	}
+	return out
+}
+
+func synthChime(sr int, dur, f1, f2 float64, seed uint64) []float32 {
+	n := int(math.Round(dur * float64(sr)))
+	rng := newRNG(seed)
+	out := make([]float32, n)
+	for i := 0; i < n; i++ {
+		t := float64(i) / float64(sr)
+		env := math.Exp(-t / (dur * 0.4))
+		attack := math.Min(1, float64(i)/(0.002*float64(sr)))
+		s := 0.55*math.Sin(2*math.Pi*f1*t) + 0.35*math.Sin(2*math.Pi*f2*t)
+		if f1 == f2 {
+			s = 0.8 * math.Sin(2*math.Pi*f1*t) * math.Exp(-t/0.04)
+		}
+		s += 0.02 * rng.nextFloat()
+		out[i] = float32(s * env * attack)
+	}
+	return out
+}
+
+func synthCrunch(sr int, dur, lpCutoff, thumpFreq float64, seed uint64) []float32 {
+	n := int(math.Round(dur * float64(sr)))
+	rng := newRNG(seed)
+	out := make([]float32, n)
+	alpha := 1 - math.Exp(-2*math.Pi*lpCutoff/float64(sr))
+	lp := 0.0
+	for i := 0; i < n; i++ {
+		t := float64(i) / float64(sr)
+		lp += alpha * (rng.nextFloat() - lp)
+		noise := lp * math.Exp(-t/0.06)
+		thump := math.Sin(2*math.Pi*thumpFreq*t) * math.Exp(-t/0.08)
+		s := math.Tanh(2.0*(0.9*noise+0.6*thump)) / math.Tanh(2.0)
+		out[i] = float32(s)
+	}
+	return out
+}
+
+func synthCollapse(sr int, dur float64, seed uint64) []float32 {
+	n := int(math.Round(dur * float64(sr)))
+	rng := newRNG(seed)
+	out := make([]float32, n)
+	alpha := 1 - math.Exp(-2*math.Pi*350/float64(sr))
+	lp := 0.0
+	for i := 0; i < n; i++ {
+		t := float64(i) / float64(sr)
+		lp += alpha * (rng.nextFloat() - lp)
+		env := math.Min(1, t/0.04) * math.Exp(-t/0.55)
+		rumble := math.Sin(2*math.Pi*35*t) + 0.5*math.Sin(2*math.Pi*52*t)
+		crackle := 0.35 * lp * math.Exp(-t/0.22)
+		s := math.Tanh(2.2*(0.7*rumble*env+0.8*crackle)) / math.Tanh(2.2)
+		out[i] = float32(s)
+	}
+	return out
+}
+
+func synthRubble(sr int, dur float64, seed uint64) []float32 {
+	n := int(math.Round(dur * float64(sr)))
+	rng := newRNG(seed)
+	out := make([]float32, n)
+	for i := 0; i < n; i++ {
+		t := float64(i) / float64(sr)
+		env := math.Exp(-t / (dur * 0.35))
+		// Sparse granular crackle decaying over time.
+		grain := rng.nextFloat()
+		if grain > 0.82 {
+			grain *= env
+		} else {
+			grain *= 0.15 * env
+		}
+		out[i] = float32(grain)
+	}
+	return out
+}
+
+func synthRotorLoop(sr int, dur, baseFreq float64) []float32 {
+	n := int(math.Round(dur * float64(sr)))
+	out := make([]float32, n)
+	for i := 0; i < n; i++ {
+		t := float64(i) / float64(sr)
+		s := 0.45*math.Sin(2*math.Pi*baseFreq*t) +
+			0.25*math.Sin(2*math.Pi*baseFreq*2*t) +
+			0.12*math.Sin(2*math.Pi*baseFreq*3*t)
+		blade := 0.65 + 0.35*math.Sin(2*math.Pi*18*t)
+		out[i] = float32(s * blade)
+	}
+	return out
+}
+
+func synthHorn(sr int, dur, f1, f2 float64, seed uint64) []float32 {
+	n := int(math.Round(dur * float64(sr)))
+	out := make([]float32, n)
+	for i := 0; i < n; i++ {
+		t := float64(i) / float64(sr)
+		attack := math.Min(1, t/0.02)
+		release := math.Min(1, (dur-t)/0.05)
+		env := attack * release
+		s := 0.5*math.Sin(2*math.Pi*f1*t) +
+			0.3*math.Sin(2*math.Pi*f2*t) +
+			0.2*math.Sin(2*math.Pi*f1*2*t) +
+			0.1*math.Sin(2*math.Pi*f2*2*t)
+		out[i] = float32(math.Tanh(1.5*s) * env)
 	}
 	return out
 }

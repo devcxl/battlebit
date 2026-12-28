@@ -81,12 +81,14 @@ var validSourceTypes = map[string]bool{
 }
 
 var validCategories = map[string]bool{
-	CategoryUI:       true,
-	CategoryWeapon:   true,
-	CategoryMovement: true,
-	CategoryCombat:   true,
-	CategoryVehicle:  true,
-	CategoryAmbient:  true,
+	CategoryUI:          true,
+	CategoryWeapon:      true,
+	CategoryMovement:    true,
+	CategoryCombat:      true,
+	CategoryVehicle:     true,
+	CategoryAmbient:     true,
+	CategoryDestruction: true,
+	CategoryMedical:     true,
 }
 
 // SHA256Hex returns the lowercase hex SHA-256 digest of b.
