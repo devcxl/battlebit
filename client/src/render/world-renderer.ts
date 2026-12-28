@@ -1132,6 +1132,7 @@ export class WorldRenderer {
     this.lastFrameTime = now;
 
     const sampled = this.benchmarkActive ? [] : this.interpolator.sampleAt(now);
+    const sampledVehicles = this.benchmarkActive ? [] : this.vehicleInterpolator.sampleAt(now);
     const localId = this.session?.predictor.playerId ?? null;
     const sampledLocalEntity =
       localId !== null ? sampled.find((e) => e.id === localId) ?? null : null;
@@ -1153,11 +1154,24 @@ export class WorldRenderer {
       const sessionPose = this.session?.getLocalPose() ?? null;
       if (localRiding && sampledLocalEntity) {
         // No client prediction while riding: the camera follows the
-        // interpolated server snapshot of the seat position/heading.
+        // interpolated server snapshot of the seat position/heading plus the
+        // interpolated vehicle flight roll.
+        let vehicleRoll = 0;
+        const vehiclesState = this.session?.getVehiclesState();
+        if (vehiclesState && localId !== null) {
+          const localVehicle = vehiclesState.vehicles.find((v) =>
+            v.seats.some((s) => s.playerId === localId),
+          );
+          if (localVehicle) {
+            const sampledVehicle = sampledVehicles.find((v) => v.id === localVehicle.id);
+            vehicleRoll = sampledVehicle?.roll ?? 0;
+          }
+        }
         localPose = {
           pos: sampledLocalEntity.pos,
           yaw: sampledLocalEntity.yaw,
           pitch: sampledLocalEntity.pitch,
+          roll: vehicleRoll,
           aiming: Boolean(sessionPose?.aiming),
           sprinting: false,
           eyeHeight: 0.95,
@@ -1192,7 +1206,6 @@ export class WorldRenderer {
       this.markersView.update([]);
       this.benchmarkElapsedMs += Math.max(rawFrameMs, 0);
     } else {
-      const sampledVehicles = this.vehicleInterpolator.sampleAt(now);
       const localClass = normalizeClassId(this.session?.getLoadoutState()?.classId);
       if (localClass && localClass !== this.localCharacterClass) {
         this.localCharacterClass = localClass;
@@ -1366,8 +1379,9 @@ function vehicleRenderEntity(vehicle: RenderVehicle): RenderEntity {
     id: 0x40000000 + vehicle.id,
     pos: vehicle.pos,
     yaw: vehicle.yaw,
-    pitch: 0,
-    vel: { x: fx * vehicle.speed, y: 0, z: fz * vehicle.speed },
+    pitch: vehicle.pitch,
+    roll: vehicle.roll,
+    vel: { x: fx * vehicle.speed, y: vehicle.verticalSpeed, z: fz * vehicle.speed },
     team: vehicle.team,
     health: Math.min(255, Math.max(0, Math.round(vehicle.health))),
     armor: 0,

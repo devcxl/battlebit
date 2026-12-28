@@ -1174,6 +1174,94 @@
         ]
       },
       "encodedHex": "1608d409123a0809100718012206626c75652d3128013900000000000010c041000000000000e03f49000000000000204051000000000000f8bf58b00960b4101233080a100918012206626c75652d312804300139000000000000f83f49000000000000044051000000000000d03f58ba0960be10"
+    },
+    {
+      "name": "vehicles_state_helicopter",
+      "kind": "vehicles_state",
+      "value": {
+        "tick": 902,
+        "vehicles": [
+          {
+            "id": 3,
+            "type": "helicopter",
+            "team": 1,
+            "posX": 10,
+            "posY": 12.5,
+            "posZ": -20,
+            "yaw": 0.75,
+            "speed": 5.5,
+            "health": 320,
+            "maxHealth": 350,
+            "alive": true,
+            "seats": [
+              {
+                "seat": 0,
+                "playerId": 7
+              },
+              {
+                "seat": 2,
+                "playerId": 42
+              }
+            ],
+            "seatCount": 8,
+            "verticalSpeed": 1.5,
+            "pitch": 0.2,
+            "roll": -0.1,
+            "weapons": [
+              {
+                "seat": 2,
+                "slot": "m134_left",
+                "ammo": 399,
+                "reserve": 800,
+                "heat": 0.012,
+                "overheated": false,
+                "reloading": false
+              },
+              {
+                "seat": 3,
+                "slot": "m134_right",
+                "ammo": 400,
+                "reserve": 800,
+                "heat": 0,
+                "overheated": true,
+                "reloading": true
+              }
+            ]
+          }
+        ]
+      },
+      "encodedHex": "1108860712a7010803120a68656c69636f7074657218012100000000000024402900000000000029403100000000000034c039000000000000e83f41000000000000164048c00250de0258016202100762040802102a680871000000000000f83f799a9999999999c93f81019a9999999999b9bf8a011c080212096d3133345f6c656674188f0320a00629fa7e6abc7493883f8a01180803120a6d3133345f726967687418900320a00630013801"
+    },
+    {
+      "name": "vehicle_command_gun_fire",
+      "kind": "vehicle_command",
+      "value": {
+        "action": 3,
+        "vehicleId": 3,
+        "seat": 2
+      },
+      "encodedHex": "12080310031802"
+    },
+    {
+      "name": "event_vehicle_gun_fired",
+      "kind": "event",
+      "value": {
+        "kind": 39,
+        "tick": 903,
+        "actorId": 7,
+        "targetId": 3,
+        "text": "m134_left",
+        "param1": 2,
+        "param2": 399,
+        "value": 850,
+        "posX": 8.5,
+        "posY": 13.2,
+        "posZ": -20.5,
+        "dirX": -1,
+        "dirY": 0.05,
+        "dirZ": 0
+      },
+      "encodedHex": "040827108707180720032a096d3133345f6c6566743002388f03410000000000908a40490000000000002140516666666666662a405900000000008034c061000000000000f0bf699a9999999999a93f"
     }
   ]
 }

@@ -57,6 +57,10 @@ type VehicleView struct {
 	Alive         bool
 	Seats         []uint32
 	WeaponSlots   []vehicles.WeaponSlot
+	VerticalSpeed float64
+	Pitch         float64
+	Roll          float64
+	Guns          []VehicleGunView
 	RespawnTick   uint32
 	CooldownTicks uint32
 }
@@ -75,19 +79,24 @@ type VehicleDamageResult struct {
 }
 
 type vehicleEntry struct {
-	ID            uint32
-	SpawnID       string
-	Def           vehicles.Def
-	Team          uint8
-	State         vehicles.State
-	Health        int
-	MaxHealth     int
-	Alive         bool
-	Seats         []uint32
-	RespawnTick   uint32
-	CooldownTicks uint32
-	SpawnPos      mapbake.Vec3
-	SpawnYaw      float64
+	ID             uint32
+	SpawnID        string
+	Def            vehicles.Def
+	Team           uint8
+	State          vehicles.State
+	Health         int
+	MaxHealth      int
+	Alive          bool
+	Seats          []uint32
+	RespawnTick    uint32
+	CooldownTicks  uint32
+	SpawnPos       mapbake.Vec3
+	SpawnYaw       float64
+	LastDamageTick uint32
+	Damaged        bool
+	Guns           []gunRuntime
+	RepairAccum    float64
+	ResupplyAccum  float64
 }
 
 func parseVehicleTeam(team string) uint8 {
@@ -140,6 +149,7 @@ func (r *Room) initVehiclesLocked() {
 			SpawnPos:      pos,
 			SpawnYaw:      yaw,
 		}
+		entry.initGuns()
 		r.vehicleEntries = append(r.vehicleEntries, entry)
 		r.vehicleByID[entry.ID] = entry
 		nextID++
@@ -172,19 +182,23 @@ func (r *Room) vehicleStateMessageLocked() protocol.VehiclesState {
 			}
 		}
 		out.Vehicles = append(out.Vehicles, protocol.VehicleState{
-			ID:        v.ID,
-			Type:      v.Def.Type,
-			Team:      uint32(v.Team),
-			PosX:      v.State.Pos[0],
-			PosY:      v.State.Pos[1],
-			PosZ:      v.State.Pos[2],
-			Yaw:       v.State.Yaw,
-			Speed:     v.State.Speed,
-			Health:    uint32(maxInt(v.Health, 0)),
-			MaxHealth: uint32(maxInt(v.MaxHealth, 0)),
-			Alive:     v.Alive,
-			Seats:     seats,
-			SeatCount: uint32(len(v.Seats)),
+			ID:            v.ID,
+			Type:          v.Def.Type,
+			Team:          uint32(v.Team),
+			PosX:          v.State.Pos[0],
+			PosY:          v.State.Pos[1],
+			PosZ:          v.State.Pos[2],
+			Yaw:           v.State.Yaw,
+			Speed:         v.State.Speed,
+			Health:        uint32(maxInt(v.Health, 0)),
+			MaxHealth:     uint32(maxInt(v.MaxHealth, 0)),
+			Alive:         v.Alive,
+			Seats:         seats,
+			SeatCount:     uint32(len(v.Seats)),
+			VerticalSpeed: v.State.VerticalSpeed,
+			Pitch:         v.State.Pitch,
+			Roll:          v.State.Roll,
+			Weapons:       v.protocolWeaponStates(),
 		})
 	}
 	return out
@@ -210,14 +224,12 @@ func (r *Room) stageVehiclesLocked() {
 		if driverSeat >= 0 && driverSeat < len(v.Seats) {
 			if id := v.Seats[driverSeat]; id != 0 {
 				if p, ok := r.players[id]; ok && !p.Dead && p.RidingVehicle == v.ID {
-					ctrl := protocol.ClientInput{}
-					hold := r.cfg.Vehicles.InputHoldTicks
-					if p.lastControlTick != 0 && r.tick-p.lastControlTick <= hold {
-						ctrl = p.lastControlInput
-					}
+					ctrl := r.controlInputFor(p)
 					in.Throttle = -ctrl.MoveZ
 					in.Steer = ctrl.MoveX
 					in.Brake = ctrl.Buttons&protocol.ButtonJump != 0
+					in.Ascend = ctrl.Buttons&protocol.ButtonJump != 0
+					in.Descend = ctrl.Buttons&protocol.ButtonCrouch != 0
 				} else {
 					in.Brake = true
 				}
@@ -241,6 +253,8 @@ func (r *Room) stageVehiclesLocked() {
 			}
 			r.syncOccupantPoseLocked(p, v, seat)
 		}
+		r.stageVehicleGunsLocked(v)
+		r.stageVehicleRepairLocked(v)
 	}
 }
 
@@ -248,6 +262,9 @@ func (r *Room) respawnVehicleLocked(v *vehicleEntry) {
 	v.Alive = true
 	v.Health = v.MaxHealth
 	v.State = vehicles.State{Pos: v.SpawnPos, Yaw: v.SpawnYaw, Speed: 0}
+	v.LastDamageTick = 0
+	v.Damaged = false
+	v.resetGuns()
 	for i := range v.Seats {
 		v.Seats[i] = 0
 	}
@@ -270,8 +287,14 @@ func (r *Room) syncOccupantPoseLocked(p *Player, v *vehicleEntry, seat int) {
 	}
 	p.Move.Pos = seatPos
 	p.Move.Vel = vehicles.VelocityVector(v.State.Yaw, v.State.Speed)
+	p.Move.Vel[1] = v.State.VerticalSpeed
 	p.Move.Yaw = v.State.Yaw
 	p.Move.Pitch = clamp(p.currentInput.Pitch, -89*math.Pi/180, 89*math.Pi/180)
+	if g := v.gunBySeat(seat); g != nil {
+		aimYaw, aimPitch := r.gunAim(v, g, r.controlInputFor(p))
+		p.Move.Yaw = aimYaw
+		p.Move.Pitch = aimPitch
+	}
 	p.Move.Grounded = true
 	p.Move.Sprinting = false
 	p.RidingVehicle = v.ID
@@ -429,6 +452,12 @@ func (r *Room) RequestVehicleCommand(playerID uint32, cmd protocol.VehicleComman
 		if math.Hypot(dx, dz) > r.cfg.Vehicles.EnterRange {
 			return r.recordVehicleRejectLocked(playerID, cmd, "too_far")
 		}
+		if math.Abs(p.Move.Pos[1]-v.State.Pos[1]) > r.cfg.Vehicles.EnterHeightRange {
+			return r.recordVehicleRejectLocked(playerID, cmd, "height_mismatch")
+		}
+		if r.vehicleAirborneLocked(v) {
+			return r.recordVehicleRejectLocked(playerID, cmd, "vehicle_airborne")
+		}
 		seat, reason := chooseEnterSeat(v, cmd.Seat)
 		if reason != "" {
 			return r.recordVehicleRejectLocked(playerID, cmd, reason)
@@ -456,6 +485,9 @@ func (r *Room) RequestVehicleCommand(playerID uint32, cmd protocol.VehicleComman
 			p.RidingVehicle = 0
 			p.VehicleSeat = 0
 			return r.recordVehicleRejectLocked(playerID, cmd, "invalid_vehicle")
+		}
+		if r.vehicleAirborneLocked(v) {
+			return r.recordVehicleRejectLocked(playerID, cmd, "vehicle_airborne")
 		}
 		r.removeOccupantLocked(v, p, "exit")
 		return nil
@@ -517,9 +549,21 @@ func (r *Room) RequestVehicleCommand(playerID uint32, cmd protocol.VehicleComman
 		})
 		r.forceVehiclesState = true
 		return nil
+	case protocol.VehicleActionGunFire, protocol.VehicleActionGunReload:
+		return r.RequestVehicleGunAction(playerID, cmd)
 	default:
 		return r.recordVehicleRejectLocked(playerID, cmd, "invalid_action")
 	}
+}
+
+// vehicleAirborneLocked reports whether a flying vehicle is currently above
+// the boarding/exit altitude limit (ground vehicles are never airborne).
+func (r *Room) vehicleAirborneLocked(v *vehicleEntry) bool {
+	if v == nil || !v.Def.Physics.Flight {
+		return false
+	}
+	ground := r.world.HeightAt(v.State.Pos[0], v.State.Pos[2])
+	return v.State.Pos[1]-ground > r.cfg.Vehicles.BoardMaxAltitude
 }
 
 func chooseEnterSeat(v *vehicleEntry, requested uint32) (int, string) {
@@ -548,8 +592,8 @@ func (r *Room) ApplyVehicleDamage(vehicleID, attackerID uint32, rawDamage float6
 }
 
 // ApplyVehicleDamageTyped is the generic T23 L-Armor/H-Armor vehicle damage
-// entry point. RPGs, C4, anti-vehicle mines and later mounted weapons supply
-// their ammo type for the parameterized armor/penetration damage table.
+// entry point. RPGs, C4, anti-vehicle mines and mounted weapons supply their
+// ammo type for the parameterized armor/penetration damage table.
 func (r *Room) ApplyVehicleDamageTyped(vehicleID, attackerID uint32, rawDamage float64, ammoType, source string) (VehicleDamageResult, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -585,6 +629,8 @@ func (r *Room) applyVehicleDamageLocked(v *vehicleEntry, attackerID uint32, rawD
 		res.RespawnTick = v.RespawnTick
 		return res, true
 	}
+	v.LastDamageTick = r.tick
+	v.Damaged = true
 	final := r.vehicleFinalDamage(rawDamage, v.Def.ArmorClass, ammoType)
 	if final > 0 {
 		v.Health -= final
@@ -606,7 +652,10 @@ func (r *Room) applyVehicleDamageLocked(v *vehicleEntry, attackerID uint32, rawD
 	if v.Health == 0 {
 		v.Alive = false
 		v.State.Speed = 0
+		v.State.VerticalSpeed = 0
 		res.Destroyed = true
+		ground := r.world.HeightAt(v.State.Pos[0], v.State.Pos[2])
+		altitude := v.State.Pos[1] - ground
 		occupants := make([]uint32, 0, len(v.Seats))
 		for seat, id := range v.Seats {
 			if id == 0 {
@@ -627,6 +676,51 @@ func (r *Room) applyVehicleDamageLocked(v *vehicleEntry, attackerID uint32, rawD
 					Param1:   uint32(seat),
 					Text:     "destroyed",
 				})
+				if altitude > 0.5 {
+					// Downed airborne occupants fall to the ground below and
+					// take deterministic fall damage above the threshold.
+					pos := r.safeExitPosLocked(v)
+					p.Move.Pos = pos
+					p.Move.Vel = mapbake.Vec3{}
+					p.Move.Pitch = 0
+					p.Move.Grounded = true
+					if p.history != nil {
+						p.history.Record(r.tick, pos)
+					}
+					if altitude > r.cfg.Vehicles.FallDamageThreshold && !p.Dead {
+						dmg := int(math.Ceil((altitude - r.cfg.Vehicles.FallDamageThreshold) * r.cfg.Vehicles.FallDamagePerMeter))
+						if dmg > 0 {
+							h := int(p.Health) - dmg
+							if h < 0 {
+								h = 0
+							}
+							p.Health = uint8(h)
+							r.pendingEvents = append(r.pendingEvents, protocol.Event{
+								Kind:     protocol.EventCombatDamage,
+								Tick:     r.tick,
+								ActorID:  attackerID,
+								TargetID: p.ID,
+								Param2:   4, // bit2 marks fall damage
+								Value:    float64(dmg),
+							})
+							if h == 0 && !p.Dead {
+								p.Dead = true
+								p.Weapon.Reloading = false
+								p.Weapon.Switching = false
+								p.Weapon.ADS = false
+								p.Weapon.FireTimer = 0
+								r.pendingEvents = append(r.pendingEvents, protocol.Event{
+									Kind:     protocol.EventPlayerDied,
+									Tick:     r.tick,
+									ActorID:  attackerID,
+									TargetID: p.ID,
+									Param2:   4,
+									Value:    float64(dmg),
+								})
+							}
+						}
+					}
+				}
 			}
 		}
 		sort.Slice(occupants, func(i, j int) bool { return occupants[i] < occupants[j] })
@@ -688,6 +782,10 @@ func (r *Room) Vehicles() []VehicleView {
 			Alive:         v.Alive,
 			Seats:         append([]uint32(nil), v.Seats...),
 			WeaponSlots:   append([]vehicles.WeaponSlot(nil), v.Def.WeaponSlots...),
+			VerticalSpeed: v.State.VerticalSpeed,
+			Pitch:         v.State.Pitch,
+			Roll:          v.State.Roll,
+			Guns:          v.gunViewList(),
 			RespawnTick:   v.RespawnTick,
 			CooldownTicks: v.CooldownTicks,
 		})

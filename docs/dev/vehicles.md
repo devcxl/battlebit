@@ -14,7 +14,7 @@
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `truck` 运输卡车 | 6 | 座位 0 | 无（无武装） | `L-Armor`（轻载具占位） | 300 | 180s（地图点可覆盖 120/180/240） | **实现并生成** |
 | `apc` 装甲车 | 9 | 座位 0 | `25mm_autocannon`（seat 0，`mounted=turret`） | `H-Armor` | 600 | 120s | 预留 T31（定义不生成） |
-| `helicopter` 直升机 | 8 | 座位 0 | `m134_left`（seat 2，`door_left`）、`m134_right`（seat 3，`door_right`） | `L-Armor` | 350 | 240s | 预留 T32（定义不生成） |
+| `helicopter` 直升机 | 8 | 座位 0 | `m134_left`（seat 2，`door_left`）、`m134_right`（seat 3，`door_right`） | `L-Armor` | 350 | 240s（地图点覆盖） | **T32 已实现并生成**（见 `helicopter.md`） |
 
 座位本地坐标约定与全局一致：`+X` 右、`+Y` 上、`-Z` 前。座位世界坐标由 `vehicles.SeatWorldPos` 按载具 `pos/yaw` 旋转平移得到。卡车 6 座：0 驾驶、1 副驾、2–5 后排；模型来自 `vehicle:truck`。
 
@@ -46,9 +46,9 @@
 ## 3. 刷新点、生成与重置
 
 - 载具来自地图碰撞包 `vehicleSpawns`（`mapbake.VehicleSpawn`：`id/team/vehicle/position/yawDeg/cooldownSeconds`），房间 `New` 按 `spawn.id` 排序确定性生成，稳定 uint32 id 从 1 递增；坐标 Y 取地形高度，`yawDeg` 转弧度，默认满血、空座、存活。
-- 每个配置点最多 1 辆（即地图配置上限）；只生成 `Implemented=true` 的类型（本票仅 `truck`，`apc`/`helicopter` 点被跳过等待 T31/T32）。
+- 每个配置点最多 1 辆（即地图配置上限）；只生成 `Implemented=true` 的类型（T30：`truck`；T32 起 `helicopter`，`apc` 点仍跳过等待 T31）。
 - `cooldownSeconds` 缺省用 `Vehicles.DefaultCooldownSeconds`（默认 180s，2–3 分钟可配）；销毁后 `RespawnTick = tick + round(cooldown × tickRate)`，到点自动在原点重置（满血、空座、清除占用）并广播 `VehicleSpawned`。
-- 房间新建即按地图配置重置；`training-400m` 新增 `blue-truck-1` / `red-truck-1` 两个卡车刷点（`shared/maps/training-400m/source.json` 已重烘焙，固定哈希门禁同步更新），`saltline-2km` 保留原有 2 卡车 + 预留 APC/直升机刷点。完整刷新冷却/维修站/载具重生由 T31 后续扩展。
+- 房间新建即按地图配置重置；T30 为 `training-400m` 增加 `blue-truck-1` / `red-truck-1`，T32 再增加 `blue-heli-1` / `red-heli-1`（冷却 240s，已重烘焙并更新固定哈希门禁）；`saltline-2km` 保留 2 卡车 + 2 直升机 + 2 预留 APC 刷点（T32 起直升机实际生成）。载具维修站与工程兵维修接口由 T32 扩展（详见 `helicopter.md` §4）。
 
 ## 4. 上下车、座位与乘员跟随
 
@@ -60,7 +60,7 @@
 | `Exit`（1） | 必须正在乘车；清空座位，把玩家放到载具侧方/后方安全落点（无碰撞盒优先，贴地形高度），广播 `VehicleExited`（`text=exit`），强制下发状态。 |
 | `SwitchSeat`（2） | 必须正在当前载具内；`vehicleId=0` 或等于当前载具；目标座位合法、非当前座位、空闲（`SeatAuto` 取下一空闲座）。更新占座，广播 `VehicleSeatChanged`，强制下发状态。 |
 
-- **拒绝与审计**：拒绝原因包括 `dead`、`already_riding`、`invalid_vehicle`、`destroyed`、`too_far`、`invalid_seat`、`seat_occupied`、`vehicle_full`、`not_in_vehicle`、`same_seat`、`no_free_seat`、`invalid_action`。每次拒绝累计 `Room.VehicleRejectCounts()`、写入最近 256 条 `Room.VehicleRejectLog()`、服务端日志 `vehicle: rejected ...`，并向房间可靠广播 `EventVehicleDenied`（`actorId` 玩家、`targetId` 载具、`text` 原因、`param1` 座位、`param2` 动作）。
+- **拒绝与审计**：拒绝原因包括 `dead`、`already_riding`、`invalid_vehicle`、`destroyed`、`too_far`、`height_mismatch`、`vehicle_airborne`、`invalid_seat`、`seat_occupied`、`vehicle_full`、`not_in_vehicle`、`same_seat`、`no_free_seat`、`invalid_action`，以及 T32 M134 原因 `not_gunner`、`gun_cooldown`、`gun_overheated`、`gun_no_ammo`、`gun_reloading`、`reload_full_mag`、`reload_no_reserve`。每次拒绝累计 `Room.VehicleRejectCounts()`、写入最近 256 条 `Room.VehicleRejectLog()`、服务端日志 `vehicle: rejected ...`，并向房间可靠广播 `EventVehicleDenied`（`actorId` 玩家、`targetId` 载具、`text` 原因、`param1` 座位、`param2` 动作）。
 - **乘员位置跟随**：进入/切座/每 tick 物理后，服务器将乘员的权威位置设置为座位世界坐标、速度设为载具速度向量、朝向设为载具 yaw、pitch 取玩家输入（±89° 限制），并记录位姿历史（延迟补偿可用）。玩家快照/AuthorityState 携带 `Riding` 标志位；服务端移动阶段跳过乘车玩家的步行移动与碰撞，玩家位置完全由载具决定。
 - **死亡/断线/摧毁**：玩家死亡立即清座并广播 `VehicleExited(text=dead)`；断线 `Leave` 清座（`text=disconnect`）；载具被摧毁清空全部座位并广播 `VehicleExited(text=destroyed)`。重生清空乘车字段。
 
@@ -68,25 +68,25 @@
 
 详见 `docs/dev/protocol.md`。新增消息使用未占用类型号，代码封装在独立文件 `protocol/vehicles.go` / `client/src/protocol/vehicles.ts`：
 
-- `MessageType.VehiclesState = 13`（S→C 可靠，Protobuf）：`tick` + repeated `VehicleState{id,type,team,posX/Y/Z,yaw,speed,health,maxHealth,alive,seats[{seat,playerId}],seatCount}`。默认每 6 tick（10Hz）+ 加入/命令/伤害/摧毁/重生时强制立即下发；包含全部载具（含已摧毁 `alive=false`）。
-- `MessageType.VehicleCommand = 14`（C→S 可靠，Protobuf）：`action(0/1/2)`、`vehicleId`、`seat`（`SeatAuto=0xFFFFFFFF`）。
-- `EventKind` 追加：`VehicleEntered=21`（actor=玩家、target=载具、text=类型、param1=座位）、`VehicleExited=22`（text=原因 `exit/dead/disconnect/destroyed`）、`VehicleSeatChanged=23`（param1=原座位、param2=新座位）、`VehicleDamaged=24`（actor=攻击者、target=载具、text=来源、value/param1=最终伤害）、`VehicleDestroyed=25`（param1=最大血量、value=原始伤害）、`VehicleDenied=26`（text=原因）、`VehicleSpawned=27`（target=载具、text=刷点 id、param1=座位数、param2=队伍）。
+- `MessageType.VehiclesState = 17`（S→C 可靠，Protobuf）：`tick` + repeated `VehicleState{id,type,team,posX/Y/Z,yaw,speed,health,maxHealth,alive,seats[{seat,playerId}],seatCount}`；T32 追加字段 14 `verticalSpeed`、15 `pitch`、16 `roll`、17 repeated `weapons`（M134 状态）。默认每 6 tick（10Hz）+ 加入/命令/伤害/摧毁/重生时强制立即下发；包含全部载具（含已摧毁 `alive=false`）。
+- `MessageType.VehicleCommand = 18`（C→S 可靠，Protobuf）：`action`（T30：0=Enter/1=Exit/2=SwitchSeat；T32 追加 3=GunFire/4=GunReload）、`vehicleId`、`seat`（`SeatAuto=0xFFFFFFFF`）。
+- `EventKind` 追加：`VehicleEntered=26`（actor=玩家、target=载具、text=类型、param1=座位）、`VehicleExited=27`（text=原因 `exit/dead/disconnect/destroyed`）、`VehicleSeatChanged=28`（param1=原座位、param2=新座位）、`VehicleDamaged=29`（actor=攻击者、target=载具、text=来源、value/param1=最终伤害）、`VehicleDestroyed=30`（param1=最大血量、value=原始伤害）、`VehicleDenied=31`（text=原因）、`VehicleSpawned=32`（target=载具、text=刷点 id、param1=座位数、param2=队伍）；T32 追加 `VehicleGunFired=39`、`VehicleGunReloadStarted=40`、`VehicleGunReloadFinished=41`（详见 `helicopter.md`）。
 - `AuthorityState.Flags` / `EntityState.Flags` 追加 bit6 `Riding=1<<6`（不改既有位布局）。
-- `shared/protocol/golden.json` 追加 `vehicles_state`、`vehicle_command`、`event_vehicle_entered` 向量；既有 25 条向量逐字节不变。
+- `shared/protocol/golden.json` 追加 `vehicles_state`、`vehicle_command`、`event_vehicle_entered`（T30）与 `vehicles_state_helicopter`、`vehicle_command_gun_fire`、`event_vehicle_gun_fired`（T32）向量；既有向量逐字节不变。
 
 ## 6. 客户端渲染、相机与交互
 
 - **状态接收**：`GameSession` 解码 `VehiclesState` 保存并触发 `onVehicles` 订阅；`getDebug()` 增加 `vehicles`、`localVehicle`、`nearVehicle`、`vehicleNotice`。
 - **插值渲染（无预测）**：`client/src/render/vehicle-interpolation.ts::VehicleInterpolator` 按服务器 tick 在两帧 `VehiclesState` 间插值位置/速度/朝向（最短弧），100ms 缓冲吸收抖动，超出最新帧按速度有界外推（默认 ≤150ms），大间隔保持旧位姿防跳变；`alive=false` 不渲染。`WorldRenderer` 将采样结果转为带 `ENTITY_ANIM_VEHICLE`/`vehicleType` 的渲染实体，交给 `EntitiesRenderer` 的 `vehicle:<type>` 数据驱动批次（truck 使用 T35/T36 烘焙模型 `shared/models/vehicles/truck.json`；缺失时回退占位）。
-- **第一人称/相机**：乘车时本地玩家预测被禁用（`MovementPredictor` 检测 `AuthorityFlags.Riding`，不应用/重放本地移动输入，仅平滑跟随服务器座位位姿）。第一人称相机直接使用快照插值后的本地乘员位姿（座位位置 + 座姿眼高 0.95m、载具朝向/服务器 pitch），平滑跟随载具权威位姿；下车后恢复原步行预测与眼高。
-- **输入与 HUD**：`VehicleHud`（嵌入 `NetPanel`，`App.tsx` 无改动）显示载具类型/id、座位 `当前/总数`、驾驶/乘客、速度、血量、乘客列表与座位按钮；靠近时显示 `按 E 上车` 提示与按钮，拒绝/结果通知显示在 HUD。操作：`E` 进出最近载具、`Q` 循环切座、`1–6` 直选座位（乘车时不再触发武器切枪/切槽；`W/S/A/D` 控制油门/转向、`Space` 手刹）。虚拟输入 `Button.Interact`/`Button.SwitchWeapon`/`Button.WeaponSlot1/2` 同样触发上下车/切座（供自动化/headless 使用）。
+- **第一人称/相机**：乘车时本地玩家预测被禁用（`MovementPredictor` 检测 `AuthorityFlags.Riding`，不应用/重放本地移动输入，仅平滑跟随服务器座位位姿）。第一人称相机直接使用快照插值后的本地乘员位姿（座位位置 + 座姿眼高 0.95m、载具朝向/服务器 pitch，T32 追加载具插值 roll 飞行视角），平滑跟随载具权威位姿；下车后恢复原步行预测与眼高。
+- **输入与 HUD**：`VehicleHud`（嵌入 `NetPanel`，`App.tsx` 无改动）显示载具类型/id、座位 `当前/总数`、驾驶/乘客、速度、血量、乘客列表与座位按钮；T32 为直升机追加高度/垂直速度、M134 弹药/备弹/热量/过热/换弹与舱门座位标签/提示；靠近时显示 `按 E 上车` 提示与按钮，拒绝/结果通知显示在 HUD。操作：`E` 进出最近载具、`Q` 循环切座、`1–8` 直选座位（乘车时不再触发武器切枪/切槽；`W/S/A/D` 控制油门/转向、`Space` 手刹/上升、`C/Ctrl` 下降、机枪位左键开火/R 换弹）。虚拟输入 `Button.Interact`/`Button.SwitchWeapon`/`Button.WeaponSlot1/2` 同样触发上下车/切座（供自动化/headless 使用）。
 - 既有战斗/HUD/武器/音频/渲染功能保留。
 
 ## 7. 载具伤害接口（预留 T31 完整反载具闭环）
 
 - `vehicles.ApplyArmor(rawDamage, class)`：`L-Armor` ×1.0、`H-Armor` ×0.5（设计参数占位）；`truck` 为 `L-Armor`，`apc` 为 `H-Armor`。
 - `Room.ApplyVehicleDamage(vehicleID, attackerID, rawDamage, source) (VehicleDamageResult, bool)`：应用护甲减伤、更新血量、广播 `VehicleDamaged`；血量归零标记摧毁、清空并广播 `VehicleExited(text=destroyed)`、`VehicleDestroyed`、设置 `RespawnTick` 进入冷却；返回 `FinalDamage/Health/Destroyed/ArmorClass/OccupantIDs/RespawnTick`。对已摧毁载具为幂等（返回 `Destroyed=true`）。
-- T31 只需把投射物/爆炸命中接入该接口并扩展反载具武器/维修站；`combat` 现有伤害公式与 `destruction` 碰撞/爆炸体系无需改动本票数据结构。
+- T32 已将爆炸（`Room.ApplyExplosion`）与载具机枪投射物命中接入该接口，并提供 `Room.ApplyVehicleRepair` 工程兵维修接口与基地维修站；T31/T23 可继续直接复用 `ApplyVehicleDamage`/`ApplyExplosion` 接入 RPG/C4/地雷等反载具武器。
 
 ## 8. 测试与验证
 
@@ -102,7 +102,7 @@
   覆盖真实 Compose 栈：登录→加入房间→真实移动找到卡车→按 `E` 上车→HUD 座位/驾驶状态→输入驾驶（权威位姿变化）→按钮切座/Q 循环切座→另一 headless WS 客户端进入另一辆卡车驾驶/切座/下车且浏览器侧观察到座位同步→按 `E` 下车→非法重复下车被拒且连接保持。
 - 全量门禁：`cd server && go test ./... && go build ./...`；仓库根 `npm run typecheck && npm test -- run && npm run build`。
 
-## 9. 预留扩展（T31/T32）
+## 9. 后续扩展（T31）
 
-- `apc` 9 座/H-Armor/25mm 自动炮与 `helicopter` 8 座/两侧 M134 定义与刷点已就绪；T31/T32 将 `Implemented` 打开/扩展飞行物理与武装槽逻辑即可，无需改协议座位/载具状态结构。
-- 载具伤害接口、乘员自动退出、重生冷却已可复用；维修站、载具内重生、碾压步兵、反载具武器/RPG 接入在后续实现。
+- T32 已完成 8 座直升机/简化飞行物理/两侧 M134/刷新/维修站/反制接口，详见 `docs/dev/helicopter.md`。
+- `apc` 9 座/H-Armor/25mm 自动炮定义与刷点仍预留待 T31；可复用现有载具基座、伤害/爆炸接口与维修站。载具内重生、碾压步兵、RPG/C4/地雷武器本体在后续票实现。

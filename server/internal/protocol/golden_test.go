@@ -361,6 +361,30 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		},
 	}
 
+	vehiclesStateHeli := VehiclesState{
+		Tick: 902,
+		Vehicles: []VehicleState{
+			{
+				ID: 3, Type: "helicopter", Team: 1,
+				PosX: 10, PosY: 12.5, PosZ: -20,
+				Yaw: 0.75, Speed: 5.5,
+				Health: 320, MaxHealth: 350, Alive: true,
+				Seats: []VehicleSeat{{Seat: 0, PlayerID: 7}, {Seat: 2, PlayerID: 42}}, SeatCount: 8,
+				VerticalSpeed: 1.5, Pitch: 0.2, Roll: -0.1,
+				Weapons: []VehicleWeaponState{
+					{Seat: 2, Slot: "m134_left", Ammo: 399, Reserve: 800, Heat: 0.012},
+					{Seat: 3, Slot: "m134_right", Ammo: 400, Reserve: 800, Heat: 0, Overheated: true, Reloading: true},
+				},
+			},
+		},
+	}
+	vehicleCommandGunFire := VehicleCommand{Action: VehicleActionGunFire, VehicleID: 3, Seat: 2}
+	eventVehicleGunFired := Event{
+		Kind: EventVehicleGunFired, Tick: 903, ActorID: 7, TargetID: 3,
+		Text: "m134_left", Param1: 2, Param2: 399, Value: 850,
+		PosX: 8.5, PosY: 13.2, PosZ: -20.5,
+		DirX: -1, DirY: 0.05, DirZ: 0,
+	}
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
@@ -416,7 +440,9 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "marker_request_place", Kind: "marker_request", Value: mustRaw(t, markerReq), EncodedHex: hex.EncodeToString(EncodeMarkerRequest(markerReq))},
 		{Name: "marker_request_delete", Kind: "marker_request", Value: mustRaw(t, markerReqDelete), EncodedHex: hex.EncodeToString(EncodeMarkerRequest(markerReqDelete))},
 		{Name: "marker_state", Kind: "marker_state", Value: mustRaw(t, markerState), EncodedHex: hex.EncodeToString(EncodeMarkerState(markerState))},
-	}
+		{Name: "vehicles_state_helicopter", Kind: "vehicles_state", Value: mustRaw(t, vehiclesStateHeli), EncodedHex: hex.EncodeToString(EncodeVehiclesState(vehiclesStateHeli))},
+		{Name: "vehicle_command_gun_fire", Kind: "vehicle_command", Value: mustRaw(t, vehicleCommandGunFire), EncodedHex: hex.EncodeToString(EncodeVehicleCommand(vehicleCommandGunFire))},
+		{Name: "event_vehicle_gun_fired", Kind: "event", Value: mustRaw(t, eventVehicleGunFired), EncodedHex: hex.EncodeToString(EncodeEvent(eventVehicleGunFired))}}
 }
 
 // goldenDestructionValue mirrors DestructionState with a numeric array for

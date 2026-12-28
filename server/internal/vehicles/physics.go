@@ -9,9 +9,12 @@ import (
 
 // State is the minimal mutable ground-vehicle physics state.
 type State struct {
-	Pos   mapbake.Vec3
-	Yaw   float64
-	Speed float64 // signed forward speed in m/s (+ forward)
+	Pos           mapbake.Vec3
+	Yaw           float64
+	Speed         float64 // signed forward speed in m/s (+ forward)
+	VerticalSpeed float64 // T32 flight vertical speed (m/s, + up)
+	Pitch         float64 // T32 flight nose-down tilt (radians)
+	Roll          float64 // T32 flight bank angle (radians, visual)
 }
 
 // Input is the driver control input for one fixed tick. Throttle/steer are
@@ -20,6 +23,8 @@ type Input struct {
 	Throttle float64
 	Steer    float64
 	Brake    bool
+	Ascend   bool // helicopter collective up (ButtonJump)
+	Descend  bool // helicopter collective down (ButtonCrouch)
 }
 
 // ForwardVector returns the world-space unit forward vector for yaw
@@ -112,6 +117,10 @@ func terrainMaxFootprint(world *mapcollision.World, x, z, halfWidth float64) flo
 //     its footprint each tick so it stays glued to slopes.
 func Step(world *mapcollision.World, def *Def, st *State, in Input, dt float64) {
 	if world == nil || def == nil || dt <= 0 {
+		return
+	}
+	if def.Physics.Flight {
+		stepFlight(world, def, st, in, dt)
 		return
 	}
 	p := def.Physics

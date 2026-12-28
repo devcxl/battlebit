@@ -4,7 +4,10 @@
 // swept collision), seat layouts and reserved armor/damage hooks for T31/T32.
 package vehicles
 
-import "fmt"
+import (
+	"fmt"
+	"math"
+)
 
 // ArmorClass is the vehicle armor category used by the damage interface.
 // Spec §7.2: light vehicles (helicopter/truck placeholder) use L-Armor,
@@ -26,11 +29,45 @@ type Seat struct {
 	WeaponSlot string // reserved weapon slot id (empty for unarmed seats)
 }
 
-// WeaponSlot is a reserved mounted weapon definition (T31/T32).
+// WeaponSlot is a mounted vehicle weapon definition (T31/T32). T32 implements
+// helicopter door-mounted M134 guns.
 type WeaponSlot struct {
-	Name    string
-	Seat    int
-	Mounted string
+	Name           string
+	Seat           int
+	Mounted        string
+	MountYawOffset float64 // outward aim yaw relative to vehicle yaw (radians)
+	Gun            GunConfig
+}
+
+// GunConfig carries tunable design parameters for a mounted vehicle gun.
+type GunConfig struct {
+	Damage                float64
+	FireRate              float64 // shots per second
+	MagazineSize          int
+	ReserveAmmo           int
+	ReloadTime            float64 // seconds
+	MuzzleVelocity        float64 // m/s
+	Lifetime              float64 // seconds
+	MaxRange              float64 // meters
+	Gravity               float64 // x9.81 m/s^2 (0 = flat)
+	Spread                float64 // radians deterministic server spread
+	Falloff               []FalloffPoint
+	HeadshotMultiplier    float64
+	ArmorDamageMultiplier float64
+	HeatPerShot           float64
+	MaxHeat               float64
+	CoolRate              float64 // heat per second
+	OverheatRecover       float64 // heat threshold to clear overheat lock
+	AimArc                float64 // total relative yaw arc around the mount (radians)
+	PitchMin              float64 // min aim pitch (radians, negative = down)
+	PitchMax              float64 // max aim pitch (radians)
+	NumericID             uint32  // protocol/event weapon id for damage events
+}
+
+// FalloffPoint is one piecewise-linear distance falloff sample.
+type FalloffPoint struct {
+	Distance   float64
+	Multiplier float64
 }
 
 // Physics carries all tunable physics parameters (design parameters; not
@@ -47,6 +84,17 @@ type Physics struct {
 	CollisionHalfWidth  float64
 	CollisionHeight     float64
 	MaxStep             float64
+	// T32 simplified flight model parameters (helicopter; zero for ground).
+	Flight               bool
+	MaxTilt              float64 // max forward/back nose pitch (radians)
+	PitchRate            float64 // attitude response (rad/s)
+	MaxRoll              float64 // visual bank angle at full steering
+	RollRate             float64 // bank response (rad/s)
+	VerticalAcceleration float64
+	MaxClimbSpeed        float64
+	MaxDescentSpeed      float64
+	VerticalDamping      float64 // vertical speed damping when no input (m/s^2)
+	MaxAltitude          float64 // max altitude above terrain (m)
 }
 
 // Def is the immutable definition of one vehicle type.
@@ -134,17 +182,27 @@ func registerDefaults() {
 		})
 	}
 	heliPhysics := Physics{
-		MaxForwardSpeed:     18.0,
-		MaxReverseSpeed:     8.0,
-		Acceleration:        6.0,
-		BrakeDeceleration:   10.0,
-		RollingDeceleration: 4.0,
-		SteerRate:           1.2,
-		SteerFullSpeed:      8.0,
-		SlopeGravityFactor:  0.4,
-		CollisionHalfWidth:  1.6,
-		CollisionHeight:     2.4,
-		MaxStep:             0.45,
+		MaxForwardSpeed:      18.0,
+		MaxReverseSpeed:      8.0,
+		Acceleration:         6.0,
+		BrakeDeceleration:    10.0,
+		RollingDeceleration:  3.5,
+		SteerRate:            1.4,
+		SteerFullSpeed:       8.0,
+		SlopeGravityFactor:   0.0,
+		CollisionHalfWidth:   1.6,
+		CollisionHeight:      2.4,
+		MaxStep:              0.0,
+		Flight:               true,
+		MaxTilt:              0.35,
+		PitchRate:            1.4,
+		MaxRoll:              0.22,
+		RollRate:             2.0,
+		VerticalAcceleration: 10.0,
+		MaxClimbSpeed:        6.0,
+		MaxDescentSpeed:      8.0,
+		VerticalDamping:      8.0,
+		MaxAltitude:          120.0,
 	}
 	heliSeats := []Seat{
 		{Index: 0, Name: "pilot", Offset: [3]float64{-0.5, 0.8, -1.4}, IsDriver: true},
@@ -172,14 +230,51 @@ func registerDefaults() {
 		"helicopter": {
 			Type: "helicopter", DisplayName: "直升机", ModelKey: "vehicle:helicopter",
 			Seats: heliSeats, ArmorClass: ArmorLight, MaxHealth: 350,
-			Implemented:     false, // T32
+			Implemented:     true, // T32
 			CooldownSeconds: 240, Physics: heliPhysics,
 			WeaponSlots: []WeaponSlot{
-				{Name: "m134_left", Seat: 2, Mounted: "door_left"},
-				{Name: "m134_right", Seat: 3, Mounted: "door_right"},
+				{Name: "m134_left", Seat: 2, Mounted: "door_left", MountYawOffset: math.Pi / 2, Gun: defaultM134Gun()},
+				{Name: "m134_right", Seat: 3, Mounted: "door_right", MountYawOffset: -math.Pi / 2, Gun: defaultM134Gun()},
 			},
 		},
 	}
+}
+
+func defaultM134Gun() GunConfig {
+	return GunConfig{
+		Damage:                22,
+		FireRate:              20, // 1200 rpm design parameter
+		MagazineSize:          400,
+		ReserveAmmo:           800,
+		ReloadTime:            4.0,
+		MuzzleVelocity:        850,
+		Lifetime:              1.2,
+		MaxRange:              500,
+		Gravity:               0,
+		Spread:                0.012,
+		Falloff:               []FalloffPoint{{Distance: 0, Multiplier: 1.0}, {Distance: 120, Multiplier: 0.8}, {Distance: 300, Multiplier: 0.55}},
+		HeadshotMultiplier:    1.2,
+		ArmorDamageMultiplier: 1.0,
+		HeatPerShot:           0.012,
+		MaxHeat:               1.0,
+		CoolRate:              0.45,
+		OverheatRecover:       0.35,
+		AimArc:                200 * math.Pi / 180,
+		PitchMin:              -65 * math.Pi / 180,
+		PitchMax:              45 * math.Pi / 180,
+		NumericID:             900,
+	}
+}
+
+func copyWeaponSlots(in []WeaponSlot) []WeaponSlot {
+	out := make([]WeaponSlot, len(in))
+	for i, slot := range in {
+		out[i] = slot
+		if slot.Gun.Falloff != nil {
+			out[i].Gun.Falloff = append([]FalloffPoint(nil), slot.Gun.Falloff...)
+		}
+	}
+	return out
 }
 
 // DefaultDefs returns a deep copy of the built-in vehicle definitions
@@ -189,7 +284,7 @@ func DefaultDefs() map[string]Def {
 	for k, v := range defaultDefs {
 		cp := v
 		cp.Seats = append([]Seat(nil), v.Seats...)
-		cp.WeaponSlots = append([]WeaponSlot(nil), v.WeaponSlots...)
+		cp.WeaponSlots = copyWeaponSlots(v.WeaponSlots)
 		out[k] = cp
 	}
 	return out
@@ -203,6 +298,6 @@ func Lookup(vehicleType string) (Def, bool) {
 	}
 	cp := d
 	cp.Seats = append([]Seat(nil), d.Seats...)
-	cp.WeaponSlots = append([]WeaponSlot(nil), d.WeaponSlots...)
+	cp.WeaponSlots = copyWeaponSlots(d.WeaponSlots)
 	return cp, true
 }

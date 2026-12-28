@@ -14,6 +14,8 @@ export const VehicleAction = {
   Enter: 0,
   Exit: 1,
   SwitchSeat: 2,
+  GunFire: 3,
+  GunReload: 4,
 } as const;
 
 /** Seat value asking the server to pick the first free seat (driver first). */
@@ -22,6 +24,16 @@ export const SEAT_AUTO = 0xffffffff;
 export interface VehicleSeat {
   seat: number;
   playerId: number;
+}
+
+export interface VehicleWeaponState {
+  seat: number;
+  slot: string;
+  ammo: number;
+  reserve: number;
+  heat: number;
+  overheated: boolean;
+  reloading: boolean;
 }
 
 export interface VehicleStateData {
@@ -38,6 +50,14 @@ export interface VehicleStateData {
   alive: boolean;
   seats: VehicleSeat[];
   seatCount: number;
+  /** T32 append-only flight vertical speed (m/s). */
+  verticalSpeed: number;
+  /** T32 append-only flight nose-down tilt (radians). */
+  pitch: number;
+  /** T32 append-only flight bank angle (radians). */
+  roll: number;
+  /** T32 append-only mounted gun states (M134). */
+  weapons: VehicleWeaponState[];
 }
 
 export interface VehiclesState {
@@ -79,6 +99,67 @@ function decodeVehicleSeat(data: Uint8Array): VehicleSeat {
   return out;
 }
 
+function encodeVehicleWeaponState(w: VehicleWeaponState): Uint8Array {
+  const out = new ProtoWriter();
+  out.uint32(1, w.seat);
+  out.string(2, w.slot);
+  out.uint32(3, w.ammo);
+  out.uint32(4, w.reserve);
+  out.double(5, w.heat);
+  out.bool(6, w.overheated);
+  out.bool(7, w.reloading);
+  return out.finish();
+}
+
+function decodeVehicleWeaponState(data: Uint8Array): VehicleWeaponState {
+  const out: VehicleWeaponState = {
+    seat: 0,
+    slot: '',
+    ammo: 0,
+    reserve: 0,
+    heat: 0,
+    overheated: false,
+    reloading: false,
+  };
+  const r = new ProtoReader(data);
+  while (!r.done) {
+    const { field, wire } = r.readTag();
+    switch (field) {
+      case 1:
+        expectWire(field, wire, WIRE_VARINT);
+        out.seat = r.readVarint();
+        break;
+      case 2:
+        expectWire(field, wire, WIRE_BYTES);
+        out.slot = r.readString();
+        break;
+      case 3:
+        expectWire(field, wire, WIRE_VARINT);
+        out.ammo = r.readVarint();
+        break;
+      case 4:
+        expectWire(field, wire, WIRE_VARINT);
+        out.reserve = r.readVarint();
+        break;
+      case 5:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.heat = r.readDouble();
+        break;
+      case 6:
+        expectWire(field, wire, WIRE_VARINT);
+        out.overheated = r.readVarint() !== 0;
+        break;
+      case 7:
+        expectWire(field, wire, WIRE_VARINT);
+        out.reloading = r.readVarint() !== 0;
+        break;
+      default:
+        r.skip(wire);
+    }
+  }
+  return out;
+}
+
 function encodeVehicleState(v: VehicleStateData): Uint8Array {
   const w = new ProtoWriter();
   w.uint32(1, v.id);
@@ -94,6 +175,10 @@ function encodeVehicleState(v: VehicleStateData): Uint8Array {
   w.bool(11, v.alive);
   for (const seat of v.seats ?? []) w.message(12, encodeVehicleSeat(seat));
   w.uint32(13, v.seatCount);
+  w.double(14, v.verticalSpeed ?? 0);
+  w.double(15, v.pitch ?? 0);
+  w.double(16, v.roll ?? 0);
+  for (const weapon of v.weapons ?? []) w.message(17, encodeVehicleWeaponState(weapon));
   return w.finish();
 }
 
@@ -112,6 +197,10 @@ function decodeVehicleState(data: Uint8Array): VehicleStateData {
     alive: false,
     seats: [],
     seatCount: 0,
+    verticalSpeed: 0,
+    pitch: 0,
+    roll: 0,
+    weapons: [],
   };
   const r = new ProtoReader(data);
   while (!r.done) {
@@ -168,6 +257,22 @@ function decodeVehicleState(data: Uint8Array): VehicleStateData {
       case 13:
         expectWire(field, wire, WIRE_VARINT);
         out.seatCount = r.readVarint();
+        break;
+      case 14:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.verticalSpeed = r.readDouble();
+        break;
+      case 15:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.pitch = r.readDouble();
+        break;
+      case 16:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.roll = r.readDouble();
+        break;
+      case 17:
+        expectWire(field, wire, WIRE_BYTES);
+        out.weapons.push(decodeVehicleWeaponState(r.readBytes()));
         break;
       default:
         r.skip(wire);

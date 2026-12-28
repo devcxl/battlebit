@@ -516,8 +516,7 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队/载具事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T29 `ChatSend` / `ChatMessage` / `MarkerRequest`（place/delete）/ `MarkerState`、T30 `VehiclesState`/`VehicleCommand`、T23 `ToolCommand`/`ToolState` 与工程兵事件（`event_rpg_exploded`/`event_ammo_variant_changed`/`event_repair_state`/`event_tool_denied`）。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
-
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队/载具事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T29 `ChatSend` / `ChatMessage` / `MarkerRequest`（place/delete）/ `MarkerState`、T30 `VehiclesState`/`VehicleCommand`、T23 `ToolCommand`/`ToolState` 与工程兵事件（`event_rpg_exploded`/`event_ammo_variant_changed`/`event_repair_state`/`event_tool_denied`）、T32 `vehicles_state_helicopter`/`vehicle_command_gun_fire`/`event_vehicle_gun_fired`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。
 - CI：现有 `.github/workflows/ci.yml` 的 `check` job 同时运行 `npm test -- run`（覆盖 TS golden）与 `go test ./...`（覆盖 Go golden）；任一实现偏离共享向量即红灯。
@@ -560,13 +559,13 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 | `tick` | 1 | uint32 | 状态对应服务器 tick |
 | `vehicles` | 2 | repeated `VehicleState` | 全部载具（含已摧毁） |
 
-嵌套 `VehicleState`：`1 id uint32`、`2 type string`（`truck`/`apc`/`helicopter`）、`3 team uint32`（1 蓝/2 红）、`4..6 posX/posY/posZ double`、`7 yaw double`、`8 speed double`（带符号前进速度 m/s）、`9 health uint32`、`10 maxHealth uint32`、`11 alive bool`、`12 seats repeated VehicleSeat`、`13 seatCount uint32`。嵌套 `VehicleSeat`：`1 seat uint32`、`2 playerId uint32`（仅列已占用座位）。
+嵌套 `VehicleState`：`1 id uint32`、`2 type string`（`truck`/`apc`/`helicopter`）、`3 team uint32`（1 蓝/2 红）、`4..6 posX/posY/posZ double`、`7 yaw double`、`8 speed double`（带符号前进速度 m/s）、`9 health uint32`、`10 maxHealth uint32`、`11 alive bool`、`12 seats repeated VehicleSeat`、`13 seatCount uint32`。嵌套 `VehicleSeat`：`1 seat uint32`、`2 playerId uint32`（仅列已占用座位）。T32 追加（append-only，零值省略）：`14 verticalSpeed double`（飞行垂直速度 m/s）、`15 pitch double`（低头前倾角 rad）、`16 roll double`（倾斜角 rad）、`17 weapons repeated VehicleWeaponState`（嵌套 `VehicleWeaponState`：`1 seat uint32`、`2 slot string`、`3 ammo uint32`、`4 reserve uint32`、`5 heat double`、`6 overheated bool`、`7 reloading bool`，M134 左右独立）。
 
 ### 5.11 `VehicleCommand`（类型 18，Protobuf，C → S，T30）
 
 | 字段 | 编号 | 类型 | 说明 |
 | --- | --- | --- | --- |
-| `action` | 1 | uint32 | 0=Enter、1=Exit、2=SwitchSeat |
+| `action` | 1 | uint32 | 0=Enter、1=Exit、2=SwitchSeat；T32 追加 3=GunFire、4=GunReload |
 | `vehicleId` | 2 | uint32 | 目标载具 id（SwitchSeat 可传 0 表示当前载具） |
 | `seat` | 3 | uint32 | 座位号（0 起；`0xFFFFFFFF`=SeatAuto 自动选空座/下一空座） |
 
@@ -608,3 +607,5 @@ RPG-7 发射与装填走输入按钮：工程兵装备 `rpg7` 时 `ButtonUseGadg
 | `ToolDenied`（38） | actor=玩家；targetId=目标；text=拒绝原因码；param1=action |
 
 RPG 投射物由服务器权威模拟（初速/重力/地图与载具/玩家 AABB 碰撞），命中/过期时按 `shared/data/engineer.json` 爆炸：对敌方步兵按变体距离衰减 + T21 LOS 衰减、对建筑部件复用 T21 `destruction.Explosion`（材质/坍塌/LOS）、对敌方载具经通用 L-Armor/H-Armor 伤害表（`shared/data/vehicles-damage.json`）结算并复用 `VehicleDamaged`/`VehicleDestroyed`/乘员退出事件。`CombatDamage`/`PlayerDied` 的 `param2` bit1 标记爆炸伤害，bit8+ 记录 RPG 变体索引。详见 `docs/dev/engineer.md`。
+
+T32 追加：5.10 `VehicleState` 字段 14-17（`verticalSpeed`/`pitch`/`roll`/`weapons`，嵌套 `VehicleWeaponState` 字段 1-7）；5.11 `VehicleCommand` 动作 3=GunFire、4=GunReload；事件 `VehicleGunFired=39`（actor=机枪手、target=载具、text=槽名、param1=座位、param2=剩余弹药、value=初速、pos/dir）、`VehicleGunReloadStarted=40`、`VehicleGunReloadFinished=41`；新增审计原因 `height_mismatch`/`vehicle_airborne`/`not_gunner`/`gun_cooldown`/`gun_overheated`/`gun_no_ammo`/`gun_reloading`/`reload_full_mag`/`reload_no_reserve`。详见 `docs/dev/helicopter.md`。

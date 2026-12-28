@@ -155,7 +155,7 @@ export function NetPanel({
             )}
           </div>
           <p className="hint">
-            WASD 移动/驾驶 · Shift 冲刺 · Space 跳跃/手刹 · E 上下车 · Q/1-6 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · 点击场景锁定鼠标视角
+            WASD 移动/驾驶/前倾偏航 · Shift 冲刺 · Space 跳跃/手刹/上升 · C 直升机下降 · E 上下车 · Q/1-8 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · 点击场景锁定鼠标视角
           </p>
           {error && (
             <p className="error" role="alert" data-testid="net-error">

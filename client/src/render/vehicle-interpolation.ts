@@ -1,4 +1,4 @@
-import type { VehicleSeat, VehicleStateData } from '../protocol';
+import type { VehicleSeat, VehicleStateData, VehicleWeaponState } from '../protocol';
 import { lerpAngle } from './interpolation';
 
 /**
@@ -18,6 +18,10 @@ export interface RenderVehicle {
   alive: boolean;
   seatCount: number;
   seats: VehicleSeat[];
+  verticalSpeed: number;
+  pitch: number;
+  roll: number;
+  weapons: VehicleWeaponState[];
 }
 
 export interface VehicleInterpolatorOptions {
@@ -38,7 +42,11 @@ interface StoredVehicleFrame {
 }
 
 function cloneVehicle(v: VehicleStateData): VehicleStateData {
-  return { ...v, seats: v.seats.map((s) => ({ ...s })) };
+  return {
+    ...v,
+    seats: v.seats.map((s) => ({ ...s })),
+    weapons: (v.weapons ?? []).map((w) => ({ ...w })),
+  };
 }
 
 function clamp(v: number, lo: number, hi: number): number {
@@ -58,6 +66,10 @@ function freeze(v: VehicleStateData): RenderVehicle {
     alive: v.alive,
     seatCount: v.seatCount,
     seats: v.seats.map((s) => ({ ...s })),
+    verticalSpeed: v.verticalSpeed ?? 0,
+    pitch: v.pitch ?? 0,
+    roll: v.roll ?? 0,
+    weapons: (v.weapons ?? []).map((w) => ({ ...w })),
   };
 }
 
@@ -67,7 +79,7 @@ function extrapolate(v: VehicleStateData, dtSec: number): RenderVehicle {
   const fz = -Math.cos(v.yaw);
   out.pos = {
     x: v.posX + fx * v.speed * dtSec,
-    y: v.posY,
+    y: v.posY + (v.verticalSpeed ?? 0) * dtSec,
     z: v.posZ + fz * v.speed * dtSec,
   };
   return out;
@@ -204,6 +216,10 @@ export class VehicleInterpolator {
       };
       e.yaw = lerpAngle(prev.yaw, next.yaw, t);
       e.speed = prev.speed + (next.speed - prev.speed) * t;
+      e.verticalSpeed =
+        (prev.verticalSpeed ?? 0) + ((next.verticalSpeed ?? 0) - (prev.verticalSpeed ?? 0)) * t;
+      e.pitch = (prev.pitch ?? 0) + ((next.pitch ?? 0) - (prev.pitch ?? 0)) * t;
+      e.roll = (prev.roll ?? 0) + ((next.roll ?? 0) - (prev.roll ?? 0)) * t;
       out.push(e);
     }
     return out;

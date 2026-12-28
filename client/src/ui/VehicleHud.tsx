@@ -1,5 +1,9 @@
 import type { GameSessionDebug } from '../net/game-client';
-import { vehicleTypeLabel } from '../net/vehicle-state';
+import {
+  localGunState,
+  vehicleSeatLabel,
+  vehicleTypeLabel,
+} from '../net/vehicle-state';
 
 export interface VehicleHudProps {
   debug: GameSessionDebug | null;
@@ -21,6 +25,8 @@ export function VehicleHud({ debug, onEnter, onExit, onSwitchSeat, onCycleSeat }
 
   const occupiedBySeat = new Map((local?.occupants ?? []).map((o) => [o.seat, o.playerId]));
   const localId = debug?.playerId ?? 0;
+  const gun = localGunState(local);
+  const isHeli = local?.type === 'helicopter';
 
   return (
     <div className="vehicle-hud" data-testid="vehicle-hud">
@@ -34,7 +40,27 @@ export function VehicleHud({ debug, onEnter, onExit, onSwitchSeat, onCycleSeat }
             座位 {local.seat + 1}/{local.seatCount}
             {local.driver ? ' · 驾驶' : ' · 乘客'} · 速度 {local.speed.toFixed(1)} m/s · 血量{' '}
             {local.health}/{local.maxHealth} · 乘客 {local.occupants.length}/{local.seatCount}
+            {isHeli &&
+              ` · 高度 ${local.y.toFixed(1)} m · 垂直 ${local.verticalSpeed.toFixed(1)} m/s`}
           </div>
+          {gun && (
+            <div className="vehicle-gun" data-testid="vehicle-gun">
+              M134 弹药 {gun.ammo} · 备弹 {gun.reserve} · 热量{' '}
+              {Math.round(Math.min(1, Math.max(0, gun.heat)) * 100)}%
+              {gun.overheated ? ' · 过热' : ''}
+              {gun.reloading ? ' · 换弹中' : ''}
+            </div>
+          )}
+          {isHeli && local.driver && (
+            <div className="vehicle-hints" data-testid="vehicle-hints">
+              飞行：W/S 前倾/后倾 · A/D 偏航 · Space 上升 · C 下降 · 驾驶时鼠标俯仰
+            </div>
+          )}
+          {isHeli && gun && (
+            <div className="vehicle-hints" data-testid="vehicle-gun-hints">
+              机枪：鼠标瞄准 · 左键开火 · R 换弹（舱门射界限制）
+            </div>
+          )}
           <div className="vehicle-passengers" data-testid="vehicle-passengers">
             {local.occupants.length === 0
               ? '无乘客'
@@ -63,7 +89,7 @@ export function VehicleHud({ debug, onEnter, onExit, onSwitchSeat, onCycleSeat }
                   disabled={disabled}
                   onClick={() => onSwitchSeat?.(seat)}
                 >
-                  {seat + 1}号位
+                  {vehicleSeatLabel(local.type, seat)}
                   {isSelf ? '（当前）' : occupant ? '（占用）' : ''}
                 </button>
               );

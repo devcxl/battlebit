@@ -10,6 +10,9 @@ const (
 	VehicleActionEnter      uint32 = 0
 	VehicleActionExit       uint32 = 1
 	VehicleActionSwitchSeat uint32 = 2
+	// T32 append-only mounted gun actions (M134 door guns).
+	VehicleActionGunFire   uint32 = 3
+	VehicleActionGunReload uint32 = 4
 )
 
 // SeatAuto asks the server to pick the first free seat (preferring driver).
@@ -24,6 +27,27 @@ const SeatAuto uint32 = math.MaxUint32
 type VehicleSeat struct {
 	Seat     uint32 `json:"seat"`
 	PlayerID uint32 `json:"playerId"`
+}
+
+// VehicleWeaponState is one mounted weapon's replicated state (T32 M134).
+//
+// Protobuf fields:
+//
+//	1 seat uint32
+//	2 slot string
+//	3 ammo uint32
+//	4 reserve uint32
+//	5 heat double (0..1)
+//	6 overheated bool
+//	7 reloading bool
+type VehicleWeaponState struct {
+	Seat       uint32  `json:"seat"`
+	Slot       string  `json:"slot"`
+	Ammo       uint32  `json:"ammo"`
+	Reserve    uint32  `json:"reserve"`
+	Heat       float64 `json:"heat"`
+	Overheated bool    `json:"overheated"`
+	Reloading  bool    `json:"reloading"`
 }
 
 // VehicleState is the replicated authoritative state of one vehicle.
@@ -43,6 +67,10 @@ type VehicleSeat struct {
 //	11 alive bool
 //	12 seats repeated VehicleSeat
 //	13 seat_count uint32
+//	14 vertical_speed double (T32 flight vertical speed m/s)
+//	15 pitch double (T32 flight nose-down tilt radians)
+//	16 roll double (T32 flight bank angle radians)
+//	17 weapons repeated VehicleWeaponState (T32 mounted guns)
 type VehicleState struct {
 	ID        uint32        `json:"id"`
 	Type      string        `json:"type"`
@@ -57,6 +85,11 @@ type VehicleState struct {
 	Alive     bool          `json:"alive"`
 	Seats     []VehicleSeat `json:"seats"`
 	SeatCount uint32        `json:"seatCount"`
+	// T32 append-only fields (zero values omitted on the wire).
+	VerticalSpeed float64              `json:"verticalSpeed,omitempty"`
+	Pitch         float64              `json:"pitch,omitempty"`
+	Roll          float64              `json:"roll,omitempty"`
+	Weapons       []VehicleWeaponState `json:"weapons,omitempty"`
 }
 
 // VehiclesState is the periodic/forced authoritative vehicle snapshot
@@ -128,6 +161,83 @@ func decodeVehicleSeat(data []byte) (VehicleSeat, error) {
 	return s, nil
 }
 
+func encodeVehicleWeaponState(w VehicleWeaponState) []byte {
+	var payload []byte
+	payload = appendUint32Field(payload, 1, w.Seat)
+	payload = appendStringField(payload, 2, w.Slot)
+	payload = appendUint32Field(payload, 3, w.Ammo)
+	payload = appendUint32Field(payload, 4, w.Reserve)
+	payload = appendDoubleField(payload, 5, w.Heat)
+	payload = appendBoolField(payload, 6, w.Overheated)
+	payload = appendBoolField(payload, 7, w.Reloading)
+	return payload
+}
+
+func decodeVehicleWeaponState(data []byte) (VehicleWeaponState, error) {
+	var w VehicleWeaponState
+	r := &protoReader{data: data}
+	for r.pos < len(r.data) {
+		field, wire, err := r.readTag()
+		if err != nil {
+			return w, err
+		}
+		switch field {
+		case 1, 3, 4:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return w, err
+			}
+			n, err := r.readVarint()
+			if err != nil {
+				return w, err
+			}
+			switch field {
+			case 1:
+				w.Seat = uint32(n)
+			case 3:
+				w.Ammo = uint32(n)
+			case 4:
+				w.Reserve = uint32(n)
+			}
+		case 2:
+			if err := expectWire(field, wire, wireBytes); err != nil {
+				return w, err
+			}
+			b, err := r.readBytes()
+			if err != nil {
+				return w, err
+			}
+			w.Slot = string(b)
+		case 5:
+			if err := expectWire(field, wire, wireFixed64); err != nil {
+				return w, err
+			}
+			bits, err := r.readFixed64()
+			if err != nil {
+				return w, err
+			}
+			w.Heat = math.Float64frombits(bits)
+		case 6, 7:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return w, err
+			}
+			n, err := r.readVarint()
+			if err != nil {
+				return w, err
+			}
+			if field == 6 {
+				w.Overheated = n != 0
+			} else {
+				w.Reloading = n != 0
+			}
+		default:
+			if err := r.skip(wire); err != nil {
+				return w, err
+			}
+		}
+	}
+	return w, nil
+}
+
 func encodeVehicleState(v VehicleState) []byte {
 	var payload []byte
 	payload = appendUint32Field(payload, 1, v.ID)
@@ -145,6 +255,12 @@ func encodeVehicleState(v VehicleState) []byte {
 		payload = appendMessageField(payload, 12, encodeVehicleSeat(seat))
 	}
 	payload = appendUint32Field(payload, 13, v.SeatCount)
+	payload = appendDoubleField(payload, 14, v.VerticalSpeed)
+	payload = appendDoubleField(payload, 15, v.Pitch)
+	payload = appendDoubleField(payload, 16, v.Roll)
+	for _, weapon := range v.Weapons {
+		payload = appendMessageField(payload, 17, encodeVehicleWeaponState(weapon))
+	}
 	return payload
 }
 
@@ -249,6 +365,36 @@ func decodeVehicleState(data []byte) (VehicleState, error) {
 				return v, err
 			}
 			v.SeatCount = uint32(n)
+		case 14, 15, 16:
+			if err := expectWire(field, wire, wireFixed64); err != nil {
+				return v, err
+			}
+			bits, err := r.readFixed64()
+			if err != nil {
+				return v, err
+			}
+			f := math.Float64frombits(bits)
+			switch field {
+			case 14:
+				v.VerticalSpeed = f
+			case 15:
+				v.Pitch = f
+			case 16:
+				v.Roll = f
+			}
+		case 17:
+			if err := expectWire(field, wire, wireBytes); err != nil {
+				return v, err
+			}
+			b, err := r.readBytes()
+			if err != nil {
+				return v, err
+			}
+			weapon, err := decodeVehicleWeaponState(b)
+			if err != nil {
+				return v, err
+			}
+			v.Weapons = append(v.Weapons, weapon)
 		default:
 			if err := r.skip(wire); err != nil {
 				return v, err
@@ -375,7 +521,7 @@ func DecodeVehicleCommand(data []byte) (VehicleCommand, error) {
 // ValidateVehicleCommand checks action/seat fields for obviously invalid client
 // input before the room adjudicates business rules.
 func ValidateVehicleCommand(cmd VehicleCommand) error {
-	if cmd.Action > VehicleActionSwitchSeat {
+	if cmd.Action > VehicleActionGunReload {
 		return fmt.Errorf("invalid vehicle action %d", cmd.Action)
 	}
 	return nil

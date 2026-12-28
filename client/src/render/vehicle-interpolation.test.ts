@@ -16,6 +16,10 @@ function truck(id: number, posX: number, extra: Partial<VehicleStateData> = {}):
     alive: true,
     seats: [],
     seatCount: 6,
+    verticalSpeed: 0,
+    pitch: 0,
+    roll: 0,
+    weapons: [],
     ...extra,
   };
 }
@@ -68,6 +72,36 @@ describe('vehicle interpolation (no client prediction)', () => {
     expect(mid[0].pos.x).toBeCloseTo(20);
     interp.pushVehicles(22, [], 1200);
     expect(interp.sampleTick(25)).toEqual([]);
+  });
+
+  it('interpolates helicopter vertical speed, pitch and roll without jumps', () => {
+    const interp = new VehicleInterpolator({ interpolationDelayMs: 0 });
+    const heli = (tickPos: number, extra: Partial<VehicleStateData>) =>
+      truck(1, tickPos, { type: 'helicopter', seatCount: 8, ...extra });
+    interp.pushVehicles(
+      10,
+      [heli(0, { posY: 4, verticalSpeed: 2, pitch: 0, roll: 0, weapons: [
+        { seat: 2, slot: 'm134_left', ammo: 400, reserve: 800, heat: 0, overheated: false, reloading: false },
+      ] })],
+      1000,
+    );
+    interp.pushVehicles(
+      16,
+      [heli(12, { posY: 10, verticalSpeed: 4, pitch: 0.4, roll: 0.2, weapons: [
+        { seat: 2, slot: 'm134_left', ammo: 380, reserve: 800, heat: 0.2, overheated: false, reloading: false },
+      ] })],
+      1100,
+    );
+    const mid = interp.sampleTick(13)[0];
+    expect(mid.pos.y).toBeCloseTo(7);
+    expect(mid.verticalSpeed).toBeCloseTo(3);
+    expect(mid.pitch).toBeCloseTo(0.2);
+    expect(mid.roll).toBeCloseTo(0.1);
+    expect(mid.weapons[0].ammo).toBe(380);
+    // Extrapolation also follows vertical speed (bounded).
+    const up = new VehicleInterpolator({ interpolationDelayMs: 0, maxExtrapolationMs: 100 });
+    up.pushVehicles(10, [heli(0, { posY: 5, verticalSpeed: 3 })], 1000);
+    expect(up.sampleTick(16)[0].pos.y).toBeCloseTo(5.3, 5);
   });
 
   it('holds the previous pose on oversized frame gaps and samples by wall clock', () => {
