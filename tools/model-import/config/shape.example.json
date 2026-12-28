@@ -1,0 +1,52 @@
+{
+  "renames": {
+    "nodes": {
+      "orig_root": "root",
+      "orig_body": "body",
+      "orig_head": "head"
+    },
+    "bones": {
+      "orig_root_bone": "root",
+      "orig_spine_bone": "spine",
+      "orig_head_bone": "head"
+    },
+    "materials": {
+      "orig_body_mat": "mat_body",
+      "orig_head_mat": "mat_head",
+      "orig_unused_mat": "mat_unused"
+    }
+  },
+  "simplify": {
+    "triangleRatio": 0.5,
+    "minTriangles": 1
+  },
+  "materials": {
+    "remap": {
+      "mat_body": "mat_suit",
+      "mat_head": "mat_suit"
+    }
+  },
+  "textures": {
+    "policy": "replace",
+    "replacements": {
+      "original://textures/body_color.png": "procedural://character/suit_base",
+      "original://textures/body_detail.png": "procedural://character/suit_detail",
+      "original://textures/head_color.png": "procedural://character/head_base"
+    },
+    "keepUnmatched": false
+  },
+  "proportions": {
+    "scale": [1.05, 1.0, 0.95],
+    "nodeScale": {
+      "head": [1.1, 1.1, 1.1]
+    }
+  },
+  "animations": {
+    "remove": ["legacy_death"],
+    "keep": ["idle", "run"],
+    "removeUnused": true
+  },
+  "attachments": {
+    "removeUnused": true
+  }
+}

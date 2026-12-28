@@ -1,0 +1,600 @@
+package modelimport
+
+import (
+	"fmt"
+	"math"
+	"sort"
+	"strings"
+)
+
+// ShapeConfig controls the configurable model transform rules.
+type ShapeConfig struct {
+	Renames     RenameConfig     `json:"renames"`
+	Simplify    SimplifyConfig   `json:"simplify"`
+	Materials   MaterialConfig   `json:"materials"`
+	Textures    TextureConfig    `json:"textures"`
+	Proportions ProportionConfig `json:"proportions"`
+	Animations  AnimationConfig  `json:"animations"`
+	Attachments AttachmentConfig `json:"attachments"`
+}
+
+// RenameConfig renames nodes, skeleton joints and materials.
+type RenameConfig struct {
+	Nodes     map[string]string `json:"nodes"`
+	Bones     map[string]string `json:"bones"`
+	Materials map[string]string `json:"materials"`
+}
+
+// SimplifyConfig configures triangle reduction (decimation).
+type SimplifyConfig struct {
+	TriangleRatio float64 `json:"triangleRatio"`
+	MinTriangles  int     `json:"minTriangles"`
+}
+
+// MaterialConfig simplifies material slots by remapping / merging materials.
+type MaterialConfig struct {
+	Remap map[string]string `json:"remap"`
+}
+
+// TextureConfig removes or replaces original texture references.
+type TextureConfig struct {
+	Policy        string            `json:"policy"`
+	Replacements  map[string]string `json:"replacements"`
+	KeepUnmatched bool              `json:"keepUnmatched"`
+}
+
+// ProportionConfig scales geometry (and joint translations) to alter proportions.
+type ProportionConfig struct {
+	Scale     []float64            `json:"scale"`
+	NodeScale map[string][]float64 `json:"nodeScale"`
+}
+
+// AnimationConfig removes explicit, unused or non-kept animations.
+type AnimationConfig struct {
+	Remove       []string `json:"remove"`
+	Keep         []string `json:"keep"`
+	RemoveUnused bool     `json:"removeUnused"`
+}
+
+// AttachmentConfig removes explicit or unused attachments.
+type AttachmentConfig struct {
+	Remove       []string `json:"remove"`
+	RemoveUnused bool     `json:"removeUnused"`
+}
+
+// Validate checks config invariants before applying a shape pass.
+func (c ShapeConfig) Validate() error {
+	if c.Simplify.TriangleRatio < 0 || c.Simplify.TriangleRatio > 1 {
+		return fmt.Errorf("simplify.triangleRatio must be in (0, 1], got %v", c.Simplify.TriangleRatio)
+	}
+	if c.Simplify.MinTriangles < 0 {
+		return fmt.Errorf("simplify.minTriangles must be >= 0")
+	}
+	if len(c.Proportions.Scale) != 0 {
+		if err := validateScale3(c.Proportions.Scale); err != nil {
+			return fmt.Errorf("proportions.scale: %w", err)
+		}
+	}
+	for name, scale := range c.Proportions.NodeScale {
+		if err := validateScale3(scale); err != nil {
+			return fmt.Errorf("proportions.nodeScale[%q]: %w", name, err)
+		}
+	}
+	policy := strings.ToLower(c.Textures.Policy)
+	if policy != "" && policy != "strip" && policy != "replace" {
+		return fmt.Errorf("textures.policy = %q, want strip, replace or empty", c.Textures.Policy)
+	}
+	for from, to := range c.Textures.Replacements {
+		if strings.TrimSpace(from) == "" || strings.TrimSpace(to) == "" {
+			return fmt.Errorf("textures.replacements contains empty mapping")
+		}
+		if !IsAllowedTextureURI(to) {
+			return fmt.Errorf("textures.replacements[%q] target %q must use procedural:// or cc0://", from, to)
+		}
+	}
+	for _, m := range c.Renames.Nodes {
+		if strings.TrimSpace(m) == "" {
+			return fmt.Errorf("renames.nodes contains empty target")
+		}
+	}
+	for _, m := range c.Renames.Bones {
+		if strings.TrimSpace(m) == "" {
+			return fmt.Errorf("renames.bones contains empty target")
+		}
+	}
+	for _, m := range c.Renames.Materials {
+		if strings.TrimSpace(m) == "" {
+			return fmt.Errorf("renames.materials contains empty target")
+		}
+	}
+	for old, target := range c.Materials.Remap {
+		if strings.TrimSpace(old) == "" || strings.TrimSpace(target) == "" {
+			return fmt.Errorf("materials.remap contains empty mapping")
+		}
+	}
+	return nil
+}
+
+func validateScale3(scale []float64) error {
+	if len(scale) != 3 {
+		return fmt.Errorf("scale must have 3 components, got %d", len(scale))
+	}
+	for _, s := range scale {
+		if !isFinite(s) || s <= 0 {
+			return fmt.Errorf("scale components must be finite and > 0")
+		}
+	}
+	return nil
+}
+
+// ApplyShape mutates the model according to cfg and returns a record of every
+// applied change. The model is validated at the end.
+func ApplyShape(m *Model, cfg ShapeConfig) ([]Change, error) {
+	if m == nil {
+		return nil, fmt.Errorf("model is nil")
+	}
+	if err := cfg.Validate(); err != nil {
+		return nil, err
+	}
+	var changes []Change
+	add := func(rule, summary string) {
+		changes = append(changes, Change{Rule: rule, Summary: summary})
+	}
+
+	// 1. Renames: nodes, bones, materials.
+	for _, old := range sortedKeys(cfg.Renames.Nodes) {
+		newName := cfg.Renames.Nodes[old]
+		found := false
+		for i := range m.Nodes {
+			if m.Nodes[i].Name == old {
+				m.Nodes[i].Name = newName
+				found = true
+			}
+		}
+		if found {
+			add("rename_node", fmt.Sprintf("%s -> %s", old, newName))
+		}
+	}
+	for _, old := range sortedKeys(cfg.Renames.Bones) {
+		newName := cfg.Renames.Bones[old]
+		found := false
+		if m.Skeleton != nil {
+			for i := range m.Skeleton.Joints {
+				if m.Skeleton.Joints[i].Name == old {
+					m.Skeleton.Joints[i].Name = newName
+					found = true
+				}
+			}
+		}
+		if found {
+			add("rename_bone", fmt.Sprintf("%s -> %s", old, newName))
+		}
+	}
+	for _, old := range sortedKeys(cfg.Renames.Materials) {
+		newName := cfg.Renames.Materials[old]
+		found := false
+		for i := range m.Materials {
+			if m.Materials[i].Name == old {
+				m.Materials[i].Name = newName
+				found = true
+			}
+		}
+		if found {
+			add("rename_material", fmt.Sprintf("%s -> %s", old, newName))
+		}
+	}
+
+	// 2. Material slot simplification: remap/merge and drop unused slots.
+	simplifyChanges, err := simplifyMaterials(m, cfg.Materials)
+	if err != nil {
+		return nil, err
+	}
+	changes = append(changes, simplifyChanges...)
+
+	// 3. Texture handling.
+	textureChanges, err := applyTexturePolicy(m, cfg.Textures)
+	if err != nil {
+		return nil, err
+	}
+	changes = append(changes, textureChanges...)
+
+	// 4. Proportion adjustments.
+	proportionChanged, err := applyProportions(m, cfg.Proportions)
+	if err != nil {
+		return nil, err
+	}
+	if proportionChanged {
+		summary := fmt.Sprintf("global scale=%v", cfg.Proportions.Scale)
+		if len(cfg.Proportions.Scale) == 0 {
+			summary = "node scale overrides"
+		} else if len(cfg.Proportions.NodeScale) > 0 {
+			summary += fmt.Sprintf(", %d node overrides", len(cfg.Proportions.NodeScale))
+		}
+		add("adjust_proportions", summary)
+	}
+
+	// 5. Decimation.
+	if cfg.Simplify.TriangleRatio > 0 && cfg.Simplify.TriangleRatio < 1 {
+		minTri := cfg.Simplify.MinTriangles
+		if minTri == 0 {
+			minTri = 1
+		}
+		for i := range m.Meshes {
+			before := len(m.Meshes[i].Indices) / 3
+			after := decimateMesh(&m.Meshes[i], cfg.Simplify.TriangleRatio, minTri)
+			if after < before {
+				add("decimate", fmt.Sprintf("mesh %s: %d -> %d triangles (ratio %.3f)", m.Meshes[i].Name, before, after, cfg.Simplify.TriangleRatio))
+			}
+		}
+	}
+
+	// 6. Remove unused / explicit animations.
+	animChanges := filterAnimations(m, cfg.Animations)
+	changes = append(changes, animChanges...)
+
+	// 7. Remove unused / explicit attachments.
+	attChanges := filterAttachments(m, cfg.Attachments)
+	changes = append(changes, attChanges...)
+
+	// 8. Recompute bounds and validate final document.
+	m.Bounds = ComputeBounds(m.Meshes)
+	if err := ValidateModel(m); err != nil {
+		return nil, fmt.Errorf("shaped model failed validation: %w", err)
+	}
+	return changes, nil
+}
+
+func simplifyMaterials(m *Model, cfg MaterialConfig) ([]Change, error) {
+	var changes []Change
+	origCount := len(m.Materials)
+	out := make([]Material, 0, len(m.Materials))
+	indexByTarget := map[string]int{}
+	indexByOld := make(map[int]int, len(m.Materials))
+	merged := 0
+	for i, mat := range m.Materials {
+		target := mat.Name
+		if to, ok := cfg.Remap[target]; ok {
+			target = to
+		}
+		if target == "" {
+			return nil, fmt.Errorf("material %q remapped to empty name", mat.Name)
+		}
+		if existing, ok := indexByTarget[target]; ok {
+			out[existing].Textures = mergeTextures(out[existing].Textures, mat.Textures)
+			indexByOld[i] = existing
+			merged++
+			continue
+		}
+		cp := mat
+		cp.Name = target
+		cp.Textures = append([]TextureRef(nil), mat.Textures...)
+		indexByTarget[target] = len(out)
+		indexByOld[i] = len(out)
+		out = append(out, cp)
+	}
+	if merged > 0 {
+		changes = append(changes, Change{Rule: "simplify_materials", Summary: fmt.Sprintf("merged %d material slots", merged)})
+	}
+	for i := range m.Meshes {
+		oldIdx := m.Meshes[i].Material
+		newIdx, ok := indexByOld[oldIdx]
+		if !ok {
+			return nil, fmt.Errorf("mesh %s references missing material %d", m.Meshes[i].Name, oldIdx)
+		}
+		m.Meshes[i].Material = newIdx
+	}
+
+	// Compact away material slots no longer referenced by any mesh.
+	used := make([]bool, len(out))
+	for _, mesh := range m.Meshes {
+		if mesh.Material < 0 || mesh.Material >= len(out) {
+			return nil, fmt.Errorf("mesh %s references invalid material %d", mesh.Name, mesh.Material)
+		}
+		used[mesh.Material] = true
+	}
+	remap := make([]int, len(out))
+	compact := make([]Material, 0, len(out))
+	dropped := 0
+	for i, mat := range out {
+		if used[i] {
+			remap[i] = len(compact)
+			compact = append(compact, mat)
+		} else {
+			remap[i] = -1
+			dropped++
+		}
+	}
+	if dropped > 0 {
+		for i := range m.Meshes {
+			m.Meshes[i].Material = remap[m.Meshes[i].Material]
+		}
+		changes = append(changes, Change{Rule: "simplify_materials", Summary: fmt.Sprintf("dropped %d unused material slots", dropped)})
+	}
+	if len(compact) == 0 {
+		return nil, fmt.Errorf("material simplification left no materials (started with %d)", origCount)
+	}
+	m.Materials = compact
+	return changes, nil
+}
+
+func mergeTextures(a, b []TextureRef) []TextureRef {
+	out := append([]TextureRef(nil), a...)
+	seen := map[string]bool{}
+	for _, t := range out {
+		seen[t.Slot+"\x00"+t.URI] = true
+	}
+	for _, t := range b {
+		key := t.Slot + "\x00" + t.URI
+		if !seen[key] {
+			seen[key] = true
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+func applyTexturePolicy(m *Model, cfg TextureConfig) ([]Change, error) {
+	policy := strings.ToLower(cfg.Policy)
+	replaced, stripped := 0, 0
+	for i := range m.Materials {
+		var kept []TextureRef
+		for _, tex := range m.Materials[i].Textures {
+			switch policy {
+			case "strip":
+				stripped++
+				continue
+			case "replace":
+				if to, ok := cfg.Replacements[tex.URI]; ok {
+					tex.URI = to
+					replaced++
+					kept = append(kept, tex)
+					continue
+				}
+				if IsAllowedTextureURI(tex.URI) {
+					kept = append(kept, tex)
+					continue
+				}
+				if cfg.KeepUnmatched {
+					return nil, fmt.Errorf("material %s: unmatched original texture %q", m.Materials[i].Name, tex.URI)
+				}
+				stripped++
+			default:
+				// Empty policy: always strip non-project texture references.
+				if IsAllowedTextureURI(tex.URI) {
+					kept = append(kept, tex)
+				} else {
+					stripped++
+				}
+			}
+		}
+		m.Materials[i].Textures = kept
+	}
+	var changes []Change
+	if replaced > 0 {
+		changes = append(changes, Change{Rule: "replace_textures", Summary: fmt.Sprintf("replaced %d texture references", replaced)})
+	}
+	if stripped > 0 {
+		changes = append(changes, Change{Rule: "strip_textures", Summary: fmt.Sprintf("removed %d original/unmatched texture references", stripped)})
+	}
+	return changes, nil
+}
+
+func applyProportions(m *Model, cfg ProportionConfig) (bool, error) {
+	hasGlobal := len(cfg.Scale) == 3
+	if !hasGlobal && len(cfg.NodeScale) == 0 {
+		return false, nil
+	}
+	var global Vec3
+	if hasGlobal {
+		global = Vec3{cfg.Scale[0], cfg.Scale[1], cfg.Scale[2]}
+	} else {
+		global = Vec3{1, 1, 1}
+	}
+	nodeScale := map[string]Vec3{}
+	for name, s := range cfg.NodeScale {
+		if len(s) != 3 {
+			return false, fmt.Errorf("nodeScale[%q] must have 3 components", name)
+		}
+		nodeScale[name] = Vec3{s[0], s[1], s[2]}
+	}
+	changed := false
+	for i := range m.Meshes {
+		scale := global
+		if m.Meshes[i].Node >= 0 && m.Meshes[i].Node < len(m.Nodes) {
+			nodeName := m.Nodes[m.Meshes[i].Node].Name
+			if ns, ok := nodeScale[nodeName]; ok {
+				scale = Vec3{global[0] * ns[0], global[1] * ns[1], global[2] * ns[2]}
+			}
+		}
+		if isIdentityScale(scale) {
+			continue
+		}
+		changed = true
+		mesh := &m.Meshes[i]
+		for vi := range mesh.Positions {
+			mesh.Positions[vi][0] *= scale[0]
+			mesh.Positions[vi][1] *= scale[1]
+			mesh.Positions[vi][2] *= scale[2]
+			n := mesh.Normals[vi]
+			n = Vec3{n[0] / scale[0], n[1] / scale[1], n[2] / scale[2]}
+			mesh.Normals[vi] = normalize3(n)
+		}
+	}
+	if hasGlobal && !isIdentityScale(global) && m.Skeleton != nil {
+		changed = true
+		for i := range m.Skeleton.Joints {
+			tr := &m.Skeleton.Joints[i].Translation
+			tr[0] *= global[0]
+			tr[1] *= global[1]
+			tr[2] *= global[2]
+		}
+	}
+	return changed, nil
+}
+
+func isIdentityScale(s Vec3) bool {
+	return s == (Vec3{1, 1, 1})
+}
+
+// decimateMesh keeps an evenly spaced subset of triangles, then compacts the
+// vertex attributes (positions/normals/uvs/skin). It returns the new triangle count.
+func decimateMesh(mesh *Mesh, ratio float64, minTriangles int) int {
+	triCount := len(mesh.Indices) / 3
+	if triCount == 0 || ratio >= 1 {
+		return triCount
+	}
+	target := int(math.Round(float64(triCount) * ratio))
+	if target < minTriangles {
+		target = minTriangles
+	}
+	if target >= triCount {
+		return triCount
+	}
+	if target < 1 {
+		target = 1
+	}
+	newIndices := make([]uint32, 0, target*3)
+	remap := make(map[uint32]uint32, len(mesh.Positions))
+	order := make([]uint32, 0, len(mesh.Positions))
+	for k := 0; k < target; k++ {
+		srcTri := k * triCount / target
+		for c := 0; c < 3; c++ {
+			oldIdx := mesh.Indices[srcTri*3+c]
+			newIdx, ok := remap[oldIdx]
+			if !ok {
+				newIdx = uint32(len(order))
+				remap[oldIdx] = newIdx
+				order = append(order, oldIdx)
+			}
+			newIndices = append(newIndices, newIdx)
+		}
+	}
+	newPositions := make([]Vec3, len(order))
+	newNormals := make([]Vec3, len(order))
+	newUVs := make([]Vec2, len(order))
+	var newSkin *MeshSkin
+	if mesh.Skin != nil {
+		newSkin = &MeshSkin{
+			Joints:  make([][4]uint16, len(order)),
+			Weights: make([][4]float32, len(order)),
+		}
+	}
+	for newIdx, oldIdx := range order {
+		newPositions[newIdx] = mesh.Positions[oldIdx]
+		newNormals[newIdx] = mesh.Normals[oldIdx]
+		newUVs[newIdx] = mesh.UVs[oldIdx]
+		if newSkin != nil {
+			newSkin.Joints[newIdx] = mesh.Skin.Joints[oldIdx]
+			newSkin.Weights[newIdx] = mesh.Skin.Weights[oldIdx]
+		}
+	}
+	mesh.Positions = newPositions
+	mesh.Normals = newNormals
+	mesh.UVs = newUVs
+	mesh.Indices = newIndices
+	mesh.Skin = newSkin
+	return target
+}
+
+func filterAnimations(m *Model, cfg AnimationConfig) []Change {
+	if len(cfg.Remove) == 0 && len(cfg.Keep) == 0 && !cfg.RemoveUnused {
+		return nil
+	}
+	removeSet := stringSet(cfg.Remove)
+	var keepSet map[string]bool
+	if len(cfg.Keep) > 0 {
+		keepSet = stringSet(cfg.Keep)
+	}
+	var usedSet map[string]bool
+	if len(m.Metadata.UsedAnimations) > 0 {
+		usedSet = stringSet(m.Metadata.UsedAnimations)
+	}
+	var changes []Change
+	kept := make([]Animation, 0, len(m.Animations))
+	keptNames := map[string]bool{}
+	for _, anim := range m.Animations {
+		drop := false
+		if removeSet[anim.Name] {
+			drop = true
+		}
+		if keepSet != nil && !keepSet[anim.Name] {
+			drop = true
+		}
+		if cfg.RemoveUnused && usedSet != nil && !usedSet[anim.Name] {
+			drop = true
+		}
+		if drop {
+			changes = append(changes, Change{Rule: "remove_animation", Summary: "removed animation " + anim.Name})
+			continue
+		}
+		kept = append(kept, anim)
+		keptNames[anim.Name] = true
+	}
+	if len(changes) > 0 {
+		m.Animations = kept
+		if len(m.Metadata.UsedAnimations) > 0 {
+			filtered := make([]string, 0, len(m.Metadata.UsedAnimations))
+			for _, name := range m.Metadata.UsedAnimations {
+				if keptNames[name] {
+					filtered = append(filtered, name)
+				}
+			}
+			m.Metadata.UsedAnimations = filtered
+		}
+	}
+	return changes
+}
+
+func filterAttachments(m *Model, cfg AttachmentConfig) []Change {
+	if len(cfg.Remove) == 0 && !cfg.RemoveUnused {
+		return nil
+	}
+	removeSet := stringSet(cfg.Remove)
+	var changes []Change
+	kept := make([]Attachment, 0, len(m.Attachments))
+	for _, a := range m.Attachments {
+		if removeSet[a.Name] || (cfg.RemoveUnused && !a.Used) {
+			changes = append(changes, Change{Rule: "remove_attachment", Summary: "removed attachment " + a.Name})
+			continue
+		}
+		kept = append(kept, a)
+	}
+	if len(changes) > 0 {
+		m.Attachments = kept
+	}
+	return changes
+}
+
+func stringSet(values []string) map[string]bool {
+	set := make(map[string]bool, len(values))
+	for _, v := range values {
+		set[v] = true
+	}
+	return set
+}
+
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
+}
+
+// ImportAndShape is the full raw -> model -> shaped -> validated pipeline.
+func ImportAndShape(raw RawModel, cfg ShapeConfig) (*Model, []Change, error) {
+	m, err := ConvertRaw(raw)
+	if err != nil {
+		return nil, nil, err
+	}
+	changes, err := ApplyShape(m, cfg)
+	if err != nil {
+		return nil, nil, err
+	}
+	changes = append([]Change{{
+		Rule:    "import_raw",
+		Summary: fmt.Sprintf("converted %s document to %s", raw.SchemaVersion, ModelSchemaVersion),
+	}}, changes...)
+	return m, changes, nil
+}

@@ -1,0 +1,447 @@
+package protocol
+
+import (
+	"fmt"
+	"math"
+)
+
+// Handshake is the first frame sent by a client after connecting.
+// Field structure (protobuf):
+//
+//	1 version uint32
+//	2 access_token string (EdDSA JWT, verification is a placeholder here)
+//	3 client_version string
+//	4 capabilities uint64 (bitmask, reserved)
+//	5 nonce uint64 (reserved)
+type Handshake struct {
+	Version       uint32 `json:"version"`
+	AccessToken   string `json:"accessToken"`
+	ClientVersion string `json:"clientVersion"`
+	Capabilities  uint64 `json:"capabilities"`
+	Nonce         uint64 `json:"nonce"`
+}
+
+// HandshakeAck rejects or accepts a handshake.
+//
+//	1 accepted bool
+//	2 error_code uint32 (ErrorCode)
+//	3 protocol_version uint32 (server's version)
+//	4 message string
+//	5 server_time_ms uint64
+type HandshakeAck struct {
+	Accepted        bool      `json:"accepted"`
+	ErrorCode       ErrorCode `json:"errorCode"`
+	ProtocolVersion uint32    `json:"protocolVersion"`
+	Message         string    `json:"message"`
+	ServerTimeMs    uint64    `json:"serverTimeMs"`
+}
+
+// ErrorMessage is a generic control/stream error.
+//
+//	1 code uint32
+//	2 message string
+type ErrorMessage struct {
+	Code    ErrorCode `json:"code"`
+	Message string    `json:"message"`
+}
+
+// EventKind enumerates reliable game events carried in Event messages.
+type EventKind uint32
+
+const (
+	EventPlayerJoined    EventKind = 1
+	EventPlayerLeft      EventKind = 2
+	EventPlayerDied      EventKind = 3
+	EventPlayerSpawned   EventKind = 4
+	EventShotFired       EventKind = 5
+	EventReloadStarted   EventKind = 6
+	EventWeaponSwitched  EventKind = 7
+	EventGrenadeThrown   EventKind = 8
+	EventPartDestroyed   EventKind = 9
+	EventCaptureProgress EventKind = 10
+	EventChat            EventKind = 11
+	EventKillFeed        EventKind = 12
+)
+
+// Event is a reliable event/control message.
+//
+//	1 kind uint32
+//	2 tick uint32
+//	3 actor_id uint32
+//	4 target_id uint32
+//	5 text string
+//	6 param1 uint32
+//	7 param2 uint32
+//	8 value double
+type Event struct {
+	Kind     EventKind `json:"kind"`
+	Tick     uint32    `json:"tick"`
+	ActorID  uint32    `json:"actorId"`
+	TargetID uint32    `json:"targetId"`
+	Text     string    `json:"text"`
+	Param1   uint32    `json:"param1"`
+	Param2   uint32    `json:"param2"`
+	Value    float64   `json:"value"`
+}
+
+// EncodeHandshake encodes a handshake frame (type byte + protobuf payload).
+func EncodeHandshake(h Handshake) []byte {
+	payload := []byte{}
+	payload = appendUint32Field(payload, 1, h.Version)
+	payload = appendStringField(payload, 2, h.AccessToken)
+	payload = appendStringField(payload, 3, h.ClientVersion)
+	payload = appendUint64Field(payload, 4, h.Capabilities)
+	payload = appendUint64Field(payload, 5, h.Nonce)
+	return frame(MessageHandshake, payload)
+}
+
+func DecodeHandshake(data []byte) (Handshake, error) {
+	payload, err := unframe(data, MessageHandshake)
+	if err != nil {
+		return Handshake{}, err
+	}
+	var h Handshake
+	r := &protoReader{data: payload}
+	for r.pos < len(r.data) {
+		field, wire, err := r.readTag()
+		if err != nil {
+			return h, err
+		}
+		switch field {
+		case 1:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return h, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return h, err
+			}
+			h.Version = uint32(v)
+		case 2:
+			if err := expectWire(field, wire, wireBytes); err != nil {
+				return h, err
+			}
+			b, err := r.readBytes()
+			if err != nil {
+				return h, err
+			}
+			h.AccessToken = string(b)
+		case 3:
+			if err := expectWire(field, wire, wireBytes); err != nil {
+				return h, err
+			}
+			b, err := r.readBytes()
+			if err != nil {
+				return h, err
+			}
+			h.ClientVersion = string(b)
+		case 4:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return h, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return h, err
+			}
+			h.Capabilities = v
+		case 5:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return h, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return h, err
+			}
+			h.Nonce = v
+		default:
+			if err := r.skip(wire); err != nil {
+				return h, err
+			}
+		}
+	}
+	return h, nil
+}
+
+// EncodeHandshakeAck encodes a handshake ack frame.
+func EncodeHandshakeAck(a HandshakeAck) []byte {
+	payload := []byte{}
+	payload = appendBoolField(payload, 1, a.Accepted)
+	payload = appendUint32Field(payload, 2, uint32(a.ErrorCode))
+	payload = appendUint32Field(payload, 3, a.ProtocolVersion)
+	payload = appendStringField(payload, 4, a.Message)
+	payload = appendUint64Field(payload, 5, a.ServerTimeMs)
+	return frame(MessageHandshakeAck, payload)
+}
+
+func DecodeHandshakeAck(data []byte) (HandshakeAck, error) {
+	payload, err := unframe(data, MessageHandshakeAck)
+	if err != nil {
+		return HandshakeAck{}, err
+	}
+	var a HandshakeAck
+	r := &protoReader{data: payload}
+	for r.pos < len(r.data) {
+		field, wire, err := r.readTag()
+		if err != nil {
+			return a, err
+		}
+		switch field {
+		case 1:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return a, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return a, err
+			}
+			a.Accepted = v != 0
+		case 2:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return a, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return a, err
+			}
+			a.ErrorCode = ErrorCode(v)
+		case 3:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return a, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return a, err
+			}
+			a.ProtocolVersion = uint32(v)
+		case 4:
+			if err := expectWire(field, wire, wireBytes); err != nil {
+				return a, err
+			}
+			b, err := r.readBytes()
+			if err != nil {
+				return a, err
+			}
+			a.Message = string(b)
+		case 5:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return a, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return a, err
+			}
+			a.ServerTimeMs = v
+		default:
+			if err := r.skip(wire); err != nil {
+				return a, err
+			}
+		}
+	}
+	return a, nil
+}
+
+// EncodeErrorMessage encodes a control error frame.
+func EncodeErrorMessage(e ErrorMessage) []byte {
+	payload := []byte{}
+	payload = appendUint32Field(payload, 1, uint32(e.Code))
+	payload = appendStringField(payload, 2, e.Message)
+	return frame(MessageError, payload)
+}
+
+func DecodeErrorMessage(data []byte) (ErrorMessage, error) {
+	payload, err := unframe(data, MessageError)
+	if err != nil {
+		return ErrorMessage{}, err
+	}
+	var e ErrorMessage
+	r := &protoReader{data: payload}
+	for r.pos < len(r.data) {
+		field, wire, err := r.readTag()
+		if err != nil {
+			return e, err
+		}
+		switch field {
+		case 1:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return e, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return e, err
+			}
+			e.Code = ErrorCode(v)
+		case 2:
+			if err := expectWire(field, wire, wireBytes); err != nil {
+				return e, err
+			}
+			b, err := r.readBytes()
+			if err != nil {
+				return e, err
+			}
+			e.Message = string(b)
+		default:
+			if err := r.skip(wire); err != nil {
+				return e, err
+			}
+		}
+	}
+	return e, nil
+}
+
+// EncodeEvent encodes an event frame.
+func EncodeEvent(ev Event) []byte {
+	payload := []byte{}
+	payload = appendUint32Field(payload, 1, uint32(ev.Kind))
+	payload = appendUint32Field(payload, 2, ev.Tick)
+	payload = appendUint32Field(payload, 3, ev.ActorID)
+	payload = appendUint32Field(payload, 4, ev.TargetID)
+	payload = appendStringField(payload, 5, ev.Text)
+	payload = appendUint32Field(payload, 6, ev.Param1)
+	payload = appendUint32Field(payload, 7, ev.Param2)
+	payload = appendDoubleField(payload, 8, ev.Value)
+	return frame(MessageEvent, payload)
+}
+
+func DecodeEvent(data []byte) (Event, error) {
+	payload, err := unframe(data, MessageEvent)
+	if err != nil {
+		return Event{}, err
+	}
+	var ev Event
+	r := &protoReader{data: payload}
+	for r.pos < len(r.data) {
+		field, wire, err := r.readTag()
+		if err != nil {
+			return ev, err
+		}
+		switch field {
+		case 1:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return ev, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return ev, err
+			}
+			ev.Kind = EventKind(v)
+		case 2:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return ev, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return ev, err
+			}
+			ev.Tick = uint32(v)
+		case 3:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return ev, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return ev, err
+			}
+			ev.ActorID = uint32(v)
+		case 4:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return ev, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return ev, err
+			}
+			ev.TargetID = uint32(v)
+		case 5:
+			if err := expectWire(field, wire, wireBytes); err != nil {
+				return ev, err
+			}
+			b, err := r.readBytes()
+			if err != nil {
+				return ev, err
+			}
+			ev.Text = string(b)
+		case 6:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return ev, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return ev, err
+			}
+			ev.Param1 = uint32(v)
+		case 7:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return ev, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return ev, err
+			}
+			ev.Param2 = uint32(v)
+		case 8:
+			if err := expectWire(field, wire, wireFixed64); err != nil {
+				return ev, err
+			}
+			v, err := r.readFixed64()
+			if err != nil {
+				return ev, err
+			}
+			ev.Value = math.Float64frombits(v)
+		default:
+			if err := r.skip(wire); err != nil {
+				return ev, err
+			}
+		}
+	}
+	return ev, nil
+}
+
+// NegotiateHandshake enforces strict protocol version equality and checks the
+// placeholder authentication fields. It always returns the ack frame to send
+// back; when rejected it also returns a *ProtocolError with the same code.
+func NegotiateHandshake(req Handshake, serverTimeMs uint64) (HandshakeAck, error) {
+	if req.Version != ProtocolVersion {
+		ack := HandshakeAck{
+			Accepted:        false,
+			ErrorCode:       ErrorProtocolVersionMismatch,
+			ProtocolVersion: ProtocolVersion,
+			Message:         fmt.Sprintf("protocol version mismatch: client=%d server=%d", req.Version, ProtocolVersion),
+			ServerTimeMs:    serverTimeMs,
+		}
+		return ack, &ProtocolError{Code: ack.ErrorCode, Message: ack.Message}
+	}
+	if req.AccessToken == "" {
+		ack := HandshakeAck{
+			Accepted:        false,
+			ErrorCode:       ErrorAuthenticationFailed,
+			ProtocolVersion: ProtocolVersion,
+			Message:         "access token required",
+			ServerTimeMs:    serverTimeMs,
+		}
+		return ack, &ProtocolError{Code: ack.ErrorCode, Message: ack.Message}
+	}
+	ack := HandshakeAck{
+		Accepted:        true,
+		ErrorCode:       ErrorOK,
+		ProtocolVersion: ProtocolVersion,
+		Message:         "ok",
+		ServerTimeMs:    serverTimeMs,
+	}
+	return ack, nil
+}
+
+func frame(msgType MessageType, payload []byte) []byte {
+	out := make([]byte, 0, 1+len(payload))
+	out = append(out, byte(msgType))
+	return append(out, payload...)
+}
+
+func unframe(data []byte, want MessageType) ([]byte, error) {
+	if len(data) == 0 {
+		return nil, fmt.Errorf("empty protocol frame")
+	}
+	if MessageType(data[0]) != want {
+		return nil, fmt.Errorf("unexpected message type %d, want %d", data[0], want)
+	}
+	return data[1:], nil
+}

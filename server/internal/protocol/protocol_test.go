@@ -1,0 +1,179 @@
+package protocol
+
+import (
+	"encoding/hex"
+	"errors"
+	"math"
+	"testing"
+)
+
+func TestProtocolVersionStrictMismatch(t *testing.T) {
+	req := Handshake{
+		Version: ProtocolVersion + 1, AccessToken: "test-access-token",
+		ClientVersion: "0.2.0",
+	}
+	ack, err := NegotiateHandshake(req, 1704067200000)
+	if err == nil {
+		t.Fatal("expected protocol version mismatch error")
+	}
+	var perr *ProtocolError
+	if !errors.As(err, &perr) {
+		t.Fatalf("error type = %T, want *ProtocolError", err)
+	}
+	if perr.Code != ErrorProtocolVersionMismatch {
+		t.Fatalf("error code = %d, want %d", perr.Code, ErrorProtocolVersionMismatch)
+	}
+	if ack.Accepted {
+		t.Fatal("ack must not accept mismatched version")
+	}
+	if ack.ErrorCode != ErrorProtocolVersionMismatch {
+		t.Fatalf("ack.errorCode = %d, want %d", ack.ErrorCode, ErrorProtocolVersionMismatch)
+	}
+	if ack.ProtocolVersion != ProtocolVersion {
+		t.Fatalf("ack.protocolVersion = %d, want %d", ack.ProtocolVersion, ProtocolVersion)
+	}
+	if ack.Message != "protocol version mismatch: client=2 server=1" {
+		t.Fatalf("ack.message = %q", ack.Message)
+	}
+	// The rejection frame itself must round-trip so the server can send it.
+	raw := EncodeHandshakeAck(ack)
+	dec, err := DecodeHandshakeAck(raw)
+	if err != nil {
+		t.Fatalf("decode ack: %v", err)
+	}
+	if dec != ack {
+		t.Fatalf("decoded ack = %+v, want %+v", dec, ack)
+	}
+}
+
+func TestHandshakeAcceptAndAuthPlaceholder(t *testing.T) {
+	ack, err := NegotiateHandshake(Handshake{
+		Version: ProtocolVersion, AccessToken: "test-access-token", ClientVersion: "0.2.0",
+	}, 1704067200000)
+	if err != nil {
+		t.Fatalf("negotiate: %v", err)
+	}
+	if !ack.Accepted || ack.ErrorCode != ErrorOK || ack.ProtocolVersion != ProtocolVersion {
+		t.Fatalf("unexpected ack: %+v", ack)
+	}
+
+	ack, err = NegotiateHandshake(Handshake{Version: ProtocolVersion}, 1704067200000)
+	if err == nil {
+		t.Fatal("missing token must be rejected")
+	}
+	var perr *ProtocolError
+	if !errors.As(err, &perr) || perr.Code != ErrorAuthenticationFailed {
+		t.Fatalf("error = %v, want auth failure ProtocolError", err)
+	}
+	if ack.Accepted || ack.ErrorCode != ErrorAuthenticationFailed {
+		t.Fatalf("unexpected ack: %+v", ack)
+	}
+}
+
+func TestErrorCodesAreStable(t *testing.T) {
+	if ErrorOK != 0 || ErrorProtocolVersionMismatch != 1 || ErrorAuthenticationFailed != 2 {
+		t.Fatalf("error codes changed: %d %d %d", ErrorOK, ErrorProtocolVersionMismatch, ErrorAuthenticationFailed)
+	}
+}
+
+func TestCameraAngleConvention(t *testing.T) {
+	// yaw=0 faces -Z; yaw=+90deg should round-trip via the wire and stay positive.
+	if got := decodeYaw(encodeYaw(0)); math.Abs(got) > 1e-4 {
+		t.Fatalf("yaw 0 decoded as %f", got)
+	}
+	tests := []float64{math.Pi / 2, -math.Pi / 2, math.Pi, -math.Pi, 0, 1.25, -2.75}
+	for _, yaw := range tests {
+		q := encodeYaw(yaw)
+		got := decodeYaw(q)
+		diff := math.Abs(decodeYaw(encodeYaw(got - yaw)))
+		if diff > 2*math.Pi/float64(YawSteps) {
+			t.Fatalf("yaw %f -> q %d -> %f (diff %f)", yaw, q, got, diff)
+		}
+		if encodeYaw(got) != q {
+			t.Fatalf("yaw re-encode unstable: %f -> %d -> %f -> %d", yaw, q, got, encodeYaw(got))
+		}
+	}
+
+	// pitch clamps to +/-89 degrees and stays idempotent at the limit.
+	maxPitch := 89 * math.Pi / 180
+	if got := decodePitch(encodePitch(math.Pi / 2)); math.Abs(got-maxPitch) > 1e-4 {
+		t.Fatalf("pitch clamp decoded %f, want %f", got, maxPitch)
+	}
+	if got := decodePitch(encodePitch(-math.Pi)); math.Abs(got+maxPitch) > 1e-4 {
+		t.Fatalf("negative pitch clamp decoded %f, want %f", got, -maxPitch)
+	}
+	if encodePitch(decodePitch(encodePitch(maxPitch))) != encodePitch(maxPitch) {
+		t.Fatal("pitch limit is not idempotent")
+	}
+}
+
+func TestSnapshotDeltaRoundTrip(t *testing.T) {
+	base := Snapshot{
+		Tick: 10,
+		Entities: []EntityState{
+			{ID: 1, Pos: Vec3{X: 1, Y: 2, Z: 3}, Health: 100, Team: 1},
+			{ID: 2, Pos: Vec3{X: 4, Y: 5, Z: 6}, Health: 80, Team: 2},
+		},
+	}
+	next := Snapshot{
+		Tick: 20,
+		Entities: []EntityState{
+			{ID: 1, Pos: Vec3{X: 1, Y: 2, Z: 3}, Health: 60, Team: 1},
+			{ID: 3, Pos: Vec3{X: 7, Y: 8, Z: 9}, Health: 100, Team: 1},
+		},
+		Removed: []uint32{2},
+	}
+	wire, err := EncodeSnapshotDelta(base, next)
+	if err != nil {
+		t.Fatalf("encode delta: %v", err)
+	}
+	keyframeBytes := EncodeSnapshot(base)
+	if len(wire) > len(keyframeBytes) {
+		t.Fatalf("delta (%d bytes) should be smaller than keyframe (%d bytes)", len(wire), len(keyframeBytes))
+	}
+	decoded, err := DecodeSnapshot(wire, &base)
+	if err != nil {
+		t.Fatalf("decode delta: %v", err)
+	}
+	if decoded.Tick != 20 || len(decoded.Entities) != 2 {
+		t.Fatalf("decoded delta = %+v", decoded)
+	}
+	if len(decoded.Removed) != 1 || decoded.Removed[0] != 2 {
+		t.Fatalf("removed = %v, want [2]", decoded.Removed)
+	}
+	if decoded.Entities[0].Health != 60 || decoded.Entities[1].ID != 3 {
+		t.Fatalf("decoded entities = %+v", decoded.Entities)
+	}
+	reWire, err := EncodeSnapshotDelta(base, decoded)
+	if err != nil {
+		t.Fatalf("re-encode delta: %v", err)
+	}
+	if hex.EncodeToString(reWire) != hex.EncodeToString(wire) {
+		t.Fatalf("delta re-encode mismatch\n got %x\nwant %x", reWire, wire)
+	}
+
+	if _, err := DecodeSnapshot(wire, nil); err == nil {
+		t.Fatal("delta without baseline must fail")
+	}
+	wrongBase := base
+	wrongBase.Tick = 11
+	if _, err := DecodeSnapshot(wire, &wrongBase); err == nil {
+		t.Fatal("delta with wrong baseline tick must fail")
+	}
+}
+
+func TestDecodeRejectsWrongMessageTypeAndTruncation(t *testing.T) {
+	if _, err := DecodeInput(EncodeHandshake(Handshake{Version: 1})); err == nil {
+		t.Fatal("DecodeInput should reject wrong message type")
+	}
+	full := EncodeInput(ClientInput{Seq: 1, MoveZ: -1})
+	if _, err := DecodeInput(full[:len(full)-1]); err == nil {
+		t.Fatal("DecodeInput should reject truncated frame")
+	}
+	if _, err := DecodeSnapshot([]byte{byte(MessageSnapshot), 0x00}, nil); err == nil {
+		t.Fatal("DecodeSnapshot should reject truncated frame")
+	}
+	if _, err := DecodeEvent([]byte{byte(MessageError)}); err == nil {
+		t.Fatal("DecodeEvent should reject wrong message type")
+	}
+}

@@ -1,0 +1,186 @@
+{
+  "schemaVersion": "battlebit.raw-unpack/v1",
+  "name": "synthetic_character",
+  "type": "character",
+  "sourceKind": "synthetic_fixture",
+  "gameVersion": "synthetic-1.0",
+  "metadata": {
+    "description": "Synthetic fixture created by hand; not derived from any commercial game asset.",
+    "tags": ["synthetic", "fixture"],
+    "usedAnimations": ["idle", "run"]
+  },
+  "nodes": [
+    {"name": "orig_root", "parent": -1},
+    {"name": "orig_body", "parent": 0},
+    {"name": "orig_head", "parent": 1}
+  ],
+  "materials": [
+    {
+      "name": "orig_body_mat",
+      "baseColorFactor": [0.45, 0.5, 0.4, 1],
+      "metallicFactor": 0.05,
+      "roughnessFactor": 0.85,
+      "textures": [
+        {"slot": "baseColor", "uri": "original://textures/body_color.png"},
+        {"slot": "detail", "uri": "original://textures/body_detail.png"}
+      ]
+    },
+    {
+      "name": "orig_head_mat",
+      "baseColorFactor": [0.6, 0.55, 0.45, 1],
+      "metallicFactor": 0,
+      "roughnessFactor": 0.9,
+      "textures": [
+        {"slot": "baseColor", "uri": "original://textures/head_color.png"}
+      ]
+    },
+    {
+      "name": "orig_unused_mat",
+      "baseColorFactor": [1, 0, 0, 1],
+      "metallicFactor": 0,
+      "roughnessFactor": 1
+    }
+  ],
+  "meshes": [
+    {
+      "name": "orig_body_mesh",
+      "node": 1,
+      "positions": [
+        [-0.5, -0.6, -0.5],
+        [0.5, -0.6, -0.5],
+        [0.5, 0.6, -0.5],
+        [-0.5, 0.6, -0.5],
+        [-0.5, -0.6, 0.5],
+        [0.5, -0.6, 0.5],
+        [0.5, 0.6, 0.5],
+        [-0.5, 0.6, 0.5]
+      ],
+      "normals": [
+        [-0.57735, -0.57735, -0.57735],
+        [0.57735, -0.57735, -0.57735],
+        [0.57735, 0.57735, -0.57735],
+        [-0.57735, 0.57735, -0.57735],
+        [-0.57735, -0.57735, 0.57735],
+        [0.57735, -0.57735, 0.57735],
+        [0.57735, 0.57735, 0.57735],
+        [-0.57735, 0.57735, 0.57735]
+      ],
+      "uvs": [
+        [0, 0], [1, 0], [1, 1], [0, 1],
+        [0, 0], [1, 0], [1, 1], [0, 1]
+      ],
+      "indices": [
+        0, 1, 2, 0, 2, 3,
+        4, 6, 5, 4, 7, 6,
+        0, 4, 5, 0, 5, 1,
+        2, 6, 7, 2, 7, 3,
+        0, 3, 7, 0, 7, 4,
+        1, 5, 6, 1, 6, 2
+      ],
+      "material": 0,
+      "skin": {
+        "joints": [
+          [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0],
+          [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]
+        ],
+        "weights": [
+          [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0],
+          [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]
+        ]
+      }
+    },
+    {
+      "name": "orig_head_mesh",
+      "node": 2,
+      "positions": [
+        [-0.3, 0.9, -0.3],
+        [0.3, 0.9, -0.3],
+        [0.3, 1.5, -0.3],
+        [-0.3, 1.5, -0.3],
+        [-0.3, 0.9, 0.3],
+        [0.3, 0.9, 0.3],
+        [0.3, 1.5, 0.3],
+        [-0.3, 1.5, 0.3]
+      ],
+      "normals": [
+        [-0.57735, -0.57735, -0.57735],
+        [0.57735, -0.57735, -0.57735],
+        [0.57735, 0.57735, -0.57735],
+        [-0.57735, 0.57735, -0.57735],
+        [-0.57735, -0.57735, 0.57735],
+        [0.57735, -0.57735, 0.57735],
+        [0.57735, 0.57735, 0.57735],
+        [-0.57735, 0.57735, 0.57735]
+      ],
+      "uvs": [
+        [0, 0], [1, 0], [1, 1], [0, 1],
+        [0, 0], [1, 0], [1, 1], [0, 1]
+      ],
+      "indices": [
+        0, 1, 2, 0, 2, 3,
+        4, 6, 5, 4, 7, 6,
+        0, 4, 5, 0, 5, 1,
+        2, 6, 7, 2, 7, 3,
+        0, 3, 7, 0, 7, 4,
+        1, 5, 6, 1, 6, 2
+      ],
+      "material": 1,
+      "skin": {
+        "joints": [
+          [2, 0, 0, 0], [2, 0, 0, 0], [2, 0, 0, 0], [2, 0, 0, 0],
+          [2, 0, 0, 0], [2, 0, 0, 0], [2, 0, 0, 0], [2, 0, 0, 0]
+        ],
+        "weights": [
+          [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0],
+          [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0], [1, 0, 0, 0]
+        ]
+      }
+    }
+  ],
+  "skeleton": {
+    "name": "orig_rig",
+    "joints": [
+      {"name": "orig_root_bone", "parent": -1, "translation": [0, 0, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1]},
+      {"name": "orig_spine_bone", "parent": 0, "translation": [0, 0.6, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1]},
+      {"name": "orig_head_bone", "parent": 1, "translation": [0, 1.2, 0], "rotation": [0, 0, 0, 1], "scale": [1, 1, 1]}
+    ]
+  },
+  "animations": [
+    {
+      "name": "idle",
+      "duration": 1.0,
+      "channels": [
+        {"joint": 1, "property": "translation", "times": [0, 1], "values": [[0, 0.6, 0], [0, 0.62, 0]]}
+      ]
+    },
+    {
+      "name": "run",
+      "duration": 1.0,
+      "channels": [
+        {"joint": 1, "property": "translation", "times": [0, 1], "values": [[0, 0.6, 0], [0, 0.58, 0]]}
+      ]
+    },
+    {
+      "name": "legacy_death",
+      "duration": 1.0,
+      "channels": [
+        {"joint": 0, "property": "rotation", "times": [0, 1], "values": [[0, 0, 0, 1], [0, 0, 0.70710678, 0.70710678]]}
+      ]
+    },
+    {
+      "name": "unused_reload",
+      "duration": 1.0,
+      "channels": [
+        {"joint": 2, "property": "translation", "times": [0, 1], "values": [[0, 1.2, 0], [0, 1.1, 0]]}
+      ]
+    }
+  ],
+  "lods": [
+    {"level": 0, "screenRatio": 1.0, "meshes": [0, 1]},
+    {"level": 1, "screenRatio": 0.4, "meshes": [0, 1]}
+  ],
+  "attachments": [
+    {"name": "orig_badge", "node": 1, "kind": "cosmetic", "used": true},
+    {"name": "orig_bayonet_legacy", "node": 1, "kind": "weapon", "used": false}
+  ]
+}

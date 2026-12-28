@@ -1,0 +1,101 @@
+{
+  "schemaVersion": "battlebit.model-manifest/v1",
+  "source": {
+    "kind": "synthetic_fixture",
+    "gameVersion": "synthetic-1.0",
+    "inputName": "synthetic_character.raw.json",
+    "inputSha256": "2de51027dac8e8304619029b63b0e01946c60683e28e6cea1bcca6946996ceb9"
+  },
+  "model": {
+    "name": "synthetic_character",
+    "type": "character",
+    "file": "synthetic_character.json",
+    "sha256": "f845ebdc5134fd6a47f1f06b836a2d7115a08e494d0d6e188dee02a2edfe7437",
+    "schemaVersion": "battlebit.model/v1",
+    "vertices": 16,
+    "triangles": 12,
+    "lodCount": 2
+  },
+  "changes": [
+    {
+      "rule": "import_raw",
+      "summary": "converted battlebit.raw-unpack/v1 document to battlebit.model/v1"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_body -> body"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_head -> head"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_root -> root"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_head_bone -> head"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_root_bone -> root"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_spine_bone -> spine"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_body_mat -> mat_body"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_head_mat -> mat_head"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_unused_mat -> mat_unused"
+    },
+    {
+      "rule": "simplify_materials",
+      "summary": "merged 1 material slots"
+    },
+    {
+      "rule": "simplify_materials",
+      "summary": "dropped 1 unused material slots"
+    },
+    {
+      "rule": "replace_textures",
+      "summary": "replaced 3 texture references"
+    },
+    {
+      "rule": "adjust_proportions",
+      "summary": "global scale=[1.05 1 0.95], 1 node overrides"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_body_mesh: 12 -> 6 triangles (ratio 0.500)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_head_mesh: 12 -> 6 triangles (ratio 0.500)"
+    },
+    {
+      "rule": "remove_animation",
+      "summary": "removed animation legacy_death"
+    },
+    {
+      "rule": "remove_animation",
+      "summary": "removed animation unused_reload"
+    },
+    {
+      "rule": "remove_attachment",
+      "summary": "removed attachment orig_bayonet_legacy"
+    }
+  ],
+  "compliance": {
+    "rawGameAssetsIncluded": false,
+    "riskNotice": "Transforms reduce similarity but do not guarantee non-infringement; raw game assets are never committed or distributed. Legal review is required before public release or commercialization."
+  }
+}

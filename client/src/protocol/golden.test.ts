@@ -1,0 +1,179 @@
+import rawGolden from '../../../shared/protocol/golden.json';
+import {
+  ClientInput,
+  EntityState,
+  Event,
+  Handshake,
+  HandshakeAck,
+  PROTOCOL_VERSION,
+  Snapshot,
+  decodeErrorMessage,
+  decodeEvent,
+  decodeHandshake,
+  decodeHandshakeAck,
+  decodeInput,
+  decodeSnapshot,
+  encodeErrorMessage,
+  encodeEvent,
+  encodeHandshake,
+  encodeHandshakeAck,
+  encodeInput,
+  encodeSnapshot,
+  encodeSnapshotDelta,
+} from './index';
+
+interface GoldenVector {
+  name: string;
+  kind: string;
+  value: unknown;
+  baseline?: unknown;
+  encodedHex: string;
+}
+
+interface GoldenFile {
+  protocolVersion: number;
+  vectors: GoldenVector[];
+}
+
+const golden = rawGolden as unknown as GoldenFile;
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+function hexToBytes(hex: string): Uint8Array {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  }
+  return out;
+}
+
+const TOLERANCE = 0.01;
+
+function expectApprox(got: number, want: number, label: string): void {
+  if (Math.abs(got - want) > TOLERANCE) {
+    throw new Error(`${label}: got ${got}, want ${want}`);
+  }
+}
+
+function expectVecApprox(got: { x: number; y: number; z: number }, want: { x: number; y: number; z: number }, label: string): void {
+  expectApprox(got.x, want.x, `${label}.x`);
+  expectApprox(got.y, want.y, `${label}.y`);
+  expectApprox(got.z, want.z, `${label}.z`);
+}
+
+function expectEntitiesApprox(got: EntityState[], want: EntityState[]): void {
+  expect(got.length).toBe(want.length);
+  for (let i = 0; i < want.length; i++) {
+    const g = got[i];
+    const w = want[i];
+    expect({
+      id: g.id,
+      health: g.health,
+      armor: g.armor,
+      team: g.team,
+      anim: g.anim,
+      flags: g.flags,
+    }).toEqual({
+      id: w.id,
+      health: w.health,
+      armor: w.armor,
+      team: w.team,
+      anim: w.anim,
+      flags: w.flags,
+    });
+    expectVecApprox(g.pos, w.pos, `entity[${i}].pos`);
+    expectVecApprox(g.vel, w.vel, `entity[${i}].vel`);
+    expectApprox(g.yaw, w.yaw, `entity[${i}].yaw`);
+    expectApprox(g.pitch, w.pitch, `entity[${i}].pitch`);
+  }
+}
+
+function expectSnapshotApprox(got: Snapshot, want: Snapshot): void {
+  expect(got.tick).toBe(want.tick);
+  expect(got.removed).toEqual(want.removed);
+  expectEntitiesApprox(got.entities, want.entities);
+}
+
+describe('shared protocol golden vectors', () => {
+  it('matches the shared protocol version', () => {
+    expect(golden.protocolVersion).toBe(PROTOCOL_VERSION);
+    expect(golden.vectors.length).toBeGreaterThan(0);
+  });
+
+  for (const vec of golden.vectors) {
+    it(`${vec.name} (${vec.kind})`, () => {
+      const wantBytes = hexToBytes(vec.encodedHex);
+      switch (vec.kind) {
+        case 'handshake': {
+          const v = vec.value as Handshake;
+          expect(bytesToHex(encodeHandshake(v))).toBe(vec.encodedHex);
+          const dec = decodeHandshake(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeHandshake(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'handshake_ack': {
+          const v = vec.value as HandshakeAck;
+          expect(bytesToHex(encodeHandshakeAck(v))).toBe(vec.encodedHex);
+          const dec = decodeHandshakeAck(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeHandshakeAck(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'error': {
+          const v = vec.value as { code: number; message: string };
+          expect(bytesToHex(encodeErrorMessage(v))).toBe(vec.encodedHex);
+          const dec = decodeErrorMessage(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeErrorMessage(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'event': {
+          const v = vec.value as Event;
+          expect(bytesToHex(encodeEvent(v))).toBe(vec.encodedHex);
+          const dec = decodeEvent(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeEvent(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'input': {
+          const v = vec.value as ClientInput;
+          expect(bytesToHex(encodeInput(v))).toBe(vec.encodedHex);
+          const dec = decodeInput(wantBytes);
+          expect(dec.seq).toBe(v.seq);
+          expect(dec.clientTick).toBe(v.clientTick);
+          expect(dec.buttons).toBe(v.buttons);
+          expectApprox(dec.moveX, v.moveX, 'moveX');
+          expectApprox(dec.moveZ, v.moveZ, 'moveZ');
+          expectApprox(dec.yaw, v.yaw, 'yaw');
+          expectApprox(dec.pitch, v.pitch, 'pitch');
+          expect(bytesToHex(encodeInput(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'snapshot_keyframe': {
+          const v = vec.value as Snapshot;
+          expect(bytesToHex(encodeSnapshot(v))).toBe(vec.encodedHex);
+          const dec = decodeSnapshot(wantBytes);
+          expectSnapshotApprox(dec, v);
+          expect(bytesToHex(encodeSnapshot(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'snapshot_delta': {
+          const base = vec.baseline as Snapshot;
+          const v = vec.value as Snapshot;
+          expect(bytesToHex(encodeSnapshotDelta(base, v))).toBe(vec.encodedHex);
+          const dec = decodeSnapshot(wantBytes, base);
+          expectSnapshotApprox(dec, v);
+          expect(bytesToHex(encodeSnapshotDelta(base, dec))).toBe(vec.encodedHex);
+          break;
+        }
+        default:
+          throw new Error(`unknown golden kind ${vec.kind}`);
+      }
+    });
+  }
+});
