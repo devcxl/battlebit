@@ -20,6 +20,18 @@ type Config struct {
 	InputHoldTicks uint32
 	// Defs optionally augments/replaces built-in vehicle definitions by type.
 	Defs map[string]Def
+
+	// T32 helicopter boarding/exit constraints (design parameters).
+	EnterHeightRange float64 // max vertical difference allowed to board (m)
+	BoardMaxAltitude float64 // max altitude above terrain allowed to board/exit (m)
+	// T32 base repair station parameters (derived from team spawn zones).
+	RepairStationMargin float64 // AABB margin around the spawn zone (m)
+	RepairMaxAltitude   float64 // max altitude above terrain to receive repairs (m)
+	RepairRate          float64 // vehicle health repaired per second
+	ResupplyRate        float64 // M134 rounds resupplied per second
+	RepairDelaySeconds  float64 // delay after damage before repair resumes
+	FallDamageThreshold float64 // airborne destruction fall height with no damage (m)
+	FallDamagePerMeter  float64 // fall damage per meter beyond threshold
 }
 
 // DefaultConfig returns the baseline vehicle config.
@@ -29,6 +41,15 @@ func DefaultConfig() Config {
 		DefaultCooldownSeconds: 180,
 		StateInterval:          6,
 		InputHoldTicks:         8,
+		EnterHeightRange:       3.0,
+		BoardMaxAltitude:       1.5,
+		RepairStationMargin:    20.0,
+		RepairMaxAltitude:      4.0,
+		RepairRate:             50.0,
+		ResupplyRate:           120.0,
+		RepairDelaySeconds:     3.0,
+		FallDamageThreshold:    3.0,
+		FallDamagePerMeter:     10.0,
 	}
 }
 
@@ -47,6 +68,33 @@ func (c Config) Normalize() (Config, error) {
 	if c.InputHoldTicks == 0 {
 		c.InputHoldTicks = d.InputHoldTicks
 	}
+	if c.EnterHeightRange == 0 {
+		c.EnterHeightRange = d.EnterHeightRange
+	}
+	if c.BoardMaxAltitude == 0 {
+		c.BoardMaxAltitude = d.BoardMaxAltitude
+	}
+	if c.RepairStationMargin == 0 {
+		c.RepairStationMargin = d.RepairStationMargin
+	}
+	if c.RepairMaxAltitude == 0 {
+		c.RepairMaxAltitude = d.RepairMaxAltitude
+	}
+	if c.RepairRate == 0 {
+		c.RepairRate = d.RepairRate
+	}
+	if c.ResupplyRate == 0 {
+		c.ResupplyRate = d.ResupplyRate
+	}
+	if c.RepairDelaySeconds == 0 {
+		c.RepairDelaySeconds = d.RepairDelaySeconds
+	}
+	if c.FallDamageThreshold == 0 {
+		c.FallDamageThreshold = d.FallDamageThreshold
+	}
+	if c.FallDamagePerMeter == 0 {
+		c.FallDamagePerMeter = d.FallDamagePerMeter
+	}
 	if c.EnterRange < 0 {
 		return c, errors.New("vehicles: enter range must not be negative")
 	}
@@ -62,7 +110,7 @@ func (c Config) Definitions() map[string]Def {
 	for name, def := range c.Defs {
 		cp := def
 		cp.Seats = append([]Seat(nil), def.Seats...)
-		cp.WeaponSlots = append([]WeaponSlot(nil), def.WeaponSlots...)
+		cp.WeaponSlots = copyWeaponSlots(def.WeaponSlots)
 		if cp.Type == "" {
 			cp.Type = name
 		}

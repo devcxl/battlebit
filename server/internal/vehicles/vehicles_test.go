@@ -95,8 +95,8 @@ func TestDefaultDefinitionsReservedLayouts(t *testing.T) {
 	if heli.ArmorClass != ArmorLight {
 		t.Fatalf("helicopter armor = %s, want L-Armor", heli.ArmorClass)
 	}
-	if heli.Implemented {
-		t.Fatal("helicopter spawn is reserved for T32")
+	if !heli.Implemented {
+		t.Fatal("helicopter must be implemented in T32")
 	}
 	if len(heli.WeaponSlots) != 2 {
 		t.Fatalf("helicopter door gun slots = %+v, want 2", heli.WeaponSlots)

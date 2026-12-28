@@ -343,6 +343,20 @@ export class CombatEffects {
     const isLocalActor = this.localPlayerId !== 0 && ev.actorId === this.localPlayerId;
     const isLocalTarget = this.localPlayerId !== 0 && ev.targetId === this.localPlayerId;
     switch (ev.kind) {
+      case EventKind.VehicleGunFired: {
+        const origin = { x: ev.posX ?? 0, y: ev.posY ?? 0, z: ev.posZ ?? 0 };
+        const dir = normalizeDirection({
+          x: ev.dirX ?? 0,
+          y: ev.dirY ?? 0,
+          z: ev.dirZ ?? -1,
+        });
+        this.muzzleFlash = this.muzzleFlashDuration;
+        this.lastMuzzlePosition = origin;
+        this.lastFireDirection = dir;
+        this.addTracer(origin, dir, isLocalActor);
+        // Audio is routed from the server event mapping (vehicle_weapon).
+        break;
+      }
       case EventKind.ShotFired: {
         const origin = { x: ev.posX ?? 0, y: ev.posY ?? 0, z: ev.posZ ?? 0 };
         const dir = normalizeDirection({

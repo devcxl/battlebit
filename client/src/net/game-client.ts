@@ -474,7 +474,7 @@ export class GameSession {
   /** 发送载具命令（进入/离开/切座）；服务器裁决并广播状态/事件。 */
   requestVehicleCommand(command: VehicleCommand): boolean {
     if (!this.ws || this.ws.readyState !== 1) return false;
-    if (command.action > VehicleAction.SwitchSeat) return false;
+    if (command.action > VehicleAction.GunReload) return false;
     try {
       this.ws.send(sendableBytes(encodeVehicleCommand(command)));
       return true;
@@ -548,6 +548,16 @@ export class GameSession {
     return this.requestVehicleCommand({ action: VehicleAction.SwitchSeat, vehicleId, seat });
   }
 
+  /** Explicit reliable M134 fire request (server validates seat/ammo/heat/cooldown). */
+  requestVehicleGunFire(vehicleId = 0, seat = 0): boolean {
+    return this.requestVehicleCommand({ action: VehicleAction.GunFire, vehicleId, seat });
+  }
+
+  /** Explicit reliable M134 reload request. */
+  requestVehicleGunReload(vehicleId = 0, seat = 0): boolean {
+    return this.requestVehicleCommand({ action: VehicleAction.GunReload, vehicleId, seat });
+  }
+
   /** Enter the nearest alive vehicle within interaction range (E / prompt). */
   requestEnterNearestVehicle(): boolean {
     const playerId = this.predictor.playerId;
@@ -569,7 +579,7 @@ export class GameSession {
     return this.requestVehicleSwitchSeat(found.vehicle.id, target);
   }
 
-  /** Switch to a specific seat (digits 1..6). */
+  /** Switch to a specific seat (digits 1..8). */
   requestSeat(seat: number): boolean {
     const playerId = this.predictor.playerId;
     const found = findLocalVehicle(this.vehiclesState, playerId);
@@ -1001,6 +1011,12 @@ export class GameSession {
       case EventKind.VehicleDestroyed:
         this.vehicleNotice = '载具已被摧毁';
         break;
+      case EventKind.VehicleGunReloadStarted:
+        if (ev.actorId === localId) this.vehicleNotice = '机枪换弹中…';
+        break;
+      case EventKind.VehicleGunReloadFinished:
+        if (ev.actorId === localId) this.vehicleNotice = '机枪换弹完成';
+        break;
       default:
         break;
     }
@@ -1132,7 +1148,7 @@ export class GameSession {
           if (slot1Pressed) this.requestSeat(0);
           if (slot2Pressed) this.requestSeat(1);
         }
-        if (firePressed && !this.combat.getState().hud.dead) {
+        if (firePressed && !riding && !this.combat.getState().hud.dead) {
           const st = this.predictor.getDisplayState();
           const cp = Math.cos(input.pitch);
           const dir = {
@@ -1204,7 +1220,7 @@ export class GameSession {
     if (k.has('Space')) buttons |= Button.Jump;
     if (k.has('KeyR')) buttons |= Button.Reload;
     if (k.has('KeyG')) buttons |= Button.UseGadget;
-    if (!this.predictor.isRiding) {
+    if (k.has('KeyC') || k.has('ControlLeft') || k.has('ControlRight')) buttons |= Button.Crouch;    if (!this.predictor.isRiding) {
       if (k.has('KeyQ')) buttons |= Button.SwitchWeapon;
       if (k.has('Digit1')) buttons |= Button.WeaponSlot1;
       if (k.has('Digit2')) buttons |= Button.WeaponSlot2;
@@ -1266,7 +1282,7 @@ export class GameSession {
     if (this.predictor.isRiding) {
       if (event.code === 'KeyQ') {
         this.requestCycleSeat();
-      } else if (/^Digit[1-6]$/.test(event.code)) {
+      } else if (/^Digit[1-8]$/.test(event.code)) {
         this.requestSeat(Number(event.code.slice(5)) - 1);
       }
     }
@@ -1382,6 +1398,24 @@ function vehicleDenyReasonLabel(reason: string): string {
       return '阵亡状态';
     case 'no_free_seat':
       return '没有空座';
+    case 'height_mismatch':
+      return '高度不匹配';
+    case 'vehicle_airborne':
+      return '载具在空中';
+    case 'not_gunner':
+      return '不在机枪位';
+    case 'gun_cooldown':
+      return '射速冷却中';
+    case 'gun_overheated':
+      return '机枪过热';
+    case 'gun_no_ammo':
+      return '机枪无弹药';
+    case 'gun_reloading':
+      return '机枪换弹中';
+    case 'reload_full_mag':
+      return '弹链已满';
+    case 'reload_no_reserve':
+      return '无备弹';
     default:
       return reason || '未知原因';
   }

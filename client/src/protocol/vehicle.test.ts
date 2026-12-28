@@ -33,6 +33,10 @@ describe('T30 vehicle protocol', () => {
             { seat: 3, playerId: 42 },
           ],
           seatCount: 6,
+          verticalSpeed: 0,
+          pitch: 0,
+          roll: 0,
+          weapons: [],
         },
         {
           id: 2,
@@ -48,6 +52,35 @@ describe('T30 vehicle protocol', () => {
           alive: false,
           seats: [],
           seatCount: 9,
+          verticalSpeed: 0,
+          pitch: 0,
+          roll: 0,
+          weapons: [],
+        },
+        {
+          id: 3,
+          type: 'helicopter',
+          team: 1,
+          posX: 10,
+          posY: 12.5,
+          posZ: -20,
+          yaw: 0.75,
+          speed: 5.5,
+          health: 320,
+          maxHealth: 350,
+          alive: true,
+          seats: [
+            { seat: 0, playerId: 7 },
+            { seat: 2, playerId: 42 },
+          ],
+          seatCount: 8,
+          verticalSpeed: 1.5,
+          pitch: 0.2,
+          roll: -0.1,
+          weapons: [
+            { seat: 2, slot: 'm134_left', ammo: 399, reserve: 800, heat: 0.012, overheated: false, reloading: false },
+            { seat: 3, slot: 'm134_right', ammo: 400, reserve: 800, heat: 0.6, overheated: true, reloading: true },
+          ],
         },
       ],
     };
@@ -55,6 +88,37 @@ describe('T30 vehicle protocol', () => {
     expect(wire[0]).toBe(MessageType.VehiclesState);
     expect(decodeVehiclesState(wire)).toEqual(state);
     expect(() => decodeVehicleCommand(wire)).toThrow();
+  });
+
+  it('round-trips helicopter flight fields and M134 weapon states', () => {
+    const state: VehiclesState = {
+      tick: 42,
+      vehicles: [
+        {
+          id: 3,
+          type: 'helicopter',
+          team: 1,
+          posX: 10,
+          posY: 12.5,
+          posZ: -20,
+          yaw: 0.75,
+          speed: 5.5,
+          health: 320,
+          maxHealth: 350,
+          alive: true,
+          seats: [{ seat: 2, playerId: 7 }],
+          seatCount: 8,
+          verticalSpeed: -2.25,
+          pitch: 0.15,
+          roll: 0.2,
+          weapons: [
+            { seat: 2, slot: 'm134_left', ammo: 120, reserve: 800, heat: 0.5, overheated: false, reloading: true },
+          ],
+        },
+      ],
+    };
+    const wire = encodeVehiclesState(state);
+    expect(decodeVehiclesState(wire)).toEqual(state);
   });
 
   it('round-trips VehicleCommand with action/vehicle/seat including SeatAuto', () => {
@@ -77,6 +141,8 @@ describe('T30 vehicle protocol', () => {
   it('keeps append-only message types, event ids and riding flag', () => {
     expect(MessageType.VehiclesState).toBe(17);
     expect(MessageType.VehicleCommand).toBe(18);
+    expect(VehicleAction.GunFire).toBe(3);
+    expect(VehicleAction.GunReload).toBe(4);
     expect(EventKind.VehicleEntered).toBe(26);
     expect(EventKind.VehicleExited).toBe(27);
     expect(EventKind.VehicleSeatChanged).toBe(28);
@@ -84,6 +150,9 @@ describe('T30 vehicle protocol', () => {
     expect(EventKind.VehicleDestroyed).toBe(30);
     expect(EventKind.VehicleDenied).toBe(31);
     expect(EventKind.VehicleSpawned).toBe(32);
+    expect(EventKind.VehicleGunFired).toBe(39);
+    expect(EventKind.VehicleGunReloadStarted).toBe(40);
+    expect(EventKind.VehicleGunReloadFinished).toBe(41);
     expect(AuthorityFlags.Riding).toBe(1 << 6);
     expect(SEAT_AUTO).toBe(0xffffffff);
   });

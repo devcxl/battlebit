@@ -115,6 +115,10 @@ const (
 	EventAmmoVariantChanged EventKind = 36
 	EventRepairState        EventKind = 37
 	EventToolDenied         EventKind = 38
+	// T32 append-only helicopter M134 events (after T23 numbering).
+	EventVehicleGunFired          EventKind = 39
+	EventVehicleGunReloadStarted  EventKind = 40
+	EventVehicleGunReloadFinished EventKind = 41
 )
 
 // Event is a reliable event/control message.

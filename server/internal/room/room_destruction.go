@@ -179,6 +179,21 @@ func (r *Room) applyExplosionLocked(center mapbake.Vec3, params destruction.Expl
 			r.pendingEvents = append(r.pendingEvents, dieEv)
 		}
 	}
+	// T32: anti-vehicle explosions damage vehicles in radius with the same
+	// deterministic falloff/LOS attenuation (RPG/C4/mine integration point).
+	for _, v := range r.sortedVehiclesLocked() {
+		if !v.Alive || v.Team == 0 {
+			continue
+		}
+		target := mapbake.Vec3{v.State.Pos[0], v.State.Pos[1] + v.Def.Physics.CollisionHeight*0.5, v.State.Pos[2]}
+		raw, _ := r.destruction.ExplosionAttenuation(center, target, params)
+		if raw <= 0 {
+			continue
+		}
+		before := len(r.pendingEvents)
+		_, _ = r.applyVehicleDamageLocked(v, actorID, raw, "explosive", "explosion")
+		events = append(events, r.pendingEvents[before:]...)
+	}
 	return events
 }
 

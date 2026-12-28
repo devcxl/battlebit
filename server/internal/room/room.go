@@ -131,6 +131,8 @@ type Player struct {
 	// vehicle control hold-over across low client input rates.
 	lastControlInput protocol.ClientInput
 	lastControlTick  uint32
+	prevInputButtons uint16
+	lastGunButtons   uint16
 
 	// T14 conquest/respawn state.
 	DeathProcessed   bool
@@ -809,6 +811,7 @@ func (r *Room) Step() []Outbound {
 		refill := r.cfg.Input.PerSecond / float64(r.cfg.TickRate)
 		for _, p := range r.sortedPlayersLocked() {
 			p.tokens = math.Min(r.cfg.Input.Burst, p.tokens+refill)
+			p.prevInputButtons = p.currentInput.Buttons
 			if len(p.pending) > 0 {
 				in := p.pending[0]
 				p.pending = p.pending[1:]
@@ -1439,6 +1442,28 @@ func (r *Room) Digest() string {
 		}
 		writeF64(v.State.Yaw)
 		writeF64(v.State.Speed)
+		writeF64(v.State.VerticalSpeed)
+		writeF64(v.State.Pitch)
+		writeF64(v.State.Roll)
+		writeU32(v.LastDamageTick)
+		writeU32(uint32(len(v.Guns)))
+		for _, gun := range v.Guns {
+			writeU32(uint32(gun.Ammo))
+			writeU32(uint32(gun.Reserve))
+			writeF64(gun.Heat)
+			if gun.Overheated {
+				h.Write([]byte{1})
+			} else {
+				h.Write([]byte{0})
+			}
+			if gun.Reloading {
+				h.Write([]byte{1})
+			} else {
+				h.Write([]byte{0})
+			}
+			writeF64(gun.ReloadRemaining)
+			writeF64(gun.Cooldown)
+		}
 		writeU32(uint32(v.Health))
 		writeU32(v.RespawnTick)
 		writeU32(v.CooldownTicks)

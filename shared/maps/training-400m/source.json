@@ -358,6 +358,30 @@
       ],
       "yawDeg": 270,
       "cooldownSeconds": 180
+    },
+    {
+      "id": "blue-heli-1",
+      "team": "blue",
+      "vehicle": "helicopter",
+      "position": [
+        -165,
+        0,
+        -165
+      ],
+      "yawDeg": 90,
+      "cooldownSeconds": 240
+    },
+    {
+      "id": "red-heli-1",
+      "team": "red",
+      "vehicle": "helicopter",
+      "position": [
+        165,
+        0,
+        165
+      ],
+      "yawDeg": 270,
+      "cooldownSeconds": 240
     }
   ]
 }

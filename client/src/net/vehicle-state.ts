@@ -1,4 +1,8 @@
-import type { VehicleStateData, VehiclesState } from '../protocol';
+import type {
+  VehicleStateData,
+  VehiclesState,
+  VehicleWeaponState,
+} from '../protocol';
 
 /** Matches the server room default Vehicles.EnterRange design parameter (m). */
 export const VEHICLE_ENTER_RANGE = 5.0;
@@ -16,6 +20,10 @@ export interface LocalVehicleSummary {
   seat: number;
   seatCount: number;
   speed: number;
+  verticalSpeed: number;
+  pitch: number;
+  roll: number;
+  weapons: VehicleWeaponState[];
   health: number;
   maxHealth: number;
   alive: boolean;
@@ -82,6 +90,10 @@ export function summarizeLocalVehicle(
     seat: found.seat,
     seatCount: vehicleSeatCount(v),
     speed: v.speed,
+    verticalSpeed: v.verticalSpeed ?? 0,
+    pitch: v.pitch ?? 0,
+    roll: v.roll ?? 0,
+    weapons: (v.weapons ?? []).map((w) => ({ ...w })),
     health: v.health,
     maxHealth: v.maxHealth,
     alive: v.alive,
@@ -142,4 +154,20 @@ export function nextFreeSeat(
 
 export function isSeatOccupied(vehicle: VehicleStateData, seat: number): boolean {
   return vehicle.seats.some((s) => s.seat === seat);
+}
+
+/** Returns the local occupant's mounted gun state (M134) if seated at one. */
+export function localGunState(summary: LocalVehicleSummary | null): VehicleWeaponState | null {
+  if (!summary) return null;
+  return summary.weapons.find((w) => w.seat === summary.seat) ?? null;
+}
+
+/** Human-readable seat label (helicopter door gun seats highlighted). */
+export function vehicleSeatLabel(type: string, seat: number): string {
+  if (type === 'helicopter') {
+    if (seat === 0) return '驾驶位';
+    if (seat === 2) return '左舱门 M134';
+    if (seat === 3) return '右舱门 M134';
+  }
+  return `${seat + 1}号位`;
 }

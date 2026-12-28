@@ -310,6 +310,17 @@ export function mapServerEventToSounds(ev: Event, ctx: SoundEventContext = {}): 
     case EventKind.StructureCollapsed: {
       return [{ key: 'structure_collapsed', position: eventPos(ev), actorId: ev.actorId }];
     }
+    case EventKind.VehicleGunFired: {
+      const pos = hasEventPos(ev) ? eventPos(ev) : lookup(ev.targetId);
+      return [{ key: 'vehicle_weapon', position: pos, actorId: ev.targetId }];
+    }
+    case EventKind.VehicleGunReloadStarted: {
+      const pos = lookup(ev.targetId);
+      return [{ key: 'weapon_reload', position: pos, actorId: ev.actorId }];
+    }
+    case EventKind.VehicleGunReloadFinished: {
+      return [];
+    }
     case EventKind.CaptureProgress: {
       return [{ key: 'ui_capture' }];
     }

@@ -30,6 +30,8 @@ type Projectile struct {
 	Gravity       float64
 	DamageFalloff bool
 	TargetPoses   map[uint32]TargetPose
+	// VehicleTargets holds enemy vehicle poses captured at fire time (T32).
+	VehicleTargets map[uint32]TargetPose
 }
 
 // TargetPose is a player's pose captured at fire time (after lag-comp
@@ -52,15 +54,19 @@ type Target struct {
 	Radius float64
 	Height float64
 	Alive  bool
+	// VehicleID is non-zero for vehicle AABB targets (T32 M134/vehicle guns).
+	VehicleID uint32
 }
 
 // HitResult describes a projectile termination event.
 type HitResult struct {
-	Kind       string // "player" | "world" | "expired"
-	Surface    string // "player" | "terrain" | "box" | "expired"
-	Point      mapbake.Vec3
-	Distance   float64
-	TargetID   uint32
+	Kind     string // "player" | "world" | "expired"
+	Surface  string // "player" | "terrain" | "box" | "expired"
+	Point    mapbake.Vec3
+	Distance float64
+	TargetID uint32
+	// VehicleID is non-zero when Kind == "vehicle".
+	VehicleID  uint32
 	Headshot   bool
 	WorldBoxID string
 }
@@ -169,9 +175,13 @@ func StepProjectile(world CollisionWorld, p *Projectile, targets []Target, cfg C
 		// Nearest player hitbox along this segment.
 		bestT := math.Inf(1)
 		var bestTarget uint32
+		var bestVehicle uint32
 		bestHead := false
 		for _, t := range targets {
-			if !t.Alive || t.ID == p.OwnerID || t.Team == p.Team {
+			if !t.Alive || t.Team == p.Team {
+				continue
+			}
+			if t.VehicleID == 0 && t.ID == p.OwnerID {
 				continue
 			}
 			if t.Radius <= 0 || t.Height <= 0 {
@@ -182,6 +192,7 @@ func StepProjectile(world CollisionWorld, p *Projectile, targets []Target, cfg C
 			if bt, ok := segmentAABB(oldPos, delta, bodyMin, bodyMax); ok && bt < bestT-1e-9 {
 				bestT = bt
 				bestTarget = t.ID
+				bestVehicle = t.VehicleID
 				// Head is the top zone of the player AABB; determine after
 				// computing the exact hit point so a narrower head box cannot
 				// be shadowed by the wider body front face.
@@ -204,13 +215,20 @@ func StepProjectile(world CollisionWorld, p *Projectile, targets []Target, cfg C
 				oldPos[2] + delta[2]*bestT,
 			}
 			p.Traveled += playerDist
+			kind := "player"
+			surface := "player"
+			if bestVehicle != 0 {
+				kind = "vehicle"
+				surface = "vehicle"
+			}
 			return HitResult{
-				Kind:     "player",
-				Surface:  "player",
-				Point:    p.Pos,
-				Distance: p.Traveled,
-				TargetID: bestTarget,
-				Headshot: bestHead,
+				Kind:      kind,
+				Surface:   surface,
+				Point:     p.Pos,
+				Distance:  p.Traveled,
+				TargetID:  bestTarget,
+				VehicleID: bestVehicle,
+				Headshot:  bestHead,
 			}, false
 		}
 		if hasWorld {

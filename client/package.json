@@ -18,8 +18,8 @@
     "test:e2e:loadout": "playwright test --config playwright.loadout.config.ts",
     "test:e2e:squad": "playwright test --config playwright.squad.config.ts",
     "test:e2e:vehicles": "playwright test --config playwright.vehicles.config.ts",
-    "test:e2e:social": "playwright test --config playwright.social.config.ts"
-  },
+    "test:e2e:social": "playwright test --config playwright.social.config.ts",
+    "test:e2e:helicopter": "playwright test --config playwright.helicopter.config.ts"  },
   "dependencies": {
     "@shiguredo/rnnoise-wasm": "^2025.1.5",
     "react": "^19.2.8",
