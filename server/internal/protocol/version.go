@@ -34,6 +34,11 @@ const (
 	ErrorOK                      ErrorCode = 0
 	ErrorProtocolVersionMismatch ErrorCode = 1
 	ErrorAuthenticationFailed    ErrorCode = 2
+	ErrorRateLimited             ErrorCode = 3
+	ErrorMessageTooLarge         ErrorCode = 4
+	ErrorIdleTimeout             ErrorCode = 5
+	ErrorInvalidMessage          ErrorCode = 6
+	ErrorServerFull              ErrorCode = 7
 )
 
 // ProtocolError is returned when handshake or codec validation fails.

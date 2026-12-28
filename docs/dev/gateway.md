@@ -1,0 +1,125 @@
+# 游戏会话网关（Game Gateway）
+
+- 关联规格：`docs/specs/battlebit-multiplayer-256.md` §3.1（传输）、§3.2（协议）、§4.1–4.3、§8.3/§8.4
+- 关联 ADR：`docs/adr/2026-12-28-battlebit-multiplayer-authority-and-sync.md`（ADR-4）、`docs/adr/2026-12-28-battlebit-service-split-auth.md`（ADR-5）
+- 实现：`server/internal/game`（网关/会话/最小 Room）、`server/internal/game/client`（Go headless 客户端）、`server/cmd/game`（服务入口）、`server/cmd/headless-client`（CLI 占位）
+- 协议：`server/internal/protocol`、`docs/dev/protocol.md`
+
+## 1. 传输与端口
+
+| 传输 | 端口/路径 | 承载 | 说明 |
+| --- | --- | --- | --- |
+| WebTransport（首选） | `game` 直出 UDP（默认 `4433/udp`），路径 `/webtransport` | 可靠双向流 + datagram | HTTP/3 + TLS 1.3；Caddy 不代理 |
+| WebSocket 回退 | Caddy `443/tcp` `/ws` → `game:8081` `/ws` | 单一可靠有序二进制消息流 | 同一套二进制协议帧；输入/快照也走可靠消息 |
+| 健康/内部 | `game:8081` `/healthz`、`/internal/rooms`、`/internal/session` | HTTP JSON | 仅 Compose 内网可达 |
+
+- `game` 不直连 MySQL；只从 `JWT_PUBLIC_KEY` 验签 EdDSA access token（不持有私钥）。
+- WebTransport 使用独立 UDP 端口直接对外；浏览器/客户端不把 token 放在 URL。
+- 生产环境用 `WT_CERT_FILE` / `WT_KEY_FILE` 指定证书（可与 Caddy 共用 ACME 证书卷）；未配置时 `cmd/game` 生成 ECDSA P-256 自签开发证书（7 天有效期，仅本地/测试，不可用于公网）。
+
+### Docker Compose 要点
+
+- `game` 暴露 `"${WT_UDP_PORT:-4433}:4433/udp"`；HTTP 8081 不发布到宿主机。
+- Caddy 负责 `443/tcp`：静态站、`/api`→`api:8080`、`/ws`→`game:8081`；不代理 WebTransport。
+- 相关环境变量：`JWT_PUBLIC_KEY`（必需）、`JWT_ISSUER`（默认 `battlebit-api`）、`WT_ADDR`（默认 `:4433`，`off` 可关闭）、`WT_CERT_FILE`/`WT_KEY_FILE`、`GAME_*` 限制与超时（见 `.env.example`）。
+
+## 2. 帧格式
+
+所有应用消息均以 1 字节 `MessageType` 开头（见 `docs/dev/protocol.md`）。
+
+| 通道 | 帧格式 |
+| --- | --- |
+| WebSocket | 每个二进制 WebSocket 消息 = 一帧应用消息（保留消息边界）；文本帧拒绝 |
+| WebTransport 可靠流 | 客户端打开一条双向流；每帧前缀 4 字节大端无符号长度，后跟应用帧字节；服务端在同一双向流上回写（同样带长度前缀） |
+| WebTransport datagram | 一个 datagram = 一帧应用消息（无长度前缀），默认上限 1024B |
+
+- 心跳帧：**空载荷**（WebTransport 空 datagram / WebSocket 空二进制消息，可靠流中长度前缀为 0）。服务端按 `GAME_HEARTBEAT_INTERVAL` 发送；客户端回一个空心跳帧作为 pong；任何入站帧都会刷新空闲计时。
+- 首帧必须是 `Handshake`（在可靠流/WS 首条二进制消息上），后续 `ClientInput` 在 WebTransport 走 datagram、在 WS 走二进制消息。
+
+## 3. 认证与握手流程
+
+1. 建立连接后客户端发送 `Handshake{version, accessToken, clientVersion, capabilities, nonce}`。
+2. 网关严格校验协议版本：`version != PROTOCOL_VERSION` → 回 `HandshakeAck{accepted=false, errorCode=ProtocolVersionMismatch, protocolVersion=服务端版本, message=...}` 并关闭连接。
+3. 协议版本一致后，用 `JWT_PUBLIC_KEY` 验签 `accessToken`：必须为 EdDSA（Ed25519）JWT，校验签名、`alg`/`typ`、issuer（`JWT_ISSUER`，默认 `battlebit-api`）、audience（`battlebit`）、过期时间，以及非空 `sub`/`sid`（`sub` 须为数字账号 id）。失败 → 回 `HandshakeAck{accepted=false, errorCode=AuthenticationFailed}` 并关闭。
+4. 成功 → 回 `HandshakeAck{accepted=true, errorCode=OK, protocolVersion=1}`，服务端将会话加入最小 Room（当前单房间，默认 `room-1`），并向房间成员广播 `Event{kind=PlayerJoined, actorId=玩家 id}`。
+5. 最小会话：服务端接收并解码 `ClientInput`（记录到 Room，T8 接入权威仿真与快照）；收到未知/非法消息回 `Error` 并断开；离开时广播 `PlayerLeft`。
+
+拒绝与错误帧发出后服务端会短暂半关闭可靠通道（WebTransport FIN / WebSocket Close）以便对端读到原因再关闭连接。
+
+## 4. 限制与超时（默认值，可配置）
+
+| 配置项 | 环境变量 | 默认 | 行为 |
+| --- | --- | --- | --- |
+| 可靠/WS 单帧上限 | `GAME_MAX_RELIABLE_MESSAGE` | 4096B | 超限回 `ErrorMessageTooLarge` 并断开（WS 可能由库直接关闭） |
+| WebTransport datagram 单帧上限 | `GAME_MAX_DATAGRAM_MESSAGE` | 1024B | 超限回 `ErrorMessageTooLarge` 并断开 |
+| 每连接消息速率 | `GAME_RATE_BURST` / `GAME_RATE_PER_SEC` | 240 条 / 120 条/秒 | 令牌桶；超限回 `ErrorRateLimited` 并断开（握手前首帧不计入） |
+| 握手超时 | `GAME_HANDSHAKE_TIMEOUT` | 5s | 首帧未到即关闭连接，不占会话 |
+| 心跳间隔 | `GAME_HEARTBEAT_INTERVAL` | 5s | 服务端发空心跳帧 |
+| 空闲超时 | `GAME_IDLE_TIMEOUT` | 30s | 超过该时长无任何入站帧（含心跳回应）→ 回 `ErrorIdleTimeout` 并断开 |
+| 最大并发会话 | `GAME_MAX_SESSIONS` | 256 | 满员回 `HandshakeAck{errorCode=ServerFull}` 并关闭 |
+| 写超时 | 固定配置（默认 5s，测试可调） | 5s | 可靠写阻塞上限 |
+
+所有断线/超时/超限路径都会关闭传输、注销会话、移出 Room 并回收 goroutine；`Server.Close()` 等待所有会话 goroutine 退出。
+
+## 5. 错误码（新增，追加式）
+
+`protocol.ErrorCode` 在原有 0–2 基础上追加（TS 侧 `client/src/protocol/version.ts` 同步）：
+
+| 值 | 名称 | 含义 |
+| --- | --- | --- |
+| 0 | `OK` | 成功 |
+| 1 | `ProtocolVersionMismatch` | 协议版本不匹配 |
+| 2 | `AuthenticationFailed` | 缺失/非法/过期/验签失败 token |
+| 3 | `RateLimited` | 单连接消息速率超限 |
+| 4 | `MessageTooLarge` | 单帧超过大小上限 |
+| 5 | `IdleTimeout` | 空闲超时 |
+| 6 | `InvalidMessage` | 非法帧/消息类型/解码失败 |
+| 7 | `ServerFull` | 并发会话已满（HandshakeAck） |
+
+## 6. Headless 客户端
+
+Go 包：`github.com/devcxl/battlebit/server/internal/game/client`
+
+```go
+opts := client.Options{
+    AccessToken:   token,
+    ClientVersion: "headless-0.1.0",
+    TLSConfig:     &tls.Config{InsecureSkipVerify: true}, // 仅本地自签证书测试
+}
+c, err := client.DialWebSocket(ctx, "ws://localhost:8081/ws", opts)
+// 或 client.DialWebTransport(ctx, "https://localhost:4433/webtransport", opts)
+defer c.Close()
+// c.Ack() 为已接受的 HandshakeAck；首条应用事件为 Event{PlayerJoined}
+frame, err := c.Recv(ctx)
+err = c.SendInput(ctx, protocol.ClientInput{Seq: 1, MoveZ: -1})
+```
+
+- `DialWebSocket` / `DialWebTransport` 完成连接 + 首帧握手；拒绝时返回 `*client.HandshakeError`（含服务端 `HandshakeAck`）。
+- 客户端自动回应服务端心跳（`Options.DisableAutoHeartbeat=true` 可关闭，用于空闲超时测试）。
+- `Recv` 返回可靠/数据帧（心跳已内部处理）；`SendInput` 在 WebTransport 走 datagram，在 WS 走二进制消息。
+
+CLI 占位：
+
+```bash
+cd server
+go run ./cmd/headless-client -transport ws -url ws://localhost:8081/ws -token "$TOKEN"
+go run ./cmd/headless-client -transport wt -url https://localhost:4433/webtransport -token "$TOKEN" -insecure
+```
+
+## 7. 测试与验证
+
+```bash
+cd server
+go test ./...
+go build ./...
+```
+
+`server/internal/game` 测试使用真实 `httptest` WebSocket 与真实 WebTransport UDP 监听 + 自签 ECDSA P-256 测试证书，覆盖：
+
+- 两条传输首帧认证成功、进入最小 Room、发送输入、断线后会话/房间人数归零；
+- 缺失/非法/错误密钥/过期 token、协议版本不匹配被拒（`HandshakeAck` 可识别错误码），不产生会话；
+- 超速触发 `RateLimited` 并断开；超可靠帧/超 datagram 帧触发 `MessageTooLarge`/断开；
+- 心跳保活与空闲超时（无心跳回应时回 `IdleTimeout` 并清理）；
+- 握手超时、反复连接/断线、原始 WebSocket 突然断开后服务不崩溃、会话与房间计数归零，且可继续接受新会话。
+
+不依赖 MySQL 或外部网络。

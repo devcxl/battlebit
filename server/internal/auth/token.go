@@ -87,17 +87,58 @@ func (m *TokenManager) Issue(userID, familyID int64, now time.Time) (string, err
 
 // Verify validates signature, algorithm, issuer, audience and expiry.
 func (m *TokenManager) Verify(raw string) (*Claims, error) {
+	return verifyAccessToken(raw, m.pub, m.issuer, time.Now)
+}
+
+// TokenVerifier validates EdDSA access tokens using only an Ed25519 public
+// key. It is used by the game gateway, which never holds the signing key.
+type TokenVerifier struct {
+	pub    ed25519.PublicKey
+	issuer string
+	now    func() time.Time
+}
+
+// NewTokenVerifier builds a verifier from public key material accepted by
+// ParsePublicKey (base64/hex raw 32-byte key, PKIX PEM, or base64 PKIX PEM).
+func NewTokenVerifier(publicKeyMaterial, issuer string) (*TokenVerifier, error) {
+	if strings.TrimSpace(publicKeyMaterial) == "" {
+		return nil, errors.New("JWT_PUBLIC_KEY is required")
+	}
+	pub, err := ParsePublicKey(publicKeyMaterial)
+	if err != nil {
+		return nil, fmt.Errorf("parse JWT public key: %w", err)
+	}
+	if issuer == "" {
+		issuer = JWTIssuer
+	}
+	return &TokenVerifier{pub: pub, issuer: issuer, now: time.Now}, nil
+}
+
+// Verify validates signature, EdDSA algorithm/type, issuer, audience, expiry
+// and required subject/session claims.
+func (v *TokenVerifier) Verify(raw string) (*Claims, error) {
+	now := v.now
+	if now == nil {
+		now = time.Now
+	}
+	return verifyAccessToken(raw, v.pub, v.issuer, now)
+}
+
+func verifyAccessToken(raw string, pub ed25519.PublicKey, issuer string, now func() time.Time) (*Claims, error) {
 	claims := &Claims{}
 	token, err := jwt.ParseWithClaims(raw, claims, func(t *jwt.Token) (any, error) {
 		if t.Method.Alg() != jwt.SigningMethodEdDSA.Alg() {
 			return nil, fmt.Errorf("unexpected signing method %q", t.Method.Alg())
 		}
-		return m.pub, nil
+		if typ := tokenHeaderString(t, jwt.HeaderType); typ != "" && !strings.EqualFold(typ, "JWT") {
+			return nil, fmt.Errorf("unexpected token type %q", typ)
+		}
+		return pub, nil
 	}, jwt.WithValidMethods([]string{jwt.SigningMethodEdDSA.Alg()}),
-		jwt.WithIssuer(m.issuer),
+		jwt.WithIssuer(issuer),
 		jwt.WithAudience(JWTAudience),
 		jwt.WithExpirationRequired(),
-		jwt.WithTimeFunc(time.Now),
+		jwt.WithTimeFunc(now),
 	)
 	if err != nil || !token.Valid {
 		if err == nil {
@@ -109,6 +150,15 @@ func (m *TokenManager) Verify(raw string) (*Claims, error) {
 		return nil, errors.New("missing subject or session")
 	}
 	return claims, nil
+}
+
+func tokenHeaderString(t *jwt.Token, key string) string {
+	v, ok := t.Header[key]
+	if !ok {
+		return ""
+	}
+	s, _ := v.(string)
+	return s
 }
 
 // ParsePrivateKey accepts a base64-encoded PKCS8 PEM, a PEM string (literal
