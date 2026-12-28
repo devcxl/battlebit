@@ -490,8 +490,10 @@ func TestOutboundAuthorityStateAndSnapshot(t *testing.T) {
 	if len(authFrames) != 4 { // ticks 3 and 6 x 2 players
 		t.Fatalf("authority frames = %d, want 4", len(authFrames))
 	}
-	if len(snapshotFrames) != 2 { // tick 6 x 2 players
-		t.Fatalf("snapshot frames = %d, want 2", len(snapshotFrames))
+	// Both players are within the near tier, so AOI snapshots arrive at
+	// 20Hz (ticks 3 and 6) for each player.
+	if len(snapshotFrames) != 4 { // ticks 3 and 6 x 2 players
+		t.Fatalf("snapshot frames = %d, want 4", len(snapshotFrames))
 	}
 	if len(snapshotFrames[0].Entities) != 2 || snapshotFrames[0].Entities[0].ID != id1 || snapshotFrames[0].Entities[1].ID != id2 {
 		t.Fatalf("snapshot entities = %+v", snapshotFrames[0].Entities)

@@ -228,6 +228,17 @@ func (s *Session) handleInbound(in inbound) bool {
 		if !s.handleRoomInput(input) {
 			return false
 		}
+	case protocol.MessageSnapshotAck:
+		ack, err := protocol.DecodeSnapshotAck(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid snapshot ack")
+			return false
+		}
+		s.room.ackSnapshot(
+			s.playerID.Load(),
+			ack.Tick,
+			ack.Flags&protocol.SnapshotAckFlagKeyframeRequest != 0,
+		)
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.
 	default:

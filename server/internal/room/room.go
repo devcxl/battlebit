@@ -10,6 +10,7 @@ import (
 	"sort"
 	"sync"
 
+	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/protocol"
@@ -91,6 +92,22 @@ type Player struct {
 	tokens           float64
 }
 
+// maxPendingSnapshots bounds the per-listener history used to resolve
+// SnapshotAck baselines. Unacked older snapshots fall back to periodic
+// keyframes.
+const maxPendingSnapshots = 16
+
+type snapshotState struct {
+	baseline         protocol.Snapshot
+	hasBaseline      bool
+	pending          map[uint32]protocol.Snapshot
+	forceKeyframe    bool
+	lastKeyframeTick uint32
+	lastSentTick     uint32
+	keyframesSent    uint64
+	deltasSent       uint64
+}
+
 // Room is a deterministic authoritative simulation instance. Every public
 // method is safe for concurrent use by the network layer, while Step executes
 // one complete fixed tick serially under the room lock.
@@ -101,10 +118,15 @@ type Room struct {
 	rng    *rng
 	spawns map[uint8][]SpawnZone
 
-	mu      sync.Mutex
-	players map[uint32]*Player
-	slots   map[uint32]bool
-	tick    uint32
+	mu       sync.Mutex
+	players  map[uint32]*Player
+	slots    map[uint32]bool
+	tick     uint32
+	interest *aoi.Manager
+	// alwaysSendFn returns extra always-send entity IDs per listener (squad,
+	// capture points, events). Self is always included by the room.
+	alwaysSendFn func(listenerID uint32) []uint32
+	snapStates   map[uint32]*snapshotState
 
 	accepted uint64
 	rejected uint64
@@ -127,15 +149,29 @@ func New(cfg Config) (*Room, error) {
 		return nil, err
 	}
 	r := &Room{
-		cfg:     normalized,
-		world:   normalized.World,
-		dt:      1.0 / float64(normalized.TickRate),
-		rng:     newRNG(normalized.Seed),
-		spawns:  make(map[uint8][]SpawnZone),
-		players: make(map[uint32]*Player),
-		slots:   make(map[uint32]bool),
-		hooks:   make(map[Stage][]*stageHook),
+		cfg:        normalized,
+		world:      normalized.World,
+		dt:         1.0 / float64(normalized.TickRate),
+		rng:        newRNG(normalized.Seed),
+		spawns:     make(map[uint8][]SpawnZone),
+		players:    make(map[uint32]*Player),
+		slots:      make(map[uint32]bool),
+		snapStates: make(map[uint32]*snapshotState),
+		hooks:      make(map[Stage][]*stageHook),
 	}
+	aoiCfg := normalized.AOI
+	aoiCfg.AlwaysSend = func(listenerID uint32) []uint32 {
+		ids := []uint32{listenerID}
+		if r.alwaysSendFn != nil {
+			ids = append(ids, r.alwaysSendFn(listenerID)...)
+		}
+		return ids
+	}
+	interest, err := aoi.New(aoiCfg)
+	if err != nil {
+		return nil, err
+	}
+	r.interest = interest
 	r.loadSpawns()
 	return r, nil
 }
@@ -266,6 +302,80 @@ func (r *Room) Leave(playerID uint32) {
 	}
 	delete(r.players, playerID)
 	delete(r.slots, playerID)
+	delete(r.snapStates, playerID)
+	r.interest.RemoveListener(playerID)
+}
+
+// SetAlwaysSend installs a placeholder policy returning entity IDs that must
+// always be replicated to a listener regardless of AOI distance (squad
+// members, capture points, events). The listener's own entity is always sent
+// in addition to these IDs.
+func (r *Room) SetAlwaysSend(fn func(listenerID uint32) []uint32) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.alwaysSendFn = fn
+}
+
+// AckSnapshot processes a client snapshot acknowledgement. tick confirms the
+// client's decoded baseline (0 is ignored); keyframeRequest forces the next
+// snapshot to be a full keyframe.
+func (r *Room) AckSnapshot(playerID, tick uint32, keyframeRequest bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if _, ok := r.players[playerID]; !ok {
+		return
+	}
+	st := r.snapStates[playerID]
+	if st == nil {
+		st = &snapshotState{pending: make(map[uint32]protocol.Snapshot)}
+		r.snapStates[playerID] = st
+	}
+	if keyframeRequest {
+		st.forceKeyframe = true
+	}
+	if tick == 0 {
+		return
+	}
+	if st.hasBaseline && tick <= st.baseline.Tick {
+		return
+	}
+	snap, ok := st.pending[tick]
+	if !ok {
+		return
+	}
+	st.baseline = snap
+	st.hasBaseline = true
+	for id := range st.pending {
+		if id <= tick {
+			delete(st.pending, id)
+		}
+	}
+}
+
+// AOISubscriptions returns the entity IDs currently replicated to playerID.
+func (r *Room) AOISubscriptions(playerID uint32) []uint32 {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.interest.Subscriptions(playerID)
+}
+
+// AOINear reports whether playerID is currently in the near snapshot tier.
+func (r *Room) AOINear(playerID uint32) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.interest.IsNear(playerID)
+}
+
+// SnapshotCounters returns the number of keyframes and deltas generated for a
+// player, for tests/diagnostics.
+func (r *Room) SnapshotCounters(playerID uint32) (keyframes, deltas uint64) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	st := r.snapStates[playerID]
+	if st == nil {
+		return 0, 0
+	}
+	return st.keyframesSent, st.deltasSent
 }
 
 func (r *Room) sortedPlayersLocked() []*Player {
@@ -414,12 +524,27 @@ func (r *Room) buildOutboundLocked() []Outbound {
 	if len(players) == 0 {
 		return nil
 	}
-	var frames []Outbound
-	if r.tick%r.cfg.SnapshotInterval == 0 {
-		snap := protocol.EncodeSnapshot(r.snapshotLocked(players))
-		for _, p := range players {
-			frames = append(frames, Outbound{PlayerID: p.ID, Data: snap, Reliable: true})
+	entities := make([]aoi.Entity, len(players))
+	listeners := make([]uint32, len(players))
+	states := make(map[uint32]protocol.EntityState, len(players))
+	for i, p := range players {
+		entities[i] = aoi.Entity{
+			ID:  p.ID,
+			Pos: aoi.Vec3{X: p.Move.Pos[0], Y: p.Move.Pos[1], Z: p.Move.Pos[2]},
 		}
+		listeners[i] = p.ID
+		states[p.ID] = entityStateLocked(p)
+	}
+	r.interest.Update(entities, listeners)
+
+	var frames []Outbound
+	for _, p := range players {
+		if !r.interest.ShouldSend(p.ID, r.tick) {
+			continue
+		}
+		snap := r.aoiSnapshotLocked(p.ID, states)
+		frame := r.encodeSnapshotFrameLocked(p.ID, snap)
+		frames = append(frames, Outbound{PlayerID: p.ID, Data: frame, Reliable: true})
 	}
 	if r.tick%r.cfg.StateAckInterval == 0 {
 		for _, p := range players {
@@ -428,6 +553,61 @@ func (r *Room) buildOutboundLocked() []Outbound {
 		}
 	}
 	return frames
+}
+
+func (r *Room) aoiSnapshotLocked(listenerID uint32, states map[uint32]protocol.EntityState) protocol.Snapshot {
+	ids := r.interest.Subscriptions(listenerID)
+	entities := make([]protocol.EntityState, 0, len(ids))
+	for _, id := range ids {
+		if st, ok := states[id]; ok {
+			entities = append(entities, st)
+		}
+	}
+	return protocol.Snapshot{Tick: r.tick, Entities: entities, Removed: []uint32{}}
+}
+
+func (r *Room) encodeSnapshotFrameLocked(playerID uint32, snap protocol.Snapshot) []byte {
+	st := r.snapStates[playerID]
+	if st == nil {
+		st = &snapshotState{pending: make(map[uint32]protocol.Snapshot)}
+		r.snapStates[playerID] = st
+	}
+	periodic := st.lastKeyframeTick == 0 ||
+		r.tick-st.lastKeyframeTick >= r.cfg.AOI.KeyframeInterval
+	keyframe := st.forceKeyframe || !st.hasBaseline || periodic
+	var data []byte
+	if !keyframe {
+		encoded, err := protocol.EncodeSnapshotDelta(st.baseline, snap)
+		if err == nil {
+			data = encoded
+			st.deltasSent++
+		} else {
+			keyframe = true
+		}
+	}
+	if keyframe {
+		data = protocol.EncodeSnapshot(snap)
+		st.keyframesSent++
+		st.lastKeyframeTick = r.tick
+		st.forceKeyframe = false
+	}
+	st.lastSentTick = r.tick
+	st.pending[r.tick] = snap
+	for len(st.pending) > maxPendingSnapshots {
+		oldest := uint32(0)
+		first := true
+		for id := range st.pending {
+			if first || id < oldest {
+				oldest = id
+				first = false
+			}
+		}
+		if oldest == 0 {
+			break
+		}
+		delete(st.pending, oldest)
+	}
+	return data
 }
 
 func encodeAuthorityStateLocked(p *Player, tick uint32) []byte {
@@ -501,28 +681,32 @@ func (r *Room) Snapshot() protocol.Snapshot {
 func (r *Room) snapshotLocked(players []*Player) protocol.Snapshot {
 	entities := make([]protocol.EntityState, 0, len(players))
 	for _, p := range players {
-		flags := uint16(0)
-		if p.Move.Grounded {
-			flags |= protocol.AuthorityFlagGrounded
-		}
-		if p.Move.Sprinting {
-			flags |= protocol.AuthorityFlagSprinting
-		}
-		entities = append(entities, protocol.EntityState{
-			ID:     p.ID,
-			Pos:    protocol.Vec3{X: p.Move.Pos[0], Y: p.Move.Pos[1], Z: p.Move.Pos[2]},
-			Yaw:    p.Move.Yaw,
-			Pitch:  p.Move.Pitch,
-			Vel:    protocol.Vec3{X: p.Move.Vel[0], Y: p.Move.Vel[1], Z: p.Move.Vel[2]},
-			Health: p.Health,
-			Armor:  p.Armor,
-			Team:   p.Team,
-			Anim:   0,
-			Flags:  flags,
-		})
+		entities = append(entities, entityStateLocked(p))
 	}
 	sort.Slice(entities, func(i, j int) bool { return entities[i].ID < entities[j].ID })
 	return protocol.Snapshot{Tick: r.tick, Entities: entities, Removed: []uint32{}}
+}
+
+func entityStateLocked(p *Player) protocol.EntityState {
+	flags := uint16(0)
+	if p.Move.Grounded {
+		flags |= protocol.AuthorityFlagGrounded
+	}
+	if p.Move.Sprinting {
+		flags |= protocol.AuthorityFlagSprinting
+	}
+	return protocol.EntityState{
+		ID:     p.ID,
+		Pos:    protocol.Vec3{X: p.Move.Pos[0], Y: p.Move.Pos[1], Z: p.Move.Pos[2]},
+		Yaw:    p.Move.Yaw,
+		Pitch:  p.Move.Pitch,
+		Vel:    protocol.Vec3{X: p.Move.Vel[0], Y: p.Move.Vel[1], Z: p.Move.Vel[2]},
+		Health: p.Health,
+		Armor:  p.Armor,
+		Team:   p.Team,
+		Anim:   0,
+		Flags:  flags,
+	}
 }
 
 // Tick returns the number of ticks stepped so far.

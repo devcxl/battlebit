@@ -22,7 +22,10 @@ import {
   encodeHandshakeAck,
   encodeInput,
   encodeSnapshot,
+  encodeSnapshotAck,
   encodeSnapshotDelta,
+  decodeSnapshotAck,
+  SnapshotAck,
 } from './index';
 
 interface GoldenVector {
@@ -192,6 +195,14 @@ describe('shared protocol golden vectors', () => {
           const dec = decodeSnapshot(wantBytes, base);
           expectSnapshotApprox(dec, v);
           expect(bytesToHex(encodeSnapshotDelta(base, dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'snapshot_ack': {
+          const v = vec.value as SnapshotAck;
+          expect(bytesToHex(encodeSnapshotAck(v))).toBe(vec.encodedHex);
+          const dec = decodeSnapshotAck(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeSnapshotAck(dec))).toBe(vec.encodedHex);
           break;
         }
         default:

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/auth"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 )
@@ -101,6 +102,8 @@ type Config struct {
 	SimSeed int64
 	// RoomInputLimits overrides per-player room input validation limits.
 	RoomInputLimits simroom.InputLimits
+	// RoomAOI overrides room interest management/snapshot settings.
+	RoomAOI aoi.Config
 }
 
 func (c Config) normalize() (Config, error) {
