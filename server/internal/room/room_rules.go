@@ -13,17 +13,22 @@ import (
 
 // Respawn request rejection errors (never disconnect the client; audited).
 var (
-	ErrNotDead         = errors.New("room: player is not dead")
-	ErrRespawnCooldown = errors.New("room: respawn cooldown active")
-	ErrInvalidSpawn    = errors.New("room: invalid spawn point")
-	ErrSpawnLocked     = errors.New("room: spawn point locked")
-	ErrMatchFinished   = errors.New("room: match finished")
+	ErrNotDead          = errors.New("room: player is not dead")
+	ErrRespawnCooldown  = errors.New("room: respawn cooldown active")
+	ErrInvalidSpawn     = errors.New("room: invalid spawn point")
+	ErrSpawnLocked      = errors.New("room: spawn point locked")
+	ErrSpawnUnavailable = errors.New("room: spawn point unavailable")
+	ErrMatchFinished    = errors.New("room: match finished")
 )
 
-// Spawn kinds shared with protocol (base=0, control point=1).
+// Spawn kinds shared with protocol (base=0, control point=1, squad=2,
+// beacon=3, vehicle=4).
 const (
 	SpawnKindBase         uint8 = 0
 	SpawnKindControlPoint uint8 = 1
+	SpawnKindSquadMember  uint8 = 2
+	SpawnKindBeacon       uint8 = 3
+	SpawnKindVehicle      uint8 = 4
 )
 
 // SpawnOption is a selectable respawn location for a player/team.
@@ -34,6 +39,8 @@ type SpawnOption struct {
 	PointID   string
 	Locked    bool
 	Available bool
+	Reason    string
+	Name      string
 	Pos       mapbake.Vec3
 	Yaw       float64
 }
@@ -106,6 +113,7 @@ func (r *Room) stageRulesLocked() {
 	if r.rules == nil || r.rules.Status() != rules.StatusRunning {
 		return
 	}
+	r.stageMedicalLocked()
 	players := r.sortedRealPlayersLocked()
 	var deaths rules.Deaths
 	for _, p := range players {
@@ -126,7 +134,7 @@ func (r *Room) stageRulesLocked() {
 	}
 	presence := make([]rules.Presence, 0, len(players))
 	for _, p := range players {
-		if p.Dead {
+		if p.Dead || p.Downed {
 			continue
 		}
 		presence = append(presence, rules.Presence{
@@ -210,8 +218,12 @@ func (r *Room) matchStateLocked(p *Player) protocol.MatchState {
 		Winner:          uint32(teamFromRules(res.Winner)),
 		Reason:          res.Reason,
 		Dead:            p.Dead,
+		Downed:          p.Downed,
 		Team:            uint32(p.Team),
 		Tick:            r.tick,
+	}
+	if p.Downed && !p.Dead && p.BleedEndTick > r.tick {
+		out.BleedRemainingMs = ticksToMsCeil(p.BleedEndTick-r.tick, r.cfg.TickRate)
 	}
 	for _, pt := range points {
 		out.Points = append(out.Points, protocol.CapturePointState{
@@ -227,13 +239,15 @@ func (r *Room) matchStateLocked(p *Player) protocol.MatchState {
 			Radius:       pt.Radius,
 		})
 	}
-	options := r.spawnOptionsLocked(p.Team)
+	options := r.spawnOptionsLocked(p)
 	for _, opt := range options {
 		out.Spawns = append(out.Spawns, protocol.SpawnOption{
 			ID:        opt.ID,
 			Kind:      uint32(opt.Kind),
 			Available: opt.Available,
 			Locked:    opt.Locked,
+			Reason:    opt.Reason,
+			Name:      opt.Name,
 		})
 	}
 	if p.Dead && r.rules.Status() == rules.StatusRunning {
@@ -257,40 +271,65 @@ func secondsToMs(seconds float64) uint32 {
 	return uint32(ms)
 }
 
-// spawnOptionsLocked builds the ordered legal spawn choices for a team: base
-// first, then owned control points (locked points remain listed as locked).
-func (r *Room) spawnOptionsLocked(team uint8) []SpawnOption {
-	options := make([]SpawnOption, 0, 1+len(r.rules.Points()))
+// spawnOptionsLocked builds the ordered legal spawn choices for a player:
+// base first, then owned control points (locked points remain listed as
+// locked), then registered providers (squad members / beacon / vehicle /
+// custom extension providers).
+func (r *Room) spawnOptionsLocked(p *Player) []SpawnOption {
+	team := p.Team
+	options := make([]SpawnOption, 0, 4+len(r.rules.Points()))
 	base := SpawnOption{
 		ID:        "base",
 		Kind:      SpawnKindBase,
 		Team:      team,
 		Available: true,
 		Locked:    false,
+		Name:      "基地",
 	}
 	base.Pos, base.Yaw = r.baseSpawnPoseLocked(team, 0, 0)
 	options = append(options, base)
-	if r.cfg.Rules.DisableControlPointSpawn {
-		return options
-	}
-	for _, pt := range r.rules.Points() {
-		if teamFromRules(pt.Owner) != team {
-			continue
+	seen := map[string]bool{"base": true}
+	if !r.cfg.Rules.DisableControlPointSpawn {
+		for _, pt := range r.rules.Points() {
+			if teamFromRules(pt.Owner) != team {
+				continue
+			}
+			x, z := pt.X, pt.Z
+			pos := mapbake.Vec3{x, r.world.HeightAt(x, z), z}
+			opt := SpawnOption{
+				ID:        "cp:" + pt.ID,
+				Kind:      SpawnKindControlPoint,
+				Team:      team,
+				PointID:   pt.ID,
+				Locked:    pt.SpawnLocked,
+				Available: !pt.SpawnLocked,
+				Name:      "据点 " + pt.ID,
+				Pos:       pos,
+				Yaw:       math.Atan2(x, z),
+			}
+			if pt.SpawnLocked {
+				opt.Reason = "spawn_locked"
+			}
+			seen[opt.ID] = true
+			options = append(options, opt)
 		}
-		x, z := pt.X, pt.Z
-		pos := mapbake.Vec3{x, r.world.HeightAt(x, z), z}
-		options = append(options, SpawnOption{
-			ID:        "cp:" + pt.ID,
-			Kind:      SpawnKindControlPoint,
-			Team:      team,
-			PointID:   pt.ID,
-			Locked:    pt.SpawnLocked,
-			Available: !pt.SpawnLocked,
-			Pos:       pos,
-			Yaw:       math.Atan2(x, z),
-		})
 	}
+	options = append(options, r.providerSpawnOptionsLocked(p, team, seen)...)
 	return options
+}
+
+// SpawnOptionsForPlayer returns the player's legal spawn choices (tests/UI).
+func (r *Room) SpawnOptionsForPlayer(playerID uint32) ([]SpawnOption, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.rules == nil {
+		return nil, false
+	}
+	p, ok := r.players[playerID]
+	if !ok || p.placeholder {
+		return nil, false
+	}
+	return r.spawnOptionsLocked(p), true
 }
 
 // baseSpawnPoseLocked selects a deterministic spawn point inside the team's
@@ -382,7 +421,7 @@ func (r *Room) RequestRespawn(playerID uint32, spawnID string) error {
 		return ErrRespawnCooldown
 	}
 	var chosen *SpawnOption
-	for _, opt := range r.spawnOptionsLocked(p.Team) {
+	for _, opt := range r.spawnOptionsLocked(p) {
 		if opt.ID == spawnID {
 			copy := opt
 			chosen = &copy
@@ -394,15 +433,21 @@ func (r *Room) RequestRespawn(playerID uint32, spawnID string) error {
 		return ErrInvalidSpawn
 	}
 	if !chosen.Available {
-		reason := "invalid_spawn"
-		if chosen.Locked {
-			reason = "spawn_locked"
+		reason := chosen.Reason
+		if reason == "" {
+			reason = "invalid_spawn"
+			if chosen.Locked {
+				reason = "spawn_locked"
+			}
 		}
 		r.recordRespawnRejectLocked(playerID, spawnID, reason)
 		if chosen.Locked {
 			return ErrSpawnLocked
 		}
-		return ErrInvalidSpawn
+		if reason == "invalid_spawn" {
+			return ErrInvalidSpawn
+		}
+		return &SpawnUnavailableError{Reason: reason}
 	}
 	r.respawnPlayerLocked(p, *chosen)
 	return nil
@@ -411,15 +456,18 @@ func (r *Room) RequestRespawn(playerID uint32, spawnID string) error {
 func (r *Room) respawnPlayerLocked(p *Player, opt SpawnOption) {
 	var pos mapbake.Vec3
 	var yaw float64
-	if opt.Kind == SpawnKindControlPoint {
-		// Recompute point position deterministically from map height.
+	if opt.Kind == SpawnKindBase {
+		pos, yaw = r.baseSpawnPoseLocked(p.Team, p.ID, p.RespawnCount)
+	} else {
 		x, z := opt.Pos[0], opt.Pos[2]
 		pos = mapbake.Vec3{x, r.world.HeightAt(x, z), z}
-		yaw = math.Atan2(x, z)
-	} else {
-		pos, yaw = r.baseSpawnPoseLocked(p.Team, p.ID, p.RespawnCount)
+		yaw = opt.Yaw
+		if opt.Kind == SpawnKindControlPoint && yaw == 0 {
+			yaw = math.Atan2(x, z)
+		}
 	}
 	r.resetLoadoutStatsForRespawnLocked(p)
+	r.resetMedicalOnRespawnLocked(p)
 	p.Dead = false
 	p.RidingVehicle = 0
 	p.VehicleSeat = 0
@@ -486,12 +534,27 @@ func (r *Room) RespawnRejectLog() []RespawnRejectRecord {
 	return append([]RespawnRejectRecord(nil), r.respawnRejectLog...)
 }
 
-// SpawnOptions returns the team's legal spawn choices (tests/debug).
+// SpawnOptions returns the team's legal spawn choices (tests/debug) using a
+// synthetic requester (no squad membership).
 func (r *Room) SpawnOptions(team uint8) []SpawnOption {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if r.rules == nil {
 		return nil
 	}
-	return r.spawnOptionsLocked(team)
+	return r.spawnOptionsLocked(&Player{Team: team})
+}
+
+// SpawnUnavailableError carries the specific reason a spawn option was
+// unavailable (e.g. member_downed, beacon_destroyed, vehicle_unavailable).
+type SpawnUnavailableError struct {
+	Reason string
+}
+
+func (e *SpawnUnavailableError) Error() string {
+	return "room: spawn point unavailable: " + e.Reason
+}
+
+func (e *SpawnUnavailableError) Is(target error) bool {
+	return target == ErrSpawnUnavailable
 }

@@ -51,6 +51,12 @@ import {
   encodeSquadRequest,
   type SquadState,
   type SquadRequest,
+  decodeMedicalState,
+  encodeMedicalState,
+  decodeMedicalRequest,
+  encodeMedicalRequest,
+  type MedicalState,
+  type MedicalRequest,
   decodeVehiclesState,
   encodeVehiclesState,
   decodeVehicleCommand,
@@ -344,6 +350,22 @@ describe('shared protocol golden vectors', () => {
           const dec = decodeSquadRequest(wantBytes);
           expect(dec).toEqual(v);
           expect(bytesToHex(encodeSquadRequest(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'medical_request': {
+          const v = vec.value as MedicalRequest;
+          expect(bytesToHex(encodeMedicalRequest(v))).toBe(vec.encodedHex);
+          const dec = decodeMedicalRequest(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeMedicalRequest(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'medical_state': {
+          const v = vec.value as MedicalState;
+          expect(bytesToHex(encodeMedicalState(v))).toBe(vec.encodedHex);
+          const dec = decodeMedicalState(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeMedicalState(dec))).toBe(vec.encodedHex);
           break;
         }
         case 'chat_send': {

@@ -169,6 +169,7 @@ func (r *Room) initLegacyLoadoutLocked(p *Player) {
 	}
 	p.Tool = PlayerTool{}
 	p.Weapon.SetPassiveModifiers(1, 1, 1)
+	r.setMedicalPassivesLocked(p)
 }
 
 func (r *Room) applyResolvedStatsLocked(p *Player, resolved classes.Resolved) {
@@ -208,6 +209,7 @@ func (r *Room) applyResolvedStatsLocked(p *Player, resolved classes.Resolved) {
 		def.Passives.ADSSpeedMultiplier,
 		def.Passives.SwitchSpeedMultiplier,
 	)
+	r.setMedicalPassivesLocked(p)
 	r.initPlayerToolLocked(p)
 }
 
@@ -233,6 +235,7 @@ func (r *Room) resetLoadoutStatsForRespawnLocked(p *Player) {
 	p.Armor = 0
 	p.Weapon = combat.NewWeaponState(r.combatCfg.Registry, nil)
 	p.Weapon.SetPassiveModifiers(1, 1, 1)
+	r.setMedicalPassivesLocked(p)
 }
 
 func (r *Room) emitLoadoutChangedLocked(p *Player) {

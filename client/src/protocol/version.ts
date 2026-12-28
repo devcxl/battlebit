@@ -27,6 +27,8 @@ export enum MessageType {
   MarkerState = 22,
   ToolCommand = 23,
   ToolState = 24,
+  MedicalRequest = 25,
+  MedicalState = 26,
 }
 
 export enum ErrorCode {

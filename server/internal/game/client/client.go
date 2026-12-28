@@ -122,6 +122,11 @@ func (c *Client) SendSquadRequest(ctx context.Context, req protocol.SquadRequest
 	return c.tr.SendReliable(ctx, protocol.EncodeSquadRequest(req))
 }
 
+// SendMedicalRequest sends a T20 medical/downed/revive action request.
+func (c *Client) SendMedicalRequest(ctx context.Context, req protocol.MedicalRequest) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeMedicalRequest(req))
+}
+
 // SendVehicleCommand requests a vehicle enter/exit/seat switch (T30).
 func (c *Client) SendVehicleCommand(ctx context.Context, cmd protocol.VehicleCommand) error {
 	return c.tr.SendReliable(ctx, protocol.EncodeVehicleCommand(cmd))

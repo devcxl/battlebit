@@ -95,6 +95,6 @@
 ## 9. 后续接口
 
 - T18（已完成）：47 把武器完整数据表 + schema 校验、附件槽位/修饰模型、服务器有效参数计算与非法组合拒绝；`classes.json` 仍按类别限制。详见 `docs/dev/weapons.md`。
-- T20：使用 `Bandages/MaxBandages`、Medic Kit、`bandageUseSpeedMultiplier`/`reviveSpeedMultiplier` 实现医疗与倒地。
+- T20（已实现，见 `docs/dev/medical.md`）：使用 `Bandages/MaxBandages`、Medic Kit、`bandageUseSpeedMultiplier`/`reviveSpeedMultiplier` 实现医疗、倒地、拖拽、救起、自疗、Medic Kit 与完整重生点。
 - T23/T24/T25/T26：按 `gadgets`/`kit`/`tools`/`specialEquipment` 与被动扩展工具、工事、反载具、特殊装备与载具；Room 的 `PendingLoadout`/`SetCaptain` 接口可直接复用。
 - T27：小队系统可将 `Room.SetCaptain`/`IsCaptain`/`CaptainForTeam` 接入 8 人小队与小队类型，队长身份保持任意兵种。

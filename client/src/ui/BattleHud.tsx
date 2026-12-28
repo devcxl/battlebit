@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { GameSessionDebug } from '../net/game-client';
 import { buildHudModel } from './hud-model';
 import { MatchHud } from './MatchHud';
+import { MedicalHud } from './MedicalHud';
 import { SquadHud } from './SquadHud';
 import { ChatHud } from './ChatHud';
 import { MarkerHud } from './MarkerHud';
@@ -12,6 +13,7 @@ export interface BattleHudProps {
   visible?: boolean;
   onRespawn?: (spawnId: string) => void;
   onSquadAction?: (action: number, squadId?: string) => void;
+  onMedicalAction?: (action: number, targetId?: number) => void;
   onChatSend?: (channel: number, text: string) => void;
   onPlaceMarker?: (markerType: number, scope: number) => void;
   onDeleteMarker?: (markerId: number) => void;
@@ -57,6 +59,7 @@ export function BattleHud({
   visible = true,
   onRespawn,
   onSquadAction,
+  onMedicalAction,
   onChatSend,
   onPlaceMarker,
   onDeleteMarker,
@@ -93,6 +96,7 @@ export function BattleHud({
         )}
         <div className="hud-match-panel">
           <MatchHud match={match?.raw ?? null} onRespawn={onRespawn} />
+          <MedicalHud debug={debug} onMedicalAction={onMedicalAction} />
           <SquadHud debug={debug} onSquadAction={onSquadAction} />
         </div>
       </div>
@@ -123,7 +127,9 @@ export function BattleHud({
             </div>
             <strong data-testid="hud-armor">{vitals.armor}</strong>
           </div>
-          <p className="hint" data-testid="hud-alive">{vitals.dead ? '已阵亡' : '存活'}</p>
+          <p className="hint" data-testid="hud-alive">
+            {vitals.dead ? '已阵亡' : debug?.medical?.downed ? '倒地' : '存活'}
+          </p>
         </div>
 
         <div className="hud-weapon" data-testid="hud-weapon">
@@ -143,7 +149,9 @@ export function BattleHud({
                 </span>
               )}
               <span className="hud-bandages" data-testid="hud-bandages">
-                绷带 {classInfo.bandages}
+                {debug?.medical
+                  ? `绷带 ${debug.medical.bandages}/${debug.medical.maxBandages}`
+                  : `绷带 ${classInfo.bandages}`}
               </span>
               {!classInfo.applied && (
                 <span className="hud-loadout-pending" data-testid="hud-loadout-pending">

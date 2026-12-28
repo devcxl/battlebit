@@ -85,6 +85,14 @@ export enum EventKind {
   VehicleGunFired = 39,
   VehicleGunReloadStarted = 40,
   VehicleGunReloadFinished = 41,
+  PlayerDowned = 42,
+  PlayerRevived = 43,
+  BandageUsed = 44,
+  DragChanged = 45,
+  MedicalHeal = 46,
+  MedicKitPlaced = 47,
+  MedicKitRemoved = 48,
+  MedicalDenied = 49,
 }
 
 export interface Event {

@@ -133,7 +133,7 @@ func (r *Room) applyExplosionLocked(center mapbake.Vec3, params destruction.Expl
 	events := r.emitDestructionChangesLocked(changes)
 	halfH := r.cfg.Move.Height * 0.5
 	for _, p := range r.sortedPlayersLocked() {
-		if p.placeholder || p.Dead {
+		if p.placeholder || p.Dead || p.Downed {
 			continue
 		}
 		target := mapbake.Vec3{p.Move.Pos[0], p.Move.Pos[1] + halfH, p.Move.Pos[2]}
@@ -164,19 +164,10 @@ func (r *Room) applyExplosionLocked(center mapbake.Vec3, params destruction.Expl
 		}
 		events = append(events, ev)
 		r.pendingEvents = append(r.pendingEvents, ev)
-		if health == 0 && !p.Dead {
-			p.Dead = true
-			p.Weapon.Reloading = false
-			p.Weapon.Switching = false
-			p.Weapon.ADS = false
-			p.Weapon.FireTimer = 0
-			r.totalKills++
-			dieEv := protocol.Event{
-				Kind: protocol.EventPlayerDied, Tick: r.tick, ActorID: actorID,
-				TargetID: p.ID, Param2: 2, Value: float64(total),
-			}
-			events = append(events, dieEv)
-			r.pendingEvents = append(r.pendingEvents, dieEv)
+		if health == 0 && !p.Dead && !p.Downed {
+			before := len(r.pendingEvents)
+			r.enterDownedLocked(p, actorID, 0, false, float64(total))
+			events = append(events, r.pendingEvents[before:]...)
 		}
 	}
 	// T32: anti-vehicle explosions damage vehicles in radius with the same

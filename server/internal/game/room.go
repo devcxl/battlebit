@@ -13,6 +13,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/classes"
 	"github.com/devcxl/battlebit/server/internal/destruction"
 	"github.com/devcxl/battlebit/server/internal/matches"
+	"github.com/devcxl/battlebit/server/internal/medical"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
@@ -54,7 +55,7 @@ type botState struct {
 	seq      uint32
 }
 
-func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, chatCfg simroom.ChatConfig, markerCfg simroom.MarkerConfig, reporter *matchReporter) (*Room, error) {
+func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath, medicalPath string, medicalCfg medical.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, chatCfg simroom.ChatConfig, markerCfg simroom.MarkerConfig, reporter *matchReporter) (*Room, error) {
 	sim, err := simroom.New(simroom.Config{
 		Name:            name,
 		Seed:            seed,
@@ -65,6 +66,8 @@ func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, ru
 		DestructionPath: destructionPath,
 		Destruction:     destructionCfg,
 		ClassesPath:     classesPath,
+		MedicalPath:     medicalPath,
+		Medical:         medicalCfg,
 		Placeholders:    placeholders,
 		Input:           inputLimits,
 		AOI:             aoiCfg,
@@ -391,6 +394,10 @@ func (r *Room) requestLoadout(playerID uint32, req classes.Loadout) error {
 
 func (r *Room) requestSquad(playerID uint32, action uint32, squadID string) error {
 	return r.sim.RequestSquad(playerID, action, squadID)
+}
+
+func (r *Room) requestMedicalAction(playerID uint32, action, targetID uint32) error {
+	return r.sim.RequestMedicalAction(playerID, action, targetID)
 }
 
 func (r *Room) requestVehicleCommand(playerID uint32, cmd protocol.VehicleCommand) error {

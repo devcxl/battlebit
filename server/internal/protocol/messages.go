@@ -119,6 +119,15 @@ const (
 	EventVehicleGunFired          EventKind = 39
 	EventVehicleGunReloadStarted  EventKind = 40
 	EventVehicleGunReloadFinished EventKind = 41
+	// T20 medical/downed events (append-only numbering after T32).
+	EventPlayerDowned    EventKind = 42
+	EventPlayerRevived   EventKind = 43
+	EventBandageUsed     EventKind = 44
+	EventDragChanged     EventKind = 45
+	EventMedicalHeal     EventKind = 46
+	EventMedicKitPlaced  EventKind = 47
+	EventMedicKitRemoved EventKind = 48
+	EventMedicalDenied   EventKind = 49
 )
 
 // Event is a reliable event/control message.

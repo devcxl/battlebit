@@ -15,6 +15,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/game"
+	"github.com/devcxl/battlebit/server/internal/medical"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
@@ -83,21 +84,26 @@ func main() {
 	}
 
 	srv, err := game.NewServer(game.Config{
-		Verifier:               verifier,
-		Limits:                 limits,
-		HandshakeTimeout:       durationEnv("GAME_HANDSHAKE_TIMEOUT", 5*time.Second),
-		HeartbeatInterval:      durationEnv("GAME_HEARTBEAT_INTERVAL", 5*time.Second),
-		IdleTimeout:            durationEnv("GAME_IDLE_TIMEOUT", 30*time.Second),
-		MaxSessions:            intEnv("GAME_MAX_SESSIONS", 256),
-		AllowedOrigins:         splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
-		RoomName:               getenv("GAME_ROOM_NAME", "room-1"),
-		WebTransportPath:       getenv("GAME_WT_PATH", "/webtransport"),
-		MapPath:                os.Getenv("GAME_MAP_PATH"),
-		WeaponsPath:            os.Getenv("GAME_WEAPONS_PATH"),
-		RulesPath:              os.Getenv("GAME_RULES_PATH"),
-		Rules:                  rulesCfg,
-		DestructionPath:        os.Getenv("GAME_DESTRUCTION_PATH"),
-		ClassesPath:            os.Getenv("GAME_CLASSES_PATH"),
+		Verifier:          verifier,
+		Limits:            limits,
+		HandshakeTimeout:  durationEnv("GAME_HANDSHAKE_TIMEOUT", 5*time.Second),
+		HeartbeatInterval: durationEnv("GAME_HEARTBEAT_INTERVAL", 5*time.Second),
+		IdleTimeout:       durationEnv("GAME_IDLE_TIMEOUT", 30*time.Second),
+		MaxSessions:       intEnv("GAME_MAX_SESSIONS", 256),
+		AllowedOrigins:    splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
+		RoomName:          getenv("GAME_ROOM_NAME", "room-1"),
+		WebTransportPath:  getenv("GAME_WT_PATH", "/webtransport"),
+		MapPath:           os.Getenv("GAME_MAP_PATH"),
+		WeaponsPath:       os.Getenv("GAME_WEAPONS_PATH"),
+		RulesPath:         os.Getenv("GAME_RULES_PATH"),
+		Rules:             rulesCfg,
+		DestructionPath:   os.Getenv("GAME_DESTRUCTION_PATH"),
+		ClassesPath:       os.Getenv("GAME_CLASSES_PATH"),
+		MedicalPath:       os.Getenv("GAME_MEDICAL_PATH"),
+		Medical: medical.Config{
+			BeaconDemo:  envBool("GAME_MEDICAL_BEACON_DEMO"),
+			VehicleDemo: envBool("GAME_MEDICAL_VEHICLE_DEMO"),
+		},
 		RoomChat:               chatCfg,
 		RoomMarker:             markerCfg,
 		SimSeed:                int64Env("GAME_SIM_SEED", 1),
@@ -171,6 +177,11 @@ func loadTLSCert() (tls.Certificate, error) {
 	}
 	log.Printf("WT_CERT_FILE/WT_KEY_FILE not set, using self-signed development certificate")
 	return game.GenerateSelfSignedTLSCert()
+}
+
+func envBool(key string) bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
+	return v == "1" || v == "true" || v == "yes" || v == "on"
 }
 
 func getenv(key, fallback string) string {

@@ -137,8 +137,16 @@ func TestRoomSpawnLockAndRespawnRequest(t *testing.T) {
 		t.Fatalf("owned point spawn option missing: %+v", options)
 	}
 
-	// Kill blue: death deducts 1 ticket and starts respawn cooldown.
+	// Down blue, then give up: final death deducts 1 ticket and starts respawn cooldown.
 	r.SetPlayerVitals(blue, 0, 0)
+	r.Step()
+	// Downed alone does not deduct a ticket.
+	if res := r.MatchResult(); math.Abs(res.BlueTickets-100) > 1e-6 {
+		t.Fatalf("blue tickets while downed = %v, want 100", res.BlueTickets)
+	}
+	if err := r.RequestMedicalAction(blue, protocol.MedicalActionGiveUp, 0); err != nil {
+		t.Fatalf("GiveUp: %v", err)
+	}
 	r.Step()
 	if res := r.MatchResult(); math.Abs(res.BlueTickets-99) > 1e-6 {
 		t.Fatalf("blue tickets = %v, want 99", res.BlueTickets)
@@ -242,6 +250,7 @@ func TestRoomMatchTimeTieAndEndBroadcast(t *testing.T) {
 	}
 	// Match finished: respawn requests are rejected.
 	r.SetPlayerVitals(blue, 0, 0)
+	_ = r.RequestMedicalAction(blue, protocol.MedicalActionGiveUp, 0)
 	if err := r.RequestRespawn(blue, "base"); !errors.Is(err, ErrMatchFinished) {
 		t.Fatalf("finished respawn err = %v, want ErrMatchFinished", err)
 	}
@@ -257,6 +266,7 @@ func TestRoomMatchTicketsDepletedWinnerAndRespawnState(t *testing.T) {
 	teleport(t, r, blue, 0, 0)
 	teleport(t, r, red, 30, 30)
 	r.SetPlayerVitals(blue, 0, 0)
+	_ = r.RequestMedicalAction(blue, protocol.MedicalActionGiveUp, 0)
 	frames := r.Step()
 	ms, ok := r.MatchStateForPlayer(blue)
 	if !ok {
@@ -283,6 +293,7 @@ func TestRoomMatchTicketsDepletedWinnerAndRespawnState(t *testing.T) {
 	}
 	r.Step()
 	r.SetPlayerVitals(blue, 0, 0)
+	_ = r.RequestMedicalAction(blue, protocol.MedicalActionGiveUp, 0)
 	frames = r.Step()
 	res := r.MatchResult()
 	if res.Status != rules.StatusFinished || res.Winner != rules.TeamRed || res.Reason != "tickets_depleted" {
@@ -382,6 +393,7 @@ func TestRoomBaseSpawnDeterministic(t *testing.T) {
 	r := newRulesRoom(t, nil, nil)
 	id, _ := r.Join()
 	r.SetPlayerVitals(id, 0, 0)
+	_ = r.RequestMedicalAction(id, protocol.MedicalActionGiveUp, 0)
 	r.Step()
 	if err := r.RequestRespawn(id, "base"); !errors.Is(err, ErrRespawnCooldown) {
 		t.Fatalf("expected cooldown, got %v", err)
@@ -396,6 +408,7 @@ func TestRoomBaseSpawnDeterministic(t *testing.T) {
 	id2, _ := r2.Join()
 	teleport(t, r2, id2, 0, 0)
 	r2.SetPlayerVitals(id2, 0, 0)
+	_ = r2.RequestMedicalAction(id2, protocol.MedicalActionGiveUp, 0)
 	r2.Step()
 	r2.Step()
 	if err := r2.RequestRespawn(id2, "base"); err != nil {

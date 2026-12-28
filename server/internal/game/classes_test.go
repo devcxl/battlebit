@@ -134,6 +134,9 @@ func TestGatewayLoadoutSelectionAndRespawnApplication(t *testing.T) {
 	if !sim.SetPlayerVitals(playerID, 0, 0) {
 		t.Fatal("SetPlayerVitals failed")
 	}
+	if err := sim.RequestMedicalAction(playerID, protocol.MedicalActionGiveUp, 0); err != nil {
+		t.Fatalf("give up: %v", err)
+	}
 	waitFor(t, 2*time.Second, func() bool {
 		ms, ok := sim.MatchStateForPlayer(playerID)
 		return ok && ms.Dead && ms.CanRespawn

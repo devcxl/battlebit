@@ -270,7 +270,7 @@ func (r *Room) RequestToolCommand(playerID uint32, cmd protocol.ToolCommand) err
 	if err := protocol.ValidateToolCommand(cmd); err != nil {
 		return r.toolRejectLocked(playerID, cmd.Action, cmd.Variant, cmd.TargetID, cmd.TargetText, ToolRejectInvalidAction)
 	}
-	if p.Dead {
+	if p.Dead || p.Downed {
 		return r.toolRejectLocked(playerID, cmd.Action, cmd.Variant, cmd.TargetID, cmd.TargetText, ToolRejectDead)
 	}
 	switch cmd.Action {
@@ -738,7 +738,7 @@ func (r *Room) explodeRPGLocked(ownerID uint32, ownerTeam uint8, variantID strin
 	// Enemy players: variant distance falloff + T21 LOS attenuation, armor-first.
 	halfH := r.cfg.Move.Height * 0.5
 	for _, p := range r.sortedRealPlayersLocked() {
-		if p.Dead || p.ID == ownerID || p.Team == ownerTeam {
+		if p.Dead || p.Downed || p.ID == ownerID || p.Team == ownerTeam {
 			continue
 		}
 		target := mapbake.Vec3{p.Move.Pos[0], p.Move.Pos[1] + halfH, p.Move.Pos[2]}
@@ -780,24 +780,8 @@ func (r *Room) explodeRPGLocked(ownerID uint32, ownerTeam uint8, variantID strin
 			PosY:     target[1],
 			PosZ:     target[2],
 		})
-		if health == 0 && !p.Dead {
-			p.Dead = true
-			p.Weapon.Reloading = false
-			p.Weapon.Switching = false
-			p.Weapon.ADS = false
-			p.Weapon.FireTimer = 0
-			r.dismountOnDeathLocked(p)
-			r.totalKills++
-			r.recordKillLocked(ownerID)
-			r.pendingEvents = append(r.pendingEvents, protocol.Event{
-				Kind:     protocol.EventPlayerDied,
-				Tick:     r.tick,
-				ActorID:  ownerID,
-				TargetID: p.ID,
-				Param1:   rpg.NumericID,
-				Param2:   damageFlags,
-				Value:    float64(total),
-			})
+		if health == 0 && !p.Dead && !p.Downed {
+			r.enterDownedLocked(p, ownerID, rpg.NumericID, false, float64(total))
 		}
 	}
 	// Enemy vehicles: generic L-Armor/H-Armor damage table interface.
