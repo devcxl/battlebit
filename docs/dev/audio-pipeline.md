@@ -19,7 +19,7 @@ shared/audio/
 ├── LICENSE.md          # 许可证说明（当前程序化音频 CC0-1.0）
 ├── CC0-1.0.txt         # CC0 1.0 法律文本
 ├── README.md
-└── <slot>.wav          # 与槽位对应的音频文件（当前 14 个，约 270KB）
+└── <slot>.wav          # 与槽位对应的音频文件（T38 扩展后 50 个）
 server/internal/audioimport/   # Go 实现：WAV 编解码、处理管线、合成、manifest 校验
 server/cmd/audio-import/       # CLI：fixture / convert / synthesize / verify / inspect
 tools/audio-import/            # README、转换配置示例、合成 fixture 参数与薄封装脚本
@@ -27,7 +27,7 @@ client/src/audio/              # 运行时 Web Audio 引擎、加载/兜底/声�
 docs/dev/audio-pipeline.md     # 本文档
 ```
 
-`slots.json` 初始槽位（T38 扩展完整集合）：
+`slots.json` 槽位清单（T37 初始 14 个槽位如下；T38 已扩展至 50 个完整槽位，见 `docs/dev/sound-events.md`）：
 
 | 槽位 | 类别 | 关键音 | 循环 | 空间化 | 并发上限 | 优先级 | 说明 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -143,7 +143,9 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:audio
 
 验证：点击 `audio-unlock` 后 `AudioContext` 状态为 `running`、`lastPlayed.slotId === "ui_confirm"` 且 `played === true`、关键槽位全部就绪、无页面异常。
 
-## 5. 后续扩展（T38）
+## 5. T38 扩展结果
+
+完整 50 槽位、事件映射表、变体/节流/并发/性能预算与测试见 `docs/dev/sound-events.md`。以下为原扩展指引（保留）。
 
 - 在 `shared/audio/slots.json` 增加完整游戏槽位，并在 Go 合成器或 `convert` 管线中登记来源。
 - 新槽位优先走 CC0 导入登记；无合适 CC0 时走 `converted-original` 转换管线（务必仅使用本地原版文件并只在临时目录保存原始输入）。

@@ -1,4 +1,10 @@
 import { defaultAudioAssetUrls, defaultAudioManifest } from './manifest-data';
+import type {
+  LocalSoundAction,
+  LocalSoundOptions,
+  SoundEventRouterDebug,
+  SoundTriggerOptions,
+} from './event-mapping';
 import { createReverbImpulse, synthesizeFallbackBuffer } from './synthesis';
 import type {
   AudioBufferLike,
@@ -52,6 +58,10 @@ export type AudioDebugApi = {
   unlock: () => Promise<boolean>;
   setMasterVolume: (volume: number) => void;
   setMuted: (muted: boolean) => void;
+  playEvent?: (key: string, options?: SoundTriggerOptions) => boolean;
+  handleLocalAction?: (action: LocalSoundAction, options?: LocalSoundOptions) => boolean[];
+  getEventDebugState?: () => SoundEventRouterDebug;
+  setCategoryVolume?: (category: AudioCategory, volume: number) => void;
 };
 
 function defaultCreateContext(): AudioContextLike | null {

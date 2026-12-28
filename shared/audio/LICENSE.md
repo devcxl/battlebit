@@ -1,7 +1,7 @@
 # Audio Asset License
 
-All audio files currently committed directly in this directory (`*.wav`) were
-generated deterministically by the project's own procedural DSP synthesizer
+All audio files currently committed directly in this directory (`*.wav`, 50 slots
+after T38) were generated deterministically by the project's own procedural DSP synthesizer
 (`server/internal/audioimport`, invoked via `server/cmd/audio-import synthesize`)
 and contain no third-party or extracted game samples.
 

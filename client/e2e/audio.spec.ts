@@ -8,6 +8,14 @@ type DebugState = {
   totalPlayed: number;
   totalFallbacks: number;
   lastPlayed: { slotId: string; played: boolean; fallback?: boolean } | null;
+  muted?: boolean;
+};
+
+type EventDebugState = {
+  attempted: number;
+  played: number;
+  throttled: number;
+  merged: number;
 };
 
 test.describe('runtime audio engine', () => {
@@ -56,6 +64,74 @@ test.describe('runtime audio engine', () => {
     expect(state.lastPlayed?.played).toBe(true);
     expect(state.readyKeySlots).toBe(state.totalKeySlots);
     expect(state.totalFallbacks).toBe(0);
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('maps gameplay/UI events to audio slots and respects volume/mute controls', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+
+    await page.goto('/');
+    await page.getByTestId('audio-unlock').click();
+    await page.waitForFunction(() => {
+      const api = (window as unknown as { __battlebitAudio?: { getDebugState: () => DebugState } })
+        .__battlebitAudio;
+      const state = api?.getDebugState();
+      return !!state && state.unlocked && state.contextState === 'running';
+    });
+
+    const results = await page.evaluate(() => {
+      const api = (
+        window as unknown as {
+          __battlebitAudio?: {
+            playEvent?: (key: string, options?: Record<string, unknown>) => boolean;
+            getDebugState?: () => DebugState;
+            getEventDebugState?: () => EventDebugState;
+          };
+        }
+      ).__battlebitAudio;
+      if (!api?.playEvent) throw new Error('playEvent debug API missing');
+      const before = api.getDebugState?.().totalPlayed ?? 0;
+      const fire = api.playEvent('weapon_fire_ar', { position: { x: 0, y: 1.4, z: -2 } });
+      const explosion = api.playEvent('explosion', { position: { x: 6, y: 0, z: 4 } });
+      const capture = api.playEvent('ui_capture');
+      const footstep = api.playEvent('footstep', { position: { x: 0, y: 0, z: 0 } });
+      return {
+        fire,
+        explosion,
+        capture,
+        footstep,
+        before,
+        after: api.getDebugState?.().totalPlayed ?? 0,
+        lastPlayed: api.getDebugState?.().lastPlayed ?? null,
+        eventDebug: api.getEventDebugState?.() ?? null,
+      };
+    });
+    expect(results.fire).toBe(true);
+    expect(results.explosion).toBe(true);
+    expect(results.capture).toBe(true);
+    expect(results.footstep).toBe(true);
+    expect(results.after).toBeGreaterThan(results.before);
+    expect(['player_footstep', 'player_footstep_alt']).toContain(results.lastPlayed?.slotId ?? '');
+    expect(results.lastPlayed?.played).toBe(true);
+    expect(results.eventDebug?.attempted).toBeGreaterThanOrEqual(4);
+    expect(results.eventDebug?.played).toBeGreaterThanOrEqual(4);
+
+    // Mute/volume UI controls wire into the engine state.
+    await page.getByTestId('audio-mute').check();
+    await page.waitForFunction(() => {
+      const api = (window as unknown as { __battlebitAudio?: { getDebugState: () => DebugState } })
+        .__battlebitAudio;
+      return api?.getDebugState().muted === true;
+    });
+    await page.getByTestId('audio-mute').uncheck();
+    await page.getByTestId('audio-master-volume').fill('0.4');
+    await page.waitForFunction(() => {
+      const api = (window as unknown as { __battlebitAudio?: { getDebugState: () => DebugState } })
+        .__battlebitAudio;
+      const state = api?.getDebugState();
+      return !!state && Math.abs(state.masterVolume - 0.4) < 0.01 && state.muted === false;
+    });
     expect(pageErrors).toEqual([]);
   });
 });
