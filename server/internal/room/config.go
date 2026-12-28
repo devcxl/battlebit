@@ -338,6 +338,12 @@ type Config struct {
 	// inputs and emit no authority state to clients.
 	Placeholders int
 
+	// BotFillPerTeam enables official-room bot auto-fill: each team is kept at
+	// up to N server-authoritative AI bots, yielding slots as human players
+	// join that team (0 disables auto-fill). Bots use the same input,
+	// movement, combat, capture, respawn and rules paths as human players.
+	BotFillPerTeam int
+
 	TickRate         int
 	StateAckInterval uint32 // ticks between authority state frames per player
 	// SnapshotInterval is retained for backward compatibility; AOI snapshot
@@ -359,6 +365,9 @@ func (c Config) normalize() (Config, error) {
 	}
 	if c.Placeholders < 0 || c.Placeholders > 1024 {
 		return c, fmt.Errorf("room: placeholder count %d out of range", c.Placeholders)
+	}
+	if c.BotFillPerTeam < 0 || c.BotFillPerTeam > 64 {
+		return c, fmt.Errorf("room: bot fill per team %d out of range", c.BotFillPerTeam)
 	}
 	c.Move = c.Move.normalize()
 	if err := c.Move.validate(); err != nil {

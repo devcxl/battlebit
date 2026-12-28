@@ -504,7 +504,7 @@ func (r *Room) scanDroneLocked(d *droneEntry, cfg *recon.AirDroneConfig) {
 		}
 		// Reporting is team-only: owner and teammates receive the detection,
 		// enemies never receive recon intel (and never see auto markers).
-		for _, listener := range r.sortedRealPlayersLocked() {
+		for _, listener := range r.sortedOutboundPlayersLocked() {
 			if listener.Team == d.Team {
 				r.queueDirectEventLocked(listener.ID, ev)
 			}
@@ -514,7 +514,7 @@ func (r *Room) scanDroneLocked(d *droneEntry, cfg *recon.AirDroneConfig) {
 		d.Detected = det
 		r.reconForceAll = true
 		r.reconDirty[d.OwnerID] = true
-		for _, p := range r.sortedRealPlayersLocked() {
+		for _, p := range r.sortedOutboundPlayersLocked() {
 			if p.Team == d.Team {
 				r.reconDirty[p.ID] = true
 			}

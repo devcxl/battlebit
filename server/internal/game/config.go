@@ -209,15 +209,6 @@ func (c Config) normalize() (Config, error) {
 	if c.Placeholders < 0 || c.Placeholders > 1024 {
 		return c, errors.New("game.Config.Placeholders: out of range")
 	}
-	if c.Placeholders > 0 {
-		// A full keyframe carrying all placeholders exceeds the default 4 KiB
-		// reliable frame limit; raise the outbound limit enough for local
-		// benchmark/validation runs.
-		needed := 128 + c.Placeholders*32
-		if needed > c.Limits.MaxReliableMessage {
-			c.Limits.MaxReliableMessage = needed
-		}
-	}
 	if c.ServiceToken == "" {
 		c.ServiceToken = servicetoken.DefaultDevToken
 	}
@@ -245,5 +236,19 @@ func (c Config) normalize() (Config, error) {
 		return c, fmt.Errorf("game.Config.RoomPool: %w", err)
 	}
 	c.RoomPool = poolCfg
+	// A full keyframe carrying all placeholder/bot entities may exceed the
+	// default 4 KiB reliable frame limit; raise the outbound limit enough for
+	// benchmark/validation runs (bots replace auto-fill when Bots > 0).
+	extra := c.RoomPool.Template.Bots
+	if extra == 0 {
+		extra = 2 * c.RoomPool.Template.BotsPerTeam
+	}
+	maxEntities := c.Placeholders + extra
+	if maxEntities > 0 {
+		needed := 128 + maxEntities*32
+		if needed > c.Limits.MaxReliableMessage {
+			c.Limits.MaxReliableMessage = needed
+		}
+	}
 	return c, nil
 }

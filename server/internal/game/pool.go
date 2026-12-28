@@ -57,9 +57,14 @@ type RoomTemplate struct {
 	InitialRooms      int
 	EmptyReclaimDelay time.Duration
 	// Bots enables the in-room no-network simulation mode: each room spawns
-	// Bots local simulation players that generate deterministic inputs every
+	// Bots local simulation players that generate deterministic AI inputs every
 	// tick, used to benchmark simulation CPU without any network traffic.
+	// When Bots > 0 it takes precedence over BotsPerTeam auto-fill.
 	Bots int
+	// BotsPerTeam keeps each team filled with up to N server-authoritative AI
+	// bots (yielding as human players join that team). Official conquest-256
+	// rooms default to 6 per team (12 total); 0 disables auto-fill.
+	BotsPerTeam int
 }
 
 // RoomPoolConfig configures room lifecycle management.
@@ -100,6 +105,7 @@ func DefaultConquest256RoomPoolConfig() RoomPoolConfig {
 			MaxRooms:          4,
 			InitialRooms:      1,
 			EmptyReclaimDelay: 30 * time.Second,
+			BotsPerTeam:       6,
 		},
 		IDPrefix: "room",
 	}
@@ -154,6 +160,12 @@ func (c RoomPoolConfig) normalize() (RoomPoolConfig, error) {
 	}
 	if c.Template.Bots > 1024 {
 		return c, errors.New("room bots must not exceed 1024")
+	}
+	if c.Template.BotsPerTeam < 0 {
+		return c, errors.New("room bots per team must not be negative")
+	}
+	if c.Template.BotsPerTeam > 64 {
+		return c, errors.New("room bots per team must not exceed 64")
 	}
 	// Legacy 400m map is only allowed as a <=32-player isolated debug room.
 	// Official 128v128 (256-player) pool must use the 2km saltline map.

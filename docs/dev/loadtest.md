@@ -14,7 +14,7 @@
 | `scripts/loadtest.sh` | 自动化脚本：本地拉起临时 `game`（为新 Ed25519 密钥签发 JWT）、按 profile 运行 32c smoke / 256c 30m / 24h soak / room-sim、输出报告并做预算/稳定性断言 |
 | `game /internal/stats` | 服务令牌保护的 JSON 指标端点 |
 | `game /internal/debug/pprof/*` | 服务令牌保护的 `net/http/pprof` 端点（不额外暴露公网端口） |
-| Room 内模拟模式 | `GAME_SIM_BOTS=N`（`game` 环境变量）或 `cmd/loadtest -mode room-sim -sim-bots N`：Room 内直接生成 N 个本地 bot/输入生成器，不走网络，只测仿真与快照编码 CPU 成本；默认 `0` 不影响正常模式，有 bots 的房间不会被空房回收；bots > 32 时自动使用 `conquest-256`/`saltline-2km` 预设（`-preset` 可显式指定） |
+| Room 内模拟模式 | `GAME_SIM_BOTS=N`（`game` 环境变量）或 `cmd/loadtest -mode room-sim -sim-bots N`：Room 内直接生成 N 个本地 AI bot，不走网络，只测仿真与快照编码 CPU 成本；默认 `0` 不影响正常模式，显式 bots 的房间不会被空房回收；`GAME_SIM_BOTS>0` 时优先于 `GAME_BOTS_PER_TEAM` 自动填充；bots > 32 时自动使用 `conquest-256`/`saltline-2km` 预设（`-preset` 可显式指定）。官方 `conquest-256` 预设默认 `GAME_BOTS_PER_TEAM=6`（每队 6 个可玩 AI，见 `docs/dev/solo-bots.md`） |
 
 ## 2. 监控端点
 

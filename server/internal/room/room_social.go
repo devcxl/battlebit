@@ -270,7 +270,7 @@ func (r *Room) RequestChat(playerID, channel uint32, text string) error {
 	}
 	frame := protocol.EncodeChatMessage(msg)
 	r.chatTotal++
-	for _, listener := range r.sortedRealPlayersLocked() {
+	for _, listener := range r.sortedOutboundPlayersLocked() {
 		if !r.chatVisibleToLocked(channel, p, squadID, listener) {
 			continue
 		}
