@@ -9,6 +9,7 @@ import { SpecialHud } from './SpecialHud';
 import { ReconHud } from './ReconHud';
 import { LoadoutPanel } from './LoadoutPanel';
 import { MatchSettlement } from './MatchSettlement';
+import { KeyHelp } from './KeyHelp';
 
 export interface RoomViewProps {
   session: GameSession | null;
@@ -21,6 +22,26 @@ export interface RoomViewProps {
   onMenuClose: () => void;
   onOpenSettings: () => void;
   onLeaveRoom: () => void;
+}
+
+const COMPACT_MAX_WIDTH = 1200;
+const COMPACT_MAX_HEIGHT = 680;
+
+function computeCompact(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth < COMPACT_MAX_WIDTH || window.innerHeight < COMPACT_MAX_HEIGHT;
+}
+
+/** 小窗口/短屏自动折叠非核心 HUD 面板；宽屏保持完整布局。 */
+function useCompactHud(): boolean {
+  const [compact, setCompact] = useState(computeCompact);
+  useEffect(() => {
+    const onResize = () => setCompact(computeCompact());
+    window.addEventListener('resize', onResize);
+    onResize();
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+  return compact;
 }
 
 /** 对局内视图：HUD + 场景化面板 + 顶部菜单栏与暂停式游戏菜单。 */
@@ -37,6 +58,13 @@ export function RoomView({
   onLeaveRoom,
 }: RoomViewProps) {
   const [pointerLocked, setPointerLocked] = useState(false);
+  const compact = useCompactHud();
+  const [panelsOpen, setPanelsOpen] = useState(!compact);
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  useEffect(() => {
+    setPanelsOpen(!compact);
+  }, [compact]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -48,11 +76,56 @@ export function RoomView({
 
   const hud = debug?.combat?.hud;
   const displayRoomId = debug?.roomId || roomId || '—';
+  const hasVehicleAlert = Boolean(debug?.localVehicle || debug?.nearVehicle || debug?.vehicleNotice);
 
   const handleLoadoutChange = (loadout: PlayerLoadout) => {
     saveLoadout(loadout);
     session?.sendLoadout(loadout);
   };
+
+  const vehicleHud = (
+    <VehicleHud
+      debug={debug}
+      onEnter={(vehicleId) => session?.requestVehicleEnter(vehicleId)}
+      onExit={() => session?.requestVehicleExit()}
+      onSwitchSeat={(seat) => session?.requestSeat(seat)}
+      onCycleSeat={() => session?.requestCycleSeat()}
+    />
+  );
+
+  const extraHud = (
+    <div className="room-extra-hud" data-testid="room-extra-hud">
+      {vehicleHud}
+      <EngineerHud
+        debug={debug}
+        onSelectVariant={(variant) => session?.selectRPGVariant(variant)}
+        onRepairVehicle={(vehicleId) => session?.requestRepairVehicle(vehicleId)}
+      />
+      <PlaceablesHud
+        debug={debug}
+        onSelect={(kind) => session?.setPlaceableSelection(kind)}
+        onPlace={(kind) => session?.requestPlacePlaceable(kind)}
+        onDetonate={(targetId) => session?.requestDetonateC4(targetId)}
+        onRepairStart={(targetId) => session?.requestRepairStart(targetId)}
+        onRepairStop={() => session?.requestRepairStop()}
+      />
+      <SpecialHud
+        debug={debug}
+        onShield={(active) => session?.setShieldActive(active)}
+        onSwing={(tool) => session?.swingMeleeTool(tool)}
+        onGrappleFire={() => session?.fireGrapple()}
+        onGrappleRelease={() => session?.releaseGrapple()}
+        onAmmoKitPlace={(kind) => session?.placeAmmoKit(kind)}
+      />
+      <ReconHud
+        debug={debug}
+        onDeploy={() => session?.deployDrone()}
+        onDetonate={() => session?.detonateDrone()}
+        onRecall={() => session?.recallDrone()}
+        onControl={(mx, mz, v) => session?.controlDrone(mx, mz, v)}
+      />
+    </div>
+  );
 
   return (
     <>
@@ -79,8 +152,29 @@ export function RoomView({
           className="btn secondary small"
           data-testid="hud-toggle"
           onClick={onToggleHud}
+          aria-pressed={!hudVisible}
         >
           {hudVisible ? '隐藏 HUD' : '显示 HUD'}
+        </button>
+        <button
+          type="button"
+          className="btn secondary small"
+          data-testid="hud-panels-toggle"
+          onClick={() => setPanelsOpen((v) => !v)}
+          aria-expanded={panelsOpen}
+          aria-controls="hud-side-left"
+        >
+          {panelsOpen ? '收起面板' : '展开面板'}
+        </button>
+        <button
+          type="button"
+          className="btn secondary small"
+          data-testid="hud-help-toggle"
+          onClick={() => setHelpOpen((v) => !v)}
+          aria-expanded={helpOpen}
+          aria-controls="hud-key-help"
+        >
+          {helpOpen ? '收起按键' : '按键帮助'}
         </button>
         <span className="game-room-label" data-testid="join-joined">
           已加入服务器 {displayRoomId}
@@ -90,9 +184,35 @@ export function RoomView({
         </span>
       </div>
 
+      {helpOpen && (
+        <aside
+          id="hud-key-help"
+          className="hud-key-help-panel"
+          data-testid="hud-key-help"
+          data-ui-interactive="true"
+          aria-label="按键帮助"
+        >
+          <div className="hud-section-head">
+            <h3>按键帮助</h3>
+            <button
+              type="button"
+              className="btn secondary small"
+              onClick={() => setHelpOpen(false)}
+            >
+              关闭
+            </button>
+          </div>
+          <KeyHelp />
+        </aside>
+      )}
+
       <BattleHud
         debug={debug}
         visible={hudVisible}
+        compact={compact}
+        panelsOpen={panelsOpen}
+        extra={extraHud}
+        criticalExtra={hasVehicleAlert ? vehicleHud : null}
         onRespawn={(spawnId) => session?.requestRespawn(spawnId)}
         onSquadAction={(action, squadId) => session?.sendSquadRequest(action, squadId ?? '')}
         onBeaconRequest={(action) => session?.sendBeaconRequest(action)}
@@ -101,44 +221,6 @@ export function RoomView({
         onPlaceMarker={(markerType, scope) => session?.placeMarker(markerType, scope)}
         onDeleteMarker={(markerId) => session?.deleteMarker(markerId)}
       />
-
-      <div className="room-extra-hud">
-        <VehicleHud
-          debug={debug}
-          onEnter={(vehicleId) => session?.requestVehicleEnter(vehicleId)}
-          onExit={() => session?.requestVehicleExit()}
-          onSwitchSeat={(seat) => session?.requestSeat(seat)}
-          onCycleSeat={() => session?.requestCycleSeat()}
-        />
-        <EngineerHud
-          debug={debug}
-          onSelectVariant={(variant) => session?.selectRPGVariant(variant)}
-          onRepairVehicle={(vehicleId) => session?.requestRepairVehicle(vehicleId)}
-        />
-        <PlaceablesHud
-          debug={debug}
-          onSelect={(kind) => session?.setPlaceableSelection(kind)}
-          onPlace={(kind) => session?.requestPlacePlaceable(kind)}
-          onDetonate={(targetId) => session?.requestDetonateC4(targetId)}
-          onRepairStart={(targetId) => session?.requestRepairStart(targetId)}
-          onRepairStop={() => session?.requestRepairStop()}
-        />
-        <SpecialHud
-          debug={debug}
-          onShield={(active) => session?.setShieldActive(active)}
-          onSwing={(tool) => session?.swingMeleeTool(tool)}
-          onGrappleFire={() => session?.fireGrapple()}
-          onGrappleRelease={() => session?.releaseGrapple()}
-          onAmmoKitPlace={(kind) => session?.placeAmmoKit(kind)}
-        />
-        <ReconHud
-          debug={debug}
-          onDeploy={() => session?.deployDrone()}
-          onDetonate={() => session?.detonateDrone()}
-          onRecall={() => session?.recallDrone()}
-          onControl={(mx, mz, v) => session?.controlDrone(mx, mz, v)}
-        />
-      </div>
 
       <MatchSettlement
         match={debug?.match ?? null}

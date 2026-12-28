@@ -119,7 +119,7 @@ export function EngineerHud({ debug, onSelectVariant, onRepairVehicle }: Enginee
               附近没有需要维修的载具
             </p>
           )}
-          <p className="hint">按住 G 或点击维修按钮（服务器校验范围/速率/目标）</p>
+          <p className="hint">按住 G 或点击维修按钮修复附近受损载具</p>
         </div>
       )}
       {notice && (

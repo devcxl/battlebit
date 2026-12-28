@@ -1,5 +1,6 @@
 import type { GameSessionDebug } from '../net/game-client';
 import { loadReconClientConfig, reconClassAllowed } from '../recon/config';
+import { classShortLabel } from '../classes/loadout';
 
 export interface ReconHudProps {
   debug: GameSessionDebug | null;
@@ -26,12 +27,21 @@ export function ReconHud({ debug, onDeploy, onDetonate, onRecall, onControl }: R
   const detected = recon?.detected ?? [];
   const teamDrones = recon?.drones ?? [];
   const notice = debug?.reconNotice ?? null;
+  const relevant =
+    isRecon ||
+    isDroneGadget ||
+    active ||
+    detected.length > 0 ||
+    teamDrones.length > 0 ||
+    Boolean(notice) ||
+    (recon !== null && recon.accepted === false);
+  if (!relevant) return null;
 
   return (
     <div className="recon-hud" data-testid="recon-hud">
       <div className="recon-head">
-        <strong>侦察专属装备 / Air Drone</strong>
-        <span data-testid="recon-state">兵种 {classId || '—'} · 装备 {gadget || '—'}</span>
+        <strong>侦察装备</strong>
+        <span data-testid="recon-state">兵种 {classId ? classShortLabel(classId) : '—'} · 装备 {gadget || '—'}</span>
       </div>
       <div className="recon-section" data-testid="recon-drone">
         <span>

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { BattleHud } from './BattleHud';
 import type { GameSessionDebug } from '../net/game-client';
 import { MatchStatus, SpawnKind, type MatchState } from '../protocol';
@@ -139,7 +139,7 @@ describe('BattleHud', () => {
     expect(screen.getByTestId('hud-point-A')).toHaveTextContent('蓝方');
     expect(screen.getByTestId('hud-point-A')).toHaveTextContent('重生锁定');
     expect(screen.getByTestId('hud-point-A-progress')).toHaveTextContent('42%');
-    expect(screen.getByTestId('match-point-A')).toHaveTextContent('42%');
+    expect(screen.getByTestId('hud-objective-direction')).toHaveTextContent('目标 A');
     expect(screen.getByTestId('hud-feed-1')).toHaveTextContent('你 击杀了 玩家#2');
     expect(screen.getByTestId('hud-announcement')).toHaveTextContent('蓝队占领了据点 A');
   });
@@ -197,5 +197,94 @@ describe('BattleHud', () => {
     render(<BattleHud debug={d} />);
     expect(screen.queryByTestId('hud-crosshair')).not.toBeInTheDocument();
     expect(screen.getByTestId('hud-alive')).toHaveTextContent('已阵亡');
+  });
+});
+
+
+describe('BattleHud progressive disclosure and layout contracts', () => {
+  it('shows objective direction toward the nearest non-owned control point', () => {
+    const d = debug();
+    d.displayedPos = { x: 0, y: 0, z: 0 };
+    d.predictedYaw = 0;
+    d.match = matchState({
+      team: 1,
+      points: [
+        { id: 'A', name: 'A', owner: 1, progress: 0, progressTeam: 0, spawnLocked: false, posX: 0, posY: 0, posZ: -50, radius: 10 },
+        { id: 'B', name: 'B', owner: 2, progress: 0, progressTeam: 0, spawnLocked: false, posX: 30, posY: 0, posZ: 0, radius: 10 },
+      ],
+    });
+    render(<BattleHud debug={d} />);
+    const dir = screen.getByTestId('hud-objective-direction');
+    expect(dir).toHaveTextContent('目标 B');
+    expect(dir).toHaveTextContent('30 m');
+    expect(dir).toHaveAttribute('data-angle', '90');
+  });
+
+  it('hides medical HUD for healthy non-medic and shows it for downed medic states', () => {
+    const healthy = debug();
+    healthy.medical = {
+      tick: 100,
+      playerId: 1,
+      downed: false,
+      dead: false,
+      health: 100,
+      maxHealth: 100,
+      bleedingRemainingMs: 0,
+      bandages: 6,
+      maxBandages: 6,
+      bandageCooldownMs: 0,
+      action: 0,
+      actionTargetId: 0,
+      actionProgress: 0,
+      beingRevivedBy: 0,
+      reviveProgress: 0,
+      draggedBy: 0,
+      draggingTargetId: 0,
+      medicKitActive: false,
+      medicKitRemainingMs: 0,
+      medicKitCooldownMs: 0,
+      medicKitPlaceCooldownMs: 0,
+      kits: [],
+      canGiveUp: false,
+    };
+    const { rerender } = render(<BattleHud debug={healthy} />);
+    expect(screen.queryByTestId('medical-hud')).not.toBeInTheDocument();
+    rerender(<BattleHud debug={{ ...healthy, medical: { ...healthy.medical!, downed: true } }} />);
+    expect(screen.getByTestId('medical-hud')).toBeInTheDocument();
+    expect(screen.getByTestId('medical-downed')).toBeInTheDocument();
+  });
+
+  it('collapses social dock and scene panels behind toggles while keeping controls reachable', () => {
+    render(<BattleHud debug={debug()} />);
+    expect(screen.getByTestId('chat-hud')).toBeVisible();
+    fireEvent.click(screen.getByTestId('hud-social-toggle'));
+    expect(screen.getByTestId('hud-social-toggle')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('chat-hud')).not.toBeVisible();
+    fireEvent.click(screen.getByTestId('hud-social-toggle'));
+    expect(screen.getByTestId('chat-hud')).toBeVisible();
+    fireEvent.click(screen.getByTestId('hud-chat-toggle'));
+    expect(screen.getByTestId('chat-hud')).not.toBeVisible();
+  });
+
+  it('auto-collapses non-core panels in compact mode', () => {
+    const d = debug();
+    d.squad = {
+      tick: 1,
+      squadId: '',
+      team: 1,
+      leaderId: 0,
+      members: [],
+      squads: [],
+    };
+    render(<BattleHud debug={d} compact panelsOpen={false} />);
+    expect(screen.getByTestId('battle-hud')).toHaveAttribute('data-compact', 'true');
+    expect(screen.queryByTestId('hud-side-left')).not.toBeInTheDocument();
+    expect(screen.getByTestId('hud-social-toggle')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('does not render developer debug meta text', () => {
+    render(<BattleHud debug={debug()} />);
+    expect(screen.queryByTestId('hud-meta')).not.toBeInTheDocument();
+    expect(screen.getByTestId('battle-hud').textContent).not.toContain('准星间距');
   });
 });

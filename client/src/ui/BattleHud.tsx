@@ -1,7 +1,6 @@
-import type { CSSProperties } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import type { GameSessionDebug } from '../net/game-client';
-import { buildHudModel } from './hud-model';
+import { buildHudDisclosure, buildHudModel } from './hud-model';
 import { MatchHud } from './MatchHud';
 import { MedicalHud } from './MedicalHud';
 import { SquadHud } from './SquadHud';
@@ -13,6 +12,14 @@ import { BeaconHud } from './BeaconHud';
 export interface BattleHudProps {
   debug: GameSessionDebug | null;
   visible?: boolean;
+  /** 小窗口/短屏紧凑模式：默认折叠非核心面板。 */
+  compact?: boolean;
+  /** 非核心场景面板是否展开；compact 下默认收起。 */
+  panelsOpen?: boolean;
+  /** 左侧场景化面板（载具/工兵/放置物/特殊/侦察），由 RoomView 传入。 */
+  extra?: ReactNode;
+  /** 紧凑折叠时仍需显示的紧急场景面板（如靠近/乘坐载具）。 */
+  criticalExtra?: ReactNode;
   onRespawn?: (spawnId: string) => void;
   onSquadAction?: (action: number, squadId?: string) => void;
   onBeaconRequest?: (action: number) => void;
@@ -53,13 +60,61 @@ function Crosshair({ model }: { model: NonNullable<ReturnType<typeof buildHudMod
   );
 }
 
+interface HudSectionProps {
+  title: string;
+  testId: string;
+  toggleTestId: string;
+  className?: string;
+  defaultOpen?: boolean;
+  children: ReactNode;
+}
+
+/** 可折叠场景面板：标题 + 展开/收起按钮，保留内容挂载与状态。 */
+function HudSection({
+  title,
+  testId,
+  toggleTestId,
+  className = '',
+  defaultOpen = true,
+  children,
+}: HudSectionProps) {
+  const [open, setOpen] = useState(defaultOpen);
+  const bodyId = `${testId}-body`;
+  return (
+    <section className={`hud-panel ${className}`} data-testid={testId} data-open={open ? 'true' : 'false'}>
+      <div className="hud-section-head">
+        <h3>{title}</h3>
+        <button
+          type="button"
+          className="hud-collapse-btn"
+          data-testid={toggleTestId}
+          aria-expanded={open}
+          aria-controls={bodyId}
+          onClick={() => setOpen((v) => !v)}
+        >
+          {open ? '收起' : '展开'}
+        </button>
+      </div>
+      <div id={bodyId} hidden={!open}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
 /**
- * 基础战斗 HUD（DOM/DOM overlay，数据全部来自 10Hz 节流的服务器快照/事件）。
+ * 基础战斗 HUD（DOM overlay，数据全部来自 10Hz 节流的服务器快照/事件）。
+ * 核心常驻：准星、血量/护甲、弹药/武器、票数/计时/据点、击杀播报/命中、目标朝向；
+ * 场景化渐进披露：医疗/小队/信标/载具/工兵/放置物/特殊/侦察、聊天/标记/语音（可折叠）。
  * 世界空间标记/名牌由 Three.js 层渲染（见 render/world-markers.ts）。
  */
 export function BattleHud({
   debug,
   visible = true,
+  compact = false,
+  panelsOpen = true,
+  extra,
+  criticalExtra,
   onRespawn,
   onSquadAction,
   onBeaconRequest,
@@ -68,22 +123,46 @@ export function BattleHud({
   onPlaceMarker,
   onDeleteMarker,
 }: BattleHudProps) {
+  const [socialOpen, setSocialOpen] = useState(!compact);
+  const [panelOverrides, setPanelOverrides] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setSocialOpen(!compact);
+    setPanelOverrides({});
+  }, [compact]);
+
   if (!visible) return null;
   const model = buildHudModel(debug);
   if (!model) return null;
-  const { vitals, weapon, classInfo, match, crosshair } = model;
-  const content = (
-    <div className="battle-hud" data-testid="battle-hud">
+  const { vitals, weapon, classInfo, match, objectiveDirection } = model;
+  const disclosure = buildHudDisclosure(debug);
+  const medical = debug?.medical ?? null;
+  const medicalCritical = Boolean(medical && (medical.downed || medical.dead));
+  const hasCriticalExtra = Boolean(criticalExtra);
+  const sideVisible = panelsOpen || medicalCritical || hasCriticalExtra;
+  const showMedical = disclosure.medical && (panelsOpen || medicalCritical);
+  const showSquad = disclosure.squad && panelsOpen;
+  const showBeacon = disclosure.beacon && panelsOpen;
+  const sectionOpen = (key: string) => panelOverrides[key] ?? true;
+  const toggleSection = (key: string) =>
+    setPanelOverrides((prev) => ({ ...prev, [key]: !(prev[key] ?? true) }));
+
+  return (
+    <div className="battle-hud" data-testid="battle-hud" data-compact={compact ? 'true' : 'false'}>
       <div className="hud-top">
+        <div className="hud-match-panel">
+          <MatchHud match={match?.raw ?? null} onRespawn={onRespawn} compact />
+        </div>
         {match && (
-          <div className="hud-objectives" data-testid="hud-objectives">
+          <div className="hud-objectives" data-testid="hud-objectives" aria-label="据点状态">
             <h3>据点</h3>
             <ul>
               {match.points.map((p) => (
                 <li key={p.id} data-testid={`hud-point-${p.id}`} data-owner={p.owner} data-locked={p.spawnLocked ? 'true' : 'false'}>
                   <div className="hud-point-head">
+                    <span className={`team-shape owner-${p.owner}`} aria-hidden="true" />
                     <strong>{p.id}</strong>
-                    <span>{p.ownerLabel}</span>
+                    <span className={`owner-label owner-${p.owner}`}>{p.ownerLabel}</span>
                     {p.progressTeam !== 0 && <span>（{p.progressTeamLabel}占领中）</span>}
                     {p.spawnLocked && <span className="hud-lock">重生锁定</span>}
                   </div>
@@ -98,12 +177,24 @@ export function BattleHud({
             </ul>
           </div>
         )}
-        <div className="hud-match-panel">
-          <MatchHud match={match?.raw ?? null} onRespawn={onRespawn} />
-          <MedicalHud debug={debug} onMedicalAction={onMedicalAction} />
-          <SquadHud debug={debug} onSquadAction={onSquadAction} />
-          <BeaconHud debug={debug} onBeaconRequest={onBeaconRequest} />
-        </div>
+        {objectiveDirection && (
+          <div
+            className="hud-objective-dir"
+            data-testid="hud-objective-direction"
+            data-point={objectiveDirection.pointId}
+            data-angle={Math.round(objectiveDirection.angleDeg)}
+            aria-label={`目标朝向：${objectiveDirection.text}`}
+          >
+            <span
+              className="hud-dir-arrow"
+              aria-hidden="true"
+              style={{ transform: `rotate(${objectiveDirection.angleDeg}deg)` }}
+            >
+              ↑
+            </span>
+            <span>{objectiveDirection.text}</span>
+          </div>
+        )}
       </div>
 
       <div className="hud-center">
@@ -113,6 +204,43 @@ export function BattleHud({
       {model.announcement && (
         <div className="hud-announcement" data-testid="hud-announcement">
           {model.announcement.text}
+        </div>
+      )}
+
+      {sideVisible && (
+        <div className="hud-side-left" data-testid="hud-side-left">
+          {showMedical && (
+            <HudSection
+              title="医疗"
+              testId="hud-medical-section"
+              toggleTestId="hud-medical-toggle"
+              defaultOpen={sectionOpen('medical')}
+              className="hud-panel-medical"
+            >
+              <MedicalHud debug={debug} onMedicalAction={onMedicalAction} />
+            </HudSection>
+          )}
+          {showSquad && (
+            <HudSection
+              title="小队"
+              testId="hud-squad-section"
+              toggleTestId="hud-squad-toggle"
+              defaultOpen={sectionOpen('squad')}
+            >
+              <SquadHud debug={debug} onSquadAction={onSquadAction} />
+            </HudSection>
+          )}
+          {showBeacon && (
+            <HudSection
+              title="小队信标"
+              testId="hud-beacon-section"
+              toggleTestId="hud-beacon-toggle"
+              defaultOpen={sectionOpen('beacon')}
+            >
+              <BeaconHud debug={debug} onBeaconRequest={onBeaconRequest} />
+            </HudSection>
+          )}
+          {panelsOpen ? extra : criticalExtra}
         </div>
       )}
 
@@ -185,25 +313,86 @@ export function BattleHud({
         </div>
       </div>
 
-      <ul className="hud-feed" data-testid="hud-feed">
-        {model.feed.map((entry) => (
-          <li key={entry.id} data-testid={`hud-feed-${entry.id}`} data-kind={entry.kind} className={entry.important ? 'important' : ''}>
-            {entry.text}
-          </li>
-        ))}
-      </ul>
+      <div className="hud-right">
+        <ul className="hud-feed" data-testid="hud-feed">
+          {model.feed.map((entry) => (
+            <li key={entry.id} data-testid={`hud-feed-${entry.id}`} data-kind={entry.kind} className={entry.important ? 'important' : ''}>
+              {entry.text}
+            </li>
+          ))}
+        </ul>
 
-      <div className="hud-social">
-        <VoiceSocialHud debug={debug} />
-        <MarkerHud debug={debug} onPlace={onPlaceMarker} onDelete={onDeleteMarker} />
-        <ChatHud debug={debug} onSend={onChatSend} />
-      </div>
-
-      <div className="hud-debug-meta" data-testid="hud-meta">
-        更新 {model.updateIntervalMs}ms · 准星间距 {crosshair.gapPx}px
+        <div className="hud-social" data-testid="hud-social" data-collapsed={!socialOpen}>
+          <div className="hud-social-head">
+            <span className="hud-social-title">通讯</span>
+            <button
+              type="button"
+              className="hud-collapse-btn"
+              data-testid="hud-social-toggle"
+              aria-expanded={socialOpen}
+              aria-controls="hud-social-body"
+              onClick={() => setSocialOpen((v) => !v)}
+            >
+              {socialOpen ? '收起' : '展开'}
+            </button>
+          </div>
+          <div id="hud-social-body" className="hud-social-body" hidden={!socialOpen}>
+            <div className="hud-social-inner">
+              <div className="hud-subpanel">
+                <div className="hud-section-head">
+                  <h3>语音</h3>
+                  <button
+                    type="button"
+                    className="hud-collapse-btn"
+                    data-testid="hud-voice-toggle"
+                    aria-expanded={sectionOpen('voice')}
+                    onClick={() => toggleSection('voice')}
+                  >
+                    {sectionOpen('voice') ? '收起' : '展开'}
+                  </button>
+                </div>
+                <div hidden={!sectionOpen('voice')}>
+                  <VoiceSocialHud debug={debug} />
+                </div>
+              </div>
+              <div className="hud-subpanel">
+                <div className="hud-section-head">
+                  <h3>标记</h3>
+                  <button
+                    type="button"
+                    className="hud-collapse-btn"
+                    data-testid="hud-marker-toggle"
+                    aria-expanded={sectionOpen('marker')}
+                    onClick={() => toggleSection('marker')}
+                  >
+                    {sectionOpen('marker') ? '收起' : '展开'}
+                  </button>
+                </div>
+                <div hidden={!sectionOpen('marker')}>
+                  <MarkerHud debug={debug} onPlace={onPlaceMarker} onDelete={onDeleteMarker} />
+                </div>
+              </div>
+              <div className="hud-subpanel">
+                <div className="hud-section-head">
+                  <h3>聊天</h3>
+                  <button
+                    type="button"
+                    className="hud-collapse-btn"
+                    data-testid="hud-chat-toggle"
+                    aria-expanded={sectionOpen('chat')}
+                    onClick={() => toggleSection('chat')}
+                  >
+                    {sectionOpen('chat') ? '收起' : '展开'}
+                  </button>
+                </div>
+                <div hidden={!sectionOpen('chat')}>
+                  <ChatHud debug={debug} onSend={onChatSend} />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
-  if (typeof document === 'undefined') return content;
-  return createPortal(content, document.body);
 }

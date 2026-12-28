@@ -4,6 +4,7 @@ import {
   specialClassAllowed,
   specialReasonLabel,
 } from '../special/config';
+import { classShortLabel, gadgetLabel } from '../classes/loadout';
 
 export interface SpecialHudProps {
   debug: GameSessionDebug | null;
@@ -53,13 +54,29 @@ export function SpecialHud({
   const ammoKitUses = special?.ammoKitUses ?? 0;
   const ammoKitMaxUses = special?.ammoKitMaxUses ?? 0;
   const activeKits = special?.ammoKits ?? [];
+  const canAmmoKit = config.ammoKits.some(
+    (kit) =>
+      specialClassAllowed(classId, config.classes[kit.id as keyof typeof config.classes] ?? []) &&
+      gadget === kit.gadgetId,
+  );
+  const relevant =
+    canShield ||
+    canMelee ||
+    canGrapple ||
+    canAmmoKit ||
+    shieldActive ||
+    grappleActive ||
+    activeKits.length > 0 ||
+    Boolean(notice) ||
+    (special !== null && special.accepted === false);
+  if (!relevant) return null;
 
   return (
     <div className="special-hud" data-testid="special-hud">
       <div className="special-head">
-        <strong>突击与支援专属装备</strong>
+        <strong>兵种装备</strong>
         <span data-testid="special-state">
-          兵种 {classId || '—'} · 装备 {gadget || '—'}
+          兵种 {classId ? classShortLabel(classId) : '—'} · 装备 {gadget ? gadgetLabel(gadget) : '—'}
         </span>
       </div>
       <div className="special-resources" data-testid="special-resources">
