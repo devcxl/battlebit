@@ -33,6 +33,10 @@ type RoomTemplate struct {
 	MaxRooms          int
 	InitialRooms      int
 	EmptyReclaimDelay time.Duration
+	// Bots enables the in-room no-network simulation mode: each room spawns
+	// Bots local simulation players that generate deterministic inputs every
+	// tick, used to benchmark simulation CPU without any network traffic.
+	Bots int
 }
 
 // RoomPoolConfig configures room lifecycle management.
@@ -91,6 +95,12 @@ func (c RoomPoolConfig) normalize() (RoomPoolConfig, error) {
 	}
 	if c.Template.MaxPlayers < 1 {
 		return c, errors.New("max players must be positive")
+	}
+	if c.Template.Bots < 0 {
+		return c, errors.New("room bots must not be negative")
+	}
+	if c.Template.Bots > 1024 {
+		return c, errors.New("room bots must not exceed 1024")
 	}
 	if c.Template.FullPolicy != FullPolicyQueue && c.Template.FullPolicy != FullPolicyNewRoom {
 		return c, fmt.Errorf("unknown full policy %q", c.Template.FullPolicy)
@@ -421,7 +431,7 @@ func (p *RoomPool) reclaimEmpty() {
 	delay := p.cfg.Template.EmptyReclaimDelay
 	var reclaimed []*Room
 	for id, room := range p.rooms {
-		if room.memberCount() != 0 {
+		if room.memberCount() != 0 || room.hasBots() {
 			continue
 		}
 		since := room.emptySinceTime()
@@ -465,6 +475,25 @@ func (p *RoomPool) Close() {
 			room.close()
 		}
 	})
+}
+
+// detailedRooms returns detailed per-room stats including tick timing and
+// snapshot/bandwidth counters. Used by the /internal/stats endpoint.
+func (p *RoomPool) detailedRooms() []RoomStats {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	out := make([]RoomStats, 0, len(p.rooms))
+	for _, name := range p.order {
+		room := p.rooms[name]
+		if room == nil {
+			continue
+		}
+		out = append(out, room.detailedStats(p.queueCountForRoomLocked(name)))
+	}
+	sort.SliceStable(out, func(i, j int) bool {
+		return roomOrderKey(out[i].ID) < roomOrderKey(out[j].ID)
+	})
+	return out
 }
 
 // FirstSimulation returns the simulation of the first active room (used by

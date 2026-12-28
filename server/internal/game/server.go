@@ -7,10 +7,12 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/http/pprof"
 	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	"github.com/gin-gonic/gin"
 	"github.com/quic-go/quic-go"
@@ -48,6 +50,19 @@ type Server struct {
 	totalAccepted atomic.Uint64
 	totalRejected atomic.Uint64
 
+	txBytes    atomic.Uint64
+	rxBytes    atomic.Uint64
+	txMessages atomic.Uint64
+	rxMessages atomic.Uint64
+
+	createdAt      time.Time
+	rateMu         sync.Mutex
+	lastStatsAt    time.Time
+	lastTxBytes    uint64
+	lastRxBytes    uint64
+	lastTxMessages uint64
+	lastRxMessages uint64
+
 	wg sync.WaitGroup
 
 	wtMu     sync.Mutex
@@ -65,10 +80,11 @@ func NewServer(cfg Config) (*Server, error) {
 		return nil, fmt.Errorf("init room pool: %w", err)
 	}
 	return &Server{
-		cfg:      normalized,
-		verifier: normalized.Verifier,
-		pool:     pool,
-		sessions: make(map[string]*Session),
+		cfg:       normalized,
+		verifier:  normalized.Verifier,
+		pool:      pool,
+		sessions:  make(map[string]*Session),
+		createdAt: time.Now(),
 	}, nil
 }
 
@@ -96,6 +112,16 @@ func (s *Server) Router() *gin.Engine {
 			"roomCount":      stats.RoomCount,
 		})
 	})
+	internal.GET("/stats", func(c *gin.Context) {
+		c.JSON(http.StatusOK, s.CollectStats())
+	})
+	pprofMux := http.NewServeMux()
+	pprofMux.HandleFunc("/debug/pprof/", pprof.Index)
+	pprofMux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+	pprofMux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+	pprofMux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+	pprofMux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+	internal.Any("/debug/pprof/*any", gin.WrapH(http.StripPrefix("/internal", pprofMux)))
 
 	router.GET("/ws", func(c *gin.Context) {
 		s.handleWS(c.Writer, c.Request)
@@ -135,6 +161,16 @@ func (s *Server) SnapshotStats() Stats {
 		RoomInputs:     inputs,
 		RoomCount:      rooms,
 	}
+}
+
+func (s *Server) countTx(frame []byte) {
+	s.txBytes.Add(uint64(len(frame)))
+	s.txMessages.Add(1)
+}
+
+func (s *Server) countRx(frame []byte) {
+	s.rxBytes.Add(uint64(len(frame)))
+	s.rxMessages.Add(1)
 }
 
 func (s *Server) unregister(sess *Session) {

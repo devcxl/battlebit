@@ -71,6 +71,13 @@ type Stats struct {
 	Inputs   uint64
 	Rejected uint64
 	Tick     uint32
+
+	OutboundFrames   uint64
+	OutboundBytes    uint64
+	SnapshotFrames   uint64
+	SnapshotBytes    uint64
+	SnapshotMaxBytes uint32
+	AuthorityFrames  uint64
 }
 
 // Player holds authoritative state and input queues for one entity slot.
@@ -130,6 +137,13 @@ type Room struct {
 
 	accepted uint64
 	rejected uint64
+
+	outboundFrames   uint64
+	outboundBytes    uint64
+	snapshotFrames   uint64
+	snapshotBytes    uint64
+	snapshotMaxBytes uint32
+	authorityFrames  uint64
 
 	hooks      map[Stage][]*stageHook
 	nextHook   uint64
@@ -545,12 +559,22 @@ func (r *Room) buildOutboundLocked() []Outbound {
 		snap := r.aoiSnapshotLocked(p.ID, states)
 		frame := r.encodeSnapshotFrameLocked(p.ID, snap)
 		frames = append(frames, Outbound{PlayerID: p.ID, Data: frame, Reliable: true})
+		r.snapshotFrames++
+		r.snapshotBytes += uint64(len(frame))
+		if uint32(len(frame)) > r.snapshotMaxBytes {
+			r.snapshotMaxBytes = uint32(len(frame))
+		}
 	}
 	if r.tick%r.cfg.StateAckInterval == 0 {
 		for _, p := range players {
 			state := encodeAuthorityStateLocked(p, r.tick)
 			frames = append(frames, Outbound{PlayerID: p.ID, Data: state, Reliable: false})
+			r.authorityFrames++
 		}
+	}
+	for _, f := range frames {
+		r.outboundFrames++
+		r.outboundBytes += uint64(len(f.Data))
 	}
 	return frames
 }
@@ -728,11 +752,17 @@ func (r *Room) Stats() Stats {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return Stats{
-		Name:     r.cfg.Name,
-		Players:  len(r.players),
-		Inputs:   r.accepted,
-		Rejected: r.rejected,
-		Tick:     r.tick,
+		Name:             r.cfg.Name,
+		Players:          len(r.players),
+		Inputs:           r.accepted,
+		Rejected:         r.rejected,
+		Tick:             r.tick,
+		OutboundFrames:   r.outboundFrames,
+		OutboundBytes:    r.outboundBytes,
+		SnapshotFrames:   r.snapshotFrames,
+		SnapshotBytes:    r.snapshotBytes,
+		SnapshotMaxBytes: r.snapshotMaxBytes,
+		AuthorityFrames:  r.authorityFrames,
 	}
 }
 

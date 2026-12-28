@@ -42,6 +42,7 @@ func main() {
 	roomPool.Template.MaxRooms = intEnv("GAME_ROOM_MAX_ROOMS", roomPool.Template.MaxRooms)
 	roomPool.Template.InitialRooms = intEnv("GAME_ROOM_INITIAL_ROOMS", roomPool.Template.InitialRooms)
 	roomPool.Template.EmptyReclaimDelay = durationEnv("GAME_ROOM_EMPTY_RECLAIM_DELAY", roomPool.Template.EmptyReclaimDelay)
+	roomPool.Template.Bots = nonNegIntEnv("GAME_SIM_BOTS", roomPool.Template.Bots)
 
 	srv, err := game.NewServer(game.Config{
 		Verifier:          verifier,
@@ -134,6 +135,19 @@ func int64Env(key string, fallback int64) int64 {
 	}
 	n, err := strconv.ParseInt(v, 10, 64)
 	if err != nil {
+		log.Printf("invalid %s=%q, using %d", key, v, fallback)
+		return fallback
+	}
+	return n
+}
+
+func nonNegIntEnv(key string, fallback int) int {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 {
 		log.Printf("invalid %s=%q, using %d", key, v, fallback)
 		return fallback
 	}

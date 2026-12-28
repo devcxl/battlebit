@@ -1,7 +1,10 @@
 package game
 
 import (
+	"math"
+	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
@@ -28,6 +31,16 @@ type Room struct {
 	closed     bool
 	stopCh     chan struct{}
 	doneCh     chan struct{}
+
+	bots       []botState
+	tickStats  *tickHistogram
+	txBytes    atomic.Uint64
+	txMessages atomic.Uint64
+}
+
+type botState struct {
+	playerID uint32
+	seq      uint32
 }
 
 func newRoom(tmpl RoomTemplate, name, mapPath string, seed int64, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
@@ -41,7 +54,7 @@ func newRoom(tmpl RoomTemplate, name, mapPath string, seed int64, inputLimits si
 	if err != nil {
 		return nil, err
 	}
-	return &Room{
+	room := &Room{
 		name:       name,
 		mapName:    tmpl.Map,
 		mode:       tmpl.Mode,
@@ -52,7 +65,20 @@ func newRoom(tmpl RoomTemplate, name, mapPath string, seed int64, inputLimits si
 		emptySince: time.Now(),
 		stopCh:     make(chan struct{}),
 		doneCh:     make(chan struct{}),
-	}, nil
+		tickStats:  newTickHistogram(4096),
+	}
+	for i := 0; i < tmpl.Bots; i++ {
+		id, err := sim.Join()
+		if err != nil {
+			return nil, err
+		}
+		room.bots = append(room.bots, botState{playerID: id})
+	}
+	if len(room.bots) > 0 {
+		room.started = true
+		go room.tickLoop()
+	}
+	return room, nil
 }
 
 // Name returns the room name.
@@ -70,15 +96,74 @@ func (r *Room) tickLoop() {
 	defer close(r.doneCh)
 	ticker := time.NewTicker(time.Second / 60)
 	defer ticker.Stop()
+	var tick uint32
 	for {
 		select {
 		case <-r.stopCh:
 			return
 		case <-ticker.C:
+			start := time.Now()
+			tick++
+			if len(r.bots) > 0 && tick%3 == 0 {
+				r.submitBotInputs(tick)
+			}
 			frames := r.sim.Step()
 			r.dispatch(frames)
+			r.tickStats.record(time.Since(start))
 		}
 	}
+}
+
+// submitBotInputs generates deterministic 20Hz inputs for local bot players.
+// Bots never touch the network; they only exercise the authoritative
+// simulation and snapshot encoding, mirroring the spec's in-room simulation
+// mode.
+func (r *Room) submitBotInputs(tick uint32) {
+	for i := range r.bots {
+		b := &r.bots[i]
+		b.seq++
+		in := botInput(i, tick, b.seq)
+		_ = r.sim.SubmitInput(b.playerID, in)
+	}
+}
+
+func botInput(index int, tick, seq uint32) protocol.ClientInput {
+	phase := float64(tick) / 60.0
+	angle := float64(index)*0.37 + phase*0.15
+	in := protocol.ClientInput{
+		Seq:        seq,
+		ClientTick: tick,
+		Yaw:        math.Mod(angle, 2*math.Pi),
+	}
+	switch index % 4 {
+	case 0:
+		in.MoveZ = -1
+		if index%8 == 0 {
+			in.Buttons |= protocol.ButtonSprint
+		}
+	case 1:
+		in.MoveX = 0.6
+		in.MoveZ = -0.8
+	case 2:
+		in.Yaw = math.Mod(angle+math.Pi/2, 2*math.Pi)
+		in.MoveZ = -1
+	default:
+		in.MoveX = -0.5
+		in.MoveZ = -0.5
+	}
+	if tick%90 < 6 {
+		in.Buttons |= protocol.ButtonJump
+	}
+	if (tick+uint32(index))%30 == 0 {
+		in.Buttons |= protocol.ButtonFire
+	}
+	if tick%120 == uint32(index%120) {
+		in.Buttons |= protocol.ButtonInteract
+	}
+	if tick%180 < 3 {
+		in.Buttons |= protocol.ButtonCrouch
+	}
+	return in
 }
 
 func (r *Room) dispatch(frames []simroom.Outbound) {
@@ -99,10 +184,15 @@ func (r *Room) dispatch(frames []simroom.Outbound) {
 		if sess == nil {
 			continue
 		}
+		var err error
 		if f.Reliable {
-			_ = sess.sendReliableTimeout(f.Data, sendTimeout)
+			err = sess.sendReliableTimeout(f.Data, sendTimeout)
 		} else {
-			_ = sess.sendDatagramTimeout(f.Data, sendTimeout)
+			err = sess.sendDatagramTimeout(f.Data, sendTimeout)
+		}
+		if err == nil {
+			r.txBytes.Add(uint64(len(f.Data)))
+			r.txMessages.Add(1)
 		}
 	}
 }
@@ -205,6 +295,8 @@ func (r *Room) memberCount() int {
 	return len(r.members)
 }
 
+func (r *Room) hasBots() bool { return len(r.bots) > 0 }
+
 func (r *Room) emptySinceTime() time.Time {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -264,7 +356,138 @@ type roomStats struct {
 	MaxPlayers int    `json:"maxPlayers"`
 	Status     string `json:"status"`
 	Queue      int    `json:"queue"`
+	Bots       int    `json:"bots,omitempty"`
 	Inputs     uint64 `json:"inputs"`
 	Rejected   uint64 `json:"rejected,omitempty"`
 	Tick       uint32 `json:"tick,omitempty"`
+}
+
+// tickHistogram keeps a bounded ring of recent tick durations and computes
+// percentiles on demand for the stats endpoint.
+type tickHistogram struct {
+	mu      sync.Mutex
+	samples []time.Duration
+	idx     int
+	filled  bool
+	count   uint64
+}
+
+func newTickHistogram(capacity int) *tickHistogram {
+	if capacity <= 0 {
+		capacity = 1024
+	}
+	return &tickHistogram{samples: make([]time.Duration, capacity)}
+}
+
+func (h *tickHistogram) record(d time.Duration) {
+	h.mu.Lock()
+	h.samples[h.idx] = d
+	h.idx++
+	if h.idx >= len(h.samples) {
+		h.idx = 0
+		h.filled = true
+	}
+	h.count++
+	h.mu.Unlock()
+}
+
+func (h *tickHistogram) snapshot() TickStats {
+	h.mu.Lock()
+	n := h.idx
+	if h.filled {
+		n = len(h.samples)
+	}
+	buf := append([]time.Duration(nil), h.samples[:n]...)
+	count := h.count
+	h.mu.Unlock()
+	out := TickStats{Count: count}
+	if len(buf) == 0 {
+		return out
+	}
+	sortDurations(buf)
+	out.MinMs = durationMs(buf[0])
+	out.MaxMs = durationMs(buf[len(buf)-1])
+	var sum float64
+	for _, d := range buf {
+		sum += durationMs(d)
+	}
+	out.AvgMs = sum / float64(len(buf))
+	out.P50Ms = durationMs(percentileDuration(buf, 0.50))
+	out.P95Ms = durationMs(percentileDuration(buf, 0.95))
+	out.P99Ms = durationMs(percentileDuration(buf, 0.99))
+	return out
+}
+
+func sortDurations(in []time.Duration) {
+	// insertion sort is fine for small windows; use sort.Slice for large ones.
+	if len(in) > 32 {
+		sort.Slice(in, func(i, j int) bool { return in[i] < in[j] })
+		return
+	}
+	for i := 1; i < len(in); i++ {
+		for j := i; j > 0 && in[j] < in[j-1]; j-- {
+			in[j], in[j-1] = in[j-1], in[j]
+		}
+	}
+}
+
+func percentileDuration(sorted []time.Duration, q float64) time.Duration {
+	if len(sorted) == 0 {
+		return 0
+	}
+	idx := int(math.Ceil(q*float64(len(sorted)))) - 1
+	if idx < 0 {
+		idx = 0
+	}
+	if idx >= len(sorted) {
+		idx = len(sorted) - 1
+	}
+	return sorted[idx]
+}
+
+func durationMs(d time.Duration) float64 {
+	return float64(d) / float64(time.Millisecond)
+}
+
+func (r *Room) detailedStats(queue int) RoomStats {
+	simStats := r.sim.Stats()
+	r.mu.Lock()
+	players := len(r.members)
+	status := "open"
+	switch {
+	case players == 0:
+		status = "empty"
+	case players >= r.maxPlayers:
+		status = "full"
+	}
+	r.mu.Unlock()
+	tick := r.tickStats.snapshot()
+	var avgSnap float64
+	if simStats.SnapshotFrames > 0 {
+		avgSnap = float64(simStats.SnapshotBytes) / float64(simStats.SnapshotFrames)
+	}
+	return RoomStats{
+		ID:               r.name,
+		Name:             r.name,
+		Map:              r.mapName,
+		Mode:             r.mode,
+		Players:          players,
+		Bots:             len(r.bots),
+		MaxPlayers:       r.maxPlayers,
+		Status:           status,
+		Queue:            queue,
+		Inputs:           simStats.Inputs,
+		Rejected:         simStats.Rejected,
+		Tick:             simStats.Tick,
+		TickMs:           tick,
+		TxBytes:          r.txBytes.Load(),
+		TxMessages:       r.txMessages.Load(),
+		OutboundFrames:   simStats.OutboundFrames,
+		OutboundBytes:    simStats.OutboundBytes,
+		SnapshotFrames:   simStats.SnapshotFrames,
+		SnapshotBytes:    simStats.SnapshotBytes,
+		SnapshotMaxBytes: simStats.SnapshotMaxBytes,
+		SnapshotAvgBytes: avgSnap,
+		AuthorityFrames:  simStats.AuthorityFrames,
+	}
 }
