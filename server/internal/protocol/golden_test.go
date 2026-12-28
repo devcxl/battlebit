@@ -1,0 +1,380 @@
+package protocol
+
+import (
+	"bytes"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"math"
+	"os"
+	"path/filepath"
+	"runtime"
+	"testing"
+)
+
+type goldenFile struct {
+	ProtocolVersion uint32         `json:"protocolVersion"`
+	Vectors         []goldenVector `json:"vectors"`
+}
+
+type goldenVector struct {
+	Name       string          `json:"name"`
+	Kind       string          `json:"kind"`
+	Value      json.RawMessage `json:"value"`
+	Baseline   json.RawMessage `json:"baseline,omitempty"`
+	EncodedHex string          `json:"encodedHex"`
+}
+
+func goldenPath(t *testing.T) string {
+	t.Helper()
+	_, file, _, ok := runtime.Caller(0)
+	if !ok {
+		t.Fatal("cannot resolve runtime caller for golden path")
+	}
+	return filepath.Join(filepath.Dir(file), "..", "..", "..", "shared", "protocol", "golden.json")
+}
+
+func mustRaw(t *testing.T, v any) json.RawMessage {
+	t.Helper()
+	b, err := json.Marshal(v)
+	if err != nil {
+		t.Fatalf("marshal golden value: %v", err)
+	}
+	return b
+}
+
+func goldenSourceVectors(t *testing.T) []goldenVector {
+	t.Helper()
+	keyframeEntities := []EntityState{
+		{
+			ID: 1, Pos: Vec3{X: 10.25, Y: 1.5, Z: -20.75},
+			Yaw: math.Pi / 2, Pitch: -20 * math.Pi / 180,
+			Vel:    Vec3{X: 1.5, Y: 0, Z: -2.25},
+			Health: 100, Armor: 50, Team: 1, Anim: 2, Flags: 0x0101,
+		},
+		{
+			ID: 300, Pos: Vec3{X: -5.125, Y: 0, Z: 100},
+			Yaw: -math.Pi / 2, Pitch: 20 * math.Pi / 180,
+			Vel:    Vec3{X: 0, Y: 0, Z: 0},
+			Health: 25, Armor: 0, Team: 2, Anim: 4, Flags: 0x0002,
+		},
+		{
+			ID: 900, Pos: Vec3{X: 0, Y: 0, Z: 0},
+			Yaw: 0, Pitch: 0, Vel: Vec3{X: 0, Y: 0, Z: 0},
+			Health: 0, Armor: 0, Team: 0, Anim: 0, Flags: 0,
+		},
+	}
+	keyframe := Snapshot{Tick: 100, Entities: keyframeEntities, Removed: []uint32{}}
+	deltaEntities := []EntityState{
+		{
+			ID: 1, Pos: Vec3{X: 12.5, Y: 2.0, Z: -24.0},
+			Yaw: 0, Pitch: 10 * math.Pi / 180,
+			Vel:    Vec3{X: 1.5, Y: 0, Z: -2.25},
+			Health: 80, Armor: 50, Team: 1, Anim: 3, Flags: 0x0101,
+		},
+		{
+			ID: 777, Pos: Vec3{X: 3.0, Y: 0.5, Z: 7.25},
+			Yaw: -math.Pi / 2, Pitch: 0.1,
+			Vel:    Vec3{X: 0, Y: 1.25, Z: 0},
+			Health: 100, Armor: 25, Team: 1, Anim: 1, Flags: 0x0004,
+		},
+		keyframeEntities[2],
+	}
+	delta := Snapshot{Tick: 101, Entities: deltaEntities, Removed: []uint32{300}}
+
+	inputForward := ClientInput{Seq: 1, ClientTick: 60, MoveX: 0, MoveZ: -1, Yaw: 0, Pitch: 0, Buttons: ButtonFire}
+	inputLook := ClientInput{
+		Seq: 2, ClientTick: 120, MoveX: 0.5, MoveZ: -0.5,
+		Yaw: math.Pi / 2, Pitch: 20 * math.Pi / 180,
+		Buttons: ButtonSprint | ButtonJump,
+	}
+	handshake := Handshake{
+		Version: 1, AccessToken: "test-access-token", ClientVersion: "0.2.0",
+		Capabilities: 7, Nonce: 42,
+	}
+	ackOK := HandshakeAck{
+		Accepted: true, ErrorCode: ErrorOK, ProtocolVersion: 1,
+		Message: "ok", ServerTimeMs: 1704067200000,
+	}
+	ackMismatch := HandshakeAck{
+		Accepted: false, ErrorCode: ErrorProtocolVersionMismatch, ProtocolVersion: 1,
+		Message: "protocol version mismatch: client=2 server=1", ServerTimeMs: 1704067200000,
+	}
+	eventShot := Event{
+		Kind: EventShotFired, Tick: 12345, ActorID: 42, TargetID: 7,
+		Param1: 47, Param2: 3, Value: 12.5,
+	}
+	eventChat := Event{Kind: EventChat, Tick: 12346, ActorID: 42, Text: "hello 世界"}
+	errMsg := ErrorMessage{Code: ErrorProtocolVersionMismatch, Message: "protocol version mismatch"}
+
+	deltaBytes, err := EncodeSnapshotDelta(keyframe, delta)
+	if err != nil {
+		t.Fatalf("encode delta: %v", err)
+	}
+	return []goldenVector{
+		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
+		{Name: "handshake_ack_ok", Kind: "handshake_ack", Value: mustRaw(t, ackOK), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackOK))},
+		{Name: "handshake_ack_version_mismatch", Kind: "handshake_ack", Value: mustRaw(t, ackMismatch), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackMismatch))},
+		{Name: "error_message", Kind: "error", Value: mustRaw(t, errMsg), EncodedHex: hex.EncodeToString(EncodeErrorMessage(errMsg))},
+		{Name: "event_shot_fired", Kind: "event", Value: mustRaw(t, eventShot), EncodedHex: hex.EncodeToString(EncodeEvent(eventShot))},
+		{Name: "event_chat", Kind: "event", Value: mustRaw(t, eventChat), EncodedHex: hex.EncodeToString(EncodeEvent(eventChat))},
+		{Name: "input_move_forward", Kind: "input", Value: mustRaw(t, inputForward), EncodedHex: hex.EncodeToString(EncodeInput(inputForward))},
+		{Name: "input_look_around", Kind: "input", Value: mustRaw(t, inputLook), EncodedHex: hex.EncodeToString(EncodeInput(inputLook))},
+		{Name: "snapshot_keyframe", Kind: "snapshot_keyframe", Value: mustRaw(t, keyframe), EncodedHex: hex.EncodeToString(EncodeSnapshot(keyframe))},
+		{
+			Name: "snapshot_delta", Kind: "snapshot_delta",
+			Value: mustRaw(t, delta), Baseline: mustRaw(t, keyframe),
+			EncodedHex: hex.EncodeToString(deltaBytes),
+		},
+	}
+}
+
+// TestUpdateGolden regenerates shared/protocol/golden.json when UPDATE_GOLDEN=1.
+// Only use after an intentional, reviewed protocol change; both Go and TS tests
+// must still pass against the updated file.
+func TestUpdateGolden(t *testing.T) {
+	if os.Getenv("UPDATE_GOLDEN") != "1" {
+		t.Skip("set UPDATE_GOLDEN=1 to regenerate shared/protocol/golden.json")
+	}
+	file := goldenFile{
+		ProtocolVersion: ProtocolVersion,
+		Vectors:         goldenSourceVectors(t),
+	}
+	b, err := json.MarshalIndent(file, "", "  ")
+	if err != nil {
+		t.Fatalf("marshal golden file: %v", err)
+	}
+	b = append(b, '\n')
+	path := goldenPath(t)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatalf("mkdir golden dir: %v", err)
+	}
+	if err := os.WriteFile(path, b, 0o644); err != nil {
+		t.Fatalf("write golden file: %v", err)
+	}
+	t.Logf("wrote %s (%d vectors)", path, len(file.Vectors))
+}
+
+func loadGolden(t *testing.T) goldenFile {
+	t.Helper()
+	b, err := os.ReadFile(goldenPath(t))
+	if err != nil {
+		t.Fatalf("read golden file: %v", err)
+	}
+	var file goldenFile
+	if err := json.Unmarshal(b, &file); err != nil {
+		t.Fatalf("unmarshal golden file: %v", err)
+	}
+	return file
+}
+
+func TestGoldenVectors(t *testing.T) {
+	file := loadGolden(t)
+	if file.ProtocolVersion != ProtocolVersion {
+		t.Fatalf("golden protocolVersion = %d, code = %d", file.ProtocolVersion, ProtocolVersion)
+	}
+	if len(file.Vectors) == 0 {
+		t.Fatal("golden file has no vectors")
+	}
+	for _, vec := range file.Vectors {
+		vec := vec
+		t.Run(vec.Name, func(t *testing.T) {
+			wantBytes, err := hex.DecodeString(vec.EncodedHex)
+			if err != nil {
+				t.Fatalf("decode golden hex: %v", err)
+			}
+			switch vec.Kind {
+			case "handshake":
+				var v Handshake
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeHandshake(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeHandshake(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertHandshakeEqual(t, dec, v)
+				if got := EncodeHandshake(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "handshake_ack":
+				var v HandshakeAck
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeHandshakeAck(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeHandshakeAck(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded ack = %+v, want %+v", dec, v)
+				}
+				if got := EncodeHandshakeAck(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "error":
+				var v ErrorMessage
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeErrorMessage(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeErrorMessage(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded error = %+v, want %+v", dec, v)
+				}
+				if got := EncodeErrorMessage(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "event":
+				var v Event
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeEvent(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeEvent(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertEventEqual(t, dec, v)
+				if got := EncodeEvent(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "input":
+				var v ClientInput
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeInput(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeInput(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertInputApprox(t, dec, v)
+				if got := EncodeInput(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "snapshot_keyframe":
+				var v Snapshot
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeSnapshot(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeSnapshot(wantBytes, nil)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertSnapshotApprox(t, dec, v)
+				if got := EncodeSnapshot(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "snapshot_delta":
+				var base, v Snapshot
+				mustUnmarshal(t, vec.Baseline, &base)
+				mustUnmarshal(t, vec.Value, &v)
+				got, err := EncodeSnapshotDelta(base, v)
+				if err != nil {
+					t.Fatalf("encode delta: %v", err)
+				}
+				if !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeSnapshot(wantBytes, &base)
+				if err != nil {
+					t.Fatalf("decode delta: %v", err)
+				}
+				assertSnapshotApprox(t, dec, v)
+				gotAgain, err := EncodeSnapshotDelta(base, dec)
+				if err != nil {
+					t.Fatalf("re-encode delta: %v", err)
+				}
+				if !bytes.Equal(gotAgain, wantBytes) {
+					t.Fatalf("re-encode delta mismatch\n got %x\nwant %x", gotAgain, wantBytes)
+				}
+			default:
+				t.Fatalf("unknown golden kind %q", vec.Kind)
+			}
+		})
+	}
+}
+
+func mustUnmarshal(t *testing.T, raw json.RawMessage, out any) {
+	t.Helper()
+	if err := json.Unmarshal(raw, out); err != nil {
+		t.Fatalf("unmarshal golden value: %v", err)
+	}
+}
+
+const decodeTolerance = 0.01
+
+func approx(a, b float64) bool {
+	return math.Abs(a-b) <= decodeTolerance
+}
+
+func assertHandshakeEqual(t *testing.T, got, want Handshake) {
+	t.Helper()
+	if got != want {
+		t.Fatalf("handshake = %+v, want %+v", got, want)
+	}
+}
+
+func assertEventEqual(t *testing.T, got, want Event) {
+	t.Helper()
+	if got.Kind != want.Kind || got.Tick != want.Tick || got.ActorID != want.ActorID ||
+		got.TargetID != want.TargetID || got.Text != want.Text ||
+		got.Param1 != want.Param1 || got.Param2 != want.Param2 || got.Value != want.Value {
+		t.Fatalf("event = %+v, want %+v", got, want)
+	}
+}
+
+func assertInputApprox(t *testing.T, got, want ClientInput) {
+	t.Helper()
+	if got.Seq != want.Seq || got.ClientTick != want.ClientTick || got.Buttons != want.Buttons {
+		t.Fatalf("input header = %+v, want %+v", got, want)
+	}
+	if !approx(got.MoveX, want.MoveX) || !approx(got.MoveZ, want.MoveZ) ||
+		!approx(got.Yaw, want.Yaw) || !approx(got.Pitch, want.Pitch) {
+		t.Fatalf("input values = %+v, want %+v", got, want)
+	}
+}
+
+func assertVecApprox(t *testing.T, label string, got, want Vec3) {
+	t.Helper()
+	if !approx(got.X, want.X) || !approx(got.Y, want.Y) || !approx(got.Z, want.Z) {
+		t.Fatalf("%s = %+v, want %+v", label, got, want)
+	}
+}
+
+func assertSnapshotApprox(t *testing.T, got, want Snapshot) {
+	t.Helper()
+	if got.Tick != want.Tick {
+		t.Fatalf("snapshot tick = %d, want %d", got.Tick, want.Tick)
+	}
+	if len(got.Removed) != len(want.Removed) {
+		t.Fatalf("removed = %v, want %v", got.Removed, want.Removed)
+	}
+	for i := range want.Removed {
+		if got.Removed[i] != want.Removed[i] {
+			t.Fatalf("removed = %v, want %v", got.Removed, want.Removed)
+		}
+	}
+	if len(got.Entities) != len(want.Entities) {
+		t.Fatalf("entity count = %d, want %d", len(got.Entities), len(want.Entities))
+	}
+	for i := range want.Entities {
+		g, w := got.Entities[i], want.Entities[i]
+		if g.ID != w.ID || g.Health != w.Health || g.Armor != w.Armor ||
+			g.Team != w.Team || g.Anim != w.Anim || g.Flags != w.Flags {
+			t.Fatalf("entity[%d] = %+v, want %+v", i, g, w)
+		}
+		assertVecApprox(t, fmt.Sprintf("entity[%d].pos", i), g.Pos, w.Pos)
+		assertVecApprox(t, fmt.Sprintf("entity[%d].vel", i), g.Vel, w.Vel)
+		if !approx(g.Yaw, w.Yaw) || !approx(g.Pitch, w.Pitch) {
+			t.Fatalf("entity[%d] angles = (%f,%f), want (%f,%f)", i, g.Yaw, g.Pitch, w.Yaw, w.Pitch)
+		}
+	}
+}
