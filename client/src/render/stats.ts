@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { trianglesOf, type BuiltWorld, type WorldRenderable } from './chunk-builder';
+import { trianglesOf, updateTerrainLod, type BuiltWorld, type WorldRenderable } from './chunk-builder';
 import type { QualityPreference, QualityTier } from './quality';
 import { POST_PROCESS_BUDGET_MS } from './postprocess';
 
@@ -125,6 +125,7 @@ export function computeFrameStats(
 ): RenderStats {
   camera.updateMatrixWorld();
   camera.updateProjectionMatrix();
+  updateTerrainLod(world, camera);
   const projScreen = new THREE.Matrix4().multiplyMatrices(
     camera.projectionMatrix,
     camera.matrixWorldInverse,
@@ -141,38 +142,39 @@ export function computeFrameStats(
   let visibleInstances = 0;
   let visibleInstancedMeshes = 0;
   let visibleChunks = 0;
-  let totalTerrain = 0;
-  let totalStatic = 0;
-  let totalDestructible = 0;
-  let totalInstanced = 0;
 
-  for (const chunk of world.chunks) {
-    let chunkVisible = false;
-    for (const renderable of chunk.renderables) {
-      const kind = renderable.userData.kind as string | undefined;
-      if (kind === 'terrain') totalTerrain += 1;
-      else if (kind === 'static') totalStatic += 1;
-      else if (kind === 'destructible') totalDestructible += 1;
-      else if (kind === 'instanced') totalInstanced += 1;
-      if (!renderable.visible) continue;
+  for (const renderable of world.renderables) {
+    const kind = renderable.userData.kind as string | undefined;
+    if (!renderable.visible) continue;
 
-      renderable.updateMatrixWorld(true);
-      const out = transformSphere(renderable, renderable.matrixWorld, sphere);
-      if (!out || !frustum.intersectsSphere(out)) continue;
+    renderable.updateMatrixWorld(true);
+    const out = transformSphere(renderable, renderable.matrixWorld, sphere);
+    if (!out || !frustum.intersectsSphere(out)) continue;
 
-      visibleRenderables += 1;
-      chunkVisible = true;
-      visibleTriangles += renderableTriangles(renderable);
-      if (kind === 'terrain') visibleTerrain += 1;
-      else if (kind === 'static') visibleStatic += 1;
-      else if (kind === 'destructible') visibleDestructible += 1;
-      else if (kind === 'instanced') {
-        visibleInstanced += 1;
-        visibleInstancedMeshes += 1;
-        if (renderable instanceof THREE.InstancedMesh) visibleInstances += renderable.count;
-      }
+    visibleRenderables += 1;
+    visibleTriangles += renderableTriangles(renderable);
+    if (kind === 'terrain') visibleTerrain += 1;
+    else if (kind === 'static') visibleStatic += 1;
+    else if (kind === 'destructible') visibleDestructible += 1;
+    else if (kind === 'instanced') {
+      visibleInstanced += 1;
+      visibleInstancedMeshes += 1;
+      if (renderable instanceof THREE.InstancedMesh) visibleInstances += renderable.count;
     }
-    if (chunkVisible) visibleChunks += 1;
+  }
+
+  // chunk 可见性按逻辑 chunk 包围盒（2km 地形按 tile 合并渲染，仍按 256 chunk 统计）。
+  const minY = world.package.bounds.min[1];
+  const maxY = world.package.bounds.max[1];
+  const chunkBox = new THREE.Box3();
+  for (const chunk of world.chunks) {
+    chunkBox.min.set(chunk.origin[0], minY, chunk.origin[2]);
+    chunkBox.max.set(
+      chunk.origin[0] + world.package.chunkSize,
+      maxY,
+      chunk.origin[2] + world.package.chunkSize,
+    );
+    if (frustum.intersectsBox(chunkBox)) visibleChunks += 1;
   }
 
   const materials = Array.from(world.materialCache.keys()).sort();

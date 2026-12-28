@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { buildCameraPresets } from './camera-presets';
-import { buildWorld, disposeBuiltWorld, type BuiltWorld } from './chunk-builder';
+import { buildWorld, disposeBuiltWorld, updateTerrainLod, type BuiltWorld } from './chunk-builder';
+import { createWorldLightRig, WORLD_LIGHTING } from './lighting';
+import { buildSceneEnvironment, type SceneEnvironment } from './scene-dressing';
 import {
   DEBUG_LAYER_IDS,
   DebugOverlay,
@@ -370,6 +372,7 @@ export class WorldRenderer {
   private readonly scene!: THREE.Scene;
   private readonly camera!: THREE.PerspectiveCamera;
   private readonly built!: BuiltWorld;
+  private readonly environment!: SceneEnvironment;
   private readonly controls!: OrbitCameraController;
   private readonly light!: THREE.DirectionalLight;
   private readonly debugOverlay!: DebugOverlay;
@@ -471,7 +474,7 @@ export class WorldRenderer {
       this.renderer.shadowMap.autoUpdate = false;
       this.renderer.info.autoReset = false;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      this.renderer.toneMappingExposure = 1.0;
+      this.renderer.toneMappingExposure = WORLD_LIGHTING.toneMappingExposure;
       this.renderer.domElement.style.display = 'block';
       this.renderer.domElement.style.width = '100%';
       this.renderer.domElement.style.height = '100%';
@@ -479,24 +482,19 @@ export class WorldRenderer {
       container.appendChild(this.renderer.domElement);
 
       this.scene = new THREE.Scene();
-      this.scene.background = new THREE.Color(0x9db7d4);
-      this.scene.fog = new THREE.Fog(0x9db7d4, mapSize * 0.45, mapSize * 1.55);
+      this.scene.background = new THREE.Color(WORLD_LIGHTING.skyHorizon);
+      this.scene.fog = new THREE.Fog(
+        WORLD_LIGHTING.fogColor,
+        mapSize * 0.45,
+        mapSize * 1.85,
+      );
       this.scene.add(this.built.group);
+      this.environment = buildSceneEnvironment(pkg);
+      this.scene.add(this.environment.group);
 
-      const hemi = new THREE.HemisphereLight(0xdfeeff, 0x40352b, 1.3);
-      this.scene.add(hemi);
-      this.light = new THREE.DirectionalLight(0xfff2dd, 2.4);
-      this.light.position.set(100, 160, 70);
-      this.light.castShadow = true;
-      this.light.shadow.mapSize.set(2048, 2048);
-      this.light.shadow.camera.left = -60;
-      this.light.shadow.camera.right = 60;
-      this.light.shadow.camera.top = 60;
-      this.light.shadow.camera.bottom = -60;
-      this.light.shadow.camera.near = 10;
-      this.light.shadow.camera.far = 420;
-      this.light.shadow.bias = -0.0005;
-      this.light.shadow.normalBias = 0.02;
+      const rig = createWorldLightRig();
+      this.scene.add(rig.hemi);
+      this.light = rig.sun;
       this.scene.add(this.light);
       this.scene.add(this.light.target);
 
@@ -964,6 +962,7 @@ export class WorldRenderer {
           height: this.height,
           pixelRatio: this.pixelRatio,
           bloom: settings.bloom,
+          fxaa: true,
         });
       }
       this.postProcess.setBloom(settings.bloom);
@@ -1355,6 +1354,8 @@ export class WorldRenderer {
     });
     this.frameIndex += 1;
 
+    updateTerrainLod(this.built, this.camera);
+    this.environment.update(this.camera);
     this.renderer.info.reset();
     const usePost =
       this.effectiveSettings.postProcess &&
@@ -1504,6 +1505,7 @@ export class WorldRenderer {
     window.removeEventListener('keydown', this.onDebugKeyDown);
     this.controls.dispose();
     this.debugOverlay.dispose();
+    this.environment.dispose();
     this.postProcess?.dispose();
     this.postProcess = null;
     this.weaponLayer.dispose();
