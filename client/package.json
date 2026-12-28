@@ -10,9 +10,11 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest",
     "test:e2e": "playwright test",
-    "test:e2e:audio": "playwright test --config playwright.audio.config.ts"
+    "test:e2e:audio": "playwright test --config playwright.audio.config.ts",
+    "test:e2e:voice": "playwright test --config playwright.voice.config.ts"
   },
   "dependencies": {
+    "@shiguredo/rnnoise-wasm": "^2025.1.5",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "three": "^0.185.1"

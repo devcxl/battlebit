@@ -337,6 +337,32 @@
         "removed": []
       },
       "encodedHex": "06650000006400000001002c010000020001000000970020030080000000faff0000618e500309030000ff01c00000200000d0010000c03d880000a0000000641901010400"
+    },
+    {
+      "name": "voice_frame_spatial",
+      "kind": "voice_frame",
+      "value": {
+        "channel": 0,
+        "frameType": 0,
+        "seq": 100,
+        "timestamp": 48960,
+        "speakerId": 7,
+        "payloadHex": "f8fffe0102"
+      },
+      "encodedHex": "08400600f40b0070005000f8fffe0102"
+    },
+    {
+      "name": "voice_frame_squad",
+      "kind": "voice_frame",
+      "value": {
+        "channel": 1,
+        "frameType": 0,
+        "seq": 65530,
+        "timestamp": 4294960000,
+        "speakerId": 42,
+        "payloadHex": "00"
+      },
+      "encodedHex": "08a1ff0f38feffaf02100000"
     }
   ]
 }

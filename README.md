@@ -22,6 +22,13 @@ go test ./...
 go build ./...
 ```
 
+## 语音客户端（T39）
+
+- 浏览器语音链路：麦克风 → AudioWorklet 48kHz 单声道 PCM → RNNoise WASM（默认开启可关，失败回退原生降噪）→ WebCodecs Opus 20ms 24–32kbps → 语音帧 / 每说话者自适应 jitter buffer（60–80ms 目标、150ms 上限）→ Web Audio 播放。当前使用本地 loopback / BroadcastChannel 模拟传输，服务端路由由 T40 接入。
+- 实现与协议见 `docs/dev/voice-client.md`、`docs/dev/protocol.md` §4.5；页内「语音」面板可启用/测试，双标签页可互听。
+- 真实浏览器 E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:voice`（假麦克风设备）。
+- RNNoise 许可：BSD-3-Clause，经 `@shiguredo/rnnoise-wasm`（Apache-2.0）分发并动态加载 WASM。
+
 ## 本地账号认证
 
 - 密码：Argon2id（PHC 格式存 `t_user_identity.password_hash`）；本地用户名只存 SHA-256 哈希。

@@ -26,6 +26,7 @@ const (
 	MessageClientInput    MessageType = 5
 	MessageSnapshot       MessageType = 6
 	MessageAuthorityState MessageType = 7
+	MessageVoice          MessageType = 8
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

@@ -6,3 +6,4 @@ export * from './snapshot';
 export * from './authority-state';
 export * from './protobuf';
 export * from './messages';
+export * from './voice';

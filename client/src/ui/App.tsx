@@ -20,6 +20,7 @@ import {
   type User,
 } from '../auth/api';
 import { AudioControls } from '../audio/AudioControls';
+import { VoicePanel } from '../voice/VoicePanel';
 
 type HealthState = 'checking' | 'ok' | 'unavailable';
 type AuthState =
@@ -297,6 +298,7 @@ export function App() {
 
         <NetPanel authenticated={auth.status === 'authenticated'} />
         <AudioControls />
+        <VoicePanel />
       </section>
 
       {world.status === 'ready' && (

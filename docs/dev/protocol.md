@@ -60,6 +60,7 @@
 | 5 | `ClientInput` | 位压缩二进制 | C → S | datagram（WS 回退走可靠） |
 | 6 | `Snapshot` | 位压缩二进制 | S → C | datagram（关键帧/WS 走可靠） |
 | 7 | `AuthorityState` | 位压缩二进制 | S → C | datagram（仅本国玩家，20Hz） |
+| 8 | `VoiceFrame` | 位压缩小包头 + Opus 载荷 | 双向 | WebTransport datagram（WS 回退为二进制消息） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -176,6 +177,27 @@ per updated entity:
 - 解码器以基线重建**完整合并状态**（按 `id` 升序），并回填 `removed`；delta 帧必须带匹配 `baselineTick` 的基线，否则报错。
 - `tick` 必须大于基线 `tick`；周期性关键帧用于丢包/新加入恢复。
 
+### 4.5 `VoiceFrame`（类型 8，11 字节头 + Opus 载荷）
+
+语音帧采用自定义小包头（LSB-first 位压缩），载荷为 WebCodecs `AudioEncoder('opus')` 输出的 20ms 单声道帧（不转码、不混音）。同一帧格式同时用于 WebTransport datagram 与 WebSocket 回退二进制消息（一个消息 = 一帧完整语音帧，无长度前缀）。
+
+| 顺序 | 位宽 | 字段 | 说明 |
+| --- | --- | --- | --- |
+| 1 | 8 | type | 固定 8 |
+| 2 | 2 | `channel` | 0 = 空间语音（spatial，25m）；1 = 小队语音（squad，全图） |
+| 3 | 2 | `frameType` | 0 = Opus（保留其它值，只追加） |
+| 4 | 16 | `seq` | 说话者语音包序号（uint16 回绕）；接收端按 seq 排序/过期丢弃 |
+| 5 | 32 | `timestamp` | 48kHz 采样位置（uint32 回绕），20ms 帧步进 960 |
+| 6 | 16 | `speakerId` | 说话者实体/玩家 id（uint16） |
+| 7 | 10 | `payloadLength` | 载荷字节数，0–1000（单 datagram ≤1024B 约束） |
+| 8 | 2 | reserved | 固定 0（保持载荷字节对齐） |
+| 9 | 8×N | `payload` | Opus 帧字节（N = payloadLength） |
+
+- 头固定 11 字节（88 bit），载荷紧随其后；解码拒绝未知 `channel`/`frameType`、非零 reserved、长度不匹配、超限载荷与非 8 类型首字节。
+- 编码器输入 48kHz 单声道 20ms PCM（960 样本），Opus 码率 24–32kbps 可配（默认 28kbps）。`AudioEncoder` 可能不保证 1 次 `encode()` 严格对应 1 个 chunk，帧序号/时间戳由客户端按输出 chunk 维护。
+- 传输：WebTransport 走 datagram（单包 ≤1000B 载荷）；WebTransport 不可用时整连接回退 WS，每帧封装为一条二进制 WS 消息（同帧格式、同 seq）。接收端对过期/重复 seq 丢弃，抖动缓冲按 seq 排序，丢包用上一帧衰减隐藏、不重传。
+- Go：`EncodeVoiceFrame` / `DecodeVoiceFrame`；TS：`encodeVoiceFrame` / `decodeVoiceFrame`，以及 `encodeVoiceDatagram` / `encodeVoiceWsMessage` 等封装 helper。Go/TS 共享 golden 向量（`voice_frame_spatial`、`voice_frame_squad`）。
+
 ## 5. 事件与控制消息（Protobuf）
 
 ### 5.1 `Error`（类型 3）
@@ -213,7 +235,7 @@ per updated entity:
 
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天事件、两条输入、关键帧快照、AuthorityState、delta 快照。每个向量记录规范化输入值（`value`，delta 另含 `baseline`）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天事件、两条输入、关键帧快照、AuthorityState、delta 快照、语音帧（spatial/squad）。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。
