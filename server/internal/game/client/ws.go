@@ -53,6 +53,8 @@ type wsClientTransport struct {
 	wg       sync.WaitGroup
 
 	heartbeats atomic.Uint64
+	bytesSent  atomic.Uint64
+	bytesRecv  atomic.Uint64
 	opts       Options
 
 	closeOnce sync.Once
@@ -78,6 +80,8 @@ func (t *wsClientTransport) Start(opts Options) {
 
 func (t *wsClientTransport) Incoming() <-chan inbound { return t.incoming }
 func (t *wsClientTransport) Heartbeats() uint64       { return t.heartbeats.Load() }
+func (t *wsClientTransport) BytesSent() uint64        { return t.bytesSent.Load() }
+func (t *wsClientTransport) BytesReceived() uint64    { return t.bytesRecv.Load() }
 
 func (t *wsClientTransport) deliver(in inbound) bool {
 	select {
@@ -102,6 +106,7 @@ func (t *wsClientTransport) readLoop() {
 			t.deliver(inbound{err: errors.New("unexpected text frame from server")})
 			return
 		}
+		t.bytesRecv.Add(uint64(len(data)))
 		if len(data) == 0 {
 			t.heartbeats.Add(1)
 			if !t.opts.DisableAutoHeartbeat {
@@ -120,7 +125,11 @@ func (t *wsClientTransport) readLoop() {
 func (t *wsClientTransport) SendReliable(ctx context.Context, frame []byte) error {
 	t.writeMu.Lock()
 	defer t.writeMu.Unlock()
-	return t.conn.Write(ctx, websocket.MessageBinary, frame)
+	if err := t.conn.Write(ctx, websocket.MessageBinary, frame); err != nil {
+		return err
+	}
+	t.bytesSent.Add(uint64(len(frame)))
+	return nil
 }
 
 func (t *wsClientTransport) SendDatagram(ctx context.Context, frame []byte) error {

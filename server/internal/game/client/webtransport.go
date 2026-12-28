@@ -128,6 +128,8 @@ type wtClientTransport struct {
 	opts     Options
 
 	heartbeats atomic.Uint64
+	bytesSent  atomic.Uint64
+	bytesRecv  atomic.Uint64
 	closeOnce  sync.Once
 }
 
@@ -146,6 +148,8 @@ func newWTClientTransport(wt *webtransport.Transport, sess *webtransport.Session
 func (t *wtClientTransport) Name() string             { return "webtransport" }
 func (t *wtClientTransport) Incoming() <-chan inbound { return t.incoming }
 func (t *wtClientTransport) Heartbeats() uint64       { return t.heartbeats.Load() }
+func (t *wtClientTransport) BytesSent() uint64        { return t.bytesSent.Load() }
+func (t *wtClientTransport) BytesReceived() uint64    { return t.bytesRecv.Load() }
 
 func (t *wtClientTransport) Start(opts Options) {
 	t.opts = opts
@@ -183,6 +187,7 @@ func (t *wtClientTransport) reliableLoop() {
 			}
 			return
 		}
+		t.bytesRecv.Add(uint64(len(frame)))
 		if len(frame) == 0 {
 			t.handleHeartbeat()
 			continue
@@ -203,6 +208,7 @@ func (t *wtClientTransport) datagramLoop() {
 			}
 			return
 		}
+		t.bytesRecv.Add(uint64(len(data)))
 		if len(data) == 0 {
 			t.handleHeartbeat()
 			continue
@@ -221,11 +227,19 @@ func (t *wtClientTransport) SendReliable(ctx context.Context, frame []byte) erro
 	} else {
 		_ = t.stream.SetWriteDeadline(time.Now().Add(5 * time.Second))
 	}
-	return writeAll(t.stream, appendReliableFrame(nil, frame))
+	if err := writeAll(t.stream, appendReliableFrame(nil, frame)); err != nil {
+		return err
+	}
+	t.bytesSent.Add(uint64(len(frame) + reliableHeaderSize))
+	return nil
 }
 
 func (t *wtClientTransport) SendDatagram(ctx context.Context, frame []byte) error {
-	return t.sess.SendDatagram(frame)
+	if err := t.sess.SendDatagram(frame); err != nil {
+		return err
+	}
+	t.bytesSent.Add(uint64(len(frame)))
+	return nil
 }
 
 func (t *wtClientTransport) Close() error {
