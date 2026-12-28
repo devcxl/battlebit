@@ -15,14 +15,14 @@ import {
 
 describe('T23 engineer tool protocol', () => {
   it('uses append-only message/event numbers', () => {
-    expect(MessageType.ToolCommand).toBe(19);
-    expect(MessageType.ToolState).toBe(20);
-    expect(EventKind.RPGExploded).toBe(33);
-    expect(EventKind.AmmoVariantChanged).toBe(34);
-    expect(EventKind.RepairState).toBe(35);
-    expect(EventKind.ToolDenied).toBe(36);
+    expect(MessageType.ToolCommand).toBe(23);
+    expect(MessageType.ToolState).toBe(24);
+    expect(EventKind.RPGExploded).toBe(35);
+    expect(EventKind.AmmoVariantChanged).toBe(36);
+    expect(EventKind.RepairState).toBe(37);
+    expect(EventKind.ToolDenied).toBe(38);
     expect(MessageType.ToolCommand).toBeGreaterThan(MessageType.VehicleCommand);
-    expect(EventKind.ToolDenied).toBeGreaterThan(EventKind.VehicleSpawned);
+    expect(EventKind.ToolDenied).toBeGreaterThan(EventKind.MarkerRejected);
   });
 
   it('round-trips ToolCommand select variant and repair requests', () => {

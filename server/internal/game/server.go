@@ -79,7 +79,7 @@ func NewServer(cfg Config) (*Server, error) {
 	reporter := newMatchReporter(normalized.MatchReportURL, normalized.MatchReportToken,
 		normalized.MatchReportAttempts, normalized.MatchReportRetryBase,
 		normalized.MatchReportRetryMax, normalized.MatchReportHTTPTimeout, nil)
-	pool, err := newRoomPool(normalized.RoomPool, normalized.MapPath, normalized.WeaponsPath, normalized.RulesPath, normalized.Rules, normalized.DestructionPath, normalized.Destruction, normalized.ClassesPath, normalized.SimSeed, normalized.Placeholders, normalized.RoomInputLimits, normalized.RoomAOI, reporter)
+	pool, err := newRoomPool(normalized.RoomPool, normalized.MapPath, normalized.WeaponsPath, normalized.RulesPath, normalized.Rules, normalized.DestructionPath, normalized.Destruction, normalized.ClassesPath, normalized.SimSeed, normalized.Placeholders, normalized.RoomInputLimits, normalized.RoomAOI, normalized.RoomChat, normalized.RoomMarker, reporter)
 	if err != nil {
 		reporter.Close()
 		return nil, fmt.Errorf("init room pool: %w", err)

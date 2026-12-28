@@ -4,7 +4,7 @@
 - 事实基线：`docs/dev/research/battlebit-facts.md` §2（Engineer 独占 RPG-7、维修工具、C4 与反载具雷）；数值缺口全部标注为**可调设计参数**
 - 配置数据：`shared/data/engineer.json`（RPG-7 与 HEAT/FRAG/TANDEM 变体、维修工具）、`shared/data/vehicles-damage.json`（通用 L-Armor/H-Armor 伤害表与弹药穿透倍率）
 - 服务端：`server/internal/engineer`（配置严格加载/校验、变体衰减、RPG 投射物步进）、`server/internal/vehicles`（`DamageTable` 通用载具伤害接口）、`server/internal/room`（`room_engineer.go` 权威工具/投射物/爆炸/维修/审计/确定性、`room_vehicles.go` 载具伤害接入）、`server/internal/destruction`（`RepairPart`、`Occluded`）、`server/internal/game`（`MessageToolCommand` → `Room.RequestToolCommand`）
-- 协议：`server/internal/protocol/engineer.go`、`client/src/protocol/engineer.ts`、`shared/protocol/golden.json`、`docs/dev/protocol.md`（消息 19/20、事件 33–36）
+- 协议：`server/internal/protocol/engineer.go`、`client/src/protocol/engineer.ts`、`shared/protocol/golden.json`、`docs/dev/protocol.md`（消息 23/24、事件 35–38）
 - 客户端：`client/src/combat/engineer.ts`（共享配置、伤害预览、拒绝原因标签）、`client/src/combat/effects.ts`（RPG 爆炸/变体/维修 HUD 与音效事件）、`client/src/audio/event-mapping.ts`、`client/src/net/game-client.ts`（ToolState 解码、ToolCommand 发送、G/V 键）、`client/src/ui/EngineerHud.tsx`（嵌入 `NetPanel`）
 
 ## 1. RPG-7 与弹药变体（`shared/data/engineer.json`）
@@ -50,7 +50,7 @@ RPG-7 作为**工程兵专属装备槽**（`classes.json` engineer.gadgets 含 `
 
 - 输入：工程兵装备 `rpg7` 时 `ButtonUseGadget`（bit9 按下沿）发射当前变体，`ButtonReload` 装填（由工程兵工具逻辑消费，不触发主武器换弹）；`MessageToolCommand{action=0}` 切换变体（`variant`）。切换/发射/装填均受冷却校验（切换设置 `FireTimer=switchTime`，发射设置 `FireTimer=1/fireRate`，装填耗时 `reloadTime`）。
 - 投射物 `engineer.Projectile`：从玩家眼高沿 `yaw/pitch` 方向以变体初速生成，每 tick 以 `ProjectileSubstep` 固定子步积分重力（`gravity × 9.81 m/s²`）；碰撞检测地图射线（`mapcollision.World.Raycast`）、敌方玩家 AABB 与全部存活载具 AABB，命中或生命周期/射程耗尽即爆炸。客户端不预测弹道，仅视觉回显。
-- 发射广播 `ShotFired`（`param1=200`、`param2=剩余装填`、`value=初速`、`pos/dir`），爆炸广播 `RPGExploded`（`text=变体`、`param2=变体索引`、`value=半径`、`pos=爆心`）。
+- 发射广播 `ShotFired`（`param1=200`、`param2=剩余装填`、`value=初速`、`pos/dir`），爆炸广播 `RPGExploded`（事件 35，`text=变体`、`param2=变体索引`、`value=半径`、`pos=爆心`）。
 - 变体切换成功广播 `AmmoVariantChanged` 并标记 `ToolState` 脏（下一 tick 下发 `ToolState`）；装填复用 `ReloadStarted`/`ReloadFinished`。
 
 ### 1.3 非法输入拒绝与审计

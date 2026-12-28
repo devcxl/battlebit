@@ -332,6 +332,35 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		Kind: EventToolDenied, Tick: 905, ActorID: 7, TargetID: 4,
 		Text: "cooldown", Param1: ToolActionRepair,
 	}
+
+	chatSend := ChatSend{Channel: ChatChannelTeam, Text: "need medic at B"}
+	chatMessage := ChatMessage{
+		Tick: 1235, Channel: ChatChannelSquad, SenderID: 7,
+		Text: "push A now", Team: 1, SquadID: "blue-1", TimestampMs: 1704067200123,
+	}
+	markerReq := MarkerRequest{
+		Action: MarkerActionPlace, MarkerType: MarkerTypeAttack, Scope: MarkerScopeSquad,
+		PosX: 12.5, PosY: 1.25, PosZ: -33.5, Yaw: 0.75, MarkerID: 0,
+	}
+	markerReqDelete := MarkerRequest{
+		Action: MarkerActionDelete, MarkerID: 9,
+	}
+	markerState := MarkerState{
+		Tick: 1236,
+		Markers: []Marker{
+			{
+				ID: 9, OwnerID: 7, Team: 1, SquadID: "blue-1", Type: MarkerTypeEnemy,
+				Scope: MarkerScopeTeam, PosX: -4, PosY: 0.5, PosZ: 8, Yaw: -1.5,
+				CreatedTick: 1200, ExpireTick: 2100,
+			},
+			{
+				ID: 10, OwnerID: 9, Team: 1, SquadID: "blue-1", Type: MarkerTypeDefend,
+				Scope: MarkerScopeSquad, PosX: 1.5, PosY: 0, PosZ: 2.5, Yaw: 0.25,
+				CreatedTick: 1210, ExpireTick: 2110,
+			},
+		},
+	}
+
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
@@ -382,6 +411,11 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "event_ammo_variant_changed", Kind: "event", Value: mustRaw(t, eventAmmoVariantChanged), EncodedHex: hex.EncodeToString(EncodeEvent(eventAmmoVariantChanged))},
 		{Name: "event_repair_state", Kind: "event", Value: mustRaw(t, eventRepairState), EncodedHex: hex.EncodeToString(EncodeEvent(eventRepairState))},
 		{Name: "event_tool_denied", Kind: "event", Value: mustRaw(t, eventToolDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventToolDenied))},
+		{Name: "chat_send", Kind: "chat_send", Value: mustRaw(t, chatSend), EncodedHex: hex.EncodeToString(EncodeChatSend(chatSend))},
+		{Name: "chat_message", Kind: "chat_message", Value: mustRaw(t, chatMessage), EncodedHex: hex.EncodeToString(EncodeChatMessage(chatMessage))},
+		{Name: "marker_request_place", Kind: "marker_request", Value: mustRaw(t, markerReq), EncodedHex: hex.EncodeToString(EncodeMarkerRequest(markerReq))},
+		{Name: "marker_request_delete", Kind: "marker_request", Value: mustRaw(t, markerReqDelete), EncodedHex: hex.EncodeToString(EncodeMarkerRequest(markerReqDelete))},
+		{Name: "marker_state", Kind: "marker_state", Value: mustRaw(t, markerState), EncodedHex: hex.EncodeToString(EncodeMarkerState(markerState))},
 	}
 }
 
@@ -812,6 +846,68 @@ func TestGoldenVectors(t *testing.T) {
 				if got := EncodeToolState(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
+			case "chat_send":
+				var v ChatSend
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeChatSend(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeChatSend(wantBytes)
+				if err != nil {
+					t.Fatalf("decode chat send: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded chat send = %+v, want %+v", dec, v)
+				}
+				if got := EncodeChatSend(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "chat_message":
+				var v ChatMessage
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeChatMessage(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeChatMessage(wantBytes)
+				if err != nil {
+					t.Fatalf("decode chat message: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded chat message = %+v, want %+v", dec, v)
+				}
+				if got := EncodeChatMessage(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "marker_request":
+				var v MarkerRequest
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeMarkerRequest(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeMarkerRequest(wantBytes)
+				if err != nil {
+					t.Fatalf("decode marker request: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded marker request = %+v, want %+v", dec, v)
+				}
+				if got := EncodeMarkerRequest(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "marker_state":
+				var v MarkerState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeMarkerState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeMarkerState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode marker state: %v", err)
+				}
+				assertMarkerStateEqual(t, dec, v)
+				if got := EncodeMarkerState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
 			case "destruction_state":
 				var gv goldenDestructionValue
 				mustUnmarshal(t, vec.Value, &gv)
@@ -1047,6 +1143,21 @@ func assertVehiclesStateEqual(t *testing.T, got, want VehiclesState) {
 			if g.Seats[j] != w.Seats[j] {
 				t.Fatalf("vehicle[%d] seat[%d] = %+v, want %+v", i, j, g.Seats[j], w.Seats[j])
 			}
+		}
+	}
+}
+
+func assertMarkerStateEqual(t *testing.T, got, want MarkerState) {
+	t.Helper()
+	if got.Tick != want.Tick || len(got.Markers) != len(want.Markers) {
+		t.Fatalf("marker state = %+v, want %+v", got, want)
+	}
+	for i := range want.Markers {
+		g, w := got.Markers[i], want.Markers[i]
+		if g.ID != w.ID || g.OwnerID != w.OwnerID || g.Team != w.Team || g.SquadID != w.SquadID ||
+			g.Type != w.Type || g.Scope != w.Scope || g.PosX != w.PosX || g.PosY != w.PosY ||
+			g.PosZ != w.PosZ || g.Yaw != w.Yaw || g.CreatedTick != w.CreatedTick || g.ExpireTick != w.ExpireTick {
+			t.Fatalf("marker[%d] = %+v, want %+v", i, g, w)
 		}
 	}
 }

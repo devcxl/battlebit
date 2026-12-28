@@ -54,7 +54,7 @@ type botState struct {
 	seq      uint32
 }
 
-func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, reporter *matchReporter) (*Room, error) {
+func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, chatCfg simroom.ChatConfig, markerCfg simroom.MarkerConfig, reporter *matchReporter) (*Room, error) {
 	sim, err := simroom.New(simroom.Config{
 		Name:            name,
 		Seed:            seed,
@@ -68,6 +68,8 @@ func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, ru
 		Placeholders:    placeholders,
 		Input:           inputLimits,
 		AOI:             aoiCfg,
+		Chat:            chatCfg,
+		Marker:          markerCfg,
 	})
 	if err != nil {
 		return nil, err
@@ -397,6 +399,14 @@ func (r *Room) requestVehicleCommand(playerID uint32, cmd protocol.VehicleComman
 
 func (r *Room) requestToolCommand(playerID uint32, cmd protocol.ToolCommand) error {
 	return r.sim.RequestToolCommand(playerID, cmd)
+}
+
+func (r *Room) requestChat(playerID, channel uint32, text string) error {
+	return r.sim.RequestChat(playerID, channel, text)
+}
+
+func (r *Room) requestMarker(playerID uint32, req protocol.MarkerRequest) error {
+	return r.sim.RequestMarker(playerID, req)
 }
 
 func (r *Room) memberCount() int {

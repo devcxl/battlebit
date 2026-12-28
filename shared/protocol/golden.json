@@ -936,7 +936,7 @@
         "targetKind": 0,
         "targetText": ""
       },
-      "encodedHex": "13120674616e64656d"
+      "encodedHex": "17120674616e64656d"
     },
     {
       "name": "tool_command_repair",
@@ -948,7 +948,7 @@
         "targetKind": 0,
         "targetText": ""
       },
-      "encodedHex": "1308011804"
+      "encodedHex": "1708011804"
     },
     {
       "name": "tool_state",
@@ -981,7 +981,7 @@
         "targetHealth": 0,
         "targetMaxHealth": 0
       },
-      "encodedHex": "1408011a04727067372204686561742a0a0a0468656174100118052a0a0a0466726167100118052a0c0a0674616e64656d1001180231000000000000f83f"
+      "encodedHex": "1808011a04727067372204686561742a0a0a0468656174100118052a0a0a0466726167100118052a0c0a0674616e64656d1001180231000000000000f83f"
     },
     {
       "name": "tool_state_repair",
@@ -998,13 +998,13 @@
         "targetHealth": 223,
         "targetMaxHealth": 300
       },
-      "encodedHex": "1408011a0b7265706169725f746f6f6c3801400448df0150ac02"
+      "encodedHex": "1808011a0b7265706169725f746f6f6c3801400448df0150ac02"
     },
     {
       "name": "event_rpg_exploded",
       "kind": "event",
       "value": {
-        "kind": 33,
+        "kind": 35,
         "tick": 902,
         "actorId": 7,
         "targetId": 0,
@@ -1019,13 +1019,13 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04082110860718072a046865617430c80141000000000000184049000000000000f83f51333333333333f33f5900000000000029c0"
+      "encodedHex": "04082310860718072a046865617430c80141000000000000184049000000000000f83f51333333333333f33f5900000000000029c0"
     },
     {
       "name": "event_ammo_variant_changed",
       "kind": "event",
       "value": {
-        "kind": 34,
+        "kind": 36,
         "tick": 903,
         "actorId": 7,
         "targetId": 0,
@@ -1040,13 +1040,13 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04082210870718072a0674616e64656d30023801410000000000000040"
+      "encodedHex": "04082410870718072a0674616e64656d30023801410000000000000040"
     },
     {
       "name": "event_repair_state",
       "kind": "event",
       "value": {
-        "kind": 35,
+        "kind": 37,
         "tick": 904,
         "actorId": 7,
         "targetId": 4,
@@ -1061,13 +1061,13 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "040823108807180720042a0976656869636c653a3430df0138ac02410000000000003740"
+      "encodedHex": "040825108807180720042a0976656869636c653a3430df0138ac02410000000000003740"
     },
     {
       "name": "event_tool_denied",
       "kind": "event",
       "value": {
-        "kind": 36,
+        "kind": 38,
         "tick": 905,
         "actorId": 7,
         "targetId": 4,
@@ -1082,7 +1082,98 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "040824108907180720042a08636f6f6c646f776e3001"
+      "encodedHex": "040826108907180720042a08636f6f6c646f776e3001"
+    },
+    {
+      "name": "chat_send",
+      "kind": "chat_send",
+      "value": {
+        "channel": 1,
+        "text": "need medic at B"
+      },
+      "encodedHex": "130801120f6e656564206d656469632061742042"
+    },
+    {
+      "name": "chat_message",
+      "kind": "chat_message",
+      "value": {
+        "tick": 1235,
+        "channel": 2,
+        "senderId": 7,
+        "text": "push A now",
+        "team": 1,
+        "squadId": "blue-1",
+        "timestampMs": 1704067200123
+      },
+      "encodedHex": "1408d30910021807220a707573682041206e6f7728013206626c75652d3138fbe8c792cc31"
+    },
+    {
+      "name": "marker_request_place",
+      "kind": "marker_request",
+      "value": {
+        "action": 0,
+        "markerType": 3,
+        "scope": 1,
+        "posX": 12.5,
+        "posY": 1.25,
+        "posZ": -33.5,
+        "yaw": 0.75,
+        "markerId": 0
+      },
+      "encodedHex": "151003180121000000000000294029000000000000f43f310000000000c040c039000000000000e83f"
+    },
+    {
+      "name": "marker_request_delete",
+      "kind": "marker_request",
+      "value": {
+        "action": 1,
+        "markerType": 0,
+        "scope": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "yaw": 0,
+        "markerId": 9
+      },
+      "encodedHex": "1508014009"
+    },
+    {
+      "name": "marker_state",
+      "kind": "marker_state",
+      "value": {
+        "tick": 1236,
+        "markers": [
+          {
+            "id": 9,
+            "ownerId": 7,
+            "team": 1,
+            "squadId": "blue-1",
+            "type": 1,
+            "scope": 0,
+            "posX": -4,
+            "posY": 0.5,
+            "posZ": 8,
+            "yaw": -1.5,
+            "createdTick": 1200,
+            "expireTick": 2100
+          },
+          {
+            "id": 10,
+            "ownerId": 9,
+            "team": 1,
+            "squadId": "blue-1",
+            "type": 4,
+            "scope": 1,
+            "posX": 1.5,
+            "posY": 0,
+            "posZ": 2.5,
+            "yaw": 0.25,
+            "createdTick": 1210,
+            "expireTick": 2110
+          }
+        ]
+      },
+      "encodedHex": "1608d409123a0809100718012206626c75652d3128013900000000000010c041000000000000e03f49000000000000204051000000000000f8bf58b00960b4101233080a100918012206626c75652d312804300139000000000000f83f49000000000000044051000000000000d03f58ba0960be10"
     }
   ]
 }

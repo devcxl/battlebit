@@ -5,7 +5,7 @@ import (
 	"math"
 )
 
-// ToolCommand action codes (T23 append-only message type 19).
+// ToolCommand action codes (T23 append-only message type 23).
 const (
 	ToolActionSelectVariant uint32 = 0
 	ToolActionRepair        uint32 = 1
@@ -20,7 +20,7 @@ const (
 // ToolCommand is a reliable client request for engineer tool actions:
 // selecting an RPG-7 ammunition variant or requesting a repair application.
 //
-// Protobuf fields (message type 19, C -> S):
+// Protobuf fields (message type 23, C -> S):
 //
 //	1 action uint32 (0 select_variant, 1 repair)
 //	2 variant string (select_variant)
@@ -45,7 +45,7 @@ type ToolVariantAmmo struct {
 }
 
 // ToolState is the authoritative personalized engineer tool state (message
-// type 20, S -> C reliable). It acknowledges tool commands and drives the HUD
+// type 24, S -> C reliable). It acknowledges tool commands and drives the HUD
 // (variant/ammo/cooldown and last repair target health).
 //
 // Protobuf fields:
