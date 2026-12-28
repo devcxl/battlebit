@@ -35,7 +35,12 @@
 | `medicKitHealth` | `100` | 治疗包可被破坏的生命值 |
 | `squadSpawnCombatBlockSeconds` | `0` | 可选：小队成员最近交战/受伤 N 秒内不可作为重生点（0 关闭） |
 | `squadSpawnBlockWhileBusy` | `true` | 小队成员正在拖拽/被拖拽/救起时不可作为重生点 |
-| `beaconDemo` | `false` | 占位队长信标示例（T28 接入前启用） |
+| `squadBeaconCooldownSeconds` | `120` | T28 小队信标冷却（放置开始计时；被摧毁时从摧毁 tick 重新计满） |
+| `squadBeaconHealth` | `150` | 小队信标可被武器/爆炸摧毁的生命值 |
+| `squadBeaconLifetimeSeconds` | `0` | 小队信标自然存活时长（0=直到被摧毁） |
+| `squadBeaconPlaceRange` | `3.0` | 队长请求位置相对自身最大水平距离（米） |
+| `squadBeaconRadius` / `squadBeaconHeight` | `0.5` / `1.5` | 信标碰撞/子弹命中体积与放置阻挡校验尺寸 |
+| `beaconDemo` | `false` | 占位队长信标示例（T28 已接入，仅用于测试占位） |
 | `vehicleDemo` | `false` | 占位载具重生点示例（T30 接入前启用） |
 
 兵种差异来自 `classes.json`：Medic 20 绷带且 `bandageUseSpeedMultiplier=2.0`、`reviveSpeedMultiplier=2.0`；Assault/Engineer/Support 6、Recon 5。绷带数量 `Player.Bandages/MaxBandages` 由 `applyResolvedStatsLocked` 按兵种重置。
@@ -148,7 +153,7 @@ docker compose --env-file /tmp/bb-t20-e2e.env down -v
 
 ## 10. 已知限制与后续接口
 
-- T28 队长信标：直接调用 `Room.SetSpawnBeacon` / `DamageSpawnBeacon` / `RemoveSpawnBeacon` 即可接入，`SpawnProvider` 扩展点保持向后兼容；当前 demo 仅用于占位与测试。
+- T28 队长信标：已通过 `room_squad_beacon.go` 接入完整队长信标（放置/冷却/唯一性/可摧毁/小队清理/重生点/同步/UI/渲染）；`Room.SetSpawnBeacon` / `DamageSpawnBeacon` / `RemoveSpawnBeacon` 仍保留用于显式/测试信标，`SpawnProvider` 扩展点保持向后兼容。详见 `docs/dev/squad-beacon.md`。
 - T30 载具：`Room.SetVehicleSpawnPoints` 与 `SpawnProvider` 供载具系统提供“载具内”重生点；当前 demo 仅占位。
 - 治疗包破坏当前提供 `Room.DamagePlacedKit` API（敌方武器/爆炸接入留待后续工具/爆炸票）；治疗包同步已包含在 `MedicalState.Kits` 与放置/移除事件中。
 - 语音/文字聊天沿用既有 T30/T37 语音链路，倒地不会屏蔽语音帧或聊天；客户端 `MedicalHud` 不拦截语音 PTT 键位。

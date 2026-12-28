@@ -62,7 +62,7 @@ type AmmoKitState struct {
 }
 
 // SpecialState is the authoritative personalized T25 special equipment state
-// (message type 29, S -> C reliable). It drives the HUD (active gadget, shield
+// (message type 31, S -> C reliable). It drives the HUD (active gadget, shield
 // state, cooldown/uses, grapple anchor, ammo kits) and acknowledges commands.
 //
 // Protobuf fields:

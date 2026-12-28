@@ -1037,6 +1037,109 @@
       "encodedHex": "0a0801110000000000207f40190000000000407f4020a84628e80730904e4a330a01411001280131000000000000f03f3900000000000000404100000000000008404900000000000024405206486172626f7252100a046261736518013206e59fbae59cb052220a0463703a41100120012a0c737061776e5f6c6f636b65643208e68daee782b9204152180a0773717561643a39100218013209e9989fe58f8b20233952380a10626561636f6e3a64656d6f2d626c756510032a10626561636f6e5f64657374726f7965643210e4bfa1e6a0872064656d6f2d626c756552290a1176656869636c653a64656d6f2d626c7565100418013210e8bdbde585b72064656d6f2d626c7565700178d2098001018801fca701"
     },
     {
+      "name": "beacon_request",
+      "kind": "beacon_request",
+      "value": {
+        "action": 0,
+        "hasPos": true,
+        "posX": 12.5,
+        "posY": 0.5,
+        "posZ": -33.25
+      },
+      "encodedHex": "1d100119000000000000294021000000000000e03f290000000000a040c0"
+    },
+    {
+      "name": "beacon_state",
+      "kind": "beacon_state",
+      "value": {
+        "tick": 1234,
+        "cooldownRemainingMs": 45000,
+        "cooldownTotalMs": 120000,
+        "canPlace": false,
+        "hasActiveBeacon": true,
+        "activeBeaconId": "blue-1-1",
+        "beacons": [
+          {
+            "id": "blue-1-1",
+            "squadId": "blue-1",
+            "team": 1,
+            "ownerId": 7,
+            "posX": 12.5,
+            "posY": 0.5,
+            "posZ": -33.25,
+            "yaw": 0.75,
+            "health": 70,
+            "maxHealth": 150,
+            "remainingMs": 0
+          }
+        ]
+      },
+      "encodedHex": "1e08d20910c8df0218c0a90728013208626c75652d312d313a3f0a08626c75652d312d311206626c75652d311801200729000000000000294031000000000000e03f390000000000a040c041000000000000e83f4846509601"
+    },
+    {
+      "name": "event_beacon_placed",
+      "kind": "event",
+      "value": {
+        "kind": 60,
+        "tick": 1240,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "blue-1-1",
+        "param1": 1,
+        "param2": 150,
+        "value": 0,
+        "posX": 12.5,
+        "posY": 0.5,
+        "posZ": -33.25,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04083c10d80918072a08626c75652d312d31300138960149000000000000294051000000000000e03f590000000000a040c0"
+    },
+    {
+      "name": "event_beacon_destroyed",
+      "kind": "event",
+      "value": {
+        "kind": 62,
+        "tick": 1300,
+        "actorId": 9,
+        "targetId": 0,
+        "text": "blue-1-1",
+        "param1": 1,
+        "param2": 150,
+        "value": 0,
+        "posX": 12.5,
+        "posY": 0.5,
+        "posZ": -33.25,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04083e10940a18092a08626c75652d312d31300138960149000000000000294051000000000000e03f590000000000a040c0"
+    },
+    {
+      "name": "event_beacon_denied",
+      "kind": "event",
+      "value": {
+        "kind": 64,
+        "tick": 1301,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "cooldown",
+        "param1": 0,
+        "param2": 45000,
+        "value": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04084010950a18072a08636f6f6c646f776e38c8df02"
+    },
+    {
       "name": "vehicles_state",
       "kind": "vehicles_state",
       "value": {
@@ -1602,7 +1705,7 @@
         "active": true,
         "targetId": 0
       },
-      "encodedHex": "1e1801"
+      "encodedHex": "201801"
     },
     {
       "name": "special_command_swing",
@@ -1613,7 +1716,7 @@
         "active": false,
         "targetId": 0
       },
-      "encodedHex": "1e080112077069636b617865"
+      "encodedHex": "20080112077069636b617865"
     },
     {
       "name": "special_command_grapple",
@@ -1624,7 +1727,7 @@
         "active": false,
         "targetId": 0
       },
-      "encodedHex": "1e0802"
+      "encodedHex": "200802"
     },
     {
       "name": "special_command_ammo",
@@ -1635,7 +1738,7 @@
         "active": false,
         "targetId": 0
       },
-      "encodedHex": "1e0804120e68656176795f616d6d6f5f6b6974"
+      "encodedHex": "200804120e68656176795f616d6d6f5f6b6974"
     },
     {
       "name": "special_state",
@@ -1681,13 +1784,13 @@
         "maxExplosives": 1,
         "ammoReserve": 90
       },
-      "encodedHex": "1d08011a0761737361756c74220e67726170706c696e675f686f6f6b31000000000000d03f39000000000000e03f42077069636b61786548015100000000000012405900000000000018406100000000008020c06900000000000000407002780382010e736d616c6c5f616d6d6f5f6b697488010190010299010000000000001040a201380801120e68656176795f616d6d6f5f6b69741809200229000000000000f83f3900000000000004c04100000000000014404803500658a846a80103b00103c00101c8015a"
+      "encodedHex": "1f08011a0761737361756c74220e67726170706c696e675f686f6f6b31000000000000d03f39000000000000e03f42077069636b61786548015100000000000012405900000000000018406100000000008020c06900000000000000407002780382010e736d616c6c5f616d6d6f5f6b697488010190010299010000000000001040a201380801120e68656176795f616d6d6f5f6b69741809200229000000000000f83f3900000000000004c04100000000000014404803500658a846a80103b00103c00101c8015a"
     },
     {
       "name": "event_shield_state",
       "kind": "event",
       "value": {
-        "kind": 60,
+        "kind": 65,
         "tick": 960,
         "actorId": 7,
         "targetId": 0,
@@ -1702,13 +1805,13 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04083c10c00718072a09616374697661746564300141000000000000e83f"
+      "encodedHex": "04084110c00718072a09616374697661746564300141000000000000e83f"
     },
     {
       "name": "event_melee_swing",
       "kind": "event",
       "value": {
-        "kind": 62,
+        "kind": 67,
         "tick": 961,
         "actorId": 7,
         "targetId": 0,
@@ -1723,13 +1826,13 @@
         "dirY": 0,
         "dirZ": -1
       },
-      "encodedHex": "04083e10c10718072a0d736c656467655f68616d6d65723001380241cdccccccccccfc3f49000000000000f83f51333333333333f33f5900000000000000c071000000000000f0bf"
+      "encodedHex": "04084310c10718072a0d736c656467655f68616d6d65723001380241cdccccccccccfc3f49000000000000f83f51333333333333f33f5900000000000000c071000000000000f0bf"
     },
     {
       "name": "event_grapple_fired",
       "kind": "event",
       "value": {
-        "kind": 64,
+        "kind": 69,
         "tick": 962,
         "actorId": 7,
         "targetId": 0,
@@ -1744,13 +1847,13 @@
         "dirY": 0.4,
         "dirZ": -0.86
       },
-      "encodedHex": "04084010c20718072a0e67726170706c696e675f686f6f6b30014100000000000029404900000000000012405100000000000018405900000000008020c061333333333333d33f699a9999999999d93f7185eb51b81e85ebbf"
+      "encodedHex": "04084510c20718072a0e67726170706c696e675f686f6f6b30014100000000000029404900000000000012405100000000000018405900000000008020c061333333333333d33f699a9999999999d93f7185eb51b81e85ebbf"
     },
     {
       "name": "event_ammo_kit_resupplied",
       "kind": "event",
       "value": {
-        "kind": 67,
+        "kind": 72,
         "tick": 963,
         "actorId": 7,
         "targetId": 9,
@@ -1765,13 +1868,13 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04084310c307180720092a0e68656176795f616d6d6f5f6b69743050380241000000000000f03f49000000000000f83f5900000000000004c0"
+      "encodedHex": "04084810c307180720092a0e68656176795f616d6d6f5f6b69743050380241000000000000f03f49000000000000f83f5900000000000004c0"
     },
     {
       "name": "event_special_denied",
       "kind": "event",
       "value": {
-        "kind": 69,
+        "kind": 74,
         "tick": 964,
         "actorId": 7,
         "targetId": 0,
@@ -1786,7 +1889,7 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04084510c40718072a08636f6f6c646f776e3002"
+      "encodedHex": "04084a10c40718072a08636f6f6c646f776e3002"
     }
   ]
 }

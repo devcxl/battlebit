@@ -93,6 +93,12 @@ import {
   encodeMarkerState,
   type MarkerRequest,
   type MarkerState,
+  decodeBeaconState,
+  encodeBeaconState,
+  decodeBeaconRequest,
+  encodeBeaconRequest,
+  type BeaconState,
+  type BeaconRequest,
 } from './index';
 
 interface GoldenVector {
@@ -378,6 +384,22 @@ describe('shared protocol golden vectors', () => {
           const dec = decodeMedicalState(wantBytes);
           expect(dec).toEqual(v);
           expect(bytesToHex(encodeMedicalState(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'beacon_request': {
+          const v = vec.value as BeaconRequest;
+          expect(bytesToHex(encodeBeaconRequest(v))).toBe(vec.encodedHex);
+          const dec = decodeBeaconRequest(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeBeaconRequest(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'beacon_state': {
+          const v = vec.value as BeaconState;
+          expect(bytesToHex(encodeBeaconState(v))).toBe(vec.encodedHex);
+          const dec = decodeBeaconState(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeBeaconState(dec))).toBe(vec.encodedHex);
           break;
         }
         case 'chat_send': {

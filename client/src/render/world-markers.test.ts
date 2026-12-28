@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AuthorityFlags, MarkerScope, MarkerType, MatchStatus, type MarkerState, type MatchState } from '../protocol';
+import { AuthorityFlags, MarkerScope, MarkerType, MatchStatus, type BeaconState, type MarkerState, type MatchState } from '../protocol';
 import { SnapshotInterpolator, type RenderEntity } from './interpolation';
 import { computeWorldMarkers, WorldMarkersView } from './world-markers';
 
@@ -100,6 +100,61 @@ describe('computeWorldMarkers', () => {
     const squad = markers.find((m) => m.kind === 'squad');
     expect(squad?.text).toBe('小队信标');
     expect(squad?.key).toBe('squad:beacon');
+  });
+
+  it('builds beacon markers with team/HP/remaining/health bar for all clients', () => {
+    const beaconState: BeaconState = {
+      tick: 100,
+      cooldownRemainingMs: 0,
+      cooldownTotalMs: 120000,
+      canPlace: false,
+      hasActiveBeacon: true,
+      activeBeaconId: 'blue-1-1',
+      beacons: [
+        {
+          id: 'blue-1-1',
+          squadId: 'blue-1',
+          team: 1,
+          ownerId: 1,
+          posX: 5,
+          posY: 1,
+          posZ: -3,
+          yaw: 0,
+          health: 75,
+          maxHealth: 150,
+          remainingMs: 0,
+        },
+        {
+          id: 'red-1-1',
+          squadId: 'red-1',
+          team: 2,
+          ownerId: 4,
+          posX: -8,
+          posY: 0,
+          posZ: 2,
+          yaw: 0,
+          health: 150,
+          maxHealth: 150,
+          remainingMs: 9000,
+        },
+      ],
+    };
+    const markers = computeWorldMarkers({
+      entities: [],
+      origin: { x: 0, y: 0, z: 0 },
+      beaconState,
+    }).filter((m) => m.kind === 'beacon');
+    expect(markers).toHaveLength(2);
+    const blue = markers.find((m) => m.id === 'blue-1-1');
+    expect(blue?.text).toBe('信标 blue-1-1');
+    expect(blue?.subtext).toContain('蓝队 · HP 75/150');
+    expect(blue?.health).toBeCloseTo(50);
+    expect(blue?.pos.y).toBeCloseTo(3.2);
+    expect(blue?.distance).toBeCloseTo(Math.hypot(5, 3));
+    const red = markers.find((m) => m.id === 'red-1-1');
+    expect(red?.subtext).toContain('红队 · HP 150/150');
+    expect(red?.subtext).toContain('剩余 9s');
+    expect(red?.health).toBeCloseTo(100);
   });
 
   it('follows T12 interpolated entity positions across snapshots', () => {
@@ -206,6 +261,29 @@ describe('WorldMarkersView', () => {
     const squad = view.group.getObjectByName('marker:squad:alpha') as THREE.Sprite;
     expect(squad.position.y).toBeCloseTo(2);
     expect(view.getDebug()).toMatchObject({ controlPoints: 1, squads: 1 });
+    view.dispose();
+  });
+
+  it('renders and removes beacon marker sprites with debug counts', () => {
+    const view = new WorldMarkersView({ textureFactory: fakeTexture });
+    const marker: BeaconState = {
+      tick: 10,
+      cooldownRemainingMs: 0,
+      cooldownTotalMs: 120000,
+      canPlace: false,
+      hasActiveBeacon: true,
+      activeBeaconId: 'blue-1-1',
+      beacons: [
+        { id: 'blue-1-1', squadId: 'blue-1', team: 1, ownerId: 1, posX: 5, posY: 1, posZ: -3, yaw: 0, health: 100, maxHealth: 150, remainingMs: 0 },
+      ],
+    };
+    view.update(computeWorldMarkers({ entities: [], beaconState: marker }));
+    const sprite = view.group.getObjectByName('marker:beacon:blue-1-1') as THREE.Sprite;
+    expect(sprite.position.x).toBeCloseTo(5);
+    expect(sprite.position.y).toBeCloseTo(3.2);
+    expect(view.getDebug()).toMatchObject({ beacons: 1, active: 1 });
+    view.update(computeWorldMarkers({ entities: [], beaconState: { ...marker, beacons: [] } }));
+    expect(view.getDebug()).toMatchObject({ beacons: 0, active: 0 });
     view.dispose();
   });
 });

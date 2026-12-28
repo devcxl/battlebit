@@ -812,6 +812,43 @@ func (r *Room) explodeRPGLocked(ownerID uint32, ownerTeam uint8, variantID strin
 		}
 		_, _ = r.applyVehicleDamageLocked(veh, ownerID, raw, v.AmmoType, "rpg_"+v.ID)
 	}
+	// T28: RPG explosions damage active spawn beacons (falloff + LOS).
+	beaconHalfH := r.medicalCfg.SquadBeaconHeight * 0.5
+	if beaconHalfH <= 0 {
+		beaconHalfH = 0.75
+	}
+	beaconIDs := make([]struct {
+		id  string
+		pos mapbake.Vec3
+	}, 0, len(r.beacons)+len(r.squadBeacons))
+	for _, b := range r.beacons {
+		if !b.Destroyed && b.Health > 0 && b.Team != 0 {
+			beaconIDs = append(beaconIDs, struct {
+				id  string
+				pos mapbake.Vec3
+			}{b.ID, mapbake.Vec3{b.Pos[0], b.Pos[1] + beaconHalfH, b.Pos[2]}})
+		}
+	}
+	for _, b := range r.squadBeacons {
+		beaconIDs = append(beaconIDs, struct {
+			id  string
+			pos mapbake.Vec3
+		}{b.ID, mapbake.Vec3{b.Pos[0], b.Pos[1] + beaconHalfH, b.Pos[2]}})
+	}
+	for _, target := range beaconIDs {
+		dist := distance3(center, target.pos)
+		factor := v.ExplosionFactor(dist)
+		if factor <= 0 {
+			continue
+		}
+		if r.destruction != nil && r.destruction.Occluded(center, target.pos) {
+			factor *= losMult
+		}
+		damage := int(math.Round(v.StructureDamage * factor))
+		if damage > 0 {
+			r.damageBeaconLocked(target.id, damage, ownerID)
+		}
+	}
 	r.pendingEvents = append(r.pendingEvents, protocol.Event{
 		Kind:    protocol.EventRPGExploded,
 		Tick:    r.tick,

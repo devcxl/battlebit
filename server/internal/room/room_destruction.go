@@ -232,6 +232,8 @@ func (r *Room) applyExplosionCoreLocked(center mapbake.Vec3, params destruction.
 		_, _ = r.applyVehicleDamageLocked(v, actorID, raw, "explosive", "explosion")
 		events = append(events, r.pendingEvents[before:]...)
 	}
+	// T28: explosions damage deployable spawn beacons with distance falloff/LOS.
+	events = append(events, r.damageBeaconsExplosionLocked(center, params, actorID)...)
 	return events
 }
 

@@ -1,6 +1,6 @@
 import { EventKind, type Event } from '../protocol';
 
-export type FeedKind = 'kill' | 'capture' | 'match' | 'spawn' | 'denied' | 'squad' | 'medical' | 'system';
+export type FeedKind = 'kill' | 'capture' | 'match' | 'spawn' | 'denied' | 'squad' | 'beacon' | 'medical' | 'system';
 
 export interface FeedEntry {
   id: number;
@@ -122,6 +122,45 @@ export function squadReasonLabel(reason: string): string {
       return '无效的小队操作';
     default:
       return reason || '未知原因';
+  }
+}
+
+export function beaconReasonLabel(reason: string): string {
+  switch (reason) {
+    case 'not_in_squad':
+      return '你当前不在小队中';
+    case 'not_leader':
+      return '仅小队队长可放置信标';
+    case 'cooldown':
+      return '信标冷却中';
+    case 'beacon_exists':
+      return '小队已有信标（同时仅 1 个）';
+    case 'out_of_range':
+      return '放置位置超出范围';
+    case 'out_of_bounds':
+      return '放置位置超出地图边界';
+    case 'blocked':
+      return '放置位置被障碍物阻挡';
+    case 'invalid_position':
+      return '无效的放置位置';
+    case 'in_vehicle':
+      return '载具内不可放置信标';
+    case 'dead':
+      return '已阵亡，无法放置信标';
+    case 'downed':
+      return '倒地状态无法放置信标';
+    case 'invalid_action':
+      return '无效的信标操作';
+    case 'beacon_destroyed':
+      return '信标已被摧毁';
+    case 'beacon_expired':
+      return '信标已过期';
+    case 'beacon_not_owned':
+      return '该信标不属于你的小队';
+    case 'not_squad_member':
+      return '该队员不在你的小队中';
+    default:
+      return reasonLabel(reason);
   }
 }
 
@@ -267,6 +306,73 @@ export function eventToFeedEntry(event: Event, localPlayerId: number): Omit<Feed
         tick: event.tick,
         actorId: event.actorId,
         targetId: event.targetId,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: event.actorId === localPlayerId,
+      };
+    }
+    case EventKind.BeaconPlaced: {
+      const who = event.actorId === localPlayerId ? '你' : playerLabel(event.actorId);
+      return {
+        kind: 'beacon',
+        text: `${who} 放置了小队重生信标 ${event.text}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
+        weaponNumericId: 0,
+        headshot: false,
+        team: event.param1,
+        important: event.actorId === localPlayerId,
+      };
+    }
+    case EventKind.BeaconDamaged: {
+      return {
+        kind: 'beacon',
+        text: `信标 ${event.text} 受损（HP ${event.param1}/${event.param2}）`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: false,
+      };
+    }
+    case EventKind.BeaconDestroyed: {
+      return {
+        kind: 'beacon',
+        text: `信标 ${event.text} 已被摧毁`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
+        weaponNumericId: 0,
+        headshot: false,
+        team: event.param1,
+        important: true,
+      };
+    }
+    case EventKind.BeaconRemoved: {
+      const reason = event.param2 === 1 ? '已过期' : event.param2 === 2 ? '小队解散' : '已移除';
+      return {
+        kind: 'beacon',
+        text: `信标 ${event.text} ${reason}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
+        weaponNumericId: 0,
+        headshot: false,
+        team: event.param1,
+        important: false,
+      };
+    }
+    case EventKind.BeaconDenied: {
+      return {
+        kind: 'denied',
+        text: `信标放置被拒绝：${beaconReasonLabel(event.text)}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
         weaponNumericId: 0,
         headshot: false,
         team: 0,
