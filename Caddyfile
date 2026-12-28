@@ -11,7 +11,17 @@ https://localhost, https://127.0.0.1 {
 	tls internal
 
 	root * /srv
-	encode gzip
+	@compressible not path *.gz *.br
+	encode @compressible gzip
+
+	# Hashed Vite assets are immutable; compact map/model assets are versioned by
+	# map bake and revalidated hourly; HTML entry stays uncached.
+	@immutableAssets path /assets/*
+	header @immutableAssets Cache-Control "public, max-age=31536000, immutable"
+	@mapModelData path /maps/* /models/*
+	header @mapModelData Cache-Control "public, max-age=3600"
+	@htmlEntry path / /index.html
+	header @htmlEntry Cache-Control "no-cache"
 
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -44,6 +54,8 @@ https://localhost, https://127.0.0.1 {
 
 	handle {
 		try_files {path} /index.html
-		file_server
+		file_server {
+			precompressed br gzip
+		}
 	}
 }

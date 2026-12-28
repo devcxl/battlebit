@@ -19,9 +19,13 @@ type EventDebugState = {
 };
 
 test.describe('runtime audio engine', () => {
-  test('plays a key sound after a user gesture unlocks audio', async ({ page }) => {
+  test('lazily loads audio after the first user gesture unlocks it', async ({ page }) => {
     const pageErrors: string[] = [];
+    const wavRequests: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('request', (request) => {
+      if (request.url().endsWith('.wav')) wavRequests.push(request.url());
+    });
 
     await page.goto('/');
     await page.getByTestId('open-settings').click();
@@ -29,16 +33,25 @@ test.describe('runtime audio engine', () => {
     const unlockButton = page.getByTestId('audio-unlock');
     await expect(unlockButton).toBeVisible();
 
-    // Key slots are loaded first; remaining slots load asynchronously later.
+    // Page load must not fetch any WAV assets before a user gesture.
     await page.waitForFunction(() => {
       const api = (window as unknown as { __battlebitAudio?: { getDebugState: () => DebugState } })
         .__battlebitAudio;
-      if (!api) return false;
-      const state = api.getDebugState();
-      return state.totalKeySlots > 0 && state.readyKeySlots === state.totalKeySlots;
+      const state = api?.getDebugState();
+      return !!state && state.totalKeySlots > 0;
     });
+    await page.waitForTimeout(250);
+    const before = await page.evaluate(() => {
+      const api = (window as unknown as { __battlebitAudio?: { getDebugState: () => DebugState } })
+        .__battlebitAudio;
+      return api!.getDebugState();
+    });
+    expect(before.readyKeySlots).toBe(0);
+    expect(before.unlocked).toBe(false);
+    expect(wavRequests).toHaveLength(0);
 
-    // The click is a real browser user gesture that unlocks/resumes AudioContext.
+    // The click is a real browser user gesture that unlocks/resumes AudioContext
+    // and starts loading key slots first; remaining slots load asynchronously.
     await unlockButton.click();
 
     await page.waitForFunction(() => {
@@ -49,11 +62,13 @@ test.describe('runtime audio engine', () => {
         !!state &&
         state.unlocked &&
         state.contextState === 'running' &&
+        state.readyKeySlots === state.totalKeySlots &&
         state.lastPlayed?.slotId === 'ui_confirm' &&
         state.lastPlayed?.played === true &&
         state.totalPlayed >= 1
       );
     });
+    expect(wavRequests.some((url) => url.includes('weapon_fire_rifle'))).toBe(true);
 
     const state = await page.evaluate(() => {
       const api = (window as unknown as { __battlebitAudio?: { getDebugState: () => DebugState } })
@@ -136,6 +151,41 @@ test.describe('runtime audio engine', () => {
       const state = api?.getDebugState();
       return !!state && Math.abs(state.masterVolume - 0.4) < 0.01 && state.muted === false;
     });
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('degrades to procedural synthesis when an asset fails to load', async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    let failedOnce = false;
+    await page.route('**/*weapon_fire_rifle*.wav', async (route) => {
+      failedOnce = true;
+      await route.fulfill({ status: 500, body: 'audio unavailable' });
+    });
+    await page.goto('/');
+    await page.getByTestId('open-settings').click();
+    await page.getByTestId('settings-tab-audio').click();
+    await page.getByTestId('audio-unlock').click();
+    await page.waitForFunction(() => {
+      const api = (window as unknown as { __battlebitAudio?: { getDebugState: () => DebugState } })
+        .__battlebitAudio;
+      const state = api?.getDebugState();
+      return (
+        !!state &&
+        state.unlocked &&
+        state.lastPlayed?.played === true &&
+        state.totalFallbacks >= 1
+      );
+    });
+    const state = await page.evaluate(() => {
+      const api = (window as unknown as { __battlebitAudio?: { getDebugState: () => DebugState } })
+        .__battlebitAudio;
+      return api!.getDebugState();
+    });
+    expect(failedOnce).toBe(true);
+    expect(state.totalFallbacks).toBeGreaterThanOrEqual(1);
+    expect(state.lastPlayed?.slotId).toBe('ui_confirm');
+    expect(state.lastPlayed?.played).toBe(true);
     expect(pageErrors).toEqual([]);
   });
 });

@@ -19,3 +19,7 @@ tools/model-import/unpacked/
 tools/audio-import/raw/
 tools/audio-import/unpacked/
 tools/audio-import/tmp/
+
+# Build-time generated compact client map/model assets (client/scripts/build-client-data.mjs)
+client/public/maps/
+client/public/models/

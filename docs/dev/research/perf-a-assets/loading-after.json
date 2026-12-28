@@ -1,0 +1,710 @@
+{
+  "generatedAt": "2026-12-28T23:34:53.119Z",
+  "base": "https://localhost:18443",
+  "mapId": "saltline-2km",
+  "budget": {
+    "interactiveMs": 2000,
+    "worldReadyMs": 5000,
+    "criticalTransferBytes": 1572864
+  },
+  "environment": {
+    "browser": "Playwright Chromium headless (SwiftShader software WebGL)",
+    "note": "本地回环网络 + SwiftShader；公网/低端机/真机 GPU 需另行复测。"
+  },
+  "ok": true,
+  "results": [
+    {
+      "run": 0,
+      "base": "https://localhost:18443",
+      "mapId": "saltline-2km",
+      "wallMs": 1348,
+      "domContentLoadedMs": 160.89999997615814,
+      "interactiveMs": 900.6999999880791,
+      "worldReadyMs": 893.5999999642372,
+      "resourceCount": 15,
+      "coreTransferBytes": 340773,
+      "coreDecodedBytes": 1524739,
+      "mapModelTransferBytes": 360234,
+      "mapModelDecodedBytes": 416167,
+      "audioRequestCount": 0,
+      "audioTransferBytes": 0,
+      "resources": [
+        {
+          "name": "https://localhost:18443/assets/index-CTbzzIPX.js",
+          "transferSize": 345
+        },
+        {
+          "name": "https://localhost:18443/assets/rolldown-runtime-Czjbc987.js",
+          "transferSize": 472
+        },
+        {
+          "name": "https://localhost:18443/assets/ui-vendor-ClIVJZu5.js",
+          "transferSize": 54970
+        },
+        {
+          "name": "https://localhost:18443/assets/three-CZvJYsSv.js",
+          "transferSize": 122213
+        },
+        {
+          "name": "https://localhost:18443/assets/models-B2m2tpnZ.js",
+          "transferSize": 3731
+        },
+        {
+          "name": "https://localhost:18443/assets/map-data-C9ROU24h.js",
+          "transferSize": 5114
+        },
+        {
+          "name": "https://localhost:18443/assets/ui-D4Mp7_6f.js",
+          "transferSize": 31256
+        },
+        {
+          "name": "https://localhost:18443/assets/client-D8M7qpil.js",
+          "transferSize": 117235
+        },
+        {
+          "name": "https://localhost:18443/assets/ui-Cw2BSHHo.css",
+          "transferSize": 4487
+        },
+        {
+          "name": "https://localhost:18443/maps/saltline-2km/render.meta.json",
+          "transferSize": 8604
+        },
+        {
+          "name": "https://localhost:18443/maps/saltline-2km/terrain.bin.gz",
+          "transferSize": 288850
+        },
+        {
+          "name": "https://localhost:18443/maps/saltline-2km/source.order.json",
+          "transferSize": 806
+        },
+        {
+          "name": "https://localhost:18443/models/models.baked.json.gz",
+          "transferSize": 61974
+        },
+        {
+          "name": "https://localhost:18443/api/health",
+          "transferSize": 328
+        },
+        {
+          "name": "https://localhost:18443/favicon.ico",
+          "transferSize": 622
+        }
+      ],
+      "worldDebug": {
+        "mapId": "saltline-2km",
+        "stats": {
+          "drawCalls": 23,
+          "triangles": 36920,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 256
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 23,
+            "terrain": 16,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": null,
+          "quality": {
+            "tier": "low",
+            "preference": "auto",
+            "resolutionScale": 1,
+            "pixelRatio": 0.8784104611578831,
+            "degradationLevel": 0
+          },
+          "gpu": {
+            "calls": 31,
+            "triangles": 47610
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        }
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "requests": [
+        {
+          "url": "https://localhost:18443/?map=saltline-2km",
+          "status": 206,
+          "type": "document"
+        },
+        {
+          "url": "https://localhost:18443/assets/ui-Cw2BSHHo.css",
+          "status": 206,
+          "type": "stylesheet"
+        },
+        {
+          "url": "https://localhost:18443/assets/index-CTbzzIPX.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/rolldown-runtime-Czjbc987.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/models-B2m2tpnZ.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/ui-D4Mp7_6f.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/map-data-C9ROU24h.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/ui-vendor-ClIVJZu5.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/client-D8M7qpil.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/three-CZvJYsSv.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/maps/saltline-2km/render.meta.json",
+          "status": 206,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/maps/saltline-2km/terrain.bin.gz",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/maps/saltline-2km/source.order.json",
+          "status": 206,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/models/models.baked.json.gz",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/api/health",
+          "status": 200,
+          "type": "fetch"
+        }
+      ],
+      "checks": {
+        "interactiveMs": true,
+        "worldReadyMs": true,
+        "coreTransferGzip": true,
+        "worldMapModelTransferGzip": true,
+        "noAudioBeforeUnlock": true,
+        "zeroConsoleErrors": true,
+        "zeroPageErrors": true,
+        "noFailedRequests": true
+      }
+    },
+    {
+      "run": 1,
+      "base": "https://localhost:18443",
+      "mapId": "saltline-2km",
+      "wallMs": 1141,
+      "domContentLoadedMs": 108,
+      "interactiveMs": 172.5,
+      "worldReadyMs": 903,
+      "resourceCount": 15,
+      "coreTransferBytes": 340773,
+      "coreDecodedBytes": 1524739,
+      "mapModelTransferBytes": 360234,
+      "mapModelDecodedBytes": 416167,
+      "audioRequestCount": 0,
+      "audioTransferBytes": 0,
+      "resources": [
+        {
+          "name": "https://localhost:18443/assets/index-CTbzzIPX.js",
+          "transferSize": 345
+        },
+        {
+          "name": "https://localhost:18443/assets/rolldown-runtime-Czjbc987.js",
+          "transferSize": 472
+        },
+        {
+          "name": "https://localhost:18443/assets/ui-vendor-ClIVJZu5.js",
+          "transferSize": 54970
+        },
+        {
+          "name": "https://localhost:18443/assets/three-CZvJYsSv.js",
+          "transferSize": 122213
+        },
+        {
+          "name": "https://localhost:18443/assets/map-data-C9ROU24h.js",
+          "transferSize": 5114
+        },
+        {
+          "name": "https://localhost:18443/assets/models-B2m2tpnZ.js",
+          "transferSize": 3731
+        },
+        {
+          "name": "https://localhost:18443/assets/ui-D4Mp7_6f.js",
+          "transferSize": 31256
+        },
+        {
+          "name": "https://localhost:18443/assets/client-D8M7qpil.js",
+          "transferSize": 117235
+        },
+        {
+          "name": "https://localhost:18443/assets/ui-Cw2BSHHo.css",
+          "transferSize": 4487
+        },
+        {
+          "name": "https://localhost:18443/maps/saltline-2km/render.meta.json",
+          "transferSize": 8604
+        },
+        {
+          "name": "https://localhost:18443/maps/saltline-2km/terrain.bin.gz",
+          "transferSize": 288850
+        },
+        {
+          "name": "https://localhost:18443/maps/saltline-2km/source.order.json",
+          "transferSize": 806
+        },
+        {
+          "name": "https://localhost:18443/models/models.baked.json.gz",
+          "transferSize": 61974
+        },
+        {
+          "name": "https://localhost:18443/api/health",
+          "transferSize": 328
+        },
+        {
+          "name": "https://localhost:18443/favicon.ico",
+          "transferSize": 622
+        }
+      ],
+      "worldDebug": {
+        "mapId": "saltline-2km",
+        "stats": {
+          "drawCalls": 23,
+          "triangles": 36920,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 256
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 23,
+            "terrain": 16,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": null,
+          "quality": {
+            "tier": "low",
+            "preference": "auto",
+            "resolutionScale": 1,
+            "pixelRatio": 0.8784104611578831,
+            "degradationLevel": 0
+          },
+          "gpu": {
+            "calls": 31,
+            "triangles": 47610
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        }
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "requests": [
+        {
+          "url": "https://localhost:18443/?map=saltline-2km",
+          "status": 206,
+          "type": "document"
+        },
+        {
+          "url": "https://localhost:18443/assets/ui-Cw2BSHHo.css",
+          "status": 206,
+          "type": "stylesheet"
+        },
+        {
+          "url": "https://localhost:18443/assets/rolldown-runtime-Czjbc987.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/index-CTbzzIPX.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/map-data-C9ROU24h.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/models-B2m2tpnZ.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/ui-D4Mp7_6f.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/ui-vendor-ClIVJZu5.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/three-CZvJYsSv.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/client-D8M7qpil.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/maps/saltline-2km/source.order.json",
+          "status": 206,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/maps/saltline-2km/render.meta.json",
+          "status": 206,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/maps/saltline-2km/terrain.bin.gz",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/models/models.baked.json.gz",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/api/health",
+          "status": 200,
+          "type": "fetch"
+        }
+      ],
+      "checks": {
+        "interactiveMs": true,
+        "worldReadyMs": true,
+        "coreTransferGzip": true,
+        "worldMapModelTransferGzip": true,
+        "noAudioBeforeUnlock": true,
+        "zeroConsoleErrors": true,
+        "zeroPageErrors": true,
+        "noFailedRequests": true
+      }
+    },
+    {
+      "run": 2,
+      "base": "https://localhost:18443",
+      "mapId": "saltline-2km",
+      "wallMs": 972,
+      "domContentLoadedMs": 106.80000001192093,
+      "interactiveMs": 222.0999999642372,
+      "worldReadyMs": 709.5999999642372,
+      "resourceCount": 15,
+      "coreTransferBytes": 340773,
+      "coreDecodedBytes": 1524739,
+      "mapModelTransferBytes": 360234,
+      "mapModelDecodedBytes": 416167,
+      "audioRequestCount": 0,
+      "audioTransferBytes": 0,
+      "resources": [
+        {
+          "name": "https://localhost:18443/assets/index-CTbzzIPX.js",
+          "transferSize": 345
+        },
+        {
+          "name": "https://localhost:18443/assets/rolldown-runtime-Czjbc987.js",
+          "transferSize": 472
+        },
+        {
+          "name": "https://localhost:18443/assets/ui-vendor-ClIVJZu5.js",
+          "transferSize": 54970
+        },
+        {
+          "name": "https://localhost:18443/assets/three-CZvJYsSv.js",
+          "transferSize": 122213
+        },
+        {
+          "name": "https://localhost:18443/assets/map-data-C9ROU24h.js",
+          "transferSize": 5114
+        },
+        {
+          "name": "https://localhost:18443/assets/models-B2m2tpnZ.js",
+          "transferSize": 3731
+        },
+        {
+          "name": "https://localhost:18443/assets/ui-D4Mp7_6f.js",
+          "transferSize": 31256
+        },
+        {
+          "name": "https://localhost:18443/assets/client-D8M7qpil.js",
+          "transferSize": 117235
+        },
+        {
+          "name": "https://localhost:18443/assets/ui-Cw2BSHHo.css",
+          "transferSize": 4487
+        },
+        {
+          "name": "https://localhost:18443/maps/saltline-2km/render.meta.json",
+          "transferSize": 8604
+        },
+        {
+          "name": "https://localhost:18443/maps/saltline-2km/terrain.bin.gz",
+          "transferSize": 288850
+        },
+        {
+          "name": "https://localhost:18443/maps/saltline-2km/source.order.json",
+          "transferSize": 806
+        },
+        {
+          "name": "https://localhost:18443/models/models.baked.json.gz",
+          "transferSize": 61974
+        },
+        {
+          "name": "https://localhost:18443/api/health",
+          "transferSize": 328
+        },
+        {
+          "name": "https://localhost:18443/favicon.ico",
+          "transferSize": 622
+        }
+      ],
+      "worldDebug": {
+        "mapId": "saltline-2km",
+        "stats": {
+          "drawCalls": 23,
+          "triangles": 36920,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 256
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 23,
+            "terrain": 16,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": null,
+          "quality": {
+            "tier": "low",
+            "preference": "auto",
+            "resolutionScale": 1,
+            "pixelRatio": 0.8784104611578831,
+            "degradationLevel": 0
+          },
+          "gpu": {
+            "calls": 31,
+            "triangles": 47610
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        }
+      },
+      "consoleErrors": [],
+      "pageErrors": [],
+      "failedRequests": [],
+      "requests": [
+        {
+          "url": "https://localhost:18443/?map=saltline-2km",
+          "status": 206,
+          "type": "document"
+        },
+        {
+          "url": "https://localhost:18443/assets/ui-Cw2BSHHo.css",
+          "status": 206,
+          "type": "stylesheet"
+        },
+        {
+          "url": "https://localhost:18443/assets/index-CTbzzIPX.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/rolldown-runtime-Czjbc987.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/map-data-C9ROU24h.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/models-B2m2tpnZ.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/ui-vendor-ClIVJZu5.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/ui-D4Mp7_6f.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/three-CZvJYsSv.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/assets/client-D8M7qpil.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18443/maps/saltline-2km/render.meta.json",
+          "status": 206,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/maps/saltline-2km/terrain.bin.gz",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/maps/saltline-2km/source.order.json",
+          "status": 206,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/models/models.baked.json.gz",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18443/api/health",
+          "status": 200,
+          "type": "fetch"
+        }
+      ],
+      "checks": {
+        "interactiveMs": true,
+        "worldReadyMs": true,
+        "coreTransferGzip": true,
+        "worldMapModelTransferGzip": true,
+        "noAudioBeforeUnlock": true,
+        "zeroConsoleErrors": true,
+        "zeroPageErrors": true,
+        "noFailedRequests": true
+      }
+    }
+  ]
+}

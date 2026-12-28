@@ -1,11 +1,13 @@
 import {
   DEFAULT_WORLD_ID,
-  loadDefaultWorldPackage,
   loadWorldPackage,
   verifyWorldPackageHash,
 } from './world-loader';
 import { loadWorldPackageById } from './map-registry';
 import { sampleHeight, validateWorldPackage, WorldPackageError } from './world-package';
+import { loadTrainingWorldPackageForTests } from '../test/world-fixtures';
+
+const loadDefaultWorldPackage = loadTrainingWorldPackageForTests;
 
 describe('world loader & validation', () => {
   it('loads the baked training-400m render package', () => {

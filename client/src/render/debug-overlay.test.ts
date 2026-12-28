@@ -6,8 +6,10 @@ import {
   collectCollisionBoxes,
   parseDebugQuery,
 } from './debug-overlay';
-import { loadDefaultWorldPackage } from './world-loader';
 import { loadWorldPackageById } from './map-registry';
+import { loadTrainingWorldPackageForTests } from '../test/world-fixtures';
+
+const loadDefaultWorldPackage = loadTrainingWorldPackageForTests;
 
 describe('debug overlay data mapping', () => {
   it('reconstructs all static collision boxes for legacy 400m map', () => {

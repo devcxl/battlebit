@@ -10,12 +10,14 @@ export interface Box3Tuple {
   max: Vec3Tuple;
 }
 
+export type HeightField = number[] | Float32Array;
+
 export interface TerrainPackage {
   size: number;
   resolution: number;
   samplesPerSide: number;
-  /** 行主序高度场（z 外层、x 内层），长度 = samplesPerSide^2。 */
-  heights: number[];
+  /** 行主序高度场（z 外层、x 内层），长度 = samplesPerSide^2；紧凑加载为 Float32Array。 */
+  heights: HeightField;
   /** 渲染网格采样间距（米）；缺省等于 resolution（碰撞仍使用 resolution）。 */
   renderResolution?: number;
 }
@@ -248,16 +250,32 @@ export function validateWorldPackage(raw: unknown): RenderPackage {
       `terrain.samplesPerSide=${samplesPerSide} 与 size/resolution+1=${Math.round(ratio) + 1} 不一致`,
     );
   }
-  if (!Array.isArray(raw.terrain.heights)) {
-    throw new WorldPackageError('terrain.heights 必须是数组');
+  const rawHeights: unknown = raw.terrain.heights;
+  const isTypedHeights = rawHeights instanceof Float32Array;
+  if (!Array.isArray(rawHeights) && !isTypedHeights) {
+    throw new WorldPackageError('terrain.heights 必须是数组或 Float32Array');
   }
   const expectedSamples = samplesPerSide * samplesPerSide;
-  if (raw.terrain.heights.length !== expectedSamples) {
+  if (rawHeights.length !== expectedSamples) {
     throw new WorldPackageError(
-      `terrain.heights 长度 ${raw.terrain.heights.length} 与 ${expectedSamples} 不一致`,
+      `terrain.heights 长度 ${rawHeights.length} 与 ${expectedSamples} 不一致`,
     );
   }
-  const heights = raw.terrain.heights.map((h, i) => expectFiniteNumber(h, `terrain.heights[${i}]`));
+  let heights: HeightField;
+  if (isTypedHeights) {
+    for (let i = 0; i < rawHeights.length; i += 1) {
+      if (!Number.isFinite(rawHeights[i])) {
+        throw new WorldPackageError(`terrain.heights[${i}] 必须是有限数字`);
+      }
+    }
+    heights = rawHeights;
+  } else {
+    const rawArray = rawHeights as unknown[];
+    heights = new Array<number>(expectedSamples);
+    for (let i = 0; i < expectedSamples; i += 1) {
+      heights[i] = expectFiniteNumber(rawArray[i], `terrain.heights[${i}]`);
+    }
+  }
   let renderResolution: number | undefined;
   if (raw.terrain.renderResolution !== undefined) {
     renderResolution = expectPositive(raw.terrain.renderResolution, 'terrain.renderResolution');

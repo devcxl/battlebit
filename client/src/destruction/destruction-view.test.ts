@@ -19,14 +19,18 @@ import {
   trianglesOf,
 } from '../render/chunk-builder';
 import { computeFrameStats, RENDER_BUDGET } from '../render/stats';
-import { loadDefaultWorldPackage } from '../render/world-loader';
 import { loadMapSourceOrderById, loadWorldPackageById } from '../render/map-registry';
+import { loadTrainingWorldPackageForTests } from '../test/world-fixtures';
+
+
 import { validateWorldPackage, type RenderPackage } from '../render/world-package';
 import { DebrisPool } from './debris-pool';
 import { DestructionView } from './destruction-view';
 import { buildDestructionMapData } from './map-data';
 import { DestructionMirror } from './mirror';
 import { deriveRubbleBoxes, loadDestructionClientConfig, normalizeDestructionConfig } from './rubble-rule';
+
+const loadDefaultWorldPackage = loadTrainingWorldPackageForTests;
 
 function manualKeyframe(
   parts: number,

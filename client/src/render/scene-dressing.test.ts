@@ -3,10 +3,12 @@ import { buildSceneEnvironment } from './scene-dressing';
 import { applyTerrainStyle, sampleTerrainColor } from './terrain-style';
 import { WORLD_LIGHTING, createWorldLightRig } from './lighting';
 import { buildWorld, disposeBuiltWorld } from './chunk-builder';
-import { loadDefaultWorldPackage } from './world-loader';
+import { loadTrainingWorldPackageForTests } from '../test/world-fixtures';
 import { loadWorldPackageById } from './map-registry';
 import { WeaponLayer } from './first-person';
 import { createDetailTexture } from './material-batching';
+
+const loadDefaultWorldPackage = loadTrainingWorldPackageForTests;
 
 function maxTriangleEdge(geometry: THREE.BufferGeometry): number {
   const pos = geometry.getAttribute('position');

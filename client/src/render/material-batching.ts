@@ -253,7 +253,7 @@ export function buildTerrainSliceGeometry(
     size: number;
     resolution: number;
     samplesPerSide: number;
-    heights: number[];
+    heights: number[] | Float32Array;
     renderResolution?: number;
   },
   worldBounds: { minX: number; maxX: number; minZ: number; maxZ: number },

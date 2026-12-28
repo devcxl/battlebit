@@ -76,6 +76,7 @@ import type { RubbleBoxState } from '../protocol';
 import { PlaceablesView, type PlaceablesDebugSummary } from '../placeables/placeables-view';
 import { SpecialView, type SpecialViewDebug } from './special-view';
 import { ReconView, type ReconViewDebug } from './recon-view';
+import type { ModelCatalog } from '../models/catalog';
 import {
   DEFAULT_CHARACTER_CLASS,
   DEFAULT_WEAPON_ID,
@@ -133,6 +134,8 @@ export interface WorldRendererOptions {
   disableAutoBenchmark?: boolean;
   /** 地图源实例顺序：用于与服务端破坏位图索引精确对齐。 */
   sourceOrder?: MapSourceOrder | SourceInstanceOrder[] | null;
+  /** 预加载的模型目录（App 按需加载后传入；缺省回退 default-catalog）。 */
+  modelCatalog?: ModelCatalog;
 }
 
 export interface WorldDebugApi {
@@ -527,7 +530,7 @@ export class WorldRenderer {
       if (options.debugLayers) debugOverlay.setLayers(options.debugLayers);
       debugOverlay.setEnabled(options.debug === true);
 
-      this.entitiesRenderer = new EntitiesRenderer();
+      this.entitiesRenderer = new EntitiesRenderer({ catalog: options.modelCatalog });
       this.scene.add(this.entitiesRenderer.group);
       this.interpolator = new SnapshotInterpolator();
       this.vehicleInterpolator = new VehicleInterpolator();
@@ -542,6 +545,7 @@ export class WorldRenderer {
         aspect: width / height,
         weaponId: this.localWeaponId,
         reducedMotion: /(?:^|[?&])reducedMotion=1(?:&|$)/.test(reducedSearch),
+        catalog: options.modelCatalog,
       });
       this.destructionView = new DestructionView({
         pkg,

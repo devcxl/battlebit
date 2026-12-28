@@ -23,7 +23,7 @@ export interface CollisionPackage {
     size: number;
     resolution: number;
     samplesPerSide: number;
-    heights: number[];
+    heights: number[] | Float32Array;
   };
   playableSize?: number;
   staticBoxes: CollisionBox[];
@@ -63,7 +63,7 @@ export class CollisionWorld {
   readonly resolution: number;
   readonly samples: number;
   readonly playableSize: number;
-  private readonly heights: number[];
+  private readonly heights: number[] | Float32Array;
   private readonly boxes: CollisionBox[];
 
   constructor(pkg: CollisionPackage) {
