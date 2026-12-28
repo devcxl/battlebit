@@ -83,6 +83,10 @@
 | 16 | `SquadRequest` | Protobuf | C → S | 可靠流 |
 | 17 | `VehiclesState` | Protobuf | S → C | 可靠流（默认 10Hz + 变化强制，T30） |
 | 18 | `VehicleCommand` | Protobuf | C → S | 可靠流（T30 上下车/切座请求） |
+| 19 | `ChatSend` | Protobuf | C → S | 可靠流 |
+| 20 | `ChatMessage` | Protobuf | S → C（按频道隔离投递） | 可靠流 |
+| 21 | `MarkerRequest` | Protobuf | C → S | 可靠流 |
+| 22 | `MarkerState` | Protobuf | S → C（按玩家可见性个性化） | 可靠流（变化/1Hz） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -304,6 +308,8 @@ per updated entity:
 | 30 | VehicleDestroyed（T30） |
 | 31 | VehicleDenied（T30） |
 | 32 | VehicleSpawned（T30） |
+| 33 | ChatRejected（T29） |
+| 34 | MarkerRejected（T29） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
@@ -451,9 +457,59 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 | `SquadLeaderChanged`（24） | `actorId`=新队长；`targetId`=原队长；`text`=小队 id |
 | `SquadRequestDenied`（25） | `actorId`=玩家；`text`=原因（`already_in_squad`/`squad_not_found`/`squad_full`/`cross_team`/`not_in_squad`/`invalid_action`）；`param1`=action |
 
+### 5.9 社交：文字聊天与标记（T29）
+
+协议版本仍为 1，append-only 追加消息类型 19–22 与事件 33–34；详见 `docs/dev/social.md`。
+
+`ChatSend`（消息类型 19，C→S 可靠）：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `channel` | 1 | uint32 | 0 = All（所有人）、1 = Team（仅同队）、2 = Squad（仅同小队） |
+| `text` | 2 | string | 消息正文（UTF-8；服务端校验非空/控制字符/长度上限） |
+
+`ChatMessage`（消息类型 20，S→C 可靠，服务端按频道隔离投递）：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `tick` | 1 | uint32 | 服务端消息 tick |
+| `channel` | 2 | uint32 | 实际频道（权威，不可由客户端伪造） |
+| `senderId` | 3 | uint32 | 发送者实体 id（权威） |
+| `text` | 4 | string | 校验/规范化后的正文（去除首尾空白） |
+| `team` | 5 | uint32 | 发送者队伍（1 蓝/2 红） |
+| `squadId` | 6 | string | 发送者当时小队 id（空=未在队） |
+| `timestampMs` | 7 | uint64 | 服务端时间戳（毫秒） |
+
+`MarkerRequest`（消息类型 21，C→S 可靠）：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `action` | 1 | uint32 | 0 = 放置、1 = 删除 |
+| `markerType` | 2 | uint32 | 1 敌情 / 2 地点 / 3 进攻 / 4 防守（只追加） |
+| `scope` | 3 | uint32 | 0 = Team（同队可见）、1 = Squad（同小队可见） |
+| `posX`/`posY`/`posZ` | 4/5/6 | double | 世界坐标（米） |
+| `yaw` | 7 | double | 朝向（弧度） |
+| `markerId` | 8 | uint32 | 删除目标 id（放置时 0） |
+
+`MarkerState`（消息类型 22，S→C 可靠，按玩家可见性个性化，变化/过期/加入强制或默认每 60 tick=1s 刷新）：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `tick` | 1 | uint32 | 状态对应服务器 tick |
+| `markers` | 2 | repeated `Marker` | 对该玩家可见且未过期的标记（按 id 升序） |
+
+嵌套 `Marker`：`1 id uint32`、`2 ownerId uint32`、`3 team uint32`、`4 squadId string`、`5 type uint32`、`6 scope uint32`、`7..9 posX/Y/Z double`、`10 yaw double`、`11 createdTick uint32`、`12 expireTick uint32`。
+
+社交拒绝事件（仅投递给请求者，可靠流，不断开连接）：
+
+| 事件 | 字段 |
+| --- | --- |
+| `ChatRejected`（33） | `actorId`=玩家；`text`=原因（`invalid_channel`/`empty`/`too_long`/`control_chars`/`invalid_utf8`/`rate_limited`/`not_in_squad`/`no_team`）；`param1`=请求频道 |
+| `MarkerRejected`（34） | `actorId`=玩家；`targetId`=删除目标 id（如有）；`text`=原因（`invalid_action`/`dead`/`invalid_type`/`invalid_scope`/`not_in_squad`/`invalid_position`/`out_of_range`/`cooldown`/`marker_limit`/`not_found`/`not_owner`）；`param1`=action；`param2`=markerType |
+
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T29 `ChatSend` / `ChatMessage` / `MarkerRequest`（place/delete）/ `MarkerState`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。

@@ -4,12 +4,17 @@ import type { GameSessionDebug } from '../net/game-client';
 import { buildHudModel } from './hud-model';
 import { MatchHud } from './MatchHud';
 import { SquadHud } from './SquadHud';
+import { ChatHud } from './ChatHud';
+import { MarkerHud } from './MarkerHud';
 
 export interface BattleHudProps {
   debug: GameSessionDebug | null;
   visible?: boolean;
   onRespawn?: (spawnId: string) => void;
   onSquadAction?: (action: number, squadId?: string) => void;
+  onChatSend?: (channel: number, text: string) => void;
+  onPlaceMarker?: (markerType: number, scope: number) => void;
+  onDeleteMarker?: (markerId: number) => void;
 }
 
 function Crosshair({ model }: { model: NonNullable<ReturnType<typeof buildHudModel>> }) {
@@ -47,7 +52,15 @@ function Crosshair({ model }: { model: NonNullable<ReturnType<typeof buildHudMod
  * 基础战斗 HUD（DOM/DOM overlay，数据全部来自 10Hz 节流的服务器快照/事件）。
  * 世界空间标记/名牌由 Three.js 层渲染（见 render/world-markers.ts）。
  */
-export function BattleHud({ debug, visible = true, onRespawn, onSquadAction }: BattleHudProps) {
+export function BattleHud({
+  debug,
+  visible = true,
+  onRespawn,
+  onSquadAction,
+  onChatSend,
+  onPlaceMarker,
+  onDeleteMarker,
+}: BattleHudProps) {
   if (!visible) return null;
   const model = buildHudModel(debug);
   if (!model) return null;
@@ -166,6 +179,11 @@ export function BattleHud({ debug, visible = true, onRespawn, onSquadAction }: B
           </li>
         ))}
       </ul>
+
+      <div className="hud-social">
+        <MarkerHud debug={debug} onPlace={onPlaceMarker} onDelete={onDeleteMarker} />
+        <ChatHud debug={debug} onSend={onChatSend} />
+      </div>
 
       <div className="hud-debug-meta" data-testid="hud-meta">
         更新 {model.updateIntervalMs}ms · 准星间距 {crosshair.gapPx}px

@@ -1118,6 +1118,7 @@ export class WorldRenderer {
       localTeam: match?.team ?? 0,
       match,
       origin,
+      markerState: this.session?.getMarkerState() ?? null,
     });
     this.markersView.update(markers);
   }
