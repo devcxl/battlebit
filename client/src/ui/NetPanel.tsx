@@ -8,6 +8,8 @@ import { EngineerHud } from './EngineerHud';
 import { LoadoutPanel } from './LoadoutPanel';
 import { MatchSettlement } from './MatchSettlement';
 import { useThrottledSessionDebug } from './use-throttled-debug';
+import { GatewayVoiceTransport } from '../voice/transport';
+import { setGatewayVoiceTransport, setLocalVoicePlayerId } from '../voice/gateway-bridge';
 import {
   classShortLabel,
   defaultLoadoutForClass,
@@ -33,6 +35,7 @@ export function NetPanel({
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState(false);
   const [hudVisible, setHudVisible] = useState(true);
+  const voiceUnsubRef = useRef<(() => void) | null>(null);
   const onSessionChangeRef = useRef(onSessionChange);
   useEffect(() => {
     onSessionChangeRef.current = onSessionChange;
@@ -47,17 +50,25 @@ export function NetPanel({
     }
     if (debug.status === 'closed' || debug.status === 'error') {
       setJoined(false);
+      voiceUnsubRef.current?.();
+      voiceUnsubRef.current = null;
+      setGatewayVoiceTransport(null);
       if (debug.error) setError(debug.error);
     }
   }, [session, debug, joined]);
 
   useEffect(() => {
     return () => {
+      voiceUnsubRef.current?.();
+      voiceUnsubRef.current = null;
+      setGatewayVoiceTransport(null);
+      setLocalVoicePlayerId(0);
       sessionRef.current?.disconnect();
       sessionRef.current = null;
       onSessionChangeRef.current?.(null);
     };
   }, []);
+
 
   const handleConnect = async () => {
     setError(null);
@@ -72,8 +83,13 @@ export function NetPanel({
     sessionRef.current = nextSession;
     setSession(nextSession);
     onSessionChangeRef.current?.(nextSession);
+    setGatewayVoiceTransport(new GatewayVoiceTransport(nextSession.createVoiceGatewayLink()));
+    voiceUnsubRef.current?.();
+    voiceUnsubRef.current = nextSession.onPlayerIdChange((id) => setLocalVoicePlayerId(id));
     try {
       await nextSession.connect();
+      const id = nextSession.getPlayerId();
+      if (id > 0) setLocalVoicePlayerId(id);
       setJoined(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -83,6 +99,10 @@ export function NetPanel({
   };
 
   const handleDisconnect = () => {
+    voiceUnsubRef.current?.();
+    voiceUnsubRef.current = null;
+    setGatewayVoiceTransport(null);
+    setLocalVoicePlayerId(0);
     sessionRef.current?.disconnect();
     sessionRef.current = null;
     setSession(null);

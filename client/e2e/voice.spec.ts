@@ -19,6 +19,8 @@ type VoiceStatus = {
   framesDecoded: number;
   framesPlayed: number;
   speakers: Array<{ key: string; speakerId: number; channel: number }>;
+  activeSpeakers: Array<{ speakerId: number; channel: number }>;
+  knownSpeakerIds: number[];
 };
 
 type VoiceDebug = {
@@ -29,6 +31,8 @@ type VoiceDebug = {
   pressPTT: (channel: 'spatial' | 'squad') => boolean;
   releasePTT: () => void;
   setEcho: (echo: boolean) => void;
+  setTransportKind: (kind: 'wt-datagram' | 'ws-fallback') => void;
+  setMutedPlayer: (playerId: string | number, muted: boolean) => void;
 };
 
 async function voiceState(page: Page): Promise<VoiceStatus> {
@@ -148,6 +152,54 @@ test.describe('voice client browser chain', () => {
     });
     const stateB = await voiceState(pageB);
     expect(stateB.speakers.some((s) => s.channel === 1)).toBe(true);
+    expect(stateB.framesSent).toBe(0);
+    expect(errorsA).toEqual([]);
+    expect(errorsB).toEqual([]);
+    await context.close();
+  });
+
+  test('two tabs WS fallback: tab A transmits over ws-fallback and tab B decodes, shows speaking and persists mute', async ({ browser }) => {
+    const context = await browser.newContext({ permissions: ['microphone'] });
+    const pageA = await context.newPage();
+    const pageB = await context.newPage();
+    const errorsA: string[] = [];
+    const errorsB: string[] = [];
+    pageA.on('pageerror', (err) => errorsA.push(err.message));
+    pageB.on('pageerror', (err) => errorsB.push(err.message));
+    await pageA.goto('/');
+    await pageB.goto('/');
+    await Promise.all([pageA.getByTestId('voice-enable').click(), pageB.getByTestId('voice-enable').click()]);
+    await Promise.all([waitReady(pageA), waitReady(pageB)]);
+    await Promise.all([
+      pageA.evaluate(() => (window as unknown as { __battlebitVoice: VoiceDebug }).__battlebitVoice.setTransportKind('ws-fallback')),
+      pageB.evaluate(() => (window as unknown as { __battlebitVoice: VoiceDebug }).__battlebitVoice.setTransportKind('ws-fallback')),
+    ]);
+
+    expect(await pageA.evaluate(() => (window as unknown as { __battlebitVoice: VoiceDebug }).__battlebitVoice.pressPTT('spatial'))).toBe(true);
+    await pageB.waitForFunction(
+      () => {
+        const api = (window as unknown as { __battlebitVoice?: VoiceDebug }).__battlebitVoice;
+        const s = api?.getDebugState();
+        return !!s && s.framesReceived > 0 && s.framesDecoded > 0 && s.framesPlayed > 0 && s.transportKind === 'ws-fallback';
+      },
+      undefined,
+      { timeout: 15_000 },
+    );
+    await pageB.waitForSelector('[data-testid="voice-speaking-1"]');
+    await pageB.getByTestId('voice-mute-1').click();
+    await pageB.waitForSelector('[data-testid="voice-player-1"][data-muted="true"]');
+    const muted = await pageB.evaluate(() => {
+      const raw = localStorage.getItem('battlebit.voice.settings.v1');
+      return raw ? (JSON.parse(raw) as { mutedPlayers?: string[] }).mutedPlayers ?? [] : [];
+    });
+    expect(muted).toContain('1');
+
+    await pageA.evaluate(() => {
+      (window as unknown as { __battlebitVoice: VoiceDebug }).__battlebitVoice.releasePTT();
+    });
+    const stateB = await voiceState(pageB);
+    expect(stateB.transportKind).toBe('ws-fallback');
+    expect(stateB.knownSpeakerIds).toContain(1);
     expect(stateB.framesSent).toBe(0);
     expect(errorsA).toEqual([]);
     expect(errorsB).toEqual([]);
