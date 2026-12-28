@@ -1,4 +1,4 @@
-import { VoiceChannel } from '../protocol';
+import { VoiceChannel, decodeVoiceWsMessage } from '../protocol';
 import type { CodecProbeResult } from './capabilities';
 import { VoiceSettingsStore } from './settings';
 import {
@@ -474,5 +474,115 @@ describe('VoiceClient lifecycle cleanup', () => {
     expect(h.playback.closed).toBe(true);
     expect(h.rnnoise.destroyed).toBe(1);
     remote.close();
+  });
+});
+
+describe('VoiceClient T40 settings, speaking indicators and gateway transport', () => {
+  it('selects input device, applies AGC/gain and persists settings', async () => {
+    const h = createHarness();
+    h.settingsStore.update({ inputDeviceId: 'mic-1', agc: false });
+    await h.client.enable();
+    const first = h.getUserMedia.mock.calls[0][0] as MediaStreamConstraints;
+    expect(first.audio).toMatchObject({
+      deviceId: { exact: 'mic-1' },
+      autoGainControl: false,
+    });
+
+    await h.client.setInputDevice('mic-2');
+    expect(h.settingsStore.get().inputDeviceId).toBe('mic-2');
+    expect(h.getUserMedia).toHaveBeenCalledTimes(2);
+    const second = h.getUserMedia.mock.calls[1][0] as MediaStreamConstraints;
+    expect(second.audio).toMatchObject({ deviceId: { exact: 'mic-2' } });
+
+    h.client.setInputGain(0.5);
+    expect(h.settingsStore.get().inputGain).toBe(0.5);
+    h.client.pressPTT(VoiceChannel.Spatial);
+    h.capture.emit(makePcm(0.8));
+    expect(h.codecs.encoders.at(-1)!.encoded[0].samples[0]).toBeCloseTo(0.2, 3);
+
+    await h.client.setAgc(true);
+    expect(h.settingsStore.get().agc).toBe(true);
+    expect(h.getUserMedia).toHaveBeenCalledTimes(3);
+    const third = h.getUserMedia.mock.calls[2][0] as MediaStreamConstraints;
+    expect(third.audio).toMatchObject({ autoGainControl: true });
+  });
+
+  it('tracks active speakers and expires them after the silence timeout', async () => {
+    const h = createHarness();
+    await h.client.enable();
+    const remote = new LoopbackVoiceTransport({ hub: h.hub, echo: false });
+    h.setNow(1000);
+    remote.send(makeVoiceFrame({ seq: 0, speakerId: 55, channel: VoiceChannel.Squad }));
+    await flushMicrotasks();
+    let status = h.client.getStatus();
+    expect(status.activeSpeakers).toEqual([
+      expect.objectContaining({ speakerId: 55, channel: VoiceChannel.Squad }),
+    ]);
+    expect(status.knownSpeakerIds).toContain(55);
+
+    h.setNow(1000 + 999);
+    expect(h.client.getStatus().activeSpeakers).toHaveLength(1);
+    h.setNow(1000 + 1001);
+    status = h.client.getStatus();
+    expect(status.activeSpeakers).toHaveLength(0);
+    expect(status.knownSpeakerIds).toContain(55);
+
+    // Muting removes the active speaker and persists.
+    h.setNow(3000);
+    remote.send(makeVoiceFrame({ seq: 1, speakerId: 56 }));
+    await flushMicrotasks();
+    expect(h.client.getStatus().activeSpeakers.some((s) => s.speakerId === 56)).toBe(true);
+    h.client.setMutedPlayer(56, true);
+    expect(h.client.isPlayerMuted(56)).toBe(true);
+    expect(h.client.getStatus().activeSpeakers.some((s) => s.speakerId === 56)).toBe(false);
+    remote.close();
+  });
+
+  it('uses a real gateway VoiceTransport link and falls back when disconnected', async () => {
+    const { GatewayVoiceTransport } = await import('./transport');
+    const h = createHarness({ overrides: { transport: undefined } });
+    const sentBytes: Uint8Array[] = [];
+    let emitFrame: ((frame: ReturnType<typeof makeVoiceFrame>, kind: 'ws-fallback') => void) | null = null;
+    let open = true;
+    const link = {
+      sendFrameBytes: (data: Uint8Array) => {
+        sentBytes.push(data.slice());
+        return open;
+      },
+      onVoiceFrame: (handler: (frame: ReturnType<typeof makeVoiceFrame>, kind: 'ws-fallback') => void) => {
+        emitFrame = handler;
+        return () => {
+          emitFrame = null;
+        };
+      },
+      isOpen: () => open,
+      kind: () => 'ws-fallback' as const,
+    };
+    h.client.setGatewayTransport(new GatewayVoiceTransport(link));
+    await h.client.enable();
+    expect(h.client.getStatus().transportKind).toBe('ws-fallback');
+    h.client.setSelfSpeakerId(77);
+    h.client.pressPTT(VoiceChannel.Squad);
+    h.capture.emit(makePcm(0.5));
+    expect(sentBytes).toHaveLength(1);
+    const decoded = decodeVoiceWsMessage(sentBytes[0]);
+    expect(decoded).toMatchObject({ channel: VoiceChannel.Squad, speakerId: 77 });
+    expect(h.transport.sent).toHaveLength(0);
+
+    emitFrame!(makeVoiceFrame({ speakerId: 88, channel: VoiceChannel.Spatial, seq: 3 }), 'ws-fallback');
+    expect(h.client.getStatus()).toMatchObject({
+      framesReceived: 1,
+      transportKind: 'ws-fallback',
+    });
+    expect(h.client.getStatus().activeSpeakers.map((s) => s.speakerId)).toContain(88);
+
+    // Closing the gateway swaps back to the loopback transport.
+    h.client.setGatewayTransport(null);
+    expect(h.client.getStatus().transportKind).toBe('wt-datagram');
+    h.client.setEnabled(false);
+    expect(h.client.getStatus().settings.enabled).toBe(false);
+    expect(h.client.getStatus().lifecycle).toBe('disabled');
+    await h.client.setEnabled(true);
+    expect(h.client.getStatus().lifecycle).toBe('ready');
   });
 });

@@ -2,6 +2,7 @@ export interface VoiceSettings {
   enabled: boolean;
   rnnoiseEnabled: boolean;
   bitrate: number;
+  inputDeviceId: string;
   inputGain: number;
   agc: boolean;
   pttSpatialKey: string;
@@ -21,6 +22,7 @@ export function defaultVoiceSettings(): VoiceSettings {
     enabled: true,
     rnnoiseEnabled: true,
     bitrate: 28000,
+    inputDeviceId: '',
     inputGain: 1,
     agc: true,
     pttSpatialKey: 'KeyV',
@@ -47,6 +49,7 @@ export function sanitizeVoiceSettings(raw: unknown): VoiceSettings {
     rnnoiseEnabled:
       typeof input.rnnoiseEnabled === 'boolean' ? input.rnnoiseEnabled : base.rnnoiseEnabled,
     bitrate: Math.round(bitrate),
+    inputDeviceId: typeof input.inputDeviceId === 'string' ? input.inputDeviceId : base.inputDeviceId,
     inputGain: clampNumber(input.inputGain, 0, 3, base.inputGain),
     agc: typeof input.agc === 'boolean' ? input.agc : base.agc,
     pttSpatialKey:

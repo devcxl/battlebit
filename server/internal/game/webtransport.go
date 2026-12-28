@@ -178,6 +178,11 @@ func (t *wtTransport) SendDatagram(ctx context.Context, frame []byte) error {
 	return t.sess.SendDatagram(frame)
 }
 
+// SendVoice forwards a voice frame as a best-effort WebTransport datagram.
+func (t *wtTransport) SendVoice(ctx context.Context, frame []byte) error {
+	return t.SendDatagram(ctx, frame)
+}
+
 // CloseGraceful half-closes the reliable stream and waits briefly so buffered
 // frames (handshake rejection or Error messages) reach the peer before the
 // session is torn down.

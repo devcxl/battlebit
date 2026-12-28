@@ -136,3 +136,66 @@ describe('VoicePanel', () => {
     expect(screen.getByTestId('voice-ptt-spatial')).toBeDisabled();
   });
 });
+
+describe('VoicePanel T40 settings, mute list and speaking indicator', () => {
+  it('exposes total switch, device selection, gain/AGC, volumes, mute and speaking list', async () => {
+    const originalDevices = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices');
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: {
+        enumerateDevices: async () => [
+          { kind: 'audioinput', deviceId: 'mic-1', label: '内置麦克风' },
+          { kind: 'audioinput', deviceId: 'mic-2', label: 'USB 麦克风' },
+          { kind: 'audiooutput', deviceId: 'speaker', label: '扬声器' },
+        ],
+      },
+    });
+    try {
+      const deps = makeDeps();
+      const settingsStore = (deps as unknown as { settingsStore: VoiceSettingsStore }).settingsStore;
+      render(<VoicePanel deps={deps} />);
+      await waitFor(() =>
+        expect(screen.getByTestId('voice-input-device').querySelectorAll('option')).toHaveLength(3),
+      );
+      fireEvent.click(screen.getByTestId('voice-enable'));
+      await waitFor(() => expect(screen.getByTestId('voice-status')).toHaveAttribute('data-lifecycle', 'ready'));
+
+      fireEvent.change(screen.getByTestId('voice-input-device'), { target: { value: 'mic-2' } });
+      await waitFor(() => expect(settingsStore.get().inputDeviceId).toBe('mic-2'));
+
+      fireEvent.change(screen.getByTestId('voice-input-gain'), { target: { value: '0.5' } });
+      expect(settingsStore.get().inputGain).toBe(0.5);
+
+      fireEvent.click(screen.getByTestId('voice-agc'));
+      await waitFor(() => expect(settingsStore.get().agc).toBe(false));
+
+      fireEvent.change(screen.getByTestId('voice-master-volume'), { target: { value: '0.5' } });
+      fireEvent.change(screen.getByTestId('voice-spatial-volume'), { target: { value: '0.7' } });
+      fireEvent.change(screen.getByTestId('voice-squad-volume'), { target: { value: '0.9' } });
+      expect(settingsStore.get()).toMatchObject({
+        masterVolume: 0.5,
+        spatialVolume: 0.7,
+        squadVolume: 0.9,
+      });
+
+      // Receive a remote voice frame and show speaking indicator + mute row.
+      const { LoopbackVoiceTransport } = await import('./transport');
+      const hub = (deps as unknown as { hub: VoiceLoopbackHub }).hub;
+      const remote = new LoopbackVoiceTransport({ hub, echo: false });
+      const { makeVoiceFrame } = await import('./testing/fakes');
+      remote.send(makeVoiceFrame({ speakerId: 7, channel: VoiceChannel.Spatial }));
+      await waitFor(() => expect(screen.getByTestId('voice-speaking-7')).toHaveTextContent('玩家#7'));
+      fireEvent.click(screen.getByTestId('voice-mute-7'));
+      await waitFor(() => expect(settingsStore.isPlayerMuted(7)).toBe(true));
+      expect(screen.getByTestId('voice-player-7')).toHaveAttribute('data-muted', 'true');
+
+      fireEvent.click(screen.getByTestId('voice-enabled-toggle'));
+      await waitFor(() => expect(screen.getByTestId('voice-status')).toHaveAttribute('data-lifecycle', 'disabled'));
+      expect(settingsStore.get().enabled).toBe(false);
+      remote.close();
+    } finally {
+      if (originalDevices) Object.defineProperty(navigator, 'mediaDevices', originalDevices);
+      else delete (navigator as unknown as { mediaDevices?: unknown }).mediaDevices;
+    }
+  });
+});

@@ -18,7 +18,7 @@
   → WebCodecs AudioDecoder('opus') → Web Audio 播放调度
 ```
 
-服务端路由与过滤（空间 25m 最近 8 路、小队全图、不解码不混音）由 T40 接入；当前 `LoopbackVoiceTransport` / `BroadcastChannelVoiceTransport` 用于本地回环与双标签页验证，统一经过真实语音帧编码/解码。
+服务端路由与过滤（空间 25m 最近 8 路、小队全图、不解码不混音）由 T40 接入（见 `docs/dev/voice-server.md`）；客户端 `GatewayVoiceTransport` 经真实网关会话收发 `VoiceFrame`（WS 回退二进制消息 / WT datagram 封装接口），`LoopbackVoiceTransport` / `BroadcastChannelVoiceTransport` 保留用于本地回环与双标签页验证，统一经过真实语音帧编码/解码。
 
 ## 2. 模块与职责
 
@@ -135,5 +135,5 @@ npm run dev   # Vite dev server；页面下方「语音」面板
 
 - 真实物理麦克风/扬声器采集质量、回声消除效果、Opus 跨浏览器互操作（Firefox/Safari）、真实网络抖动/延迟端到端指标未测（无设备/服务端路由）。
 - RNNoise WASM 体积（构建 chunk 约 4.8MB，gzip ~3.2MB）与 CPU 占用未做压力测试；生产可考虑 SIMD/静态资源优化。
-- 服务端语音路由、25m 距离衰减、8 路订阅过滤、WS 实际网关封装由 T40 接入；当前 WS 路径仅通过 helper 与单元测试覆盖。
-- 游戏状态/输入与语音的带宽优先级策略由 T40 传输层处理。
+- T40 已接入服务端语音路由、25m/最近 8 路/小队过滤、WS 网关语音封装与低优先级队列；浏览器 WebTransport 会话接入仍待后续，WT 语音路径当前由 Go headless 网关集成测试覆盖。
+- 说话指示由客户端基于有效语音帧与 1s 超时推断（无新增协议消息）。

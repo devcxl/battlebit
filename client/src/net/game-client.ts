@@ -16,6 +16,8 @@ import {
   decodeSnapshotHeader,
   decodeSquadState,
   decodeVehiclesState,
+  decodeVoiceFrame,
+  encodeVoiceWsMessage,
   decodeToolState,
   decodeChatMessage,
   decodeMarkerState,
@@ -53,7 +55,9 @@ import {
   type ToolState,
   type VehicleCommand,
   type VehiclesState,
+  type VoiceFrame,
 } from '../protocol';
+import type { VoiceGatewayLink } from '../voice/transport';
 import { getRPGConfig, rpgNumericId } from '../combat/engineer';
 import { CombatEffects, type CombatEffectsState } from '../combat/effects';
 import {
@@ -125,6 +129,7 @@ export interface GameSessionDebug {
   nearVehicle?: NearVehicleSummary | null;
   vehicleNotice?: string | null;
   tool?: ToolState | null;
+  voiceFramesReceived?: number;
 }
 
 export interface SquadDeniedInfo {
@@ -238,6 +243,10 @@ export class GameSession {
   private destructionStateListeners = new Set<(state: DestructionState) => void>();
   private destructionEventListeners = new Set<(ev: Event) => void>();
   private entityPositions = new Map<number, Vec3Position>();
+  private voiceListeners = new Set<(frame: VoiceFrame, kind: 'ws-fallback') => void>();
+  private playerIdListeners = new Set<(playerId: number) => void>();
+  private lastNotifiedPlayerId = 0;
+  private voiceFramesReceived = 0;
   private suppressServerSound = false;
   private wasGrounded = true;
   private stepAccum = 0;
@@ -302,6 +311,66 @@ export class GameSession {
       return this.loadoutState.primary;
     }
     return null;
+  }
+
+  /** Local authoritative player id once known (0 before first authority state). */
+  getPlayerId(): number {
+    return this.combat.getLocalPlayerId() || this.predictor.playerId || 0;
+  }
+
+  onPlayerIdChange(listener: (playerId: number) => void): () => void {
+    this.playerIdListeners.add(listener);
+    return () => this.playerIdListeners.delete(listener);
+  }
+
+  private notifyPlayerId(): void {
+    const id = this.getPlayerId();
+    if (id <= 0 || id === this.lastNotifiedPlayerId) return;
+    this.lastNotifiedPlayerId = id;
+    for (const listener of Array.from(this.playerIdListeners)) {
+      try {
+        listener(id);
+      } catch {
+        // Listener errors must not break the network loop.
+      }
+    }
+  }
+
+  /** Send one voice frame over the live gateway WS fallback connection. */
+  sendVoiceFrame(frame: VoiceFrame): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try {
+      this.ws.send(sendableBytes(encodeVoiceWsMessage(frame)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  onVoiceFrame(listener: (frame: VoiceFrame, kind: 'ws-fallback') => void): () => void {
+    this.voiceListeners.add(listener);
+    return () => this.voiceListeners.delete(listener);
+  }
+
+  /** Build a VoiceTransport link over this real gateway session. */
+  createVoiceGatewayLink(): VoiceGatewayLink {
+    return {
+      sendFrameBytes: (data: Uint8Array): boolean => {
+        if (!this.ws || this.ws.readyState !== 1) return false;
+        try {
+          this.ws.send(sendableBytes(data));
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      onVoiceFrame: (handler) =>
+        this.onVoiceFrame((frame, kind) => {
+          handler(frame, kind);
+        }),
+      isOpen: () => !!this.ws && this.ws.readyState === 1,
+      kind: () => 'ws-fallback',
+    };
   }
 
   connect(): Promise<void> {
@@ -823,6 +892,7 @@ export class GameSession {
       ),
       vehicleNotice: this.vehicleNotice,
       tool: this.toolState,
+      voiceFramesReceived: this.voiceFramesReceived,
     };
   }
 
@@ -868,6 +938,7 @@ export class GameSession {
           );
         }
         this.predictor.applyAuthority(auth);
+        this.notifyPlayerId();
         const t = this.sentAt.get(auth.lastProcessedSeq);
         if (t !== undefined) {
           this.latencyMs = Math.max(0, performance.now() - t);
@@ -940,6 +1011,7 @@ export class GameSession {
         const ev = decodeEvent(data);
         if (ev.kind === EventKind.PlayerJoined && this.combat.getLocalPlayerId() === 0) {
           this.combat.setLocalPlayerId(ev.actorId);
+          this.notifyPlayerId();
         }
         if (ev.kind === EventKind.PlayerLoadoutChanged && ev.actorId && ev.text) {
           this.playerClasses.set(ev.actorId, ev.text);
@@ -987,6 +1059,22 @@ export class GameSession {
         }
         this.feed.apply(ev, localId);
         this.applyVehicleEventNotice(ev);
+        break;
+      }
+      case MessageType.Voice: {
+        try {
+          const frame = decodeVoiceFrame(data);
+          this.voiceFramesReceived += 1;
+          for (const listener of Array.from(this.voiceListeners)) {
+            try {
+              listener(frame, 'ws-fallback');
+            } catch {
+              // Subscriber errors should not break the gateway loop.
+            }
+          }
+        } catch {
+          // Ignore malformed voice frames.
+        }
         break;
       }
       case MessageType.DestructionState: {

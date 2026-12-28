@@ -11,6 +11,7 @@ import (
 var (
 	errMessageTooLarge = errors.New("message too large")
 	errInvalidMessage  = errors.New("invalid message")
+	errVoiceCongested  = errors.New("voice congestion: game state has priority")
 )
 
 // inbound is a single message delivered by a transport to a session.

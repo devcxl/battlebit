@@ -17,6 +17,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
+	"github.com/devcxl/battlebit/server/internal/voice"
 )
 
 // Room wraps the authoritative simulation with session membership, the fixed
@@ -44,6 +45,10 @@ type Room struct {
 	txBytes    atomic.Uint64
 	txMessages atomic.Uint64
 
+	voiceMu       sync.Mutex
+	voiceActive   map[uint32]time.Time
+	voiceCfg      voice.Config
+
 	reporter      *matchReporter
 	matchStartMu  sync.Mutex
 	matchStarted  time.Time
@@ -55,7 +60,7 @@ type botState struct {
 	seq      uint32
 }
 
-func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath, medicalPath string, medicalCfg medical.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, chatCfg simroom.ChatConfig, markerCfg simroom.MarkerConfig, reporter *matchReporter) (*Room, error) {
+func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath, medicalPath string, medicalCfg medical.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, chatCfg simroom.ChatConfig, markerCfg simroom.MarkerConfig, voiceCfg voice.Config, reporter *matchReporter) (*Room, error) {
 	sim, err := simroom.New(simroom.Config{
 		Name:            name,
 		Seed:            seed,
@@ -84,8 +89,10 @@ func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, ru
 		maxPlayers: tmpl.MaxPlayers,
 		sim:        sim,
 		members:    make(map[uint32]*Session),
-		joined:     make(map[uint32]bool),
-		emptySince: time.Now(),
+		joined:      make(map[uint32]bool),
+		voiceActive: make(map[uint32]time.Time),
+		voiceCfg:    voice.NormalizeConfig(voiceCfg),
+		emptySince:  time.Now(),
 		stopCh:     make(chan struct{}),
 		doneCh:     make(chan struct{}),
 		tickStats:  newTickHistogram(4096),
@@ -361,6 +368,9 @@ func (r *Room) removeMember(playerID uint32, now time.Time) ([]*Session, bool) {
 	}
 	delete(r.members, playerID)
 	delete(r.joined, playerID)
+	r.voiceMu.Lock()
+	delete(r.voiceActive, playerID)
+	r.voiceMu.Unlock()
 	if len(r.members) == 0 {
 		r.emptySince = now
 	}
