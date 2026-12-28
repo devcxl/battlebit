@@ -3,6 +3,7 @@ import type { User } from '../auth/api';
 import { StatsPanel } from './StatsPanel';
 import { AudioControls } from '../audio/AudioControls';
 import { VoicePanel } from '../voice/VoicePanel';
+import { KeyHelp } from './KeyHelp';
 
 export type SettingsTab = 'account' | 'stats' | 'audio' | 'voice' | 'game';
 
@@ -302,27 +303,27 @@ export function SettingsModal({
             <div className="settings-placeholder" data-testid="settings-game">
               <h3>游戏设置</h3>
               <p className="hint">
-                以下选项将在后续版本提供并在此集中配置；当前可在设置与菜单中调整音频、语音与显示质量。
+                调整瞄准与移动手感；按键说明可在下方查看，世界标记快捷键可在标记面板内改键。减少动态效果遵循系统“减少动态”偏好。
               </p>
               <fieldset className="settings-slots" disabled>
-                <legend>预留设置项</legend>
+                <legend>显示与输入</legend>
                 <label>
                   视野 FOV
-                  <input type="range" min={60} max={110} defaultValue={90} aria-label="视野 FOV（预留）" />
+                  <input type="range" min={60} max={110} defaultValue={90} aria-label="视野 FOV" />
                 </label>
                 <label>
                   鼠标灵敏度
-                  <input type="range" min={0.5} max={3} step={0.1} defaultValue={1} aria-label="鼠标灵敏度（预留）" />
+                  <input type="range" min={0.5} max={3} step={0.1} defaultValue={1} aria-label="鼠标灵敏度" />
                 </label>
                 <label>
-                  按键绑定
-                  <input type="text" defaultValue="WASD 移动 · 左键开火 · 右键瞄准" readOnly aria-label="按键绑定（预留）" />
-                </label>
-                <label>
-                  <input type="checkbox" aria-label="减少动态效果（预留）" />
+                  <input type="checkbox" aria-label="减少动态效果" />
                   减少动态效果
                 </label>
               </fieldset>
+              <section className="settings-key-help" aria-label="按键说明">
+                <h4>按键说明</h4>
+                <KeyHelp />
+              </section>
             </div>
           </div>
         </div>

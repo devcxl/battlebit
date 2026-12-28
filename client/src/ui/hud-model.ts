@@ -56,6 +56,18 @@ export interface HudPoint {
   progressTeam: number;
   progressTeamLabel: string;
   spawnLocked: boolean;
+  posX: number;
+  posZ: number;
+}
+
+export interface HudObjectiveDirection {
+  pointId: string;
+  ownerLabel: string;
+  distanceMeters: number;
+  distanceText: string;
+  /** 顺时针相对玩家朝向的角度：0 正前，+90 正右，±180 后方。 */
+  angleDeg: number;
+  text: string;
 }
 
 export interface CrosshairModel {
@@ -133,7 +145,81 @@ export interface HudModel {
   hitText: string;
   feed: FeedEntry[];
   announcement: FeedEntry | null;
+  objectiveDirection: HudObjectiveDirection | null;
   updateIntervalMs: number;
+}
+
+export interface HudDisclosure {
+  medical: boolean;
+  squad: boolean;
+  beacon: boolean;
+}
+
+/**
+ * 场景化渐进披露规则（纯函数，便于单测）：
+ * - 医疗：医疗兵、倒地/阵亡、正在拖拽/救援/治疗或存在治疗包时才显示；
+ * - 小队/信标：仅服务器给出对应权威状态时显示。
+ */
+export function buildHudDisclosure(debug: GameSessionDebug | null): HudDisclosure {
+  if (!debug) return { medical: false, squad: false, beacon: false };
+  const medical = debug.medical ?? null;
+  const classId = debug.loadout?.classId ?? '';
+  const medicalActive = Boolean(
+    medical &&
+      (medical.downed ||
+        medical.dead ||
+        medical.draggingTargetId !== 0 ||
+        medical.draggedBy !== 0 ||
+        medical.beingRevivedBy !== 0 ||
+        medical.action !== 0 ||
+        medical.medicKitActive ||
+        medical.kits.length > 0),
+  );
+  return {
+    medical: classId === 'medic' || medicalActive,
+    squad: Boolean(debug.squad),
+    beacon: Boolean(debug.beacons),
+  };
+}
+
+export function buildObjectiveDirection(
+  debug: GameSessionDebug,
+  match: HudMatch | null,
+): HudObjectiveDirection | null {
+  if (!match || match.points.length === 0) return null;
+  const pos = debug.displayedPos ?? debug.authoritativePos ?? debug.predictedPos;
+  if (!pos) return null;
+  const candidates = match.points.filter((p) => p.owner !== match.team);
+  const pool = candidates.length > 0 ? candidates : match.points;
+  let best = pool[0];
+  let bestDist = Math.hypot(best.posX - pos.x, best.posZ - pos.z);
+  for (const point of pool.slice(1)) {
+    const dist = Math.hypot(point.posX - pos.x, point.posZ - pos.z);
+    if (dist < bestDist) {
+      best = point;
+      bestDist = dist;
+    }
+  }
+  const dx = best.posX - pos.x;
+  const dz = best.posZ - pos.z;
+  const yaw = debug.predictedYaw ?? 0;
+  const forwardX = -Math.sin(yaw);
+  const forwardZ = -Math.cos(yaw);
+  const rightX = Math.cos(yaw);
+  const rightZ = -Math.sin(yaw);
+  const angleDeg = (Math.atan2(dx * rightX + dz * rightZ, dx * forwardX + dz * forwardZ) * 180) / Math.PI;
+  const rounded = Math.round(bestDist);
+  return {
+    pointId: best.id,
+    ownerLabel: best.ownerLabel,
+    distanceMeters: bestDist,
+    distanceText: bestDist < 1 ? '已到达' : `${rounded} m`,
+    angleDeg,
+    text:
+      bestDist < 1
+        ? `目标 ${best.id}（${best.ownerLabel}）· 已到达`
+        : `目标 ${best.id}（${best.ownerLabel}）· ${rounded} m`,
+  };
 }
 
 function clampPercent(v: number): number {
@@ -175,6 +261,8 @@ export function buildMatchModel(match: MatchState | null): HudMatch | null {
     progressTeam: p.progressTeam,
     progressTeamLabel: teamLabel(p.progressTeam),
     spawnLocked: p.spawnLocked,
+    posX: p.posX,
+    posZ: p.posZ,
   }));
   return {
     status: match.status,
@@ -242,6 +330,7 @@ export function buildHudModel(debug: GameSessionDebug | null): HudModel | null {
     crosshair.visible = false;
   }
   const match = buildMatchModel(debug.match);
+  const objectiveDirection = buildObjectiveDirection(debug, match);
   const feed = debug.feed ?? [];
   const important = [...feed].reverse().find((e) => e.important) ?? null;
   const hitText =
@@ -274,6 +363,7 @@ export function buildHudModel(debug: GameSessionDebug | null): HudModel | null {
     hitText,
     feed,
     announcement: important,
+    objectiveDirection,
     updateIntervalMs: HUD_UPDATE_INTERVAL_MS,
   };
 }

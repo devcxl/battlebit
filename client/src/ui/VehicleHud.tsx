@@ -71,12 +71,12 @@ export function VehicleHud({ debug, onEnter, onExit, onSwitchSeat, onCycleSeat }
           )}
           {isApc && gun && gun.slot === '25mm_autocannon' && (
             <div className="vehicle-hints" data-testid="vehicle-gun-hints">
-              25mm：屏幕中心准星 · 左键开火 · R 换弹（服务器权威弹道/爆炸）
+              25mm：屏幕中心准星 · 左键开火 · R 换弹（命中与爆炸由服务器判定）
             </div>
           )}
           {isHeli && gun && (
             <div className="vehicle-hints" data-testid="vehicle-gun-hints">
-              机枪：鼠标瞄准 · 左键开火 · R 换弹（舱门射界限制）
+              机枪：鼠标瞄准 · 左键开火 · R 换弹（舱门射界受限）
             </div>
           )}
           <div className="vehicle-passengers" data-testid="vehicle-passengers">

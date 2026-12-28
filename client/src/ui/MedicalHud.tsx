@@ -21,9 +21,9 @@ export function MedicalHud({ debug, onMedicalAction }: MedicalHudProps) {
   if (!debug || !medical) {
     return (
       <div className="medical-hud" data-testid="medical-hud" data-has-state="false">
-        <h3>医疗与倒地</h3>
+        <h3>医疗</h3>
         <p className="hint" data-testid="medical-status">
-          等待服务器医疗状态…
+          正在同步医疗状态…
         </p>
         <div className="medical-actions">
           <button
@@ -32,7 +32,7 @@ export function MedicalHud({ debug, onMedicalAction }: MedicalHudProps) {
             data-testid="medical-bandage-self"
             onClick={() => onMedicalAction?.(MedicalAction.BandageSelf, 0)}
           >
-            绷带自疗 (H +40)
+            绷带自疗 (H)
           </button>
           <button
             type="button"
@@ -65,7 +65,7 @@ export function MedicalHud({ debug, onMedicalAction }: MedicalHudProps) {
       data-downed={medical.downed ? 'true' : 'false'}
       data-dead={medical.dead ? 'true' : 'false'}
     >
-      <h3>医疗与倒地</h3>
+      <h3>医疗</h3>
       <p className="hint" data-testid="medical-status">
         {statusText}
       </p>
@@ -121,7 +121,7 @@ export function MedicalHud({ debug, onMedicalAction }: MedicalHudProps) {
               disabled={medical.bandages <= 0 || medical.bandageCooldownMs > 0 || medical.health >= medical.maxHealth}
               onClick={() => onMedicalAction?.(MedicalAction.BandageSelf, 0)}
             >
-              绷带自疗 (H +40)
+              绷带自疗 (H)
             </button>
             <button
               type="button"
@@ -166,8 +166,8 @@ export function MedicalHud({ debug, onMedicalAction }: MedicalHudProps) {
       )}
 
       <div className="medical-kit" data-testid="medical-medic-kit" data-medic={isMedic ? 'true' : 'false'}>
-        <h4>Medic Kit（医疗兵专属）</h4>
-        {!isMedic && <p className="hint">当前兵种无 Medic Kit</p>}
+        <h4>医疗包（医疗兵）</h4>
+        {!isMedic && <p className="hint">当前兵种无医疗包</p>}
         {isMedic && (
           <>
             <p className="hint" data-testid="medical-kit-state">

@@ -53,6 +53,8 @@ function spawnUnavailableReason(reason?: string): string {
 export interface MatchHudProps {
   match: MatchState | null;
   onRespawn?: (spawnId: string) => void;
+  /** 紧凑模式：只保留票数/计时/状态/重生面板，据点明细由据点条承载。 */
+  compact?: boolean;
 }
 
 /**
@@ -60,25 +62,27 @@ export interface MatchHudProps {
  * death/respawn countdown and spawn selection. All data comes from the
  * authoritative MatchState frames sent by the server.
  */
-export function MatchHud({ match, onRespawn }: MatchHudProps) {
+export function MatchHud({ match, onRespawn, compact = false }: MatchHudProps) {
   if (!match) return null;
   const finished = match.status === MatchStatus.Finished;
   const respawnSeconds = (match.respawnRemainingMs / 1000).toFixed(1);
   return (
-    <div className="match-hud" data-testid="match-hud">
-      <h3>征服模式（Conquest）</h3>
+    <div className={`match-hud${compact ? ' compact' : ''}`} data-testid="match-hud">
+      {!compact && <h3>征服模式</h3>}
       <div className="match-score" data-testid="match-score">
-        <span>
+        <span className="match-team-blue">
+          <span className="team-shape ally" aria-hidden="true" />
           蓝队票数：<strong data-testid="match-tickets-blue">{formatTickets(match.blueTickets)}</strong>
         </span>
-        <span>
+        <span className="match-team-red">
+          <span className="team-shape enemy" aria-hidden="true" />
           红队票数：<strong data-testid="match-tickets-red">{formatTickets(match.redTickets)}</strong>
         </span>
         <span>
           剩余时间：<strong data-testid="match-timer">{finished ? '0:00' : formatClock(match.timeRemainingMs)}</strong>
         </span>
       </div>
-      <p className="hint" data-testid="match-status">
+      <p className="hint match-status-row" data-testid="match-status">
         {finished ? '对局已结束' : '对局进行中'} · 你的队伍：{teamLabel(match.team)}
       </p>
       {finished && (
@@ -87,16 +91,18 @@ export function MatchHud({ match, onRespawn }: MatchHudProps) {
         </p>
       )}
 
-      <ul className="match-points" data-testid="match-points">
-        {match.points.map((p) => (
-          <li key={p.id} data-testid={`match-point-${p.id}`}>
-            <strong>{p.id}</strong> {p.name || ''} · {ownerLabel(p.owner)} · 进度{' '}
-            {(p.progress * 100).toFixed(0)}%
-            {p.progressTeam !== 0 ? `（${teamLabel(p.progressTeam)}占领中）` : ''}
-            {p.spawnLocked ? ' · 重生锁定' : ''}
-          </li>
-        ))}
-      </ul>
+      {!compact && (
+        <ul className="match-points" data-testid="match-points">
+          {match.points.map((p) => (
+            <li key={p.id} data-testid={`match-point-${p.id}`}>
+              <strong>{p.id}</strong> {p.name || ''} · {ownerLabel(p.owner)} · 进度{' '}
+              {(p.progress * 100).toFixed(0)}%
+              {p.progressTeam !== 0 ? `（${teamLabel(p.progressTeam)}占领中）` : ''}
+              {p.spawnLocked ? ' · 重生锁定' : ''}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {match.dead && (
         <div className="respawn-panel" data-testid="respawn-panel">

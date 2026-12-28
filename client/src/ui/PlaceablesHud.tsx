@@ -48,6 +48,16 @@ export function PlaceablesHud({
   const repairingTarget = debug?.placeableRepairingTargetId ?? null;
   const notice = debug?.placeableNotice ?? null;
 
+  const hasRelevantContent =
+    canC4 ||
+    canMine ||
+    canFort ||
+    canRepair ||
+    entries.length > 0 ||
+    repairingTarget !== null ||
+    Boolean(notice);
+  if (!hasRelevantContent) return null;
+
   return (
     <div className="placeables-hud" data-testid="placeables-hud">
       <div className="placeables-head">
@@ -68,7 +78,7 @@ export function PlaceablesHud({
         </span>
       </div>
       <div className="placeables-permissions" data-testid="placeables-permissions">
-        权限：C4/地雷 {canC4 || canMine ? '可用' : '无'} · 工事 {canFort ? '可用' : '无'} ·
+        可用装备：C4/地雷 {canC4 || canMine ? '可用' : '无'} · 工事 {canFort ? '可用' : '无'} ·
         修复 {canRepair ? '可用' : '无'}
       </div>
       <div className="placeables-actions">

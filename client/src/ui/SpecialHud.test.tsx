@@ -90,7 +90,7 @@ describe('SpecialHud', () => {
         onShield={onShield}
       />,
     );
-    expect(screen.getByTestId('special-state').textContent).toContain('assault');
+    expect(screen.getByTestId('special-state').textContent).toContain('突击兵');
     expect(screen.getByTestId('special-btn-shield')).toBeDisabled();
     fireEvent.click(screen.getByTestId('special-btn-swing-sledge_hammer'));
     fireEvent.click(screen.getByTestId('special-btn-swing-pickaxe'));

@@ -202,7 +202,7 @@ describe('VehicleHud', () => {
     expect(gun).toContain('冷却 0.35s');
     expect(gun).toContain('炮塔 90°');
     expect(screen.getByTestId('vehicle-seat-0').textContent).toContain('25mm');
-    expect(screen.getByTestId('vehicle-gun-hints').textContent).toContain('服务器权威');
+    expect(screen.getByTestId('vehicle-gun-hints').textContent).toContain('左键开火');
   });
 
   it('shows denial notices and renders nothing when no vehicle context exists', () => {
