@@ -14,6 +14,43 @@ import { computeFrameStats, type CameraPreset, type RenderStats } from './stats'
 import type { RenderPackage } from './world-package';
 import { CommandBus } from '../state/command-bus';
 import { WorldStore } from '../state/world-store';
+import { EntitiesRenderer } from './entities-renderer';
+import { SnapshotInterpolator } from './interpolation';
+import {
+  AutoQualityController,
+  DynamicResolutionController,
+  QUALITY_CONFIGS,
+  collectBrowserDetectionInfo,
+  computeRenderPixelRatio,
+  effectiveRenderSettings,
+  loadQualityOverride,
+  parseQualityParam,
+  resolveQuality,
+  saveQualityOverride,
+  type EffectiveRenderSettings,
+  type QualityDetectionInfo,
+  type QualityPreference,
+  type QualityTier,
+} from './quality';
+import { PostProcessPass } from './postprocess';
+import {
+  WeaponLayer,
+  applyFirstPersonPose,
+  isWeaponLayerIsolated,
+  type LocalPlayerPose,
+} from './first-person';
+import {
+  BenchmarkCollector,
+  BenchmarkScenario,
+  DEFAULT_BENCHMARK_DURATION_MS,
+  DEFAULT_BENCHMARK_ENTITIES,
+  DEFAULT_BENCHMARK_WARMUP_MS,
+  parseBenchmarkParams,
+  type BenchmarkEnvironment,
+  type BenchmarkParams,
+  type BenchmarkReport,
+} from './benchmark';
+import type { GameSession } from '../net/game-client';
 
 export interface WorldUiState {
   status: 'loading' | 'ready' | 'error';
@@ -23,6 +60,15 @@ export interface WorldUiState {
   presets: CameraPreset[];
   mapId: string;
   debug: DebugOverlayViewState | null;
+  quality: {
+    tier: QualityTier;
+    preference: QualityPreference;
+    detectedTier: QualityTier;
+    degradationLevel: number;
+    resolutionScale: number;
+  } | null;
+  benchmark: BenchmarkReport | null;
+  firstPerson: boolean;
 }
 
 export function createInitialWorldUiState(): WorldUiState {
@@ -34,6 +80,9 @@ export function createInitialWorldUiState(): WorldUiState {
     presets: [],
     mapId: '',
     debug: null,
+    quality: null,
+    benchmark: null,
+    firstPerson: false,
   };
 }
 
@@ -45,6 +94,10 @@ export interface WorldRendererOptions {
   debug?: boolean;
   /** 初始调试图层可见性（来自 ?layers=...）。 */
   debugLayers?: Partial<DebugLayerFlags>;
+  urlSearch?: string;
+  detection?: QualityDetectionInfo;
+  qualityPreference?: QualityPreference;
+  disableAutoBenchmark?: boolean;
 }
 
 export interface WorldDebugApi {
@@ -60,6 +113,15 @@ export interface WorldDebugApi {
   setDebugLayer(layer: DebugLayerId, visible: boolean): boolean;
   toggleDebugLayer(layer: DebugLayerId): boolean;
   getDebugRenderInfo(): DebugOverlayRenderInfo | null;
+  setQuality(preference: QualityPreference): void;
+  getQuality(): WorldUiState['quality'];
+  setFirstPerson(enabled: boolean): void;
+  getFirstPerson(): boolean;
+  setLocalPose(pose: LocalPlayerPose | null): void;
+  runBenchmark(options?: Partial<BenchmarkParams>): boolean;
+  getBenchmarkReport(): BenchmarkReport | null;
+  exportBenchmarkJson(): string | null;
+  isWeaponLayerIsolated(): boolean;
 }
 
 interface OrbitControllerOptions {
@@ -80,6 +142,7 @@ class OrbitCameraController {
   private lastX = 0;
   private lastY = 0;
   presetId = '';
+  enabled = true;
 
   constructor(
     camera: THREE.PerspectiveCamera,
@@ -115,6 +178,7 @@ class OrbitCameraController {
   }
 
   update(dt: number): void {
+    if (!this.enabled) return;
     if (this.keys.size === 0) return;
     let forward = 0;
     let right = 0;
@@ -150,6 +214,7 @@ class OrbitCameraController {
   }
 
   private onPointerDown = (event: PointerEvent): void => {
+    if (!this.enabled) return;
     if (event.button !== 0) return;
     this.dragging = true;
     this.lastX = event.clientX;
@@ -158,7 +223,7 @@ class OrbitCameraController {
   };
 
   private onPointerMove = (event: PointerEvent): void => {
-    if (!this.dragging) return;
+    if (!this.dragging || !this.enabled) return;
     const dx = event.clientX - this.lastX;
     const dy = event.clientY - this.lastY;
     this.lastX = event.clientX;
@@ -182,6 +247,7 @@ class OrbitCameraController {
   };
 
   private onWheel = (event: WheelEvent): void => {
+    if (!this.enabled) return;
     event.preventDefault();
     const offset = new THREE.Vector3().subVectors(this.camera.position, this.target);
     const scale = Math.exp(event.deltaY * 0.001);
@@ -193,6 +259,7 @@ class OrbitCameraController {
   };
 
   private onKeyDown = (event: KeyboardEvent): void => {
+    if (!this.enabled) return;
     this.keys.add(event.code);
     if (event.code.startsWith('Arrow') || event.code === 'Space') event.preventDefault();
   };
@@ -231,6 +298,37 @@ export class WorldRenderer {
   private lastMainRenderInfo = { calls: 0, triangles: 0 };
   private debugRenderInfo: DebugOverlayRenderInfo | null = null;
 
+  // T12: 占位实体渲染、快照插值、画质/后处理/第一人称/基准
+  private readonly entitiesRenderer!: EntitiesRenderer;
+  private readonly interpolator!: SnapshotInterpolator;
+  private readonly weaponLayer!: WeaponLayer;
+  private session: GameSession | null = null;
+  private unsubscribeSession: (() => void) | null = null;
+  private firstPersonEnabled = false;
+  private fallbackLocalPose: LocalPlayerPose | null = null;
+
+  private readonly detection: QualityDetectionInfo;
+  private qualityPreference: QualityPreference = 'auto';
+  private tier: QualityTier = 'medium';
+  private detectedTier: QualityTier = 'medium';
+  private degradationLevel = 0;
+  private autoQuality!: AutoQualityController;
+  private readonly dynamicResolution = new DynamicResolutionController();
+  private effectiveSettings!: EffectiveRenderSettings;
+  private postProcess: PostProcessPass | null = null;
+  private postProcessFallback = false;
+  private width = 1;
+  private height = 1;
+  private pixelRatio = 1;
+  private lastShadowMapSize = 0;
+
+  private benchmarkActive = false;
+  private benchmarkScenario: BenchmarkScenario | null = null;
+  private benchmarkCollector: BenchmarkCollector | null = null;
+  private benchmarkElapsedMs = 0;
+  private benchmarkReport: BenchmarkReport | null = null;
+  private benchmarkJson: string | null = null;
+
   constructor(container: HTMLElement, pkg: RenderPackage, options: WorldRendererOptions = {}) {
     this.container = container;
     this.package = pkg;
@@ -258,11 +356,14 @@ export class WorldRenderer {
 
       const width = Math.max(container.clientWidth, 1);
       const height = Math.max(container.clientHeight, 1);
+      this.width = width;
+      this.height = height;
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       this.renderer.setSize(width, height);
       this.renderer.shadowMap.enabled = true;
       this.renderer.shadowMap.type = THREE.PCFShadowMap;
       this.renderer.shadowMap.autoUpdate = false;
+      this.renderer.info.autoReset = false;
       this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
       this.renderer.toneMappingExposure = 1.0;
       this.renderer.domElement.style.display = 'block';
@@ -308,8 +409,30 @@ export class WorldRenderer {
       if (options.debugLayers) debugOverlay.setLayers(options.debugLayers);
       debugOverlay.setEnabled(options.debug === true);
 
+      this.entitiesRenderer = new EntitiesRenderer();
+      this.scene.add(this.entitiesRenderer.group);
+      this.interpolator = new SnapshotInterpolator();
+      this.weaponLayer = new WeaponLayer({ fov: this.camera.fov, aspect: width / height });
+
+      const search =
+        options.urlSearch ?? (typeof window !== 'undefined' ? window.location.search : '');
+      this.detection = options.detection ?? collectBrowserDetectionInfo(this.renderer);
+      const urlPref = parseQualityParam(search);
+      const storedPref = loadQualityOverride();
+      const resolved = resolveQuality({
+        urlPreference: this.qualityPreferenceOverride(urlPref, options.qualityPreference),
+        storedPreference: storedPref,
+        detection: this.detection,
+      });
+      this.qualityPreference = resolved.preference;
+      this.tier = resolved.tier;
+      this.detectedTier = resolved.detectedTier;
+      this.degradationLevel = 0;
+      this.autoQuality = this.createAutoQuality();
+
       this.registerCommands();
       this.setupResize();
+      this.applySettingsInternal();
       this.installDebugApi();
       window.addEventListener('keydown', this.onDebugKeyDown);
 
@@ -323,8 +446,19 @@ export class WorldRenderer {
           presets: this.presets,
           mapId: this.package.mapId,
           debug: debugOverlayStateWithRender(debugOverlay.getState(), null),
+          quality: this.qualitySnapshot(),
+          benchmark: null,
+          firstPerson: false,
         });
         this.store.flushNow();
+      }
+
+      const benchmarkParams = parseBenchmarkParams(search);
+      if (benchmarkParams.enabled && !options.disableAutoBenchmark) {
+        if (benchmarkParams.quality) {
+          this.setQualityPreference(benchmarkParams.quality, false);
+        }
+        this.startBenchmark(benchmarkParams);
       }
 
       this.lastFrameTime = performance.now();
@@ -338,9 +472,29 @@ export class WorldRenderer {
     }
   }
 
+  private qualityPreferenceOverride(
+    urlPref: QualityPreference | null,
+    optionPref: QualityPreference | undefined,
+  ): QualityPreference | null {
+    if (urlPref) return urlPref;
+    return optionPref ?? null;
+  }
+
+  private createAutoQuality(): AutoQualityController {
+    return new AutoQualityController({
+      tier: this.tier,
+      onStep: (level) => {
+        this.degradationLevel = level;
+        this.applySettingsInternal();
+        this.publishState();
+      },
+    });
+  }
+
   setPreset(id: string): boolean {
     const preset = this.presets.find((p) => p.id === id);
     if (!preset) return false;
+    if (this.firstPersonEnabled) this.setFirstPerson(false);
     this.applyPresetInternal(preset);
     this.publishState();
     return true;
@@ -374,9 +528,247 @@ export class WorldRenderer {
     return visible;
   }
 
+  /** 挂载真实 GameSession：快照流进入插值器，增加第一人称/实体渲染。 */
+  attachSession(session: GameSession | null): void {
+    if (this.unsubscribeSession) {
+      this.unsubscribeSession();
+      this.unsubscribeSession = null;
+    }
+    this.session = session;
+    if (!session) return;
+    this.interpolator.clear();
+    const latest = session.getLatestSnapshot();
+    if (latest) this.interpolator.pushSnapshot(latest, performance.now());
+    this.unsubscribeSession = session.onSnapshot((snapshot) => {
+      this.interpolator.pushSnapshot(snapshot, performance.now());
+    });
+  }
+
+  setQualityPreference(preference: QualityPreference, persist = true): void {
+    if (persist) saveQualityOverride(preference);
+    const resolved = resolveQuality({
+      urlPreference: preference,
+      detection: this.detection,
+    });
+    this.qualityPreference = resolved.preference;
+    this.tier = resolved.tier;
+    this.detectedTier = resolved.detectedTier;
+    this.degradationLevel = 0;
+    this.autoQuality = this.createAutoQuality();
+    this.dynamicResolution.reset();
+    this.applySettingsInternal();
+    this.publishState();
+  }
+
+  setFirstPerson(enabled: boolean): boolean {
+    if (enabled && !this.session && !this.fallbackLocalPose) {
+      // 无真实会话/本地位姿时给一个调试用默认位姿。
+      this.fallbackLocalPose = this.fallbackLocalPose ?? {
+        pos: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+      };
+    }
+    this.firstPersonEnabled = enabled;
+    this.controls.enabled = !enabled;
+    if (enabled) {
+      this.controls.presetId = '';
+    }
+    this.publishState();
+    return true;
+  }
+
+  setLocalPose(pose: LocalPlayerPose | null): void {
+    this.fallbackLocalPose = pose;
+  }
+
+  getBenchmarkReport(): BenchmarkReport | null {
+    return this.benchmarkReport;
+  }
+
+  exportBenchmarkJson(): string | null {
+    return this.benchmarkJson;
+  }
+
+  /** 启动可复现基准（也由 URL `?benchmark=1&quality=high&entities=256` 自动触发）。 */
+  runBenchmark(options: Partial<BenchmarkParams> = {}): boolean {
+    const parsed = parseBenchmarkParams(
+      typeof window !== 'undefined' ? window.location.search : '',
+    );
+    const merged: BenchmarkParams = {
+      ...parsed,
+      enabled: true,
+      ...options,
+    };
+    if (merged.quality) {
+      this.setQualityPreference(merged.quality, false);
+    }
+    return this.startBenchmark(merged);
+  }
+
+  private startBenchmark(params: BenchmarkParams): boolean {
+    const entities = Math.max(1, Math.min(2048, Math.floor(params.entities ?? DEFAULT_BENCHMARK_ENTITIES)));
+    this.benchmarkScenario = new BenchmarkScenario({
+      entities,
+      vehicles: params.vehicles ?? undefined,
+      center: { x: 0, z: 0 },
+      groundHeight: (x, z) => this.sampleTerrainHeight(x, z),
+    });
+    this.benchmarkCollector = new BenchmarkCollector({
+      entities,
+      vehicles: this.benchmarkScenario.vehicles,
+      quality: this.tier,
+      durationMs: params.durationMs ?? DEFAULT_BENCHMARK_DURATION_MS,
+      warmupMs: params.warmupMs ?? DEFAULT_BENCHMARK_WARMUP_MS,
+      seed: 1337,
+    });
+    this.benchmarkElapsedMs = 0;
+    this.benchmarkReport = null;
+    this.benchmarkJson = null;
+    this.benchmarkActive = true;
+    if (this.firstPersonEnabled) this.setFirstPerson(false);
+    return true;
+  }
+
+  private finishBenchmark(): void {
+    if (!this.benchmarkCollector) return;
+    const env: BenchmarkEnvironment = {
+      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown',
+      gpuRenderer: this.detection.gpuRenderer ?? 'unknown',
+      devicePixelRatio: typeof window !== 'undefined' ? window.devicePixelRatio : 1,
+      viewport: { width: this.width, height: this.height },
+      renderer: this.rendererName(),
+      qualityTier: this.tier,
+      pixelRatio: this.pixelRatio,
+      resolutionScale: this.effectiveResolutionScale(),
+      degradationLevel: this.degradationLevel,
+      postProcessFallback: this.postProcessFallback,
+    };
+    const { report, json } = this.benchmarkCollector.buildReport(env);
+    if (this.postProcess) {
+      const measurement = this.postProcess.getMeasurement();
+      report.render.postProcess.fallback = measurement.fallback || this.postProcessFallback;
+    }
+    this.benchmarkReport = report;
+    this.benchmarkJson = json;
+    this.benchmarkActive = false;
+    if (typeof window !== 'undefined') {
+      const w = window as unknown as {
+        __renderBenchmark?: BenchmarkReport;
+        __renderBenchmarkJson?: string;
+      };
+      w.__renderBenchmark = report;
+      w.__renderBenchmarkJson = json;
+    }
+    this.publishState();
+  }
+
+  private rendererName(): string {
+    try {
+      const gl = this.renderer.getContext() as WebGLRenderingContext;
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      if (ext) return String(gl.getParameter(ext.UNMASKED_RENDERER_WEBGL));
+      return String(gl.getParameter(gl.RENDERER));
+    } catch {
+      return 'unknown';
+    }
+  }
+
+  private sampleTerrainHeight(x: number, z: number): number {
+    const terrain = this.package.terrain;
+    const n = terrain.samplesPerSide;
+    const half = terrain.size / 2;
+    const fx = Math.min(Math.max((x + half) / terrain.resolution, 0), n - 1);
+    const fz = Math.min(Math.max((z + half) / terrain.resolution, 0), n - 1);
+    const ix = Math.min(Math.floor(fx), n - 2);
+    const iz = Math.min(Math.floor(fz), n - 2);
+    const tx = fx - ix;
+    const tz = fz - iz;
+    const h00 = terrain.heights[iz * n + ix] ?? 0;
+    const h10 = terrain.heights[iz * n + ix + 1] ?? 0;
+    const h01 = terrain.heights[(iz + 1) * n + ix] ?? 0;
+    const h11 = terrain.heights[(iz + 1) * n + ix + 1] ?? 0;
+    return (h00 + (h10 - h00) * tx) * (1 - tz) + (h01 + (h11 - h01) * tx) * tz;
+  }
+
   private applyPresetInternal(preset: CameraPreset): void {
     this.currentPresetId = preset.id;
     this.controls.applyPreset(preset);
+  }
+
+  private applySettingsInternal(): void {
+    const settings = effectiveRenderSettings(this.tier, this.degradationLevel);
+    this.effectiveSettings = settings;
+
+    this.renderer.shadowMap.enabled = settings.shadows;
+    this.light.castShadow = settings.shadows;
+    this.entitiesRenderer.setShadows(settings.shadows);
+    if (this.lastShadowMapSize !== settings.shadowMapSize) {
+      this.lastShadowMapSize = settings.shadowMapSize;
+      this.light.shadow.mapSize.set(settings.shadowMapSize, settings.shadowMapSize);
+      if (this.light.shadow.map) {
+        this.light.shadow.map.dispose();
+        this.light.shadow.map = null;
+      }
+    }
+    this.renderer.shadowMap.needsUpdate = settings.shadows;
+
+    if (settings.postProcess && !this.postProcessFallback) {
+      if (!this.postProcess) {
+        this.postProcess = new PostProcessPass({
+          width: this.width,
+          height: this.height,
+          pixelRatio: this.pixelRatio,
+          bloom: settings.bloom,
+        });
+      }
+      this.postProcess.setBloom(settings.bloom);
+    } else if (this.postProcess && (!settings.postProcess || this.postProcessFallback)) {
+      this.postProcess.dispose();
+      this.postProcess = null;
+    }
+
+    if (settings.resolutionScaleCap < 1) {
+      this.dynamicResolution.setScale(
+        Math.min(this.dynamicResolution.scale, settings.resolutionScaleCap),
+      );
+    }
+    this.applyResolution();
+  }
+
+  private effectiveResolutionScale(): number {
+    const cap = this.effectiveSettings?.resolutionScaleCap ?? 1;
+    return Math.min(this.dynamicResolution.scale, cap);
+  }
+
+  private applyResolution(): void {
+    const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1;
+    const ratio = computeRenderPixelRatio({
+      tier: this.tier,
+      width: this.width,
+      height: this.height,
+      devicePixelRatio: dpr,
+      dynamicScale: this.effectiveResolutionScale(),
+    });
+    this.pixelRatio = ratio;
+    this.renderer.setPixelRatio(ratio);
+    this.renderer.setSize(this.width, this.height);
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
+    this.camera.aspect = this.width / Math.max(this.height, 1);
+    this.camera.updateProjectionMatrix();
+    this.weaponLayer.setAspect(this.camera.aspect);
+    this.postProcess?.setSize(this.width, this.height, ratio);
+  }
+
+  private qualitySnapshot(): WorldUiState['quality'] {
+    return {
+      tier: this.tier,
+      preference: this.qualityPreference,
+      detectedTier: this.detectedTier,
+      degradationLevel: this.degradationLevel,
+      resolutionScale: this.effectiveResolutionScale(),
+    };
   }
 
   private registerCommands(): void {
@@ -384,6 +776,17 @@ export class WorldRenderer {
     this.unregisterCommands.push(
       this.commandBus.register<string>('camera.setPreset', (presetId) => {
         if (typeof presetId === 'string') this.setPreset(presetId);
+      }),
+      this.commandBus.register<QualityPreference>('quality.set', (preference) => {
+        if (preference === 'auto' || preference === 'low' || preference === 'medium' || preference === 'high') {
+          this.setQualityPreference(preference);
+        }
+      }),
+      this.commandBus.register<boolean>('camera.setFirstPerson', (enabled) => {
+        this.setFirstPerson(Boolean(enabled));
+      }),
+      this.commandBus.register<Partial<BenchmarkParams> | undefined>('benchmark.run', (options) => {
+        this.runBenchmark(options ?? {});
       }),
     );
     this.unregisterCommands.push(
@@ -415,11 +818,9 @@ export class WorldRenderer {
 
   private setupResize(): void {
     const onResize = () => {
-      const width = Math.max(this.container.clientWidth || window.innerWidth || 1, 1);
-      const height = Math.max(this.container.clientHeight || window.innerHeight || 1, 1);
-      this.camera.aspect = width / height;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(width, height);
+      this.width = Math.max(this.container.clientWidth || window.innerWidth || 1, 1);
+      this.height = Math.max(this.container.clientHeight || window.innerHeight || 1, 1);
+      this.applyResolution();
     };
     if (typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(onResize);
@@ -459,6 +860,17 @@ export class WorldRenderer {
       setDebugLayer: (layer, visible) => this.setDebugLayer(layer, visible),
       toggleDebugLayer: (layer) => this.toggleDebugLayer(layer),
       getDebugRenderInfo: () => this.debugRenderInfo,
+      setQuality: (preference) => this.setQualityPreference(preference),
+      getQuality: () => this.qualitySnapshot(),
+      setFirstPerson: (enabled) => {
+        this.setFirstPerson(enabled);
+      },
+      getFirstPerson: () => this.firstPersonEnabled,
+      setLocalPose: (pose) => this.setLocalPose(pose),
+      runBenchmark: (options) => this.runBenchmark(options),
+      getBenchmarkReport: () => this.benchmarkReport,
+      exportBenchmarkJson: () => this.benchmarkJson,
+      isWeaponLayerIsolated: () => isWeaponLayerIsolated(this.weaponLayer, this.scene),
     };
     (window as unknown as { __worldDebug?: WorldDebugApi }).__worldDebug = debug;
   }
@@ -480,6 +892,9 @@ export class WorldRenderer {
       presets: this.presets,
       mapId: this.package.mapId,
       debug: debugOverlayStateWithRender(this.debugOverlay.getState(), this.debugRenderInfo),
+      quality: this.qualitySnapshot(),
+      benchmark: this.benchmarkReport,
+      firstPerson: this.firstPersonEnabled,
     });
   }
 
@@ -487,30 +902,76 @@ export class WorldRenderer {
     if (this.disposed) return;
     this.frameHandle = requestAnimationFrame(this.loop);
     const now = performance.now();
-    const dt = Math.min(Math.max((now - this.lastFrameTime) / 1000, 0), 0.1);
+    const rawFrameMs = now - this.lastFrameTime;
+    const dt = Math.min(Math.max(rawFrameMs / 1000, 0), 0.1);
     this.lastFrameTime = now;
-    this.controls.update(dt);
 
-    // 方向光与阴影相机跟随观察目标，阴影每两帧刷新一次。
-    const target = this.controls.getTarget();
-    this.light.position.set(target.x + 100, target.y + 160, target.z + 70);
-    this.light.target.position.copy(target);
+    let localPose: LocalPlayerPose | null = null;
+    if (this.firstPersonEnabled) {
+      const sessionPose = this.session?.getLocalPose() ?? null;
+      localPose = sessionPose ?? this.fallbackLocalPose;
+      if (localPose) {
+        applyFirstPersonPose(this.camera, localPose);
+        this.weaponLayer.setAiming(Boolean(localPose.aiming));
+      }
+    } else {
+      this.controls.update(dt);
+    }
+
+    const focus = this.firstPersonEnabled && localPose
+      ? new THREE.Vector3(this.camera.position.x, this.camera.position.y, this.camera.position.z)
+      : this.controls.getTarget();
+    this.light.position.set(focus.x + 100, focus.y + 160, focus.z + 70);
+    this.light.target.position.copy(focus);
     this.light.target.updateMatrixWorld();
-    if (this.frameIndex % 2 === 0) {
+    const shadowFrames = Math.max(1, this.effectiveSettings.shadowUpdateFrames);
+    if (this.effectiveSettings.shadows && this.frameIndex % shadowFrames === 0) {
       this.renderer.shadowMap.needsUpdate = true;
+    }
+
+    if (this.benchmarkActive && this.benchmarkScenario) {
+      const entities = this.benchmarkScenario.sample(this.benchmarkElapsedMs);
+      this.entitiesRenderer.update(entities);
+      this.benchmarkElapsedMs += Math.max(rawFrameMs, 0);
+    } else {
+      const sampled = this.interpolator.sampleAt(now);
+      const localId = this.session?.predictor.playerId ?? null;
+      this.entitiesRenderer.update(sampled, {
+        hideLocalId: this.firstPersonEnabled ? localId : null,
+        elapsedSeconds: now / 1000,
+      });
     }
     this.frameIndex += 1;
 
-    this.renderer.render(this.scene, this.camera);
+    this.renderer.info.reset();
+    const usePost =
+      this.effectiveSettings.postProcess &&
+      this.postProcess !== null &&
+      !this.postProcessFallback;
+    let postMs = 0;
+    if (usePost && this.postProcess) {
+      postMs = this.postProcess.render(this.renderer, this.scene, this.camera);
+      if (this.postProcess.fallback) {
+        this.postProcessFallback = true;
+        this.postProcess.dispose();
+        this.postProcess = null;
+      }
+    } else {
+      this.renderer.render(this.scene, this.camera);
+    }
+    if (this.firstPersonEnabled && localPose) {
+      this.weaponLayer.render(this.renderer, this.camera.fov);
+    }
+
     const mainRenderInfo = {
       calls: this.renderer.info.render.calls,
       triangles: this.renderer.info.render.triangles,
     };
     this.lastMainRenderInfo = mainRenderInfo;
-    this.lastStats = computeFrameStats(this.built, this.camera, mainRenderInfo);
 
     // 调试叠加层独立场景渲染：主渲染统计在叠加层渲染前采集，两者互不影响。
     if (this.debugOverlay.isEnabled()) {
+      this.renderer.info.reset();
       this.renderer.autoClear = false;
       this.renderer.clearDepth();
       this.renderer.render(this.debugOverlay.scene, this.camera);
@@ -522,6 +983,49 @@ export class WorldRenderer {
     } else {
       this.debugRenderInfo = null;
     }
+
+    const entityStats = this.entitiesRenderer.getStats();
+    this.lastStats = computeFrameStats(
+      this.built,
+      this.camera,
+      mainRenderInfo,
+      {
+        entities: {
+          characters: entityStats.characters,
+          vehicles: entityStats.vehicles,
+          instancedMeshes: entityStats.characterBatches + entityStats.vehicleBatches,
+          drawCalls: entityStats.drawCalls,
+          triangles: entityStats.triangles,
+        },
+        postProcess: usePost ? { lastMs: postMs } : null,
+        quality: {
+          tier: this.tier,
+          preference: this.qualityPreference,
+          resolutionScale: this.effectiveResolutionScale(),
+          pixelRatio: this.pixelRatio,
+          degradationLevel: this.degradationLevel,
+        },
+      },
+    );
+
+    if (this.benchmarkActive && this.benchmarkCollector) {
+      this.benchmarkCollector.setBatches(1, this.benchmarkScenario && this.benchmarkScenario.vehicles > 0 ? 1 : 0);
+      const done = this.benchmarkCollector.record({
+        frameMs: Math.max(rawFrameMs, 0.001),
+        drawCalls: this.lastStats.drawCalls,
+        triangles: this.lastStats.triangles,
+        postProcessMs: usePost ? postMs : 0,
+      });
+      if (done) this.finishBenchmark();
+    } else if (rawFrameMs > 0 && rawFrameMs < 1000) {
+      const previousScale = this.effectiveResolutionScale();
+      this.autoQuality.sample(rawFrameMs);
+      this.dynamicResolution.sample(rawFrameMs);
+      if (Math.abs(this.effectiveResolutionScale() - previousScale) > 1e-6) {
+        this.applyResolution();
+      }
+    }
+
     this.publishState();
   };
 
@@ -531,10 +1035,18 @@ export class WorldRenderer {
     cancelAnimationFrame(this.frameHandle);
     for (const unregister of this.unregisterCommands) unregister();
     this.unregisterCommands.length = 0;
+    if (this.unsubscribeSession) {
+      this.unsubscribeSession();
+      this.unsubscribeSession = null;
+    }
     this.resizeObserver?.disconnect();
     window.removeEventListener('keydown', this.onDebugKeyDown);
     this.controls.dispose();
     this.debugOverlay.dispose();
+    this.postProcess?.dispose();
+    this.postProcess = null;
+    this.weaponLayer.dispose();
+    this.entitiesRenderer.dispose();
     disposeBuiltWorld(this.built);
     this.renderer.dispose();
     this.renderer.domElement.remove();
@@ -546,3 +1058,5 @@ export class WorldRenderer {
     }
   }
 }
+
+export { QUALITY_CONFIGS };

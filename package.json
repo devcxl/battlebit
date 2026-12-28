@@ -13,6 +13,7 @@
     "test": "npm test --workspace client --",
     "test:legacy": "npm --prefix legacy test -- run",
     "test:e2e": "npm run test:e2e --workspace client",
-    "test:e2e:audio": "npm run test:e2e:audio --workspace client"
+    "test:e2e:audio": "npm run test:e2e:audio --workspace client",
+    "test:e2e:voice": "npm run test:e2e:voice --workspace client"
   }
 }
