@@ -1,5 +1,7 @@
+import trainingSource from '../../../shared/maps/training-400m/source.json';
 import { loadDefaultWorldPackage, fetchWorldPackage } from './world-loader';
 import { validateWorldPackage, type RenderPackage } from './world-package';
+import type { MapSourceOrder, SourceInstanceOrder } from '../destruction/map-data';
 
 /**
  * 可加载的地图注册表。地图的尺寸、可玩边界、据点、出生区、载具点均来自
@@ -16,6 +18,8 @@ export interface MapDefinition {
   /** 是否属于官方 128v128 房间池；旧 400m 仅作调试房。 */
   official: boolean;
   load: () => Promise<RenderPackage>;
+  /** 源实例顺序（用于对齐服务端破坏位图索引：source.instances × prefab.parts）。 */
+  loadSourceOrder?: () => Promise<MapSourceOrder>;
 }
 
 export const DEFAULT_MAP_ID = 'training-400m';
@@ -29,6 +33,7 @@ export const AVAILABLE_MAPS: MapDefinition[] = [
     defaultMode: 'conquest',
     official: false,
     load: async () => loadDefaultWorldPackage(),
+    loadSourceOrder: async () => parseSourceOrder(trainingSource),
   },
   {
     id: 'saltline-2km',
@@ -43,8 +48,25 @@ export const AVAILABLE_MAPS: MapDefinition[] = [
       );
       return validateWorldPackage(JSON.parse(mod.default));
     },
+    loadSourceOrder: async () => {
+      const mod = await import('../../../shared/maps/saltline-2km/source.json?raw');
+      return parseSourceOrder(JSON.parse(mod.default));
+    },
   },
 ];
+
+function parseSourceOrder(raw: unknown): MapSourceOrder {
+  const obj = raw as { id?: unknown; instances?: Array<{ id?: unknown; prefab?: unknown }> };
+  const instances: SourceInstanceOrder[] = [];
+  if (Array.isArray(obj.instances)) {
+    for (const inst of obj.instances) {
+      if (typeof inst?.id === 'string' && typeof inst?.prefab === 'string') {
+        instances.push({ id: inst.id, prefab: inst.prefab });
+      }
+    }
+  }
+  return { mapId: typeof obj.id === 'string' ? obj.id : '', instances };
+}
 
 export function getMapDefinition(mapId: string): MapDefinition | undefined {
   return AVAILABLE_MAPS.find((map) => map.id === mapId);
@@ -57,6 +79,13 @@ export async function loadWorldPackageById(mapId: string): Promise<RenderPackage
     throw new Error(`未知地图: ${mapId}（可选: ${AVAILABLE_MAPS.map((m) => m.id).join(', ')}）`);
   }
   return def.load();
+}
+
+/** 按地图 id 加载源实例顺序（对齐破坏位图索引；无则返回 null）。 */
+export async function loadMapSourceOrderById(mapId: string): Promise<MapSourceOrder | null> {
+  const def = getMapDefinition(mapId);
+  if (!def || !def.loadSourceOrder) return null;
+  return def.loadSourceOrder();
 }
 
 /** 从任意 URL 加载渲染包（供外部/后续地图服务使用）。 */

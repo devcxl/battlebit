@@ -1,5 +1,7 @@
 # 破坏系统（T21 / Issue #73）
 
+> 客户端表现（T22 / Issue #74：碎块池、部件几何隐藏、坍塌废墟可视化、关键帧恢复、视觉检查）见 `docs/dev/destruction-client.md` 与 `docs/dev/render-check-destruction.md`。
+
 - 关联规格：`docs/specs/battlebit-multiplayer-256.md` §6.4（大面积破坏）、§6.2–6.3、§3.4/§3.6
 - 关联 ADR：`docs/adr/2026-12-28-battlebit-map-destruction-pipeline.md`（ADR-7）
 - 服务端实现：`server/internal/destruction`（配置/部件状态/伤害表/爆炸 LOS/坍塌/废墟/Digest）、`server/internal/room`（Room 集成、投射物命中集成、事件/关键帧同步、重置）、`server/internal/mapcollision`（动态盒体移除/替换）、`server/internal/mapbake`（prefab 元数据烘焙）

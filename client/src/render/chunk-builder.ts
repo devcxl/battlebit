@@ -47,6 +47,31 @@ export interface WorldBuildTotals {
   prefabTriangles: number;
 }
 
+export interface MergedPartRange {
+  partId: string;
+  /** 在合并索引缓冲中的起始索引（以索引元素计，不是三角形数）。 */
+  indexStart: number;
+  /** 该部件占用的索引元素数量（三角形数 × 3）。 */
+  indexCount: number;
+}
+
+/**
+ * 一个合批 Mesh 的可按部件隐藏记录：保留原始索引副本，隐藏/恢复时
+ * 仅原地重写索引缓冲并调整 drawRange，不重新创建几何/材质。
+ */
+export interface MergedMeshParts {
+  mesh: THREE.Mesh;
+  indexAttribute: THREE.BufferAttribute;
+  originalIndices: Uint32Array;
+  ranges: MergedPartRange[];
+  hidden: Set<string>;
+}
+
+export interface PartVisualHandle {
+  record: MergedMeshParts;
+  range: MergedPartRange;
+}
+
 export interface BuiltWorld {
   package: RenderPackage;
   group: THREE.Group;
@@ -55,6 +80,9 @@ export interface BuiltWorld {
   materialCache: MaterialCache;
   renderables: WorldRenderable[];
   totals: WorldBuildTotals;
+  /** 合并网格部件 id -> 可见性范围（可破坏/可坍塌部件独立控制）。 */
+  partVisuals: Map<string, PartVisualHandle>;
+  mergedPartMeshes: MergedMeshParts[];
 }
 
 interface InstanceWithTransform extends ChunkInstance {
@@ -65,6 +93,7 @@ interface InstanceWithTransform extends ChunkInstance {
 interface TransformedPart {
   part: PrefabPartDef;
   matrix: THREE.Matrix4;
+  partKey: string;
 }
 
 function instanceMatrix(instance: ChunkInstance): THREE.Matrix4 {
@@ -76,9 +105,13 @@ function instanceMatrix(instance: ChunkInstance): THREE.Matrix4 {
 
 export function trianglesOf(geometry: THREE.BufferGeometry): number {
   const index = geometry.getIndex();
-  if (index) return (index.count / 3) | 0;
   const pos = geometry.getAttribute('position');
-  return ((pos?.count ?? 0) / 3) | 0;
+  const total = index ? index.count : (pos?.count ?? 0);
+  const range = geometry.drawRange;
+  const start = Math.min(Math.max(range.start ?? 0, 0), total);
+  const limit = Number.isFinite(range.count) ? Math.min(range.count, total - start) : total - start;
+  const usable = Math.max(0, Math.min(total - start, limit));
+  return (usable / 3) | 0;
 }
 
 function chunkKey(cx: number, cz: number): string {
@@ -122,14 +155,18 @@ function assignInstancesToChunks(pkg: RenderPackage): Map<string, ChunkInstance[
   return assigned;
 }
 
-/** 将带实例变换的盒体部件合并为一个世界坐标 BufferGeometry。 */
-function mergeTransformedParts(entries: TransformedPart[]): THREE.BufferGeometry {
+/** 将带实例变换的盒体部件合并为一个世界坐标 BufferGeometry，并记录每个部件的索引范围。 */
+function mergeTransformedParts(entries: TransformedPart[]): {
+  geometry: THREE.BufferGeometry;
+  ranges: MergedPartRange[];
+} {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
+  const ranges: MergedPartRange[] = [];
   let vertexOffset = 0;
-  for (const { part, matrix } of entries) {
+  for (const { part, matrix, partKey } of entries) {
     const partGeometry = mergeBoxGeometries([
       { min: part.localBox.min, max: part.localBox.max },
     ]);
@@ -143,10 +180,16 @@ function mergeTransformedParts(entries: TransformedPart[]): THREE.BufferGeometry
       uvs.push(uv.getX(i), uv.getY(i));
     }
     const idx = partGeometry.getIndex();
+    const indexStart = indices.length;
+    let indexCount = 0;
     if (idx) {
       for (let i = 0; i < idx.count; i += 1) {
         indices.push(idx.getX(i) + vertexOffset);
       }
+      indexCount = idx.count;
+    }
+    if (indexCount > 0) {
+      ranges.push({ partId: partKey, indexStart, indexCount });
     }
     vertexOffset += pos.count;
     partGeometry.dispose();
@@ -158,7 +201,7 @@ function mergeTransformedParts(entries: TransformedPart[]): THREE.BufferGeometry
   geometry.setIndex(indices);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
-  return geometry;
+  return { geometry, ranges };
 }
 
 export function buildWorld(pkg: RenderPackage): BuiltWorld {
@@ -171,6 +214,8 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
 
   const builtChunks: BuiltChunk[] = [];
   const allRenderables: WorldRenderable[] = [];
+  const partVisuals = new Map<string, PartVisualHandle>();
+  const mergedPartMeshes: MergedMeshParts[] = [];
   const totals: WorldBuildTotals = {
     chunks: pkg.chunks.length,
     chunksWithGeometry: 0,
@@ -243,9 +288,10 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
       map: Map<string, TransformedPart[]>,
       part: PrefabPartDef,
       matrix: THREE.Matrix4,
+      instanceId: string,
     ) => {
       const list = map.get(part.material);
-      const entry = { part, matrix };
+      const entry = { part, matrix, partKey: `${instanceId}/${part.id}` };
       if (list) list.push(entry);
       else map.set(part.material, [entry]);
     };
@@ -255,8 +301,12 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
       const staticParts = prefab.parts.filter((p) => !p.destructible);
       const destructibleParts = prefab.parts.filter((p) => p.destructible);
 
-      if (prefabInstances.length > 1 && staticParts.length > 0) {
-        // 重复 prefab 静态部分 -> 按材质 InstancedMesh
+      if (
+        prefabInstances.length > 1 &&
+        staticParts.length > 0 &&
+        destructibleParts.length === 0
+      ) {
+        // 纯静态重复 prefab -> 按材质 InstancedMesh（不可破坏实例不会被隐藏）
         const partsByMaterial = new Map<string, PrefabPartDef[]>();
         for (const part of staticParts) {
           const list = partsByMaterial.get(part.material);
@@ -299,14 +349,16 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
         }
       } else {
         for (const inst of prefabInstances) {
-          for (const part of staticParts) addPart(staticPartsByMaterial, part, inst.matrix);
+          for (const part of staticParts) {
+            addPart(staticPartsByMaterial, part, inst.matrix, inst.id);
+          }
         }
       }
 
-      // 可破坏部件独立于静态合批
+      // 可破坏部件独立于静态合批；按部件 id 记录范围以便运行时隐藏/恢复
       for (const inst of prefabInstances) {
         for (const part of destructibleParts) {
-          addPart(destructiblePartsByMaterial, part, inst.matrix);
+          addPart(destructiblePartsByMaterial, part, inst.matrix, inst.id);
         }
       }
     }
@@ -318,7 +370,7 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
     ): THREE.Mesh[] => {
       const meshes: THREE.Mesh[] = [];
       for (const [material, entries] of buffers) {
-        const geometry = mergeTransformedParts(entries);
+        const { geometry, ranges } = mergeTransformedParts(entries);
         const mesh = new THREE.Mesh(geometry, getWorldMaterial(materialCache, material));
         mesh.name = `${kind}:${material}:${chunk.id}`;
         mesh.castShadow = true;
@@ -332,6 +384,20 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
         totals.prefabTriangles += tris;
         if (kind === 'static') totals.staticMeshes += 1;
         else totals.destructibleMeshes += 1;
+        const indexAttribute = geometry.getIndex();
+        if (indexAttribute && ranges.length > 0) {
+          const record: MergedMeshParts = {
+            mesh,
+            indexAttribute,
+            originalIndices: Uint32Array.from(indexAttribute.array as ArrayLike<number>),
+            ranges,
+            hidden: new Set(),
+          };
+          mergedPartMeshes.push(record);
+          for (const range of ranges) {
+            partVisuals.set(range.partId, { record, range });
+          }
+        }
         meshes.push(mesh);
       }
       return meshes;
@@ -377,7 +443,55 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
     materialCache,
     renderables: allRenderables,
     totals,
+    partVisuals,
+    mergedPartMeshes,
   };
+}
+
+/** 重写合并网格的索引缓冲，跳过已隐藏部件；不分配新几何/索引对象。 */
+function rebuildMergedPartMesh(record: MergedMeshParts): void {
+  const target = record.indexAttribute.array as unknown as {
+    length: number;
+    [index: number]: number;
+  };
+  let cursor = 0;
+  for (const range of record.ranges) {
+    if (record.hidden.has(range.partId)) continue;
+    for (let i = 0; i < range.indexCount; i += 1) {
+      target[cursor] = record.originalIndices[range.indexStart + i];
+      cursor += 1;
+    }
+  }
+  record.mesh.geometry.setDrawRange(0, cursor);
+  record.indexAttribute.needsUpdate = true;
+  record.mesh.visible = cursor > 0;
+}
+
+/** 按部件 id 隐藏/显示合批中的部件几何（仅改索引与 drawRange，不重建网格）。 */
+export function setPartVisualHidden(world: BuiltWorld, partId: string, hidden: boolean): boolean {
+  const handle = world.partVisuals.get(partId);
+  if (!handle) return false;
+  const { record } = handle;
+  const has = record.hidden.has(partId);
+  if (has === hidden) return true;
+  if (hidden) record.hidden.add(partId);
+  else record.hidden.delete(partId);
+  rebuildMergedPartMesh(record);
+  return true;
+}
+
+export function isPartVisualHidden(world: BuiltWorld, partId: string): boolean {
+  const handle = world.partVisuals.get(partId);
+  return handle ? handle.record.hidden.has(partId) : false;
+}
+
+/** 恢复所有被隐藏部件（新局/关键帧重置）。 */
+export function resetPartVisuals(world: BuiltWorld): void {
+  for (const record of world.mergedPartMeshes) {
+    if (record.hidden.size === 0) continue;
+    record.hidden.clear();
+    rebuildMergedPartMesh(record);
+  }
 }
 
 export function disposeBuiltWorld(world: BuiltWorld): void {

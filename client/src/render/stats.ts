@@ -45,6 +45,14 @@ export interface RenderStats {
   } | null;
   /** WebGLRenderer.info 实际帧统计（无渲染器时为 null）。 */
   gpu: { calls: number; triangles: number } | null;
+  /** 破坏表现（碎块池/废墟实例）帧统计（无破坏表现时为 null）。 */
+  destruction: {
+    drawCalls: number;
+    triangles: number;
+    debrisActive: number;
+    debrisCapacity: number;
+    rubbleBoxes: number;
+  } | null;
 }
 
 export interface RenderStatsExtras {
@@ -62,6 +70,13 @@ export interface RenderStatsExtras {
     resolutionScale: number;
     pixelRatio: number;
     degradationLevel: number;
+  } | null;
+  destruction?: {
+    drawCalls: number;
+    triangles: number;
+    debrisActive: number;
+    debrisCapacity: number;
+    rubbleBoxes: number;
   } | null;
 }
 
@@ -139,6 +154,7 @@ export function computeFrameStats(
       else if (kind === 'static') totalStatic += 1;
       else if (kind === 'destructible') totalDestructible += 1;
       else if (kind === 'instanced') totalInstanced += 1;
+      if (!renderable.visible) continue;
 
       renderable.updateMatrixWorld(true);
       const out = transformSphere(renderable, renderable.matrixWorld, sphere);
@@ -176,8 +192,11 @@ export function computeFrameStats(
           withinBudget: extras.postProcess.lastMs <= POST_PROCESS_BUDGET_MS,
         }
       : null;
-  const totalDrawCalls = visibleRenderables + entitiesStats.drawCalls;
-  const totalVisibleTriangles = visibleTriangles + entitiesStats.triangles;
+  const destructionStats = extras.destruction ?? null;
+  const totalDrawCalls =
+    visibleRenderables + entitiesStats.drawCalls + (destructionStats?.drawCalls ?? 0);
+  const totalVisibleTriangles =
+    visibleTriangles + entitiesStats.triangles + (destructionStats?.triangles ?? 0);
   const withinBudget =
     totalDrawCalls < RENDER_BUDGET.maxDrawCalls &&
     totalVisibleTriangles < RENDER_BUDGET.maxTriangles &&
@@ -214,6 +233,7 @@ export function computeFrameStats(
     postProcess,
     quality: extras.quality ?? null,
     gpu,
+    destruction: destructionStats,
   };
 }
 
@@ -248,6 +268,7 @@ export function emptyRenderStats(): RenderStats {
     postProcess: null,
     quality: null,
     gpu: null,
+    destruction: null,
   };
 }
 
