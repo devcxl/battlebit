@@ -21,6 +21,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/placeables"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	"github.com/devcxl/battlebit/server/internal/rules"
+	"github.com/devcxl/battlebit/server/internal/special"
 	"github.com/devcxl/battlebit/server/internal/squad"
 	"github.com/devcxl/battlebit/server/internal/vehicles"
 )
@@ -129,6 +130,19 @@ type Player struct {
 	VehicleSeat   uint32
 	// T23 engineer tool state (RPG-7 variants ammo/cooldown or repair tool).
 	Tool PlayerTool
+	// T25 special equipment state (Riot Shield, melee tool, Grappling Hook,
+	// Ammo Kit deployments and throwable/explosive resupply counters).
+	ShieldActive    bool
+	ShieldCooldown  float64
+	SwingCooldown   float64
+	SwingTool       string
+	Grapple         PlayerGrapple
+	AmmoKitCooldown float64
+	AmmoKitUses     int
+	Grenades        int
+	MaxGrenades     int
+	Explosives      int
+	MaxExplosives   int
 	// lastControlInput holds the most recently received real client input for
 	// vehicle control hold-over across low client input rates.
 	lastControlInput protocol.ClientInput
@@ -291,12 +305,21 @@ type Room struct {
 	placeableRepairers    map[uint32]*placeableRepairSession
 	placeablesPending     map[uint32]bool
 	forcePlaceablesState  bool
-	pendingEvents         []protocol.Event
-	combatRejectCounts    map[string]uint64
-	combatRejectLog       []RejectRecord
-	totalCombatRejects    uint64
-	totalShots            uint64
-	totalKills            uint64
+	// T25 special equipment runtime state.
+	specialCfg          *special.Config
+	ammoKits            []*ammoKitEntry
+	nextAmmoKitID       uint32
+	specialDirty        map[uint32]bool
+	specialForceAll     bool
+	specialRejected     map[uint32]string
+	specialRejectCounts map[string]uint64
+	specialRejectLog    []SpecialRejectRecord
+	pendingEvents       []protocol.Event
+	combatRejectCounts  map[string]uint64
+	combatRejectLog     []RejectRecord
+	totalCombatRejects  uint64
+	totalShots          uint64
+	totalKills          uint64
 	// T29 social chat/marker authoritative state + audit.
 	chatRejectCounts    map[string]uint64
 	chatRejectLog       []ChatRejectRecord
@@ -389,6 +412,10 @@ func New(cfg Config) (*Room, error) {
 		placeableCooldowns:      make(map[string]uint32),
 		placeableRepairers:      make(map[uint32]*placeableRepairSession),
 		placeablesPending:       make(map[uint32]bool),
+		specialCfg:              normalized.Special,
+		specialDirty:            make(map[uint32]bool),
+		specialRejected:         make(map[uint32]string),
+		specialRejectCounts:     make(map[string]uint64),
 	}
 	classesPath := normalized.ClassesPath
 	if classesPath == "" {
@@ -685,6 +712,7 @@ func (r *Room) Leave(playerID uint32) {
 			target.Repairing = r.anyRepairerTargetsLocked(target.ID, playerID)
 		}
 	}
+	r.cleanupSpecialOnLeaveLocked(p)
 	r.cleanupMedicalOnLeaveLocked(p)
 	r.cleanupSquadOnRemovalLocked(playerID)
 	r.removeMarkersOwnedByLocked(playerID, false)
@@ -697,6 +725,8 @@ func (r *Room) Leave(playerID uint32) {
 	delete(r.loadoutDirty, playerID)
 	delete(r.loadoutRejected, playerID)
 	delete(r.medicalDirty, playerID)
+	delete(r.specialDirty, playerID)
+	delete(r.specialRejected, playerID)
 	r.interest.RemoveListener(playerID)
 	r.promoteCaptainAfterLeaveLocked(team, wasCaptain)
 }
@@ -928,17 +958,28 @@ func (r *Room) Step() []Outbound {
 				}
 			}
 			if !p.Dead && !p.Downed {
-				moveCfg := r.cfg.Move
-				mult := p.MoveSpeedMultiplier
-				if mult <= 0 {
-					mult = 1
+				if p.Grapple.Active && r.specialCfg != nil {
+					r.stepGrappleMovementLocked(p)
+				} else {
+					moveCfg := r.cfg.Move
+					mult := p.MoveSpeedMultiplier
+					if mult <= 0 {
+						mult = 1
+					}
+					if p.ShieldActive && r.specialCfg != nil {
+						mult *= r.specialCfg.RiotShield.MoveSpeedMultiplier
+					}
+					if p.dragging != 0 {
+						mult *= r.medicalCfg.DragSpeedMultiplier
+					}
+					moveCfg.WalkSpeed *= mult
+					moveCfg.SprintSpeed *= mult
+					input := p.currentInput
+					if p.ShieldActive && r.specialCfg != nil && !r.specialCfg.RiotShield.SprintAllowed {
+						input.Buttons &^= protocol.ButtonSprint
+					}
+					StepMovement(r.world, moveCfg, &p.Move, input, r.dt)
 				}
-				if p.dragging != 0 {
-					mult *= r.medicalCfg.DragSpeedMultiplier
-				}
-				moveCfg.WalkSpeed *= mult
-				moveCfg.SprintSpeed *= mult
-				StepMovement(r.world, moveCfg, &p.Move, p.currentInput, r.dt)
 			} else {
 				// Downed/dead players cannot self-move; only look direction updates.
 				p.Move.Yaw = p.currentInput.Yaw
@@ -963,6 +1004,7 @@ func (r *Room) Step() []Outbound {
 		r.stageRPGProjectilesLocked()
 		r.stageVehiclesLocked()
 		r.stagePlaceablesLocked()
+		r.stageSpecialLocked()
 	})
 	r.runStageLocked(StageCaptureRules, func() {
 		r.stageRulesLocked()
@@ -1029,6 +1071,7 @@ func (r *Room) buildOutboundLocked() []Outbound {
 	}
 	frames = r.appendDestructionFramesLocked(frames, real)
 	frames = r.appendPlaceablesFramesLocked(frames, real)
+	frames = r.appendSpecialFramesLocked(frames, real)
 	frames = r.appendSquadFramesLocked(frames, real)
 	frames = r.appendBeaconFramesLocked(frames, real)
 	frames = r.appendMedicalFramesLocked(frames, real)
@@ -1686,6 +1729,7 @@ func (r *Room) Digest() string {
 	}
 	writeU64(r.chatTotal)
 	writeU32(uint32(r.nextMarkerID))
+	r.specialDigestLocked(h, writeU32, writeF64)
 	return hex.EncodeToString(h.Sum(nil))
 }
 

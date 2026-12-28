@@ -1695,6 +1695,201 @@
         ]
       },
       "encodedHex": "0c08ae0410011a01002204f4010000324e0a12727562626c652f706c61636561626c652f32120b706c61636561626c652f3219333333333333f3bf29cdccccccccccdcbf31333333333333f33f39a4703d0ad7a3d83f41cdccccccccccdc3f"
+    },
+    {
+      "name": "special_command_shield",
+      "kind": "special_command",
+      "value": {
+        "action": 0,
+        "variant": "",
+        "active": true,
+        "targetId": 0
+      },
+      "encodedHex": "201801"
+    },
+    {
+      "name": "special_command_swing",
+      "kind": "special_command",
+      "value": {
+        "action": 1,
+        "variant": "pickaxe",
+        "active": false,
+        "targetId": 0
+      },
+      "encodedHex": "20080112077069636b617865"
+    },
+    {
+      "name": "special_command_grapple",
+      "kind": "special_command",
+      "value": {
+        "action": 2,
+        "variant": "",
+        "active": false,
+        "targetId": 0
+      },
+      "encodedHex": "200802"
+    },
+    {
+      "name": "special_command_ammo",
+      "kind": "special_command",
+      "value": {
+        "action": 4,
+        "variant": "heavy_ammo_kit",
+        "active": false,
+        "targetId": 0
+      },
+      "encodedHex": "200804120e68656176795f616d6d6f5f6b6974"
+    },
+    {
+      "name": "special_state",
+      "kind": "special_state",
+      "value": {
+        "accepted": true,
+        "reason": "",
+        "classId": "assault",
+        "gadget": "grappling_hook",
+        "shieldActive": false,
+        "shieldCooldown": 0.25,
+        "swingCooldown": 0.5,
+        "swingTool": "pickaxe",
+        "grappleActive": true,
+        "grappleAnchorX": 4.5,
+        "grappleAnchorY": 6,
+        "grappleAnchorZ": -8.25,
+        "grappleCooldown": 2,
+        "grappleUses": 2,
+        "grappleMaxUses": 3,
+        "ammoKitKind": "small_ammo_kit",
+        "ammoKitUses": 1,
+        "ammoKitMaxUses": 2,
+        "ammoKitCooldown": 4,
+        "ammoKits": [
+          {
+            "id": 1,
+            "kind": "heavy_ammo_kit",
+            "ownerId": 9,
+            "team": 2,
+            "posX": 1.5,
+            "posY": 0,
+            "posZ": -2.5,
+            "radius": 5,
+            "charges": 3,
+            "maxCharges": 6,
+            "remainingMs": 9000
+          }
+        ],
+        "grenades": 3,
+        "maxGrenades": 3,
+        "explosives": 0,
+        "maxExplosives": 1,
+        "ammoReserve": 90
+      },
+      "encodedHex": "1f08011a0761737361756c74220e67726170706c696e675f686f6f6b31000000000000d03f39000000000000e03f42077069636b61786548015100000000000012405900000000000018406100000000008020c06900000000000000407002780382010e736d616c6c5f616d6d6f5f6b697488010190010299010000000000001040a201380801120e68656176795f616d6d6f5f6b69741809200229000000000000f83f3900000000000004c04100000000000014404803500658a846a80103b00103c00101c8015a"
+    },
+    {
+      "name": "event_shield_state",
+      "kind": "event",
+      "value": {
+        "kind": 65,
+        "tick": 960,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "activated",
+        "param1": 1,
+        "param2": 0,
+        "value": 0.75,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04084110c00718072a09616374697661746564300141000000000000e83f"
+    },
+    {
+      "name": "event_melee_swing",
+      "kind": "event",
+      "value": {
+        "kind": 67,
+        "tick": 961,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "sledge_hammer",
+        "param1": 1,
+        "param2": 2,
+        "value": 1.8,
+        "posX": 1.5,
+        "posY": 1.2,
+        "posZ": -2,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": -1
+      },
+      "encodedHex": "04084310c10718072a0d736c656467655f68616d6d65723001380241cdccccccccccfc3f49000000000000f83f51333333333333f33f5900000000000000c071000000000000f0bf"
+    },
+    {
+      "name": "event_grapple_fired",
+      "kind": "event",
+      "value": {
+        "kind": 69,
+        "tick": 962,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "grappling_hook",
+        "param1": 1,
+        "param2": 0,
+        "value": 12.5,
+        "posX": 4.5,
+        "posY": 6,
+        "posZ": -8.25,
+        "dirX": 0.3,
+        "dirY": 0.4,
+        "dirZ": -0.86
+      },
+      "encodedHex": "04084510c20718072a0e67726170706c696e675f686f6f6b30014100000000000029404900000000000012405100000000000018405900000000008020c061333333333333d33f699a9999999999d93f7185eb51b81e85ebbf"
+    },
+    {
+      "name": "event_ammo_kit_resupplied",
+      "kind": "event",
+      "value": {
+        "kind": 72,
+        "tick": 963,
+        "actorId": 7,
+        "targetId": 9,
+        "text": "heavy_ammo_kit",
+        "param1": 80,
+        "param2": 2,
+        "value": 1,
+        "posX": 1.5,
+        "posY": 0,
+        "posZ": -2.5,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04084810c307180720092a0e68656176795f616d6d6f5f6b69743050380241000000000000f03f49000000000000f83f5900000000000004c0"
+    },
+    {
+      "name": "event_special_denied",
+      "kind": "event",
+      "value": {
+        "kind": 74,
+        "tick": 964,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "cooldown",
+        "param1": 2,
+        "param2": 0,
+        "value": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04084a10c40718072a08636f6f6c646f776e3002"
     }
   ]
 }

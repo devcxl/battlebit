@@ -11,6 +11,7 @@ export * from './voice';
 export * from './destruction-state';
 export * from './vehicles';
 export * from './placeables';
+export * from './special';
 export * from './loadout';
 export * from './squad-state';
 export * from './medical-state';

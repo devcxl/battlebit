@@ -63,6 +63,23 @@ func ApplyDamage(w *Weapon, distance float64, headshot bool, health, armor uint8
 // pool absorbs it (T17 armor option design parameter). Passing 0 matches the
 // legacy formula exactly.
 func ApplyDamageWithReduction(w *Weapon, distance float64, headshot bool, health, armor uint8, reduction float64) DamageResult {
+	return applyDamageScaled(w, distance, headshot, health, armor, reduction, 1)
+}
+
+// ApplyDamageWithReductionScaled applies ApplyDamageWithReduction and then an
+// extra multiplicative scale in [0, 1] (T25 Riot Shield frontal reduction).
+// Passing scale=1 matches ApplyDamageWithReduction exactly.
+func ApplyDamageWithReductionScaled(w *Weapon, distance float64, headshot bool, health, armor uint8, reduction float64, scale float64) DamageResult {
+	if scale < 0 {
+		scale = 0
+	}
+	if scale > 1 {
+		scale = 1
+	}
+	return applyDamageScaled(w, distance, headshot, health, armor, reduction, scale)
+}
+
+func applyDamageScaled(w *Weapon, distance float64, headshot bool, health, armor uint8, reduction float64, scale float64) DamageResult {
 	res := DamageResult{NewArmor: armor, NewHealth: health, Headshot: headshot}
 	if w == nil {
 		return res
@@ -73,10 +90,19 @@ func ApplyDamageWithReduction(w *Weapon, distance float64, headshot bool, health
 	if reduction > 0.9 {
 		reduction = 0.9
 	}
+	if scale < 0 {
+		scale = 0
+	}
+	if scale > 1 {
+		scale = 1
+	}
 	res.Falloff = FalloffMultiplier(w, distance)
 	raw := RawDamage(w, distance, headshot)
 	if reduction > 0 {
 		raw *= 1 - reduction
+	}
+	if scale < 1 {
+		raw *= scale
 	}
 	total := int(math.Round(raw))
 	if total < 0 {

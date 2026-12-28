@@ -432,6 +432,21 @@ func (s *Session) handleInbound(in inbound) bool {
 			// EventPlaceableDenied; they never disconnect the session.
 			_ = room.requestPlaceablesCommand(s.playerID.Load(), cmd)
 		}
+	case protocol.MessageSpecialCommand:
+		cmd, err := protocol.DecodeSpecialCommand(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid special command")
+			return false
+		}
+		if err := protocol.ValidateSpecialCommand(cmd); err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid special command")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Rejections are audited and returned via EventSpecialDenied /
+			// SpecialState; the connection is never disconnected.
+			_ = room.requestSpecialCommand(s.playerID.Load(), cmd)
+		}
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.
 	default:

@@ -95,6 +95,8 @@
 | 28 | `PlaceablesCommand` | Protobuf | C → S | 可靠流（T24 放置/引爆/修复请求） |
 | 29 | `BeaconRequest` | Protobuf | C → S | 可靠流（T28 小队信标放置请求） |
 | 30 | `BeaconState` | Protobuf | S → C（按玩家个性化冷却/可放置标记，信标列表全员可见） | 可靠流（默认 10Hz + 变化强制） |
+| 31 | `SpecialState` | Protobuf | S → C | 可靠流（T25 特殊装备个性化状态，10Hz+变化强制） |
+| 32 | `SpecialCommand` | Protobuf | C → S | 可靠流（T25 持盾/挥击/抓钩/弹药包请求） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -173,6 +175,8 @@ per entity (232 bit):
 | 5 | `Switching` | 正在切枪 |
 | 6 | `Riding` | T30：正在乘坐载具（位置由座位权威驱动，客户端移动预测禁用） |
 | 7 | `Downed`（T20） | 倒地/流血中（Health=0，不可移动/开火，可被救起） |
+| 8 | `Shield`（T25） | 正在持 Riot Shield（禁用武器/冲刺，正面减伤） |
+| 9 | `Grapple`（T25） | 正被 Grappling Hook 服务器拉拽（客户端暂停本地移动预测） |
 
 ### 4.3 `AuthorityState`（类型 7，仅本地玩家，35 字节 = 280 bit）
 
@@ -350,6 +354,16 @@ per updated entity:
 | 62 | BeaconDestroyed（T28） |
 | 63 | BeaconRemoved（T28） |
 | 64 | BeaconDenied（T28） |
+| 65 | ShieldState（T25） |
+| 66 | ShieldBlocked（T25） |
+| 67 | MeleeSwing（T25） |
+| 68 | MeleeHit（T25） |
+| 69 | GrappleFired（T25） |
+| 70 | GrappleReleased（T25） |
+| 71 | AmmoKitPlaced（T25） |
+| 72 | AmmoKitResupplied（T25） |
+| 73 | AmmoKitRemoved（T25） |
+| 74 | SpecialDenied（T25） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
@@ -551,7 +565,7 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队/载具事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T29 `ChatSend` / `ChatMessage` / `MarkerRequest`（place/delete）/ `MarkerState`、T30 `VehiclesState`/`VehicleCommand`、T23 `ToolCommand`/`ToolState` 与工程兵事件（`event_rpg_exploded`/`event_ammo_variant_changed`/`event_repair_state`/`event_tool_denied`）、T32 `vehicles_state_helicopter`/`vehicle_command_gun_fire`/`event_vehicle_gun_fired`、T20 `MedicalRequest`/`MedicalState`/倒地救起医疗事件/`match_state_medical`、T24 `placeables_state`/`placeables_command`/`event_placeable_placed`/`event_placeable_denied`/`destruction_state_placeable_rubble`、T28 `BeaconRequest`/`BeaconState`/信标事件。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队/载具事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T29 `ChatSend` / `ChatMessage` / `MarkerRequest`（place/delete）/ `MarkerState`、T30 `VehiclesState`/`VehicleCommand`、T23 `ToolCommand`/`ToolState` 与工程兵事件（`event_rpg_exploded`/`event_ammo_variant_changed`/`event_repair_state`/`event_tool_denied`）、T32 `vehicles_state_helicopter`/`vehicle_command_gun_fire`/`event_vehicle_gun_fired`、T20 `MedicalRequest`/`MedicalState`/倒地救起医疗事件/`match_state_medical`、T24 `placeables_state`/`placeables_command`/`event_placeable_placed`/`event_placeable_denied`/`destruction_state_placeable_rubble`、T28 `BeaconRequest`/`BeaconState`/信标事件、T25 `special_command_*`/`special_state` 与特殊装备事件（`event_shield_state`/`event_melee_swing`/`event_grapple_fired`/`event_ammo_kit_resupplied`/`event_special_denied`）。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。
 - CI：现有 `.github/workflows/ci.yml` 的 `check` job 同时运行 `npm test -- run`（覆盖 TS golden）与 `go test ./...`（覆盖 Go golden）；任一实现偏离共享向量即红灯。
@@ -715,3 +729,10 @@ T28 事件语义（可靠广播，append-only）：
 | `BeaconDenied`（64） | `actorId`=请求者；`text`=拒绝原因（`not_in_squad`/`not_leader`/`cooldown`/`beacon_exists`/`out_of_range`/`out_of_bounds`/`blocked`/`invalid_position`/`in_vehicle`/`dead`/`downed`/`invalid_action`）；`param1`=action；`param2`=剩余冷却毫秒 |
 
 `shared/protocol/golden.json` 额外追加 `beacon_request`、`beacon_state`、`event_beacon_placed`、`event_beacon_destroyed`、`event_beacon_denied` 向量。详见 `docs/dev/squad-beacon.md`。
+
+### 5.17 突击/支援专属装备（T25）：`SpecialState`（31）、`SpecialCommand`（32）与事件 65–74
+
+- `SpecialCommand`（C→S 可靠）：`1 action uint32`（0 ShieldSet/1 MeleeSwing/2 GrappleFire/3 GrappleRelease/4 AmmoKitPlace）、`2 variant string`（工具/弹药包 id）、`3 active bool`（盾目标状态）、`4 target_id uint32`（保留）；未知 action 解码网关直接 `InvalidMessage`，业务拒绝由房间审计并经 `EventSpecialDenied` 返回。
+- `SpecialState`（S→C 可靠，按玩家个性化，默认 6 tick=10Hz + 加入/变更强制）：`1 accepted bool`、`2 reason string`、`3 class_id`、`4 gadget`、`5 shield_active`、`6 shield_cooldown double`、`7 swing_cooldown double`、`8 swing_tool`、`9 grapple_active`、`10..12 grapple_anchor_x/y/z double`、`13 grapple_cooldown double`、`14 grapple_uses uint32`、`15 grapple_max_uses uint32`、`16 ammo_kit_kind`、`17 ammo_kit_uses uint32`、`18 ammo_kit_max_uses uint32`、`19 ammo_kit_cooldown double`、`20 repeated ammo_kits AmmoKitState`（`1 id`/`2 kind`/`3 owner_id`/`4 team`/`5..7 pos_x/y/z`/`8 radius`/`9 charges`/`10 max_charges`/`11 remaining_ms`）、`21 grenades`、`22 max_grenades`、`23 explosives`、`24 max_explosives`、`25 ammo_reserve`。
+- `EventKind` 追加：`ShieldState=65`（actor=玩家、text=activated/deactivated、param1 active、value 冷却）、`ShieldBlocked=66`（actor=攻击者、target=持盾者、text=front/explosion、param1 武器数字 id、value 原始伤害）、`MeleeSwing=67`（actor=玩家、text=tool、param1 结果 0 空/1 部件/2 工事/3 玩家/4 地形、param2 目标参数、value 距离、pos 命中点/dir 方向）、`MeleeHit=68`（actor=玩家、target 目标、text=player/part/placeable、param1 工具数字 id、value 伤害）、`GrappleFired=69`（actor=玩家、text=grappling_hook、param1 1 已固定、value 距离、pos 锚点/dir 方向）、`GrappleReleased=70`（actor=玩家、text 原因、pos 位置）、`AmmoKitPlaced=71`（actor=拥有者、target=包 id、text kind、param1 charges、param2 team、value radius、pos）、`AmmoKitResupplied=72`（actor=拥有者、target=受益者、text kind、param1 弹药、param2 投掷物、value 爆炸物、pos）、`AmmoKitRemoved=73`（actor=拥有者、target=包 id、text 原因、pos）、`SpecialDenied=74`（actor=请求者、text 原因、param1 action、target 目标）。
+- 详细规则/设计参数/客户端/E2E 见 `docs/dev/special-equipment.md`。

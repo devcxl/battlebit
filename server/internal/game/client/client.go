@@ -147,6 +147,11 @@ func (c *Client) SendPlaceablesCommand(ctx context.Context, cmd protocol.Placeab
 	return c.tr.SendReliable(ctx, protocol.EncodePlaceablesCommand(cmd))
 }
 
+// SendSpecialCommand requests a T25 special equipment action.
+func (c *Client) SendSpecialCommand(ctx context.Context, cmd protocol.SpecialCommand) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeSpecialCommand(cmd))
+}
+
 // SendChatSend sends a text chat message request (T29).
 func (c *Client) SendChatSend(ctx context.Context, req protocol.ChatSend) error {
 	return c.tr.SendReliable(ctx, protocol.EncodeChatSend(req))

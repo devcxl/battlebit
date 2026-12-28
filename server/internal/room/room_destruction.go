@@ -173,6 +173,18 @@ func (r *Room) applyExplosionCoreLocked(center mapbake.Vec3, params destruction.
 		if total <= 0 {
 			continue
 		}
+		if scale, blocked := r.shieldDamageScaleLocked(p, center); blocked {
+			baseTotal := total
+			total = int(math.Round(float64(total) * scale))
+			r.pendingEvents = append(r.pendingEvents, protocol.Event{
+				Kind: protocol.EventShieldBlocked, Tick: r.tick, ActorID: actorID, TargetID: p.ID,
+				Text: "explosion", Value: float64(baseTotal),
+				PosX: center[0], PosY: center[1], PosZ: center[2],
+			})
+			if total <= 0 {
+				continue
+			}
+		}
 		health := int(p.Health)
 		armor := int(p.Armor)
 		absorbed := total
@@ -235,6 +247,7 @@ func (r *Room) ResetDestruction() {
 	}
 	r.destruction.Reset()
 	r.resetPlaceablesLocked(false)
+	r.resetSpecialEquipmentLocked()
 	r.destructionForceKeyframe = true
 }
 

@@ -14,6 +14,7 @@ import {
   decodeMedicalState,
   decodePlaceablesState,
   decodeBeaconState,
+  decodeSpecialState,
   decodeSnapshot,
   decodeSnapshotHeader,
   decodeSquadState,
@@ -29,6 +30,7 @@ import {
   encodeMedicalRequest,
   encodePlaceablesCommand,
   encodeBeaconRequest,
+  encodeSpecialCommand,
   encodeRespawnRequest,
   encodeSnapshotAck,
   encodeSquadRequest,
@@ -37,6 +39,7 @@ import {
   encodeChatSend,
   MedicalAction,
   PlaceableAction,
+  SpecialAction,
   encodeMarkerRequest,
   BeaconAction,
   MarkerAction,
@@ -59,6 +62,8 @@ import {
   type MedicalState,
   type PlaceablesCommand,
   type PlaceablesState,
+  type SpecialCommand,
+  type SpecialState,
   type Snapshot,
   type SquadState,
   type ToolCommand,
@@ -75,6 +80,7 @@ import {
   placeableKindLabel,
 } from '../placeables/config';
 import { PlaceablesMirror } from '../placeables/mirror';
+import { specialReasonLabel } from '../special/config';
 import { CombatEffects, type CombatEffectsState } from '../combat/effects';
 import {
   SoundEventRouter,
@@ -149,6 +155,8 @@ export interface GameSessionDebug {
   placeableNotice?: string | null;
   placeableSelection?: string;
   placeableRepairingTargetId?: number | null;
+  special?: SpecialState | null;
+  specialNotice?: string | null;
   medical?: MedicalState | null;
   voiceFramesReceived?: number;
 }
@@ -281,6 +289,10 @@ export class GameSession {
   private placeableSelection = 'c4';
   private placeableSelectionUserSet = false;
   private placeableRepairTargetId: number | null = null;
+  private specialState: SpecialState | null = null;
+  private specialNotice: string | null = null;
+  private specialStateListeners = new Set<(state: SpecialState) => void>();
+  private specialEventListeners = new Set<(ev: Event) => void>();
   private entityPositions = new Map<number, Vec3Position>();
   private voiceListeners = new Set<(frame: VoiceFrame, kind: 'ws-fallback') => void>();
   private playerIdListeners = new Set<(playerId: number) => void>();
@@ -439,6 +451,8 @@ export class GameSession {
     this.placeablesMirror.reset();
     this.placeableNotice = null;
     this.placeableRepairTargetId = null;
+    this.specialState = null;
+    this.specialNotice = null;
     return new Promise<void>((resolve, reject) => {
       this.connectResolve = resolve;
       this.connectReject = reject;
@@ -635,6 +649,57 @@ export class GameSession {
 
   getPlaceableSelection(): string {
     return this.placeableSelection;
+  }
+
+  /** Subscribe to T25 special equipment personalized state. */
+  onSpecialState(listener: (state: SpecialState) => void): () => void {
+    this.specialStateListeners.add(listener);
+    return () => {
+      this.specialStateListeners.delete(listener);
+    };
+  }
+
+  getSpecialState(): SpecialState | null {
+    return this.specialState;
+  }
+
+  /** Subscribe to T25 reliable special equipment events. */
+  onSpecialEvent(listener: (ev: Event) => void): () => void {
+    this.specialEventListeners.add(listener);
+    return () => {
+      this.specialEventListeners.delete(listener);
+    };
+  }
+
+  requestSpecialCommand(cmd: SpecialCommand): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    if (cmd.action < SpecialAction.ShieldSet || cmd.action > SpecialAction.AmmoKitPlace) return false;
+    try {
+      this.ws.send(sendableBytes(encodeSpecialCommand(cmd)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  setShieldActive(active: boolean): boolean {
+    return this.requestSpecialCommand({ action: SpecialAction.ShieldSet, active, variant: '', targetId: 0 });
+  }
+
+  swingMeleeTool(variant = ''): boolean {
+    return this.requestSpecialCommand({ action: SpecialAction.MeleeSwing, variant, active: false, targetId: 0 });
+  }
+
+  fireGrapple(): boolean {
+    return this.requestSpecialCommand({ action: SpecialAction.GrappleFire, variant: '', active: false, targetId: 0 });
+  }
+
+  releaseGrapple(): boolean {
+    return this.requestSpecialCommand({ action: SpecialAction.GrappleRelease, variant: '', active: false, targetId: 0 });
+  }
+
+  placeAmmoKit(kind = ''): boolean {
+    return this.requestSpecialCommand({ action: SpecialAction.AmmoKitPlace, variant: kind, active: false, targetId: 0 });
   }
 
   /** 最近一次服务器下发的 Conquest 状态（无则为 null）。 */
@@ -1035,6 +1100,8 @@ export class GameSession {
       placeableNotice: this.placeableNotice,
       placeableSelection: this.placeableSelection,
       placeableRepairingTargetId: this.placeableRepairTargetId,
+      special: this.specialState,
+      specialNotice: this.specialNotice,
       voiceFramesReceived: this.voiceFramesReceived,
     };
   }
@@ -1138,6 +1205,18 @@ export class GameSession {
         }
         break;
       }
+      case MessageType.SpecialState: {
+        const state = decodeSpecialState(data);
+        this.specialState = state;
+        for (const listener of Array.from(this.specialStateListeners)) {
+          try {
+            listener(state);
+          } catch {
+            // 特殊装备状态订阅者异常不应中断网络循环。
+          }
+        }
+        break;
+      }
       case MessageType.SquadState: {
         this.squadState = decodeSquadState(data);
         break;
@@ -1201,6 +1280,16 @@ export class GameSession {
               listener(ev);
             } catch {
               // 放置物表现订阅者异常不应中断网络循环。
+            }
+          }
+        }
+        if (ev.kind >= EventKind.ShieldState && ev.kind <= EventKind.SpecialDenied) {
+          this.applySpecialEventNotice(ev, localId);
+          for (const listener of Array.from(this.specialEventListeners)) {
+            try {
+              listener(ev);
+            } catch {
+              // 特殊装备表现订阅者异常不应中断网络循环。
             }
           }
         }
@@ -1322,6 +1411,54 @@ export class GameSession {
           this.placeableNotice = `操作被拒绝：${placeableDenyReasonLabel(ev.text)}`;
           if (ev.param1 === PlaceableAction.RepairStart) this.placeableRepairTargetId = null;
         }
+        break;
+      default:
+        break;
+    }
+  }
+
+  private applySpecialEventNotice(ev: Event, localId: number): void {
+    const isLocal = localId !== 0 && ev.actorId === localId;
+    switch (ev.kind) {
+      case EventKind.ShieldState:
+        if (isLocal) this.specialNotice = ev.param1 ? '防暴盾已举起' : '防暴盾已收起';
+        break;
+      case EventKind.ShieldBlocked:
+        if (localId !== 0 && ev.targetId === localId) this.specialNotice = '防暴盾格挡了正面伤害';
+        break;
+      case EventKind.MeleeSwing:
+        if (isLocal) {
+          this.specialNotice =
+            ev.param1 === 0
+              ? '挥空'
+              : ev.param1 === 3
+                ? '命中敌人'
+                : ev.param1 === 1 || ev.param1 === 2
+                  ? '破坏命中'
+                  : '敲击地面';
+        }
+        break;
+      case EventKind.GrappleFired:
+        if (isLocal) this.specialNotice = `抓钩已固定（${ev.value.toFixed(1)}m）`;
+        break;
+      case EventKind.GrappleReleased:
+        if (isLocal) this.specialNotice = `抓钩释放（${ev.text}）`;
+        break;
+      case EventKind.AmmoKitPlaced:
+        if (isLocal || ev.actorId === localId) this.specialNotice = '已放置弹药包';
+        break;
+      case EventKind.AmmoKitResupplied:
+        if (localId !== 0 && ev.targetId === localId) {
+          this.specialNotice = `补给：弹药 +${ev.param1} · 投掷物 +${ev.param2} · 爆炸物 +${Math.round(ev.value)}`;
+        }
+        break;
+      case EventKind.AmmoKitRemoved:
+        if (ev.actorId === localId || this.specialState?.ammoKits.some((k) => k.id === ev.targetId)) {
+          this.specialNotice = ev.text === 'owner_death' ? '弹药包已随阵亡清除' : '弹药包已移除';
+        }
+        break;
+      case EventKind.SpecialDenied:
+        if (isLocal) this.specialNotice = `操作被拒绝：${specialReasonLabel(ev.text)}`;
         break;
       default:
         break;
@@ -1496,6 +1633,7 @@ export class GameSession {
         if (
           firePressed &&
           !riding &&
+          !this.specialState?.shieldActive &&
           !this.combat.getState().hud.dead &&
           !this.combat.getState().hud.downed &&
           !this.medicalState?.downed

@@ -434,6 +434,10 @@ func (r *Room) requestPlaceablesCommand(playerID uint32, cmd protocol.Placeables
 	return r.sim.RequestPlaceablesCommand(playerID, cmd)
 }
 
+func (r *Room) requestSpecialCommand(playerID uint32, cmd protocol.SpecialCommand) error {
+	return r.sim.RequestSpecialCommand(playerID, cmd)
+}
+
 func (r *Room) memberCount() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()

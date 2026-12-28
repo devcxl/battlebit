@@ -145,6 +145,17 @@ const (
 	EventBeaconDestroyed EventKind = 62
 	EventBeaconRemoved   EventKind = 63
 	EventBeaconDenied    EventKind = 64
+	// T25 assault/support special equipment events (append-only numbering after T28).
+	EventShieldState       EventKind = 65
+	EventShieldBlocked     EventKind = 66
+	EventMeleeSwing        EventKind = 67
+	EventMeleeHit          EventKind = 68
+	EventGrappleFired      EventKind = 69
+	EventGrappleReleased   EventKind = 70
+	EventAmmoKitPlaced     EventKind = 71
+	EventAmmoKitResupplied EventKind = 72
+	EventAmmoKitRemoved    EventKind = 73
+	EventSpecialDenied     EventKind = 74
 )
 
 // Event is a reliable event/control message.

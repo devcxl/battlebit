@@ -66,6 +66,7 @@ export class MovementPredictor {
   private offset: Vec3 = { x: 0, y: 0, z: 0 };
   private initialized = false;
   private riding = false;
+  private grappling = false;
 
   playerId = 0;
   lastProcessedSeq = 0;
@@ -91,18 +92,26 @@ export class MovementPredictor {
     return this.riding;
   }
 
+  /** True while the local player is server-pulled by a grappling hook. */
+  get isGrappling(): boolean {
+    return this.grappling;
+  }
+
   /** Apply an authoritative state frame and reconcile pending inputs. */
   applyAuthority(auth: AuthorityState): ReconcileResult | null {
     const riding = (auth.flags & AuthorityFlags.Riding) !== 0;
+    const grappling = (auth.flags & AuthorityFlags.Grapple) !== 0;
     this.riding = riding;
+    this.grappling = grappling;
+    const serverDriven = riding || grappling;
     if (!this.initialized) {
       this.initialized = true;
       this.playerId = auth.playerId;
       this.lastAuthorityTick = auth.tick;
       this.lastProcessedSeq = auth.lastProcessedSeq;
-      this.pending = riding ? [] : this.pending.filter((p) => p.seq > auth.lastProcessedSeq);
+      this.pending = serverDriven ? [] : this.pending.filter((p) => p.seq > auth.lastProcessedSeq);
       let st = stateFromAuthority(auth, this.config);
-      if (!riding) {
+      if (!serverDriven) {
         for (const p of this.pending) {
           st = stepMovement(this.world, this.config, st, p.input, this.dt);
         }
@@ -120,10 +129,10 @@ export class MovementPredictor {
     this.playerId = auth.playerId;
     this.lastAuthorityTick = auth.tick;
     this.lastProcessedSeq = auth.lastProcessedSeq;
-    this.pending = riding ? [] : this.pending.filter((p) => p.seq > auth.lastProcessedSeq);
+    this.pending = serverDriven ? [] : this.pending.filter((p) => p.seq > auth.lastProcessedSeq);
 
     let st = stateFromAuthority(auth, this.config);
-    if (!riding) {
+    if (!serverDriven) {
       for (const p of this.pending) {
         st = stepMovement(this.world, this.config, st, p.input, this.dt);
       }
@@ -151,6 +160,17 @@ export class MovementPredictor {
     }
     if (this.riding) {
       // Vehicle occupants are server-driven (no client movement prediction).
+      return this.getDisplayState();
+    }
+    if (this.grappling) {
+      // Grappling hook pull is server-driven; keep look direction local while
+      // reconciliation follows authoritative rope movement (no wall clipping).
+      this.predicted = {
+        ...this.predicted,
+        yaw: input.yaw,
+        pitch: input.pitch,
+        sprinting: false,
+      };
       return this.getDisplayState();
     }
     this.pending.push({ seq: input.seq, input: { ...input } });

@@ -108,6 +108,16 @@ export enum EventKind {
   BeaconDestroyed = 62,
   BeaconRemoved = 63,
   BeaconDenied = 64,
+  ShieldState = 65,
+  ShieldBlocked = 66,
+  MeleeSwing = 67,
+  MeleeHit = 68,
+  GrappleFired = 69,
+  GrappleReleased = 70,
+  AmmoKitPlaced = 71,
+  AmmoKitResupplied = 72,
+  AmmoKitRemoved = 73,
+  SpecialDenied = 74,
 }
 
 export interface Event {

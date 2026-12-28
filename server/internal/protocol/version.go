@@ -59,6 +59,9 @@ const (
 	// T28 append-only squad spawn beacon request/state messages (after T24).
 	MessageBeaconRequest MessageType = 29
 	MessageBeaconState   MessageType = 30
+	// T25 append-only assault/support special equipment state/command messages (after T28).
+	MessageSpecialState   MessageType = 31
+	MessageSpecialCommand MessageType = 32
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

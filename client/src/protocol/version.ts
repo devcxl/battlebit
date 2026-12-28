@@ -33,6 +33,8 @@ export enum MessageType {
   PlaceablesCommand = 28,
   BeaconRequest = 29,
   BeaconState = 30,
+  SpecialState = 31,
+  SpecialCommand = 32,
 }
 
 export enum ErrorCode {
