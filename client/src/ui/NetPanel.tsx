@@ -4,6 +4,7 @@ import { GameSession } from '../net/game-client';
 import { getWeaponByNumericId } from '../combat/weapons';
 import { BattleHud } from './BattleHud';
 import { VehicleHud } from './VehicleHud';
+import { PlaceablesHud } from './PlaceablesHud';
 import { LoadoutPanel } from './LoadoutPanel';
 import { MatchSettlement } from './MatchSettlement';
 import { useThrottledSessionDebug } from './use-throttled-debug';
@@ -153,7 +154,7 @@ export function NetPanel({
             )}
           </div>
           <p className="hint">
-            WASD 移动/驾驶 · Shift 冲刺 · Space 跳跃/手刹 · E 上下车 · Q/1-6 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · 点击场景锁定鼠标视角
+            WASD 移动/驾驶 · Shift 冲刺 · Space 跳跃/手刹 · E 上下车 · Q/1-6 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · G 放置 · C 引爆 C4 · F 修复工事 · 点击场景锁定鼠标视角
           </p>
           {error && (
             <p className="error" role="alert" data-testid="net-error">
@@ -180,6 +181,14 @@ export function NetPanel({
                 onExit={() => sessionRef.current?.requestVehicleExit()}
                 onSwitchSeat={(seat) => sessionRef.current?.requestSeat(seat)}
                 onCycleSeat={() => sessionRef.current?.requestCycleSeat()}
+              />
+              <PlaceablesHud
+                debug={debug}
+                onSelect={(kind) => sessionRef.current?.setPlaceableSelection(kind)}
+                onPlace={(kind) => sessionRef.current?.requestPlacePlaceable(kind)}
+                onDetonate={(targetId) => sessionRef.current?.requestDetonateC4(targetId)}
+                onRepairStart={(targetId) => sessionRef.current?.requestRepairStart(targetId)}
+                onRepairStop={() => sessionRef.current?.requestRepairStop()}
               />
               <MatchSettlement
                 match={debug?.match ?? null}

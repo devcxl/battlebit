@@ -107,6 +107,17 @@ const (
 	EventVehicleDestroyed   EventKind = 30
 	EventVehicleDenied      EventKind = 31
 	EventVehicleSpawned     EventKind = 32
+	// T24 placeables/fortifications events (append-only numbering after T30).
+	EventPlaceablePlaced          EventKind = 33
+	EventPlaceableDetonated       EventKind = 34
+	EventPlaceableTriggered       EventKind = 35
+	EventPlaceableDestroyed       EventKind = 36
+	EventPlaceableDamaged         EventKind = 37
+	EventPlaceableRepairStarted   EventKind = 38
+	EventPlaceableRepairProgress  EventKind = 39
+	EventPlaceableRepairCompleted EventKind = 40
+	EventPlaceableCleared         EventKind = 41
+	EventPlaceableDenied          EventKind = 42
 )
 
 // Event is a reliable event/control message.

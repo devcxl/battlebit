@@ -58,7 +58,7 @@ import {
   type BenchmarkReport,
 } from './benchmark';
 import type { GameSession } from '../net/game-client';
-import type { DestructionState, Event } from '../protocol';
+import type { DestructionState, Event, PlaceablesState } from '../protocol';
 import {
   DestructionView,
   type DestructionDebugSummary,
@@ -66,6 +66,7 @@ import {
 } from '../destruction/destruction-view';
 import type { MapSourceOrder, SourceInstanceOrder } from '../destruction/map-data';
 import type { RubbleBoxState } from '../protocol';
+import { PlaceablesView, type PlaceablesDebugSummary } from '../placeables/placeables-view';
 import {
   DEFAULT_CHARACTER_CLASS,
   DEFAULT_WEAPON_ID,
@@ -192,6 +193,12 @@ export interface WorldDebugApi {
   debugDamagePart(partId: string, remainingHP: number, damage?: number): boolean;
   debugCollapseInstance(instanceId: string, reason?: number, ratio?: number): boolean;
   resetDestruction(): void;
+  /** 放置物/工事表现调试/状态查询（T24）。 */
+  getPlaceables(): PlaceablesDebugSummary;
+  getPlaceablesState(): PlaceablesState;
+  applyPlaceablesKeyframe(state: PlaceablesState): boolean;
+  applyPlaceableEvent(event: Event): boolean;
+  resetPlaceables(): void;
   /** 调试/视觉检查：直接设置相机位置与目标点。 */
   setCamera(position: [number, number, number], target: [number, number, number]): boolean;
 }
@@ -378,10 +385,13 @@ export class WorldRenderer {
   private readonly markersView!: WorldMarkersView;
   private readonly weaponLayer!: WeaponLayer;
   private readonly destructionView!: DestructionView;
+  private readonly placeablesView!: PlaceablesView;
   private session: GameSession | null = null;
   private unsubscribeSession: (() => void) | null = null;
   private unsubscribeDestructionState: (() => void) | null = null;
   private unsubscribeDestructionEvent: (() => void) | null = null;
+  private unsubscribePlaceables: (() => void) | null = null;
+  private unsubscribePlaceableEvent: (() => void) | null = null;
   private firstPersonEnabled = false;
   private fallbackLocalPose: LocalPlayerPose | null = null;
   private localWeaponId: string = DEFAULT_WEAPON_ID;
@@ -506,6 +516,12 @@ export class WorldRenderer {
         scene: this.scene,
         sourceOrder: options.sourceOrder ?? null,
         groundHeight: (x, z) => this.sampleTerrainHeight(x, z),
+      });
+      this.placeablesView = new PlaceablesView({
+        scene: this.scene,
+        onRubble: (boxes) => {
+          this.destructionView.addRubbleBoxes(boxes);
+        },
       });
 
       const search =
@@ -641,8 +657,17 @@ export class WorldRenderer {
       this.unsubscribeDestructionEvent();
       this.unsubscribeDestructionEvent = null;
     }
+    if (this.unsubscribePlaceables) {
+      this.unsubscribePlaceables();
+      this.unsubscribePlaceables = null;
+    }
+    if (this.unsubscribePlaceableEvent) {
+      this.unsubscribePlaceableEvent();
+      this.unsubscribePlaceableEvent = null;
+    }
     this.session = session;
     this.destructionView.reset();
+    this.placeablesView.reset();
     if (!session) {
       this.publishState();
       return;
@@ -673,6 +698,14 @@ export class WorldRenderer {
     });
     const latestDestruction = session.getLatestDestructionState();
     if (latestDestruction) this.destructionView.applyKeyframe(latestDestruction);
+    this.unsubscribePlaceables = session.onPlaceables((state) => {
+      this.placeablesView.applyKeyframe(state);
+    });
+    this.unsubscribePlaceableEvent = session.onPlaceableEvent((event) => {
+      this.placeablesView.applyEvent(event);
+    });
+    const latestPlaceables = session.getLatestPlaceablesState();
+    if (latestPlaceables) this.placeablesView.applyKeyframe(latestPlaceables);
     this.publishState();
   }
 
@@ -1050,6 +1083,14 @@ export class WorldRenderer {
       },
       getModelLayerInfo: () => this.entitiesRenderer.getLayerInfo(),
       getMarkerDebug: () => this.markersView.getDebug(),
+      getPlaceables: () => this.placeablesView.getSummary(),
+      getPlaceablesState: () => ({
+        tick: this.placeablesView.mirror.getTick(),
+        placeables: this.placeablesView.getEntries(),
+      }),
+      applyPlaceablesKeyframe: (state) => this.placeablesView.applyKeyframe(state),
+      applyPlaceableEvent: (event) => this.placeablesView.applyEvent(event),
+      resetPlaceables: () => this.placeablesView.reset(),
       getDestruction: () => this.destructionView.getSummary(),
       getDestructionPart: (partId) => this.destructionView.getPartStatus(partId),
       getDestructionRubbleBoxes: () => this.destructionView.getRubbleBoxes(),
@@ -1202,6 +1243,7 @@ export class WorldRenderer {
       this.syncWorldMarkers(withClasses, localId, now);
     }
     this.destructionView.update(dt);
+    this.placeablesView.update(dt);
     this.frameIndex += 1;
 
     this.renderer.info.reset();
@@ -1325,6 +1367,14 @@ export class WorldRenderer {
       this.unsubscribeDestructionEvent();
       this.unsubscribeDestructionEvent = null;
     }
+    if (this.unsubscribePlaceables) {
+      this.unsubscribePlaceables();
+      this.unsubscribePlaceables = null;
+    }
+    if (this.unsubscribePlaceableEvent) {
+      this.unsubscribePlaceableEvent();
+      this.unsubscribePlaceableEvent = null;
+    }
     this.resizeObserver?.disconnect();
     window.removeEventListener('keydown', this.onDebugKeyDown);
     this.controls.dispose();
@@ -1334,6 +1384,7 @@ export class WorldRenderer {
     this.weaponLayer.dispose();
     this.entitiesRenderer.dispose();
     this.destructionView.dispose();
+    this.placeablesView.dispose();
     this.markersView.dispose();
     disposeBuiltWorld(this.built);
     this.renderer.dispose();

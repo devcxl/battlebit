@@ -154,6 +154,14 @@ export class DestructionView {
     return changes.length > 0;
   }
 
+  /** T24: 工事摧毁时增量加入同源废墟盒（与 T22 废墟渲染/镜像联动）。 */
+  addRubbleBoxes(boxes: RubbleBoxState[]): boolean {
+    const added = this.mirror.addRubbleBoxes(boxes);
+    if (added.length === 0) return false;
+    this.rubbleRenderer.setBoxes(Array.from(this.mirror.getRubbleBoxes()));
+    return true;
+  }
+
   /** 新局/新会话重置：恢复全部部件、清空废墟与碎块池。 */
   reset(): void {
     this.mirror.reset();

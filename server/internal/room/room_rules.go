@@ -111,6 +111,7 @@ func (r *Room) stageRulesLocked() {
 	for _, p := range players {
 		if p.Dead && !p.DeathProcessed {
 			p.DeathProcessed = true
+			r.clearOwnerC4Locked(p.ID, "owner_death")
 			r.recordDeathLocked(p)
 			delayTicks := r.rules.RespawnDelayTicks()
 			p.RespawnReadyTick = r.tick + delayTicks
@@ -420,6 +421,7 @@ func (r *Room) respawnPlayerLocked(p *Player, opt SpawnOption) {
 		pos, yaw = r.baseSpawnPoseLocked(p.Team, p.ID, p.RespawnCount)
 	}
 	r.resetLoadoutStatsForRespawnLocked(p)
+	r.clearOwnerC4Locked(p.ID, "respawn")
 	p.Dead = false
 	p.RidingVehicle = 0
 	p.VehicleSeat = 0

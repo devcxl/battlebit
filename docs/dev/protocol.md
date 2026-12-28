@@ -83,6 +83,8 @@
 | 16 | `SquadRequest` | Protobuf | C → S | 可靠流 |
 | 17 | `VehiclesState` | Protobuf | S → C | 可靠流（默认 10Hz + 变化强制，T30） |
 | 18 | `VehicleCommand` | Protobuf | C → S | 可靠流（T30 上下车/切座请求） |
+| 19 | `PlaceablesState` | Protobuf | S → C | 可靠流（新加入/周期关键帧/变化强制，T24） |
+| 20 | `PlaceablesCommand` | Protobuf | C → S | 可靠流（T24 放置/引爆/修复请求） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -508,3 +510,10 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 | `seat` | 3 | uint32 | 座位号（0 起；`0xFFFFFFFF`=SeatAuto 自动选空座/下一空座） |
 
 服务端由房间 `RequestVehicleCommand` 裁决；拒绝（满员/占座/非法座位/距离过远/死亡/未乘车等）通过 `EventVehicleDenied` + 房间审计记录，不改变连接错误码。事件字段：`VehicleEntered`（actor=玩家、target=载具、text=类型、param1=座位）、`VehicleExited`（text=`exit`/`dead`/`disconnect`/`destroyed`）、`VehicleSeatChanged`（param1=原座位、param2=新座位）、`VehicleDamaged`（actor=攻击者、target=载具、text=来源、value/param1=最终伤害）、`VehicleDestroyed`（param1=最大血量、value=原始伤害）、`VehicleDenied`（text=原因、param1=座位、param2=动作）、`VehicleSpawned`（target=载具、text=刷点 id、param1=座位数、param2=队伍）。详见 `docs/dev/vehicles.md`。
+
+### 5.12 放置物/工事（T24）：`PlaceablesState`（19）、`PlaceablesCommand`（20）与事件 33–42
+
+- `PlaceablesState`（S→C 可靠）：`1 tick uint32`、`2 placeables repeated PlaceableState`；嵌套 `PlaceableState`：`1 id uint32`、`2 kind string`、`3 owner_id uint32`、`4 team uint32`、`5..7 pos_x/y/z double`、`8..10 normal_x/y/z double`、`11 yaw double`、`12 health uint32`、`13 max_health uint32`、`14 state uint32`（0 活跃/1 已毁）、`15 repairing bool`。新加入下一 tick、周期关键帧（默认 300 tick）、状态变化强制广播。
+- `PlaceablesCommand`（C→S 可靠）：`1 action uint32`（0 Place/1 Detonate/2 RepairStart/3 RepairStop）、`2 kind string`、`3 target_id uint32`；非法/冷却/超限/无权限由房间审计并通过 `EventPlaceableDenied` 返回，不断开连接。
+- `DestructionState` 追加字段 6 `placeable_rubble repeated RubbleBox`（工事摧毁废墟盒，旧帧省略，既有 golden 字节不变）。
+- 事件字段与联动详见 `docs/dev/placeables.md` §5；`EventKind` 33–42 为 append-only。

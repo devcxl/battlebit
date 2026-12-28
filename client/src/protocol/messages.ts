@@ -76,6 +76,16 @@ export enum EventKind {
   VehicleDestroyed = 30,
   VehicleDenied = 31,
   VehicleSpawned = 32,
+  PlaceablePlaced = 33,
+  PlaceableDetonated = 34,
+  PlaceableTriggered = 35,
+  PlaceableDestroyed = 36,
+  PlaceableDamaged = 37,
+  PlaceableRepairStarted = 38,
+  PlaceableRepairProgress = 39,
+  PlaceableRepairCompleted = 40,
+  PlaceableCleared = 41,
+  PlaceableDenied = 42,
 }
 
 export interface Event {

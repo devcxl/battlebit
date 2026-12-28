@@ -16,6 +16,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/destruction"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
+	"github.com/devcxl/battlebit/server/internal/placeables"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/squad"
@@ -215,12 +216,23 @@ type Room struct {
 	vehicleRejectCounts      map[string]uint64
 	vehicleRejectLog         []VehicleRejectRecord
 	forceVehiclesState       bool
-	pendingEvents            []protocol.Event
-	combatRejectCounts       map[string]uint64
-	combatRejectLog          []RejectRecord
-	totalCombatRejects       uint64
-	totalShots               uint64
-	totalKills               uint64
+	// T24 placeables/fortifications runtime state.
+	placeablesCfg         placeables.Config
+	placeableEntries      []*placeableEntry
+	placeableByID         map[uint32]*placeableEntry
+	nextPlaceableID       uint32
+	placeableRejectCounts map[string]uint64
+	placeableRejectLog    []PlaceableRejectRecord
+	placeableCooldowns    map[string]uint32
+	placeableRepairers    map[uint32]*placeableRepairSession
+	placeablesPending     map[uint32]bool
+	forcePlaceablesState  bool
+	pendingEvents         []protocol.Event
+	combatRejectCounts    map[string]uint64
+	combatRejectLog       []RejectRecord
+	totalCombatRejects    uint64
+	totalShots            uint64
+	totalKills            uint64
 	// alwaysSendFn returns extra always-send entity IDs per listener (squad,
 	// capture points, events). Self is always included by the room.
 	alwaysSendFn func(listenerID uint32) []uint32
@@ -281,6 +293,12 @@ func New(cfg Config) (*Room, error) {
 		squadRejectCounts:       make(map[string]uint64),
 		destructionPending:      make(map[uint32]bool),
 		matchParticipants:       make(map[int64]*MatchParticipant),
+		placeablesCfg:           normalized.Placeables,
+		placeableByID:           make(map[uint32]*placeableEntry),
+		placeableRejectCounts:   make(map[string]uint64),
+		placeableCooldowns:      make(map[string]uint32),
+		placeableRepairers:      make(map[uint32]*placeableRepairSession),
+		placeablesPending:       make(map[uint32]bool),
 	}
 	classesPath := normalized.ClassesPath
 	if classesPath == "" {
@@ -570,11 +588,19 @@ func (r *Room) Leave(playerID uint32) {
 	}
 	team := p.Team
 	wasCaptain := p.IsCaptain
+	r.clearOwnerC4Locked(playerID, "disconnect")
+	if sess, ok := r.placeableRepairers[playerID]; ok {
+		delete(r.placeableRepairers, playerID)
+		if target := r.placeableByIDLocked(sess.TargetID); target != nil {
+			target.Repairing = r.anyRepairerTargetsLocked(target.ID, playerID)
+		}
+	}
 	r.cleanupSquadOnRemovalLocked(playerID)
 	delete(r.players, playerID)
 	delete(r.slots, playerID)
 	delete(r.snapStates, playerID)
 	delete(r.destructionPending, playerID)
+	delete(r.placeablesPending, playerID)
 	delete(r.loadoutDirty, playerID)
 	delete(r.loadoutRejected, playerID)
 	r.interest.RemoveListener(playerID)
@@ -608,6 +634,8 @@ func (r *Room) AckSnapshot(playerID, tick uint32, keyframeRequest bool) {
 	if keyframeRequest {
 		st.forceKeyframe = true
 		r.destructionPending[playerID] = true
+		r.initPlaceablesLocked()
+		r.placeablesPending[playerID] = true
 	}
 	if tick == 0 {
 		return
@@ -825,6 +853,7 @@ func (r *Room) Step() []Outbound {
 	r.runStageLocked(StageProjectilesVehicles, func() {
 		r.stageProjectilesLocked()
 		r.stageVehiclesLocked()
+		r.stagePlaceablesLocked()
 	})
 	r.runStageLocked(StageCaptureRules, func() {
 		r.stageRulesLocked()
@@ -889,6 +918,7 @@ func (r *Room) buildOutboundLocked() []Outbound {
 		}
 	}
 	frames = r.appendDestructionFramesLocked(frames, real)
+	frames = r.appendPlaceablesFramesLocked(frames, real)
 	frames = r.appendSquadFramesLocked(frames, real)
 	if r.rules != nil {
 		dueAll := r.forceMatchState || r.tick%r.cfg.MatchStateInterval == 0
@@ -1357,6 +1387,7 @@ func (r *Room) Digest() string {
 		writeU32(uint32(len(d)))
 		h.Write([]byte(d))
 	}
+	r.placeablesDigestLocked(h, writeU32, writeF64)
 	if r.squad != nil {
 		d := r.squad.DigestString()
 		writeU32(uint32(len(d)))

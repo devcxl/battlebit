@@ -299,6 +299,25 @@ func (s *State) materialFor(material string) MaterialConfig {
 	return MaterialConfig{ProjectileMultiplier: 1, ExplosionMultiplier: 1}
 }
 
+// EffectiveMaterialDamage computes the integer HP loss for one hit against a
+// material using the same damage table as prefab parts. Placeables reuse this
+// so fortifications/mines share the destruction material model.
+func (s *State) EffectiveMaterialDamage(material string, raw float64, kind DamageKind) int {
+	if raw <= 0 || !finite(raw) {
+		return 0
+	}
+	mat := s.materialFor(material)
+	mult := mat.ProjectileMultiplier
+	if kind == DamageExplosion {
+		mult = mat.ExplosionMultiplier
+	}
+	eff := raw*mult - mat.FlatResistance
+	if eff < 1 {
+		eff = 1
+	}
+	return int(math.Round(eff))
+}
+
 // EffectiveDamage computes the integer HP loss for one hit against a part.
 func (s *State) EffectiveDamage(part Part, raw float64, kind DamageKind) int {
 	if raw <= 0 || !finite(raw) {
@@ -537,6 +556,13 @@ func (s *State) Explosion(center mapbake.Vec3, params ExplosionParams, actorID, 
 // ExplosionAttenuation returns the attenuated raw explosion damage at a point
 // (e.g. a player torso) using the same distance curve and LOS occlusion test.
 func (s *State) ExplosionAttenuation(center, target mapbake.Vec3, params ExplosionParams) (float64, bool) {
+	return s.ExplosionAttenuationIgnoring(center, target, params, "")
+}
+
+// ExplosionAttenuationIgnoring is ExplosionAttenuation while ignoring one
+// dynamic box id as an occluder (used by placeables so a fortification does
+// not occlude damage to itself from its own collision box).
+func (s *State) ExplosionAttenuationIgnoring(center, target mapbake.Vec3, params ExplosionParams, ignoreBoxID string) (float64, bool) {
 	radius, damage := s.explosionParams(params)
 	dist := distance(center, target)
 	if dist > radius+1e-9 {
@@ -547,7 +573,7 @@ func (s *State) ExplosionAttenuation(center, target mapbake.Vec3, params Explosi
 		t = dist / radius
 	}
 	mult := s.explosionFalloff(t)
-	occluded := s.occludedLocked(center, target, "")
+	occluded := s.occludedLocked(center, target, ignoreBoxID)
 	if occluded {
 		mult *= s.cfg.Explosion.LosBlockedMultiplier
 	}

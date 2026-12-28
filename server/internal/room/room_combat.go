@@ -4,6 +4,8 @@ import (
 	"log"
 	"math"
 	"sort"
+	"strconv"
+	"strings"
 
 	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/destruction"
@@ -301,6 +303,7 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 			victim.Weapon.ADS = false
 			victim.Weapon.FireTimer = 0
 			r.dismountOnDeathLocked(victim)
+			r.clearOwnerC4Locked(victim.ID, "owner_death")
 			r.totalKills++
 			r.recordKillLocked(proj.OwnerID)
 			r.pendingEvents = append(r.pendingEvents, protocol.Event{
@@ -334,8 +337,14 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 		}
 		if w != nil {
 			raw := combat.RawDamage(w, hit.Distance, false)
-			changes := r.destruction.ApplyDamage(hit.WorldBoxID, raw, destruction.DamageProjectile, proj.OwnerID, r.tick)
-			r.emitDestructionChangesLocked(changes)
+			if strings.HasPrefix(hit.WorldBoxID, "placeable/") {
+				if id, parseErr := strconv.ParseUint(strings.TrimPrefix(hit.WorldBoxID, "placeable/"), 10, 32); parseErr == nil {
+					r.applyDamageToPlaceableLocked(r.placeableByIDLocked(uint32(id)), raw, destruction.DamageProjectile, proj.OwnerID, "projectile")
+				}
+			} else if !strings.HasPrefix(hit.WorldBoxID, "rubble/") {
+				changes := r.destruction.ApplyDamage(hit.WorldBoxID, raw, destruction.DamageProjectile, proj.OwnerID, r.tick)
+				r.emitDestructionChangesLocked(changes)
+			}
 		}
 	}
 }
@@ -394,6 +403,7 @@ func (r *Room) SetPlayerVitals(playerID uint32, health, armor uint8) bool {
 		p.Weapon.Switching = false
 		p.Weapon.ADS = false
 		r.dismountOnDeathLocked(p)
+		r.clearOwnerC4Locked(p.ID, "owner_death")
 	} else {
 		p.DeathProcessed = false
 		p.RespawnReadyTick = 0

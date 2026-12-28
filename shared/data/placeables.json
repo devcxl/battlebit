@@ -1,0 +1,102 @@
+{
+  "formatVersion": 1,
+  "comment": "T24 placeables and fortifications (C4, anti-vehicle mine, Hesco/sandbag). Every numeric value is a tunable design parameter; BattleBit does not publish exact official cooldowns, HP tables, damage or radius values. Class permissions follow shared/data/classes.json gadget/tool semantics (Engineer: C4/landmine/repair tool; Support: Hesco/sandbag and build/repair).",
+  "classes": {
+    "c4": ["engineer"],
+    "mine": ["engineer"],
+    "fortification": ["support"],
+    "repair": ["engineer", "support"]
+  },
+  "keyframeIntervalTicks": 300,
+  "c4": {
+    "id": "c4",
+    "displayName": "C4 炸药",
+    "maxPerPlayer": 6,
+    "maxPerTeam": 24,
+    "cooldownSeconds": 0.5,
+    "stickRange": 3.5,
+    "minDistance": 0.25,
+    "allowedSurfaces": ["box", "terrain"],
+    "health": 20,
+    "material": "metal",
+    "detonateCooldownSeconds": 0.5,
+    "explosionRadius": 9.0,
+    "explosionDamage": 300.0,
+    "vehicleDamage": 320.0,
+    "clearOnOwnerDeath": true,
+    "designParameters": ["maxPerPlayer=6 (spec §7.1)", "maxPerTeam/cooldown/stickRange/health/detonateCooldown/explosion radius+damage+vehicleDamage are tunable design parameters"]
+  },
+  "mine": {
+    "id": "landmine",
+    "displayName": "反载具雷",
+    "maxPerPlayer": 4,
+    "maxPerTeam": 16,
+    "cooldownSeconds": 1.0,
+    "placeDistance": 1.8,
+    "minDistance": 0.5,
+    "health": 60,
+    "material": "metal",
+    "triggerRadius": 3.0,
+    "triggerOnVehiclesOnly": true,
+    "explosionRadius": 7.0,
+    "explosionDamage": 220.0,
+    "vehicleDamage": 800.0,
+    "clearOnOwnerDeath": false,
+    "designParameters": ["maxPerPlayer=4 (spec §7.1)", "placeDistance/triggerRadius/health/explosion radius+damage/vehicleDamage/clearOnOwnerDeath are design parameters; damage is applied through T30 vehicle armor L/H multiplier"]
+  },
+  "repair": {
+    "startCooldownSeconds": 0.25,
+    "progressIntervalTicks": 6,
+    "designParameters": ["startCooldownSeconds/progressIntervalTicks are design parameters; per-fort repairRate/repairRange/class passives in classes.json apply"]
+  },
+  "placement": {
+    "maxGroundHeightDiff": 0.8,
+    "minSeparation": 0.4,
+    "designParameters": ["ground slope tolerance and separation are design parameters"]
+  },
+  "rubble": {
+    "heightFraction": 0.35,
+    "minHeight": 0.35,
+    "maxHeight": 1.2
+  },
+  "fortifications": [
+    {
+      "kind": "large_hesco_wall",
+      "displayName": "大型 Hesco 墙",
+      "prefab": "hesco",
+      "health": 600,
+      "material": "concrete",
+      "width": 3.0,
+      "depth": 1.0,
+      "height": 2.2,
+      "maxPerPlayer": 4,
+      "maxPerTeam": 12,
+      "placeDistance": 3.2,
+      "minPlaceDistance": 1.5,
+      "cooldownSeconds": 3.0,
+      "repairable": true,
+      "repairRate": 60.0,
+      "repairRange": 4.0,
+      "designParameters": ["dimensions/health/limits/cooldown/repair rate+range are design parameters; Support gadget large_hesco_wall, buildSpeedMultiplier passive"]
+    },
+    {
+      "kind": "sandbag",
+      "displayName": "沙袋工事",
+      "prefab": "sandbag",
+      "health": 350,
+      "material": "concrete",
+      "width": 2.4,
+      "depth": 0.9,
+      "height": 1.1,
+      "maxPerPlayer": 4,
+      "maxPerTeam": 16,
+      "placeDistance": 2.8,
+      "minPlaceDistance": 1.2,
+      "cooldownSeconds": 2.0,
+      "repairable": true,
+      "repairRate": 50.0,
+      "repairRange": 4.0,
+      "designParameters": ["dimensions/health/limits/cooldown/repair rate+range are design parameters; Support gadget sandbag"]
+    }
+  ]
+}

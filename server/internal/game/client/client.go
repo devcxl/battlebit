@@ -127,6 +127,12 @@ func (c *Client) SendVehicleCommand(ctx context.Context, cmd protocol.VehicleCom
 	return c.tr.SendReliable(ctx, protocol.EncodeVehicleCommand(cmd))
 }
 
+// SendPlaceablesCommand requests a placeable place/detonate/repair action
+// (T24).
+func (c *Client) SendPlaceablesCommand(ctx context.Context, cmd protocol.PlaceablesCommand) error {
+	return c.tr.SendReliable(ctx, protocol.EncodePlaceablesCommand(cmd))
+}
+
 // SendReliable sends a raw protocol frame on the reliable channel.
 func (c *Client) SendReliable(ctx context.Context, frame []byte) error {
 	return c.tr.SendReliable(ctx, frame)

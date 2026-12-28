@@ -44,6 +44,8 @@ export interface DestructionState {
   partStates: number[];
   partHP: number[];
   rubble: RubbleBoxState[];
+  /** T24 append-only protobuf field 6: rubble boxes from destroyed placeable fortifications. */
+  placeableRubble?: RubbleBoxState[];
 }
 
 function encodeRubbleBox(r: RubbleBoxState): Uint8Array {
@@ -143,6 +145,9 @@ export function encodeDestructionState(st: DestructionState): Uint8Array {
   for (const rb of st.rubble) {
     w.message(5, encodeRubbleBox(rb));
   }
+  for (const rb of st.placeableRubble ?? []) {
+    w.message(6, encodeRubbleBox(rb));
+  }
   return frame(MessageType.DestructionState, w.finish());
 }
 
@@ -153,6 +158,7 @@ export function decodeDestructionState(data: Uint8Array): DestructionState {
   let stateBytes = new Uint8Array(0);
   let hpBytes = new Uint8Array(0);
   const rubble: RubbleBoxState[] = [];
+  const placeableRubble: RubbleBoxState[] = [];
   const r = new ProtoReader(payload);
   while (!r.done) {
     const { field, wire } = r.readTag();
@@ -176,6 +182,10 @@ export function decodeDestructionState(data: Uint8Array): DestructionState {
       case 5:
         expectWire(field, wire, WIRE_BYTES);
         rubble.push(decodeRubbleBox(r.readBytes()));
+        break;
+      case 6:
+        expectWire(field, wire, WIRE_BYTES);
+        placeableRubble.push(decodeRubbleBox(r.readBytes()));
         break;
       default:
         r.skip(wire);
@@ -202,6 +212,9 @@ export function decodeDestructionState(data: Uint8Array): DestructionState {
   for (let i = 0; i < n; i += 1) {
     partStates[i] = (stateBytes[Math.floor(i / 4)] >> (2 * (i % 4))) & 3;
     partHP[i] = view.getUint32(i * 4, true);
+  }
+  if (placeableRubble.length > 0) {
+    return { tick, partStates, partHP, rubble, placeableRubble };
   }
   return { tick, partStates, partHP, rubble };
 }

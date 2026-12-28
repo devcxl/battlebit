@@ -546,6 +546,10 @@ func chooseEnterSeat(v *vehicleEntry, requested uint32) (int, string) {
 func (r *Room) ApplyVehicleDamage(vehicleID, attackerID uint32, rawDamage float64, source string) (VehicleDamageResult, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	return r.applyVehicleDamageLocked(vehicleID, attackerID, rawDamage, source)
+}
+
+func (r *Room) applyVehicleDamageLocked(vehicleID, attackerID uint32, rawDamage float64, source string) (VehicleDamageResult, bool) {
 	v := r.vehicleByID[vehicleID]
 	if v == nil {
 		return VehicleDamageResult{}, false

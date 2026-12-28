@@ -296,6 +296,25 @@ export function mapServerEventToSounds(ev: Event, ctx: SoundEventContext = {}): 
     case EventKind.PlayerSpawned: {
       return isLocalActor ? [{ key: 'ui_confirm', volume: 0.55 }] : [];
     }
+    case EventKind.PlaceablePlaced: {
+      return [{ key: 'future_deployable_place', position: eventPos(ev), actorId: ev.actorId }];
+    }
+    case EventKind.PlaceableDetonated:
+    case EventKind.PlaceableTriggered: {
+      return [{ key: 'explosion', position: eventPos(ev), actorId: ev.actorId }];
+    }
+    case EventKind.PlaceableDestroyed: {
+      return [{ key: 'part_destroyed', position: eventPos(ev), actorId: ev.actorId }];
+    }
+    case EventKind.PlaceableDamaged:
+    case EventKind.PlaceableRepairStarted:
+    case EventKind.PlaceableRepairProgress:
+    case EventKind.PlaceableRepairCompleted: {
+      return [{ key: 'part_damaged', position: eventPos(ev), actorId: ev.actorId }];
+    }
+    case EventKind.PlaceableDenied: {
+      return isLocalActor ? [{ key: 'ui_error' }] : [];
+    }
     default:
       return [];
   }

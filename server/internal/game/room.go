@@ -395,6 +395,10 @@ func (r *Room) requestVehicleCommand(playerID uint32, cmd protocol.VehicleComman
 	return r.sim.RequestVehicleCommand(playerID, cmd)
 }
 
+func (r *Room) requestPlaceablesCommand(playerID uint32, cmd protocol.PlaceablesCommand) error {
+	return r.sim.RequestPlaceablesCommand(playerID, cmd)
+}
+
 func (r *Room) memberCount() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
