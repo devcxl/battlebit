@@ -50,6 +50,7 @@ type Server struct {
 
 	totalAccepted atomic.Uint64
 	totalRejected atomic.Uint64
+	voiceCounters voiceCounters
 
 	txBytes    atomic.Uint64
 	rxBytes    atomic.Uint64
@@ -79,7 +80,7 @@ func NewServer(cfg Config) (*Server, error) {
 	reporter := newMatchReporter(normalized.MatchReportURL, normalized.MatchReportToken,
 		normalized.MatchReportAttempts, normalized.MatchReportRetryBase,
 		normalized.MatchReportRetryMax, normalized.MatchReportHTTPTimeout, nil)
-	pool, err := newRoomPool(normalized.RoomPool, normalized.MapPath, normalized.WeaponsPath, normalized.RulesPath, normalized.Rules, normalized.DestructionPath, normalized.Destruction, normalized.ClassesPath, normalized.MedicalPath, normalized.Medical, normalized.SimSeed, normalized.Placeholders, normalized.RoomInputLimits, normalized.RoomAOI, normalized.RoomChat, normalized.RoomMarker, reporter)
+	pool, err := newRoomPool(normalized.RoomPool, normalized.MapPath, normalized.WeaponsPath, normalized.RulesPath, normalized.Rules, normalized.DestructionPath, normalized.Destruction, normalized.ClassesPath, normalized.MedicalPath, normalized.Medical, normalized.SimSeed, normalized.Placeholders, normalized.RoomInputLimits, normalized.RoomAOI, normalized.RoomChat, normalized.RoomMarker, normalized.Voice, reporter)
 	if err != nil {
 		reporter.Close()
 		return nil, fmt.Errorf("init room pool: %w", err)

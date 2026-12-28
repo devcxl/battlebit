@@ -5,9 +5,12 @@ import { getWeaponByNumericId } from '../combat/weapons';
 import { BattleHud } from './BattleHud';
 import { VehicleHud } from './VehicleHud';
 import { EngineerHud } from './EngineerHud';
+import { PlaceablesHud } from './PlaceablesHud';
 import { LoadoutPanel } from './LoadoutPanel';
 import { MatchSettlement } from './MatchSettlement';
 import { useThrottledSessionDebug } from './use-throttled-debug';
+import { GatewayVoiceTransport } from '../voice/transport';
+import { setGatewayVoiceTransport, setLocalVoicePlayerId } from '../voice/gateway-bridge';
 import {
   classShortLabel,
   defaultLoadoutForClass,
@@ -33,6 +36,7 @@ export function NetPanel({
   const [busy, setBusy] = useState(false);
   const [joined, setJoined] = useState(false);
   const [hudVisible, setHudVisible] = useState(true);
+  const voiceUnsubRef = useRef<(() => void) | null>(null);
   const onSessionChangeRef = useRef(onSessionChange);
   useEffect(() => {
     onSessionChangeRef.current = onSessionChange;
@@ -47,17 +51,25 @@ export function NetPanel({
     }
     if (debug.status === 'closed' || debug.status === 'error') {
       setJoined(false);
+      voiceUnsubRef.current?.();
+      voiceUnsubRef.current = null;
+      setGatewayVoiceTransport(null);
       if (debug.error) setError(debug.error);
     }
   }, [session, debug, joined]);
 
   useEffect(() => {
     return () => {
+      voiceUnsubRef.current?.();
+      voiceUnsubRef.current = null;
+      setGatewayVoiceTransport(null);
+      setLocalVoicePlayerId(0);
       sessionRef.current?.disconnect();
       sessionRef.current = null;
       onSessionChangeRef.current?.(null);
     };
   }, []);
+
 
   const handleConnect = async () => {
     setError(null);
@@ -72,8 +84,13 @@ export function NetPanel({
     sessionRef.current = nextSession;
     setSession(nextSession);
     onSessionChangeRef.current?.(nextSession);
+    setGatewayVoiceTransport(new GatewayVoiceTransport(nextSession.createVoiceGatewayLink()));
+    voiceUnsubRef.current?.();
+    voiceUnsubRef.current = nextSession.onPlayerIdChange((id) => setLocalVoicePlayerId(id));
     try {
       await nextSession.connect();
+      const id = nextSession.getPlayerId();
+      if (id > 0) setLocalVoicePlayerId(id);
       setJoined(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
@@ -83,6 +100,10 @@ export function NetPanel({
   };
 
   const handleDisconnect = () => {
+    voiceUnsubRef.current?.();
+    voiceUnsubRef.current = null;
+    setGatewayVoiceTransport(null);
+    setLocalVoicePlayerId(0);
     sessionRef.current?.disconnect();
     sessionRef.current = null;
     setSession(null);
@@ -155,7 +176,7 @@ export function NetPanel({
             )}
           </div>
           <p className="hint">
-            WASD 移动/驾驶/前倾偏航 · Shift 冲刺 · Space 跳跃/手刹/上升 · C 直升机下降 · E 上下车 · Q/1-8 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · F 拖拽 · H 绷带自疗 · G 持续治疗 · P 放置治疗包 · N 放置小队信标 · X 放弃 · 点击场景锁定鼠标视角
+            WASD 移动/驾驶/前倾偏航 · Shift 冲刺 · Space 跳跃/手刹/上升 · C 直升机下降/引爆 C4 · E 上下车 · Q/1-8 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · G 放置/持续治疗 · F 修复工事/拖拽 · H 绷带自疗 · P 放置治疗包 · N 放置小队信标 · X 放弃 · 点击场景锁定鼠标视角
           </p>
           {error && (
             <p className="error" role="alert" data-testid="net-error">
@@ -202,6 +223,14 @@ export function NetPanel({
                 debug={debug}
                 onSelectVariant={(variant) => sessionRef.current?.selectRPGVariant(variant)}
                 onRepairVehicle={(vehicleId) => sessionRef.current?.requestRepairVehicle(vehicleId)}
+              />
+              <PlaceablesHud
+                debug={debug}
+                onSelect={(kind) => sessionRef.current?.setPlaceableSelection(kind)}
+                onPlace={(kind) => sessionRef.current?.requestPlacePlaceable(kind)}
+                onDetonate={(targetId) => sessionRef.current?.requestDetonateC4(targetId)}
+                onRepairStart={(targetId) => sessionRef.current?.requestRepairStart(targetId)}
+                onRepairStop={() => sessionRef.current?.requestRepairStop()}
               />
               <MatchSettlement
                 match={debug?.match ?? null}

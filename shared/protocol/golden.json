@@ -1046,7 +1046,7 @@
         "posY": 0.5,
         "posZ": -33.25
       },
-      "encodedHex": "1b100119000000000000294021000000000000e03f290000000000a040c0"
+      "encodedHex": "1d100119000000000000294021000000000000e03f290000000000a040c0"
     },
     {
       "name": "beacon_state",
@@ -1074,13 +1074,13 @@
           }
         ]
       },
-      "encodedHex": "1c08d20910c8df0218c0a90728013208626c75652d312d313a3f0a08626c75652d312d311206626c75652d311801200729000000000000294031000000000000e03f390000000000a040c041000000000000e83f4846509601"
+      "encodedHex": "1e08d20910c8df0218c0a90728013208626c75652d312d313a3f0a08626c75652d312d311206626c75652d311801200729000000000000294031000000000000e03f390000000000a040c041000000000000e83f4846509601"
     },
     {
       "name": "event_beacon_placed",
       "kind": "event",
       "value": {
-        "kind": 50,
+        "kind": 60,
         "tick": 1240,
         "actorId": 7,
         "targetId": 0,
@@ -1095,13 +1095,13 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04083210d80918072a08626c75652d312d31300138960149000000000000294051000000000000e03f590000000000a040c0"
+      "encodedHex": "04083c10d80918072a08626c75652d312d31300138960149000000000000294051000000000000e03f590000000000a040c0"
     },
     {
       "name": "event_beacon_destroyed",
       "kind": "event",
       "value": {
-        "kind": 52,
+        "kind": 62,
         "tick": 1300,
         "actorId": 9,
         "targetId": 0,
@@ -1116,13 +1116,13 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04083410940a18092a08626c75652d312d31300138960149000000000000294051000000000000e03f590000000000a040c0"
+      "encodedHex": "04083e10940a18092a08626c75652d312d31300138960149000000000000294051000000000000e03f590000000000a040c0"
     },
     {
       "name": "event_beacon_denied",
       "kind": "event",
       "value": {
-        "kind": 54,
+        "kind": 64,
         "tick": 1301,
         "actorId": 7,
         "targetId": 0,
@@ -1137,7 +1137,7 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04083610950a18072a08636f6f6c646f776e38c8df02"
+      "encodedHex": "04084010950a18072a08636f6f6c646f776e38c8df02"
     },
     {
       "name": "vehicles_state",
@@ -1555,6 +1555,146 @@
         "dirZ": 0
       },
       "encodedHex": "040827108707180720032a096d3133345f6c6566743002388f03410000000000908a40490000000000002140516666666666662a405900000000008034c061000000000000f0bf699a9999999999a93f"
+    },
+    {
+      "name": "placeables_state",
+      "kind": "placeables_state",
+      "value": {
+        "tick": 950,
+        "placeables": [
+          {
+            "id": 1,
+            "kind": "c4",
+            "ownerId": 7,
+            "team": 1,
+            "posX": 12.5,
+            "posY": 0.25,
+            "posZ": -4.75,
+            "normalX": 0,
+            "normalY": 1,
+            "normalZ": 0,
+            "yaw": 0.5,
+            "health": 20,
+            "maxHealth": 20,
+            "state": 0,
+            "repairing": false
+          },
+          {
+            "id": 2,
+            "kind": "sandbag",
+            "ownerId": 9,
+            "team": 2,
+            "posX": -10,
+            "posY": 0,
+            "posZ": 8,
+            "normalX": 0,
+            "normalY": 1,
+            "normalZ": 0,
+            "yaw": -1.25,
+            "health": 200,
+            "maxHealth": 350,
+            "state": 0,
+            "repairing": true
+          },
+          {
+            "id": 3,
+            "kind": "large_hesco_wall",
+            "ownerId": 9,
+            "team": 2,
+            "posX": -14,
+            "posY": 0,
+            "posZ": 12,
+            "normalX": 0,
+            "normalY": 1,
+            "normalZ": 0,
+            "yaw": 2.5,
+            "health": 0,
+            "maxHealth": 600,
+            "state": 1,
+            "repairing": false
+          }
+        ]
+      },
+      "encodedHex": "1b08b607123b0801120263341807200129000000000000294031000000000000d03f3900000000000013c049000000000000f03f59000000000000e03f60146814123b0802120773616e64626167180920022900000000000024c039000000000000204049000000000000f03f59000000000000f4bf60c80168de0278011241080312106c617267655f686573636f5f77616c6c18092002290000000000002cc039000000000000284049000000000000f03f59000000000000044068d8047001"
+    },
+    {
+      "name": "placeables_command",
+      "kind": "placeables_command",
+      "value": {
+        "action": 2,
+        "kind": "sandbag",
+        "targetId": 2
+      },
+      "encodedHex": "1c0802120773616e646261671802"
+    },
+    {
+      "name": "event_placeable_placed",
+      "kind": "event",
+      "value": {
+        "kind": 50,
+        "tick": 951,
+        "actorId": 7,
+        "targetId": 1,
+        "text": "c4",
+        "param1": 1,
+        "param2": 20,
+        "value": 0.5,
+        "posX": 12.5,
+        "posY": 0.25,
+        "posZ": -4.75,
+        "dirX": 0,
+        "dirY": 1,
+        "dirZ": 0
+      },
+      "encodedHex": "04083210b707180720012a0263343001381441000000000000e03f49000000000000294051000000000000d03f5900000000000013c069000000000000f03f"
+    },
+    {
+      "name": "event_placeable_denied",
+      "kind": "event",
+      "value": {
+        "kind": 59,
+        "tick": 952,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "limit_reached",
+        "param1": 0,
+        "param2": 0,
+        "value": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04083b10b80718072a0d6c696d69745f72656163686564"
+    },
+    {
+      "name": "destruction_state_placeable_rubble",
+      "kind": "destruction_state",
+      "value": {
+        "tick": 558,
+        "partStates": [
+          0
+        ],
+        "partHP": [
+          500
+        ],
+        "rubble": [],
+        "placeableRubble": [
+          {
+            "id": "rubble/placeable/2",
+            "instanceId": "placeable/2",
+            "minX": -1.2,
+            "minY": 0,
+            "minZ": -0.45,
+            "maxX": 1.2,
+            "maxY": 0.385,
+            "maxZ": 0.45
+          }
+        ]
+      },
+      "encodedHex": "0c08ae0410011a01002204f4010000324e0a12727562626c652f706c61636561626c652f32120b706c61636561626c652f3219333333333333f3bf29cdccccccccccdcbf31333333333333f33f39a4703d0ad7a3d83f41cdccccccccccdc3f"
     }
   ]
 }

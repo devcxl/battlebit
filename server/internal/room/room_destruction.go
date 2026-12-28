@@ -33,11 +33,18 @@ func (r *Room) destructionStateLocked() protocol.DestructionState {
 			MaxX: rb.Max[0], MaxY: rb.Max[1], MaxZ: rb.Max[2],
 		})
 	}
+	outPlaceableRubble := make([]protocol.RubbleBox, 0)
+	for _, e := range r.sortedPlaceablesLocked() {
+		if e.Category == "fort" && e.State == protocol.PlaceableStateDestroyed && e.RubbleBox != nil {
+			outPlaceableRubble = append(outPlaceableRubble, *e.RubbleBox)
+		}
+	}
 	return protocol.DestructionState{
-		Tick:       r.tick,
-		PartStates: states,
-		PartHP:     hp,
-		Rubble:     outRubble,
+		Tick:            r.tick,
+		PartStates:      states,
+		PartHP:          hp,
+		Rubble:          outRubble,
+		PlaceableRubble: outPlaceableRubble,
 	}
 }
 
@@ -126,11 +133,35 @@ func (r *Room) ApplyExplosion(center mapbake.Vec3, params destruction.ExplosionP
 }
 
 func (r *Room) applyExplosionLocked(center mapbake.Vec3, params destruction.ExplosionParams, actorID uint32) []protocol.Event {
+	return r.applyExplosionCoreLocked(center, params, nil, actorID)
+}
+
+// applyExplosionCoreLocked is applyExplosionLocked with an optional separate
+// attenuation profile for vehicles (C4/anti-vehicle mines supply their own
+// vehicleDamage while players/parts use the regular explosion damage).
+func (r *Room) applyExplosionCoreLocked(center mapbake.Vec3, params destruction.ExplosionParams, vehicleParams *destruction.ExplosionParams, actorID uint32) []protocol.Event {
 	if r.destruction == nil {
 		return nil
 	}
 	changes := r.destruction.Explosion(center, params, actorID, r.tick)
 	events := r.emitDestructionChangesLocked(changes)
+	// T24: placeables share the destruction material/LOS explosion system.
+	if r.destruction != nil {
+		for _, e := range r.activePlaceablesLocked() {
+			if r.placeableByIDLocked(e.ID) == nil || e.State != protocol.PlaceableStateActive {
+				continue
+			}
+			target := e.Pos
+			if e.Category == "fort" {
+				target = mapbake.Vec3{e.Pos[0], e.Pos[1] + e.Def.Height/2, e.Pos[2]}
+			}
+			raw, _ := r.destruction.ExplosionAttenuationIgnoring(center, target, params, e.BoxID)
+			if raw < 1 {
+				continue
+			}
+			events = append(events, r.applyDamageToPlaceableLocked(e, raw, destruction.DamageExplosion, actorID, "explosion")...)
+		}
+	}
 	halfH := r.cfg.Move.Height * 0.5
 	for _, p := range r.sortedPlayersLocked() {
 		if p.placeholder || p.Dead || p.Downed {
@@ -172,12 +203,16 @@ func (r *Room) applyExplosionLocked(center mapbake.Vec3, params destruction.Expl
 	}
 	// T32: anti-vehicle explosions damage vehicles in radius with the same
 	// deterministic falloff/LOS attenuation (RPG/C4/mine integration point).
+	vp := params
+	if vehicleParams != nil {
+		vp = *vehicleParams
+	}
 	for _, v := range r.sortedVehiclesLocked() {
 		if !v.Alive || v.Team == 0 {
 			continue
 		}
 		target := mapbake.Vec3{v.State.Pos[0], v.State.Pos[1] + v.Def.Physics.CollisionHeight*0.5, v.State.Pos[2]}
-		raw, _ := r.destruction.ExplosionAttenuation(center, target, params)
+		raw, _ := r.destruction.ExplosionAttenuation(center, target, vp)
 		if raw <= 0 {
 			continue
 		}
@@ -199,6 +234,7 @@ func (r *Room) ResetDestruction() {
 		return
 	}
 	r.destruction.Reset()
+	r.resetPlaceablesLocked(false)
 	r.destructionForceKeyframe = true
 }
 

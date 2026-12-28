@@ -32,8 +32,11 @@ type Session struct {
 	tokenSID string
 	loadout  classes.Loadout
 
-	limiter  *tokenBucket
-	lastSeen atomic.Int64
+	limiter      *tokenBucket
+	voiceLimiter *tokenBucket
+	voiceOut     chan []byte
+	voiceWg      sync.WaitGroup
+	lastSeen     atomic.Int64
 
 	ctx    context.Context
 	cancel context.CancelFunc
@@ -46,17 +49,21 @@ type Session struct {
 func newSession(parent context.Context, srv *Server, tr transport, claims *auth.Claims) *Session {
 	ctx, cancel := context.WithCancel(parent)
 	sess := &Session{
-		server:    srv,
-		transport: tr,
-		id:        fmt.Sprintf("s%d", srv.nextSessionID.Add(1)),
-		userID:    claims.Subject,
-		tokenSID:  claims.SessionID,
-		limiter:   newTokenBucket(srv.cfg.Limits.RateBurst, srv.cfg.Limits.RatePerSecond, time.Now()),
-		ctx:       ctx,
-		cancel:    cancel,
-		done:      make(chan struct{}),
+		server:       srv,
+		transport:    tr,
+		id:           fmt.Sprintf("s%d", srv.nextSessionID.Add(1)),
+		userID:       claims.Subject,
+		tokenSID:     claims.SessionID,
+		limiter:      newTokenBucket(srv.cfg.Limits.RateBurst, srv.cfg.Limits.RatePerSecond, time.Now()),
+		voiceLimiter: newTokenBucket(srv.cfg.Voice.RateBurst, srv.cfg.Voice.RatePerSecond, time.Now()),
+		voiceOut:     make(chan []byte, srv.cfg.Voice.QueueSize),
+		ctx:          ctx,
+		cancel:       cancel,
+		done:         make(chan struct{}),
 	}
 	sess.lastSeen.Store(time.Now().UnixNano())
+	sess.voiceWg.Add(1)
+	go sess.voiceSender()
 	return sess
 }
 
@@ -106,6 +113,7 @@ func (s *Session) Done() <-chan struct{} { return s.done }
 func (s *Session) Close() {
 	s.closeOnce.Do(func() {
 		s.cancel()
+		s.voiceWg.Wait()
 		if s.graceful.Load() {
 			if gc, ok := s.transport.(interface{ CloseGraceful(time.Duration) error }); ok {
 				_ = gc.CloseGraceful(150 * time.Millisecond)
@@ -253,6 +261,11 @@ func (s *Session) handleInbound(in inbound) bool {
 	} else if len(in.data) > s.server.cfg.Limits.MaxReliableMessage {
 		s.sendError(protocol.ErrorMessageTooLarge, "reliable message too large")
 		return false
+	}
+	if protocol.MessageTypeOf(in.data) == protocol.MessageVoice {
+		// Voice has its own dedicated rate limit and is always dropped (never
+		// disconnects) when invalid, oversized, forged or over budget.
+		return s.handleVoice(in.data)
 	}
 	if !s.limiter.allow(time.Now()) {
 		s.sendError(protocol.ErrorRateLimited, "message rate limit exceeded")
@@ -403,6 +416,21 @@ func (s *Session) handleInbound(in inbound) bool {
 			// Marker rejections are audited by the room and returned as targeted
 			// EventMarkerRejected; they never disconnect the session.
 			_ = room.requestMarker(s.playerID.Load(), req)
+		}
+	case protocol.MessagePlaceablesCommand:
+		cmd, err := protocol.DecodePlaceablesCommand(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid placeables command")
+			return false
+		}
+		if err := protocol.ValidatePlaceablesCommand(cmd); err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid placeables command")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Rejections are audited by the room and returned as
+			// EventPlaceableDenied; they never disconnect the session.
+			_ = room.requestPlaceablesCommand(s.playerID.Load(), cmd)
 		}
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.

@@ -99,6 +99,20 @@ func (t *wsTransport) SendDatagram(ctx context.Context, frame []byte) error {
 	return t.SendReliable(ctx, frame)
 }
 
+// SendVoice is the low-priority voice writer for the WS fallback. It never
+// waits behind game state writes: when another reliable writer holds the
+// connection, voice frames are dropped as congested so snapshots/events win.
+func (t *wsTransport) SendVoice(ctx context.Context, frame []byte) error {
+	if len(frame) > t.limits.MaxReliableMessage {
+		return fmt.Errorf("%w: frame length %d exceeds max %d", errMessageTooLarge, len(frame), t.limits.MaxReliableMessage)
+	}
+	if !t.writeMu.TryLock() {
+		return errVoiceCongested
+	}
+	defer t.writeMu.Unlock()
+	return t.conn.Write(ctx, websocket.MessageBinary, frame)
+}
+
 func (t *wsTransport) Close() error {
 	t.closeOnce.Do(func() {
 		t.cancel()

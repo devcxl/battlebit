@@ -142,6 +142,11 @@ func (c *Client) SendToolCommand(ctx context.Context, cmd protocol.ToolCommand) 
 	return c.tr.SendReliable(ctx, protocol.EncodeToolCommand(cmd))
 }
 
+// SendPlaceablesCommand requests a placeable place/detonate/repair action (T24).
+func (c *Client) SendPlaceablesCommand(ctx context.Context, cmd protocol.PlaceablesCommand) error {
+	return c.tr.SendReliable(ctx, protocol.EncodePlaceablesCommand(cmd))
+}
+
 // SendChatSend sends a text chat message request (T29).
 func (c *Client) SendChatSend(ctx context.Context, req protocol.ChatSend) error {
 	return c.tr.SendReliable(ctx, protocol.EncodeChatSend(req))
@@ -150,6 +155,16 @@ func (c *Client) SendChatSend(ctx context.Context, req protocol.ChatSend) error 
 // SendMarkerRequest sends a marker place/delete request (T29).
 func (c *Client) SendMarkerRequest(ctx context.Context, req protocol.MarkerRequest) error {
 	return c.tr.SendReliable(ctx, protocol.EncodeMarkerRequest(req))
+}
+
+// SendVoice sends one VoiceFrame as a WebTransport datagram (or a binary WS
+// message on the fallback). The server validates SpeakerID matches the session.
+func (c *Client) SendVoice(ctx context.Context, frame protocol.VoiceFrame) error {
+	raw, err := protocol.EncodeVoiceFrame(frame)
+	if err != nil {
+		return err
+	}
+	return c.tr.SendDatagram(ctx, raw)
 }
 
 // SendReliable sends a raw protocol frame on the reliable channel.

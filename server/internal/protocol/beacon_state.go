@@ -8,7 +8,7 @@ const (
 )
 
 // BeaconRequest asks the server to place the squad leader's spawn beacon
-// (T28, append-only message type 27). HasPos selects whether the optional
+// (T28, append-only message type 29). HasPos selects whether the optional
 // requested position (validated against range/bounds/collision) is used;
 // otherwise the server places at the leader's authoritative position.
 //

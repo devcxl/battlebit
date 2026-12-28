@@ -446,6 +446,53 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		PosX: 8.5, PosY: 13.2, PosZ: -20.5,
 		DirX: -1, DirY: 0.05, DirZ: 0,
 	}
+	placeablesState := PlaceablesState{
+		Tick: 950,
+		Placeables: []PlaceableState{
+			{
+				ID: 1, Kind: "c4", OwnerID: 7, Team: 1,
+				PosX: 12.5, PosY: 0.25, PosZ: -4.75,
+				NormalX: 0, NormalY: 1, NormalZ: 0,
+				Yaw: 0.5, Health: 20, MaxHealth: 20, State: 0, Repairing: false,
+			},
+			{
+				ID: 2, Kind: "sandbag", OwnerID: 9, Team: 2,
+				PosX: -10, PosY: 0, PosZ: 8,
+				NormalX: 0, NormalY: 1, NormalZ: 0,
+				Yaw: -1.25, Health: 200, MaxHealth: 350, State: 0, Repairing: true,
+			},
+			{
+				ID: 3, Kind: "large_hesco_wall", OwnerID: 9, Team: 2,
+				PosX: -14, PosY: 0, PosZ: 12,
+				NormalX: 0, NormalY: 1, NormalZ: 0,
+				Yaw: 2.5, Health: 0, MaxHealth: 600, State: 1, Repairing: false,
+			},
+		},
+	}
+	placeablesCommand := PlaceablesCommand{Action: PlaceableActionRepairStart, Kind: "sandbag", TargetID: 2}
+	eventPlaceablePlaced := Event{
+		Kind: EventPlaceablePlaced, Tick: 951, ActorID: 7, TargetID: 1,
+		Text: "c4", Param1: 1, Param2: 20, Value: 0.5,
+		PosX: 12.5, PosY: 0.25, PosZ: -4.75,
+		DirX: 0, DirY: 1, DirZ: 0,
+	}
+	eventPlaceableDenied := Event{
+		Kind: EventPlaceableDenied, Tick: 952, ActorID: 7, TargetID: 0,
+		Text: "limit_reached", Param1: PlaceableActionPlace,
+	}
+	destructionPlaceableRubble := DestructionState{
+		Tick:       558,
+		PartStates: []uint8{0},
+		PartHP:     []uint32{500},
+		Rubble:     []RubbleBox{},
+		PlaceableRubble: []RubbleBox{
+			{ID: "rubble/placeable/2", InstanceID: "placeable/2", MinX: -1.2, MinY: 0, MinZ: -0.45, MaxX: 1.2, MaxY: 0.385, MaxZ: 0.45},
+		},
+	}
+	destructionPlaceableRubbleBytes, err := EncodeDestructionState(destructionPlaceableRubble)
+	if err != nil {
+		t.Fatalf("encode destruction placeable rubble: %v", err)
+	}
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
@@ -514,16 +561,23 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "marker_state", Kind: "marker_state", Value: mustRaw(t, markerState), EncodedHex: hex.EncodeToString(EncodeMarkerState(markerState))},
 		{Name: "vehicles_state_helicopter", Kind: "vehicles_state", Value: mustRaw(t, vehiclesStateHeli), EncodedHex: hex.EncodeToString(EncodeVehiclesState(vehiclesStateHeli))},
 		{Name: "vehicle_command_gun_fire", Kind: "vehicle_command", Value: mustRaw(t, vehicleCommandGunFire), EncodedHex: hex.EncodeToString(EncodeVehicleCommand(vehicleCommandGunFire))},
-		{Name: "event_vehicle_gun_fired", Kind: "event", Value: mustRaw(t, eventVehicleGunFired), EncodedHex: hex.EncodeToString(EncodeEvent(eventVehicleGunFired))}}
+		{Name: "event_vehicle_gun_fired", Kind: "event", Value: mustRaw(t, eventVehicleGunFired), EncodedHex: hex.EncodeToString(EncodeEvent(eventVehicleGunFired))},
+		{Name: "placeables_state", Kind: "placeables_state", Value: mustRaw(t, placeablesState), EncodedHex: hex.EncodeToString(EncodePlaceablesState(placeablesState))},
+		{Name: "placeables_command", Kind: "placeables_command", Value: mustRaw(t, placeablesCommand), EncodedHex: hex.EncodeToString(EncodePlaceablesCommand(placeablesCommand))},
+		{Name: "event_placeable_placed", Kind: "event", Value: mustRaw(t, eventPlaceablePlaced), EncodedHex: hex.EncodeToString(EncodeEvent(eventPlaceablePlaced))},
+		{Name: "event_placeable_denied", Kind: "event", Value: mustRaw(t, eventPlaceableDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventPlaceableDenied))},
+		{Name: "destruction_state_placeable_rubble", Kind: "destruction_state", Value: mustRaw(t, goldenDestructionValueFrom(destructionPlaceableRubble)), EncodedHex: hex.EncodeToString(destructionPlaceableRubbleBytes)},
+	}
 }
 
 // goldenDestructionValue mirrors DestructionState with a numeric array for
 // partStates (Go marshals []uint8 as base64 otherwise).
 type goldenDestructionValue struct {
-	Tick       uint32      `json:"tick"`
-	PartStates []uint32    `json:"partStates"`
-	PartHP     []uint32    `json:"partHP"`
-	Rubble     []RubbleBox `json:"rubble"`
+	Tick            uint32      `json:"tick"`
+	PartStates      []uint32    `json:"partStates"`
+	PartHP          []uint32    `json:"partHP"`
+	Rubble          []RubbleBox `json:"rubble"`
+	PlaceableRubble []RubbleBox `json:"placeableRubble,omitempty"`
 }
 
 func goldenDestructionValueFrom(st DestructionState) goldenDestructionValue {
@@ -531,7 +585,7 @@ func goldenDestructionValueFrom(st DestructionState) goldenDestructionValue {
 	for i, s := range st.PartStates {
 		states[i] = uint32(s)
 	}
-	return goldenDestructionValue{Tick: st.Tick, PartStates: states, PartHP: st.PartHP, Rubble: st.Rubble}
+	return goldenDestructionValue{Tick: st.Tick, PartStates: states, PartHP: st.PartHP, Rubble: st.Rubble, PlaceableRubble: st.PlaceableRubble}
 }
 
 func (g goldenDestructionValue) toState() DestructionState {
@@ -539,7 +593,7 @@ func (g goldenDestructionValue) toState() DestructionState {
 	for i, s := range g.PartStates {
 		states[i] = uint8(s)
 	}
-	return DestructionState{Tick: g.Tick, PartStates: states, PartHP: g.PartHP, Rubble: g.Rubble}
+	return DestructionState{Tick: g.Tick, PartStates: states, PartHP: g.PartHP, Rubble: g.Rubble, PlaceableRubble: g.PlaceableRubble}
 }
 
 // goldenVoiceValue mirrors VoiceFrame with a hex payload so the shared JSON
@@ -1066,6 +1120,36 @@ func TestGoldenVectors(t *testing.T) {
 				if got := EncodeMarkerState(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
+			case "placeables_state":
+				var v PlaceablesState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodePlaceablesState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodePlaceablesState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertPlaceablesStateEqual(t, dec, v)
+				if got := EncodePlaceablesState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "placeables_command":
+				var v PlaceablesCommand
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodePlaceablesCommand(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodePlaceablesCommand(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded placeables command = %+v, want %+v", dec, v)
+				}
+				if got := EncodePlaceablesCommand(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
 			case "destruction_state":
 				var gv goldenDestructionValue
 				mustUnmarshal(t, vec.Value, &gv)
@@ -1313,6 +1397,17 @@ func assertDestructionStateEqual(t *testing.T, got, want DestructionState) {
 			t.Fatalf("destruction part[%d] = (%d,%d), want (%d,%d)", i, got.PartStates[i], got.PartHP[i], want.PartStates[i], want.PartHP[i])
 		}
 	}
+	if len(got.PlaceableRubble) != len(want.PlaceableRubble) {
+		t.Fatalf("destruction placeable rubble = %d, want %d", len(got.PlaceableRubble), len(want.PlaceableRubble))
+	}
+	for i := range want.PlaceableRubble {
+		g, w := got.PlaceableRubble[i], want.PlaceableRubble[i]
+		if g.ID != w.ID || g.InstanceID != w.InstanceID ||
+			!approx(g.MinX, w.MinX) || !approx(g.MinY, w.MinY) || !approx(g.MinZ, w.MinZ) ||
+			!approx(g.MaxX, w.MaxX) || !approx(g.MaxY, w.MaxY) || !approx(g.MaxZ, w.MaxZ) {
+			t.Fatalf("destruction placeable rubble[%d] = %+v, want %+v", i, g, w)
+		}
+	}
 	if len(got.Rubble) != len(want.Rubble) {
 		t.Fatalf("destruction rubble = %d, want %d", len(got.Rubble), len(want.Rubble))
 	}
@@ -1322,6 +1417,23 @@ func assertDestructionStateEqual(t *testing.T, got, want DestructionState) {
 			!approx(g.MinX, w.MinX) || !approx(g.MinY, w.MinY) || !approx(g.MinZ, w.MinZ) ||
 			!approx(g.MaxX, w.MaxX) || !approx(g.MaxY, w.MaxY) || !approx(g.MaxZ, w.MaxZ) {
 			t.Fatalf("destruction rubble[%d] = %+v, want %+v", i, g, w)
+		}
+	}
+}
+
+func assertPlaceablesStateEqual(t *testing.T, got, want PlaceablesState) {
+	t.Helper()
+	if got.Tick != want.Tick || len(got.Placeables) != len(want.Placeables) {
+		t.Fatalf("placeables state header = %+v, want %+v", got, want)
+	}
+	for i := range want.Placeables {
+		g, w := got.Placeables[i], want.Placeables[i]
+		if g.ID != w.ID || g.Kind != w.Kind || g.OwnerID != w.OwnerID || g.Team != w.Team ||
+			g.Health != w.Health || g.MaxHealth != w.MaxHealth || g.State != w.State || g.Repairing != w.Repairing ||
+			!approx(g.PosX, w.PosX) || !approx(g.PosY, w.PosY) || !approx(g.PosZ, w.PosZ) ||
+			!approx(g.NormalX, w.NormalX) || !approx(g.NormalY, w.NormalY) || !approx(g.NormalZ, w.NormalZ) ||
+			!approx(g.Yaw, w.Yaw) {
+			t.Fatalf("placeable[%d] = %+v, want %+v", i, g, w)
 		}
 	}
 }

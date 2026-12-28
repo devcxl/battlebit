@@ -7,6 +7,7 @@ import { MedicalHud } from './MedicalHud';
 import { SquadHud } from './SquadHud';
 import { ChatHud } from './ChatHud';
 import { MarkerHud } from './MarkerHud';
+import { VoiceSocialHud } from '../voice/VoiceSocialHud';
 import { BeaconHud } from './BeaconHud';
 
 export interface BattleHudProps {
@@ -193,6 +194,7 @@ export function BattleHud({
       </ul>
 
       <div className="hud-social">
+        <VoiceSocialHud debug={debug} />
         <MarkerHud debug={debug} onPlace={onPlaceMarker} onDelete={onDeleteMarker} />
         <ChatHud debug={debug} onSend={onChatSend} />
       </div>

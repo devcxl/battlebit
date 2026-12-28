@@ -19,6 +19,7 @@ import (
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
+	"github.com/devcxl/battlebit/server/internal/voice"
 )
 
 func main() {
@@ -83,6 +84,15 @@ func main() {
 		StateInterval: uint32(nonNegativeIntEnv("GAME_MARKER_STATE_INTERVAL", 0)),
 	}
 
+	voiceCfg := voice.Config{
+		MaxDistance:            floatEnv("GAME_VOICE_MAX_DISTANCE", 0),
+		MaxSpeakersPerListener: intEnv("GAME_VOICE_MAX_SPEAKERS", 0),
+		MaxPayloadBytes:        intEnv("GAME_VOICE_MAX_PAYLOAD_BYTES", 0),
+		MaxFrameBytes:          intEnv("GAME_VOICE_MAX_FRAME_BYTES", 0),
+		RatePerSecond:          floatEnv("GAME_VOICE_RATE_PER_SEC", 0),
+		RateBurst:              floatEnv("GAME_VOICE_RATE_BURST", 0),
+		QueueSize:              intEnv("GAME_VOICE_QUEUE_SIZE", 0),
+	}
 	srv, err := game.NewServer(game.Config{
 		Verifier:          verifier,
 		Limits:            limits,
@@ -108,6 +118,7 @@ func main() {
 		},
 		RoomChat:               chatCfg,
 		RoomMarker:             markerCfg,
+		Voice:                  voiceCfg,
 		SimSeed:                int64Env("GAME_SIM_SEED", 1),
 		Placeholders:           nonNegativeIntEnv("GAME_PLACEHOLDERS", 0),
 		RoomPool:               roomPool,

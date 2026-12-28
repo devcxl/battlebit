@@ -12,11 +12,14 @@ import {
   decodeLoadoutState,
   decodeMatchState,
   decodeMedicalState,
+  decodePlaceablesState,
   decodeBeaconState,
   decodeSnapshot,
   decodeSnapshotHeader,
   decodeSquadState,
   decodeVehiclesState,
+  decodeVoiceFrame,
+  encodeVoiceWsMessage,
   decodeToolState,
   decodeChatMessage,
   decodeMarkerState,
@@ -24,6 +27,7 @@ import {
   encodeInput,
   encodeLoadoutRequest,
   encodeMedicalRequest,
+  encodePlaceablesCommand,
   encodeBeaconRequest,
   encodeRespawnRequest,
   encodeSnapshotAck,
@@ -31,6 +35,8 @@ import {
   encodeToolCommand,
   encodeVehicleCommand,
   encodeChatSend,
+  MedicalAction,
+  PlaceableAction,
   encodeMarkerRequest,
   BeaconAction,
   MarkerAction,
@@ -51,14 +57,24 @@ import {
   type MarkerState,
   type MatchState,
   type MedicalState,
+  type PlaceablesCommand,
+  type PlaceablesState,
   type Snapshot,
   type SquadState,
   type ToolCommand,
   type ToolState,
   type VehicleCommand,
   type VehiclesState,
+  type VoiceFrame,
 } from '../protocol';
+import type { VoiceGatewayLink } from '../voice/transport';
 import { getRPGConfig, rpgNumericId } from '../combat/engineer';
+import {
+  loadPlaceablesClientConfig,
+  placeableDenyReasonLabel,
+  placeableKindLabel,
+} from '../placeables/config';
+import { PlaceablesMirror } from '../placeables/mirror';
 import { CombatEffects, type CombatEffectsState } from '../combat/effects';
 import {
   SoundEventRouter,
@@ -80,7 +96,6 @@ import { loadDefaultCollisionWorld } from './default-world';
 import { FIXED_DT, type MoveConfig, type PlayerMoveState } from './movement';
 import { MovementPredictor } from './predictor';
 import { EventFeed, type FeedEntry } from './event-feed';
-import { MedicalAction } from '../protocol';
 import {
   findLocalVehicle,
   findNearVehicle,
@@ -114,7 +129,6 @@ export interface GameSessionDebug {
   combat: CombatEffectsState;
   match: MatchState | null;
   loadout?: LoadoutState | null;
-  medical?: MedicalState | null;
   squad?: SquadState | null;
   squadDenied?: SquadDeniedInfo | null;
   beacons?: BeaconState | null;
@@ -131,7 +145,15 @@ export interface GameSessionDebug {
   nearVehicle?: NearVehicleSummary | null;
   vehicleNotice?: string | null;
   tool?: ToolState | null;
+  placeables?: PlaceablesState | null;
+  placeableNotice?: string | null;
+  placeableSelection?: string;
+  placeableRepairingTargetId?: number | null;
+  medical?: MedicalState | null;
+  voiceFramesReceived?: number;
 }
+
+const placeablesClientConfig = loadPlaceablesClientConfig();
 
 export interface SquadDeniedInfo {
   reason: string;
@@ -251,7 +273,19 @@ export class GameSession {
   private destructionKeyframe: DestructionState | null = null;
   private destructionStateListeners = new Set<(state: DestructionState) => void>();
   private destructionEventListeners = new Set<(ev: Event) => void>();
+  private placeablesKeyframe: PlaceablesState | null = null;
+  private readonly placeablesMirror = new PlaceablesMirror();
+  private placeablesListeners = new Set<(state: PlaceablesState) => void>();
+  private placeableEventListeners = new Set<(ev: Event) => void>();
+  private placeableNotice: string | null = null;
+  private placeableSelection = 'c4';
+  private placeableSelectionUserSet = false;
+  private placeableRepairTargetId: number | null = null;
   private entityPositions = new Map<number, Vec3Position>();
+  private voiceListeners = new Set<(frame: VoiceFrame, kind: 'ws-fallback') => void>();
+  private playerIdListeners = new Set<(playerId: number) => void>();
+  private lastNotifiedPlayerId = 0;
+  private voiceFramesReceived = 0;
   private suppressServerSound = false;
   private wasGrounded = true;
   private stepAccum = 0;
@@ -318,6 +352,66 @@ export class GameSession {
     return null;
   }
 
+  /** Local authoritative player id once known (0 before first authority state). */
+  getPlayerId(): number {
+    return this.combat.getLocalPlayerId() || this.predictor.playerId || 0;
+  }
+
+  onPlayerIdChange(listener: (playerId: number) => void): () => void {
+    this.playerIdListeners.add(listener);
+    return () => this.playerIdListeners.delete(listener);
+  }
+
+  private notifyPlayerId(): void {
+    const id = this.getPlayerId();
+    if (id <= 0 || id === this.lastNotifiedPlayerId) return;
+    this.lastNotifiedPlayerId = id;
+    for (const listener of Array.from(this.playerIdListeners)) {
+      try {
+        listener(id);
+      } catch {
+        // Listener errors must not break the network loop.
+      }
+    }
+  }
+
+  /** Send one voice frame over the live gateway WS fallback connection. */
+  sendVoiceFrame(frame: VoiceFrame): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try {
+      this.ws.send(sendableBytes(encodeVoiceWsMessage(frame)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  onVoiceFrame(listener: (frame: VoiceFrame, kind: 'ws-fallback') => void): () => void {
+    this.voiceListeners.add(listener);
+    return () => this.voiceListeners.delete(listener);
+  }
+
+  /** Build a VoiceTransport link over this real gateway session. */
+  createVoiceGatewayLink(): VoiceGatewayLink {
+    return {
+      sendFrameBytes: (data: Uint8Array): boolean => {
+        if (!this.ws || this.ws.readyState !== 1) return false;
+        try {
+          this.ws.send(sendableBytes(data));
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      onVoiceFrame: (handler) =>
+        this.onVoiceFrame((frame, kind) => {
+          handler(frame, kind);
+        }),
+      isOpen: () => !!this.ws && this.ws.readyState === 1,
+      kind: () => 'ws-fallback',
+    };
+  }
+
   connect(): Promise<void> {
     if (typeof WebSocket === 'undefined') {
       return Promise.reject(new Error('WebSocket is not available in this environment'));
@@ -341,6 +435,10 @@ export class GameSession {
     this.vehiclesState = null;
     this.vehicleNotice = null;
     this.toolState = null;
+    this.placeablesKeyframe = null;
+    this.placeablesMirror.reset();
+    this.placeableNotice = null;
+    this.placeableRepairTargetId = null;
     return new Promise<void>((resolve, reject) => {
       this.connectResolve = resolve;
       this.connectReject = reject;
@@ -474,6 +572,69 @@ export class GameSession {
     return () => {
       this.destructionEventListeners.delete(listener);
     };
+  }
+
+  /** 订阅放置物/工事全量关键帧（新加入/周期/变化强制）。 */
+  onPlaceables(listener: (state: PlaceablesState) => void): () => void {
+    this.placeablesListeners.add(listener);
+    return () => {
+      this.placeablesListeners.delete(listener);
+    };
+  }
+
+  /** 最近一次同步后的放置物/工事完整状态（关键帧 + 可靠事件合并）。 */
+  getLatestPlaceablesState(): PlaceablesState | null {
+    if (!this.placeablesKeyframe && this.placeablesMirror.getSummary().total === 0) {
+      return null;
+    }
+    return { tick: this.placeablesMirror.getTick(), placeables: this.placeablesMirror.getEntries() };
+  }
+
+  /** 订阅放置物/工事可靠事件。 */
+  onPlaceableEvent(listener: (ev: Event) => void): () => void {
+    this.placeableEventListeners.add(listener);
+    return () => {
+      this.placeableEventListeners.delete(listener);
+    };
+  }
+
+  /** 发送放置物/工事命令（放置/引爆/开始修复/停止修复；服务器权威裁决）。 */
+  requestPlaceablesCommand(cmd: PlaceablesCommand): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    if (cmd.action < PlaceableAction.Place || cmd.action > PlaceableAction.RepairStop) return false;
+    try {
+      this.ws.send(sendableBytes(encodePlaceablesCommand(cmd)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  requestPlacePlaceable(kind: string): boolean {
+    return this.requestPlaceablesCommand({ action: PlaceableAction.Place, kind, targetId: 0 });
+  }
+
+  requestDetonateC4(targetId = 0): boolean {
+    return this.requestPlaceablesCommand({ action: PlaceableAction.Detonate, kind: 'c4', targetId });
+  }
+
+  requestRepairStart(targetId = 0): boolean {
+    this.placeableRepairTargetId = targetId;
+    return this.requestPlaceablesCommand({ action: PlaceableAction.RepairStart, kind: '', targetId });
+  }
+
+  requestRepairStop(): boolean {
+    this.placeableRepairTargetId = null;
+    return this.requestPlaceablesCommand({ action: PlaceableAction.RepairStop, kind: '', targetId: 0 });
+  }
+
+  setPlaceableSelection(kind: string): void {
+    this.placeableSelection = kind;
+    this.placeableSelectionUserSet = true;
+  }
+
+  getPlaceableSelection(): string {
+    return this.placeableSelection;
   }
 
   /** 最近一次服务器下发的 Conquest 状态（无则为 null）。 */
@@ -870,6 +1031,11 @@ export class GameSession {
       ),
       vehicleNotice: this.vehicleNotice,
       tool: this.toolState,
+      placeables: this.getLatestPlaceablesState(),
+      placeableNotice: this.placeableNotice,
+      placeableSelection: this.placeableSelection,
+      placeableRepairingTargetId: this.placeableRepairTargetId,
+      voiceFramesReceived: this.voiceFramesReceived,
     };
   }
 
@@ -915,6 +1081,7 @@ export class GameSession {
           );
         }
         this.predictor.applyAuthority(auth);
+        this.notifyPlayerId();
         const t = this.sentAt.get(auth.lastProcessedSeq);
         if (t !== undefined) {
           this.latencyMs = Math.max(0, performance.now() - t);
@@ -952,6 +1119,22 @@ export class GameSession {
         this.loadoutState = state;
         if (state.classId && state.playerId) {
           this.playerClasses.set(state.playerId, state.classId);
+        }
+        if (!this.placeableSelectionUserSet && state.classId) {
+          this.placeableSelection = state.classId === 'support' ? 'sandbag' : 'c4';
+        }
+        break;
+      }
+      case MessageType.PlaceablesState: {
+        const state = decodePlaceablesState(data);
+        this.placeablesKeyframe = state;
+        this.placeablesMirror.applyKeyframe(state);
+        for (const listener of Array.from(this.placeablesListeners)) {
+          try {
+            listener(state);
+          } catch {
+            // 放置物订阅者异常不应中断网络循环。
+          }
         }
         break;
       }
@@ -991,6 +1174,7 @@ export class GameSession {
         const ev = decodeEvent(data);
         if (ev.kind === EventKind.PlayerJoined && this.combat.getLocalPlayerId() === 0) {
           this.combat.setLocalPlayerId(ev.actorId);
+          this.notifyPlayerId();
         }
         if (ev.kind === EventKind.PlayerLoadoutChanged && ev.actorId && ev.text) {
           this.playerClasses.set(ev.actorId, ev.text);
@@ -1009,6 +1193,17 @@ export class GameSession {
           }
         }
         const localId = this.combat.getLocalPlayerId() || this.predictor.playerId;
+        if (ev.kind >= EventKind.PlaceablePlaced && ev.kind <= EventKind.PlaceableDenied) {
+          this.placeablesMirror.applyEvent(ev);
+          this.applyPlaceableEventNotice(ev, localId);
+          for (const listener of Array.from(this.placeableEventListeners)) {
+            try {
+              listener(ev);
+            } catch {
+              // 放置物表现订阅者异常不应中断网络循环。
+            }
+          }
+        }
         if (ev.kind === EventKind.ChatRejected && ev.actorId === localId) {
           this.chatRejected = { reason: ev.text, channel: ev.param1, tick: ev.tick };
         } else if (ev.kind === EventKind.MarkerRejected && ev.actorId === localId) {
@@ -1045,6 +1240,22 @@ export class GameSession {
         this.applyVehicleEventNotice(ev);
         break;
       }
+      case MessageType.Voice: {
+        try {
+          const frame = decodeVoiceFrame(data);
+          this.voiceFramesReceived += 1;
+          for (const listener of Array.from(this.voiceListeners)) {
+            try {
+              listener(frame, 'ws-fallback');
+            } catch {
+              // Subscriber errors should not break the gateway loop.
+            }
+          }
+        } catch {
+          // Ignore malformed voice frames.
+        }
+        break;
+      }
       case MessageType.DestructionState: {
         const state = decodeDestructionState(data);
         this.destructionKeyframe = state;
@@ -1062,6 +1273,56 @@ export class GameSession {
         this.fail(`server error ${em.code}: ${em.message}`);
         break;
       }
+      default:
+        break;
+    }
+  }
+
+  private applyPlaceableEventNotice(ev: Event, localId: number): void {
+    const isLocal = localId !== 0 && ev.actorId === localId;
+    const label = placeableKindLabel(placeablesClientConfig, ev.text || '');
+    switch (ev.kind) {
+      case EventKind.PlaceablePlaced:
+        if (isLocal) this.placeableNotice = `已放置 ${label}`;
+        break;
+      case EventKind.PlaceableDetonated:
+        this.placeableNotice = ev.text === placeablesClientConfig.c4.id ? 'C4 已引爆' : `${label} 已爆炸`;
+        break;
+      case EventKind.PlaceableTriggered:
+        this.placeableNotice = `${label} 触发！`;
+        break;
+      case EventKind.PlaceableDestroyed:
+        this.placeableNotice = `${label} 被摧毁`;
+        if (this.placeableRepairTargetId === ev.targetId) this.placeableRepairTargetId = null;
+        break;
+      case EventKind.PlaceableRepairStarted:
+        if (isLocal) {
+          this.placeableRepairTargetId = ev.targetId;
+          this.placeableNotice = `开始修复 ${label}`;
+        }
+        break;
+      case EventKind.PlaceableRepairProgress:
+        if (isLocal) {
+          this.placeableRepairTargetId = ev.targetId;
+          this.placeableNotice = `修复中 ${ev.param1}/${ev.param2}`;
+        }
+        break;
+      case EventKind.PlaceableRepairCompleted:
+        if (isLocal) {
+          this.placeableRepairTargetId = null;
+          this.placeableNotice = `${label} 修复完成`;
+        }
+        break;
+      case EventKind.PlaceableCleared:
+        if (this.placeableRepairTargetId === ev.targetId) this.placeableRepairTargetId = null;
+        if (isLocal) this.placeableNotice = `C4 已清除（${ev.text === 'owner_death' ? '阵亡' : ev.text}）`;
+        break;
+      case EventKind.PlaceableDenied:
+        if (isLocal) {
+          this.placeableNotice = `操作被拒绝：${placeableDenyReasonLabel(ev.text)}`;
+          if (ev.param1 === PlaceableAction.RepairStart) this.placeableRepairTargetId = null;
+        }
+        break;
       default:
         break;
     }
@@ -1394,6 +1655,24 @@ export class GameSession {
       if (this.predictor.isRiding) this.requestVehicleExit();
       else this.requestEnterNearestVehicle();
       return;
+    }
+    if (!this.predictor.isRiding) {
+      if (event.code === 'KeyG') {
+        this.requestPlacePlaceable(this.placeableSelection);
+        return;
+      }
+      if (event.code === 'KeyC') {
+        this.requestDetonateC4();
+        return;
+      }
+      if (event.code === 'KeyF') {
+        if (this.placeableRepairTargetId !== null) this.requestRepairStop();
+        else {
+          this.placeableRepairTargetId = 0; // pending server target confirmation
+          this.requestRepairStart(0);
+        }
+        return;
+      }
     }
     if (event.code === 'KeyV' && !this.predictor.isRiding) {
       this.cycleRPGVariant();

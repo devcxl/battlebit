@@ -21,6 +21,7 @@
     "test:e2e:social": "playwright test --config playwright.social.config.ts",
     "test:e2e:helicopter": "playwright test --config playwright.helicopter.config.ts",
     "test:e2e:medical": "playwright test --config playwright.medical.config.ts",
+    "test:e2e:placeables": "playwright test --config playwright.placeables.config.ts",
     "test:e2e:beacon": "playwright test --config playwright.beacon.config.ts"
   },
   "dependencies": {

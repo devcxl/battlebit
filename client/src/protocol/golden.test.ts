@@ -63,6 +63,12 @@ import {
   encodeVehicleCommand,
   type VehiclesState,
   type VehicleCommand,
+  decodePlaceablesState,
+  encodePlaceablesState,
+  decodePlaceablesCommand,
+  encodePlaceablesCommand,
+  type PlaceablesState,
+  type PlaceablesCommand,
   decodeToolCommand,
   encodeToolCommand,
   decodeToolState,
@@ -442,7 +448,54 @@ describe('shared protocol golden vectors', () => {
             expectApprox(g.maxY, w.maxY, `rubble[${i}].maxY`);
             expectApprox(g.maxZ, w.maxZ, `rubble[${i}].maxZ`);
           }
+          const wantPlaceableRubble =
+            (vec.value as { placeableRubble?: typeof v.rubble }).placeableRubble ?? [];
+          expect((dec.placeableRubble ?? []).length).toBe(wantPlaceableRubble.length);
+          for (let i = 0; i < wantPlaceableRubble.length; i += 1) {
+            const g = (dec.placeableRubble ?? [])[i];
+            const w = wantPlaceableRubble[i];
+            expect(g.id).toBe(w.id);
+            expect(g.instanceId).toBe(w.instanceId);
+            expectApprox(g.minX, w.minX, `placeableRubble[${i}].minX`);
+            expectApprox(g.maxY, w.maxY, `placeableRubble[${i}].maxY`);
+          }
           expect(bytesToHex(encodeDestructionState(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'placeables_state': {
+          const v = vec.value as PlaceablesState;
+          expect(bytesToHex(encodePlaceablesState(v))).toBe(vec.encodedHex);
+          const dec = decodePlaceablesState(wantBytes);
+          expect(dec.tick).toBe(v.tick);
+          expect(dec.placeables.length).toBe(v.placeables.length);
+          for (let i = 0; i < v.placeables.length; i += 1) {
+            const g = dec.placeables[i];
+            const w = v.placeables[i];
+            expect(g.id).toBe(w.id);
+            expect(g.kind).toBe(w.kind);
+            expect(g.ownerId).toBe(w.ownerId);
+            expect(g.team).toBe(w.team);
+            expect(g.health).toBe(w.health);
+            expect(g.maxHealth).toBe(w.maxHealth);
+            expect(g.state).toBe(w.state);
+            expect(g.repairing).toBe(w.repairing);
+            expectApprox(g.posX, w.posX, `placeable[${i}].posX`);
+            expectApprox(g.posY, w.posY, `placeable[${i}].posY`);
+            expectApprox(g.posZ, w.posZ, `placeable[${i}].posZ`);
+            expectApprox(g.normalX, w.normalX, `placeable[${i}].normalX`);
+            expectApprox(g.normalY, w.normalY, `placeable[${i}].normalY`);
+            expectApprox(g.normalZ, w.normalZ, `placeable[${i}].normalZ`);
+            expectApprox(g.yaw, w.yaw, `placeable[${i}].yaw`);
+          }
+          expect(bytesToHex(encodePlaceablesState(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'placeables_command': {
+          const v = vec.value as PlaceablesCommand;
+          expect(bytesToHex(encodePlaceablesCommand(v))).toBe(vec.encodedHex);
+          const dec = decodePlaceablesCommand(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodePlaceablesCommand(dec))).toBe(vec.encodedHex);
           break;
         }
         case 'vehicles_state': {

@@ -49,7 +49,7 @@ func decodeEventsFromFrames(t *testing.T, frames []Outbound) []protocol.Event {
 	return out
 }
 
-func hasEventKind(events []protocol.Event, kind protocol.EventKind) bool {
+func hasBeaconEventKind(events []protocol.Event, kind protocol.EventKind) bool {
 	for _, ev := range events {
 		if ev.Kind == kind {
 			return true
@@ -113,7 +113,7 @@ func TestRoomSquadBeaconLeaderOnlyAnyClassAndAudit(t *testing.T) {
 		t.Fatalf("beacon health = %+v", beacons[0])
 	}
 	events = decodeEventsFromFrames(t, stepTicks(r, 1))
-	if !hasEventKind(events, protocol.EventBeaconPlaced) {
+	if !hasBeaconEventKind(events, protocol.EventBeaconPlaced) {
 		t.Fatalf("missing BeaconPlaced event: %+v", events)
 	}
 	// Dead/downed leader rejected.
@@ -270,7 +270,7 @@ func TestRoomSquadBeaconUniqueCooldownDestroyAndSync(t *testing.T) {
 		}
 	}
 	events := decodeEventsFromFrames(t, stepTicks(r, 1))
-	if !hasEventKind(events, protocol.EventBeaconDamaged) {
+	if !hasBeaconEventKind(events, protocol.EventBeaconDamaged) {
 		t.Fatalf("missing BeaconDamaged event: %+v", events)
 	}
 	// Destruction removes beacon, syncs removed state and restarts cooldown.
@@ -296,7 +296,7 @@ func TestRoomSquadBeaconUniqueCooldownDestroyAndSync(t *testing.T) {
 		}
 	}
 	events = decodeEventsFromFrames(t, stepTicks(r, 1))
-	if !hasEventKind(events, protocol.EventBeaconDestroyed) {
+	if !hasBeaconEventKind(events, protocol.EventBeaconDestroyed) {
 		t.Fatalf("missing BeaconDestroyed event: %+v", events)
 	}
 	if err := r.RequestSquadBeacon(leader, protocol.BeaconRequest{Action: protocol.BeaconActionPlace}); err == nil {

@@ -15,6 +15,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
+	"github.com/devcxl/battlebit/server/internal/voice"
 )
 
 // FullPolicy controls what happens when every official room is full.
@@ -228,6 +229,7 @@ type RoomPool struct {
 	aoiConfig       aoi.Config
 	chatConfig      simroom.ChatConfig
 	markerConfig    simroom.MarkerConfig
+	voiceConfig     voice.Config
 
 	reporter *matchReporter
 
@@ -237,7 +239,7 @@ type RoomPool struct {
 	wg        sync.WaitGroup
 }
 
-func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath, medicalPath string, medicalCfg medical.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, chatCfg simroom.ChatConfig, markerCfg simroom.MarkerConfig, reporter *matchReporter) (*RoomPool, error) {
+func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath, medicalPath string, medicalCfg medical.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, chatCfg simroom.ChatConfig, markerCfg simroom.MarkerConfig, voiceCfg voice.Config, reporter *matchReporter) (*RoomPool, error) {
 	normalized, err := cfg.normalize()
 	if err != nil {
 		return nil, err
@@ -272,6 +274,7 @@ func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rul
 		aoiConfig:       aoiCfg,
 		chatConfig:      chatCfg,
 		markerConfig:    markerCfg,
+		voiceConfig:     voice.NormalizeConfig(voiceCfg),
 		reporter:        reporter,
 		stopCh:          make(chan struct{}),
 	}
@@ -288,7 +291,7 @@ func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rul
 func (p *RoomPool) createRoomLocked() (*Room, error) {
 	p.next++
 	name := fmt.Sprintf("%s-%d", p.cfg.IDPrefix, p.next)
-	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.weaponsPath, p.rulesPath, p.rulesCfg, p.destructionPath, p.destructionCfg, p.classesPath, p.medicalPath, p.medicalCfg, p.simSeed+int64(p.next-1), p.placeholders, p.inputLimits, p.aoiConfig, p.chatConfig, p.markerConfig, p.reporter)
+	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.weaponsPath, p.rulesPath, p.rulesCfg, p.destructionPath, p.destructionCfg, p.classesPath, p.medicalPath, p.medicalCfg, p.simSeed+int64(p.next-1), p.placeholders, p.inputLimits, p.aoiConfig, p.chatConfig, p.markerConfig, p.voiceConfig, p.reporter)
 	if err != nil {
 		return nil, fmt.Errorf("create room %s: %w", name, err)
 	}

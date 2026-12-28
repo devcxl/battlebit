@@ -128,12 +128,23 @@ const (
 	EventMedicKitPlaced  EventKind = 47
 	EventMedicKitRemoved EventKind = 48
 	EventMedicalDenied   EventKind = 49
-	// T28 append-only squad spawn beacon events.
-	EventBeaconPlaced    EventKind = 50
-	EventBeaconDamaged   EventKind = 51
-	EventBeaconDestroyed EventKind = 52
-	EventBeaconRemoved   EventKind = 53
-	EventBeaconDenied    EventKind = 54
+	// T24 placeables/fortifications events (append-only numbering after T20).
+	EventPlaceablePlaced          EventKind = 50
+	EventPlaceableDetonated       EventKind = 51
+	EventPlaceableTriggered       EventKind = 52
+	EventPlaceableDestroyed       EventKind = 53
+	EventPlaceableDamaged         EventKind = 54
+	EventPlaceableRepairStarted   EventKind = 55
+	EventPlaceableRepairProgress  EventKind = 56
+	EventPlaceableRepairCompleted EventKind = 57
+	EventPlaceableCleared         EventKind = 58
+	EventPlaceableDenied          EventKind = 59
+	// T28 append-only squad spawn beacon events (after T24).
+	EventBeaconPlaced    EventKind = 60
+	EventBeaconDamaged   EventKind = 61
+	EventBeaconDestroyed EventKind = 62
+	EventBeaconRemoved   EventKind = 63
+	EventBeaconDenied    EventKind = 64
 )
 
 // Event is a reliable event/control message.

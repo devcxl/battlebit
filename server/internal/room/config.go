@@ -17,6 +17,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/medical"
+	"github.com/devcxl/battlebit/server/internal/placeables"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/vehicles"
 )
@@ -285,6 +286,9 @@ type Config struct {
 	// VehiclesDamagePath optionally overrides shared/data/vehicles-damage.json
 	// (T23 generic L-Armor/H-Armor damage table).
 	VehiclesDamagePath string
+	// PlaceablesPath optionally overrides shared/data/placeables.json (T24
+	// C4/mine/fortification design parameters and class permissions).
+	PlaceablesPath string
 	// Engineer optionally overrides the loaded engineer tool configuration.
 	Engineer *engineer.Config
 	// VehicleDamage optionally overrides the loaded vehicle damage table.
@@ -296,6 +300,8 @@ type Config struct {
 	Rules       rules.Config
 	Medical     medical.Config
 	Destruction destruction.Config
+	// Placeables supplies non-zero overrides on top of placeables.json/defaults.
+	Placeables placeables.Config
 	// Vehicles configures T30 ground vehicles (enter range, respawn cooldown,
 	// state cadence, optional type-definition overrides).
 	Vehicles vehicles.Config
@@ -416,6 +422,26 @@ func (c Config) normalize() (Config, error) {
 		return c, fmt.Errorf("room.Destruction: %w", err)
 	}
 	c.Destruction = normalizedDest
+	placeablesCfg := placeables.DefaultConfig()
+	if c.PlaceablesPath != "" {
+		loaded, err := placeables.LoadConfigFile(c.PlaceablesPath)
+		if err != nil {
+			return c, err
+		}
+		placeablesCfg = loaded
+	} else if path := placeables.FindConfigPath(); path != "" {
+		loaded, err := placeables.LoadConfigFile(path)
+		if err != nil {
+			return c, fmt.Errorf("room placeables config: %w", err)
+		}
+		placeablesCfg = loaded
+	}
+	placeablesCfg = placeablesCfg.Overlay(c.Placeables)
+	normalizedPlaceables, err := placeablesCfg.Normalize()
+	if err != nil {
+		return c, fmt.Errorf("room.Placeables: %w", err)
+	}
+	c.Placeables = normalizedPlaceables
 	vehicleCfg, err := c.Vehicles.Normalize()
 	if err != nil {
 		return c, fmt.Errorf("room.Vehicles: %w", err)

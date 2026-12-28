@@ -13,6 +13,7 @@ import (
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
+	"github.com/devcxl/battlebit/server/internal/voice"
 )
 
 // TokenVerifier validates an EdDSA access token. *auth.TokenVerifier is the
@@ -136,6 +137,8 @@ type Config struct {
 	RoomChat simroom.ChatConfig
 	// RoomMarker overrides room marker TTL/cooldown/limit settings (T29).
 	RoomMarker simroom.MarkerConfig
+	// Voice configures server-side voice routing, validation and rate limits (T40).
+	Voice voice.Config
 	// Placeholders spawns deterministic non-session placeholder entities in
 	// each pool room for the T12 256-entity render wind tunnel.
 	Placeholders int
@@ -171,6 +174,7 @@ func (c Config) normalize() (Config, error) {
 		return c, fmt.Errorf("game.Config.Limits: %w", err)
 	}
 	c.Limits = limits
+	c.Voice = voice.NormalizeConfig(c.Voice)
 	if c.HandshakeTimeout <= 0 {
 		c.HandshakeTimeout = 5 * time.Second
 	}

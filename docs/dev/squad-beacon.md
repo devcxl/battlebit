@@ -75,15 +75,15 @@
 ### 2.6 同步与确定性
 
 - 每个 tick 在 `capture_rules` 开头运行 `stageSquadBeaconsLocked`（过期/防御性解散清理）。
-- `BeaconState`（类型 28）按玩家个性化：全员收到所有活跃信标列表（敌我双方都可看到/摧毁），`cooldownRemainingMs/CooldownTotalMs/CanPlace/HasActiveBeacon/ActiveBeaconID` 按接收者小队与队长身份计算；默认每 6 tick（10Hz）发送，放置/受损/摧毁/移除/拒绝/新加入强制发送。
+- `BeaconState`（类型 30）按玩家个性化：全员收到所有活跃信标列表（敌我双方都可看到/摧毁），`cooldownRemainingMs/CooldownTotalMs/CanPlace/HasActiveBeacon/ActiveBeaconID` 按接收者小队与队长身份计算；默认每 6 tick（10Hz）发送，放置/受损/摧毁/移除/拒绝/新加入强制发送。
 - 可靠事件 `BeaconPlaced/Damaged/Destroyed/Removed/Denied` 广播所有连接；新加入玩家加入时标记强制发送，首个快照阶段收到完整信标状态，与老客户端一致。
 - `Room.Digest()` 纳入小队信标（ID/小队/队伍/位置/朝向/HP/创建与过期 tick）与冷却表，同种子同输入确定性回放一致。
 
 ## 3. 协议（append-only，协议版本仍为 1）
 
-- `MessageType.BeaconRequest = 27`（C→S 可靠）：`action`(1 uint32，0=Place)、`hasPos`(2 bool)、`posX/posY/posZ`(3/4/5 double)。
-- `MessageType.BeaconState = 28`（S→C 可靠）：`tick`(1)、`cooldownRemainingMs`(2)、`cooldownTotalMs`(3)、`canPlace`(4)、`hasActiveBeacon`(5)、`activeBeaconId`(6 string)、`beacons`(7 repeated `BeaconInfo`)；`BeaconInfo`：`1 id`、`2 squadId`、`3 team`、`4 ownerId`、`5..7 posX/Y/Z`、`8 yaw`、`9 health`、`10 maxHealth`、`11 remainingMs`。
-- `EventKind` 追加 `BeaconPlaced=50`、`BeaconDamaged=51`、`BeaconDestroyed=52`、`BeaconRemoved=53`、`BeaconDenied=54`。
+- `MessageType.BeaconRequest = 29`（C→S 可靠）：`action`(1 uint32，0=Place)、`hasPos`(2 bool)、`posX/posY/posZ`(3/4/5 double)。
+- `MessageType.BeaconState = 30`（S→C 可靠）：`tick`(1)、`cooldownRemainingMs`(2)、`cooldownTotalMs`(3)、`canPlace`(4)、`hasActiveBeacon`(5)、`activeBeaconId`(6 string)、`beacons`(7 repeated `BeaconInfo`)；`BeaconInfo`：`1 id`、`2 squadId`、`3 team`、`4 ownerId`、`5..7 posX/Y/Z`、`8 yaw`、`9 health`、`10 maxHealth`、`11 remainingMs`。
+- `EventKind` 追加 `BeaconPlaced=60`、`BeaconDamaged=61`、`BeaconDestroyed=62`、`BeaconRemoved=63`、`BeaconDenied=64`。
 - `shared/protocol/golden.json` 追加 `beacon_request`、`beacon_state`、`event_beacon_placed`、`event_beacon_destroyed`、`event_beacon_denied` 向量；Go/TS 双端 golden 测试一致，原有向量不变。
 
 ## 4. 客户端表现与交互
