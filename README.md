@@ -29,6 +29,9 @@ go build ./...
 - 密钥仅来自环境变量：`JWT_PRIVATE_KEY`（必需，base64 的 PKCS8 PEM 或 32 字节 seed）、`JWT_PUBLIC_KEY`（可选，`api` 可由私钥推导）。生成方式见 `.env.example`。
 - 认证端点按 IP + 账号令牌桶限流；登录失败与非法/弱密码统一返回 `{"error":"invalid credentials"}`；昵称全局唯一（冲突返回 409 `nickname_taken`）；CORS/Origin 限定为 `CORS_ALLOWED_ORIGINS` 中的前端 origin。
 - API：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/refresh`、`POST /api/auth/logout`、`GET /api/me`（`Authorization: Bearer <accessToken>`）。
+- GitHub OAuth2（provider 抽象，首版仅 GitHub）：`GET /oauth2/authorize/{provider}`、`GET /oauth2/callback/{provider}`（state + PKCE S256、state cookie 校验、`OAUTH_REDIRECT_URIS` host:port 白名单）、`POST /api/auth/oauth/exchange`（一次性 code，60s TTL，存 API 内存，重放/过期拒绝；回调只带 code，JWT 不进入 URL/历史）。回调成功后按 provider+subject（`t_user_identity` 中 `provider=github` + subject 哈希）匹配身份，不按邮箱自动合并。
+- 登录态账号管理：`GET /api/me/identities`、`POST /api/me/identities/{provider}/bind`、`DELETE /api/me/identities/{provider}`（至少保留一种登录身份）、`POST /api/me/password`（修改密码）、`POST /api/auth/reset-password`（近期 OAuth 登录会话可免旧密码重设本地密码）。
+- OAuth 配置仅来自环境变量（见 `.env.example`）：`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`GITHUB_OAUTH_CALLBACK_URL`、`OAUTH_PUBLIC_URL`、`OAUTH_REDIRECT_URIS`；本地开发/E2E 可设 `GITHUB_OAUTH_MOCK=true` 启用内置 mock GitHub provider（authorize/token/user 端点，校验 PKCE）。
 - 迁移：`server/migrations/000001_create_auth_tables.{up,down}.sql` 通过 `go:embed` 编入 `api`，启动时自动执行并写入 golang-migrate 的 `schema_migrations` 表。
 
 ## Docker Compose 部署
@@ -50,7 +53,7 @@ docker compose down -v
 cd server
 BATTLEBIT_API_URL=https://localhost go test ./internal/api -run TestAuthIntegrationFlow -v
 
-# Playwright 浏览器 E2E（需先启动 Compose 栈；配置见 client/playwright.config.ts）
+# Playwright 浏览器 E2E（需先启动 Compose 栈；OAuth E2E 依赖 GITHUB_OAUTH_MOCK=true；配置见 client/playwright.config.ts）
 cd ..
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 ```
