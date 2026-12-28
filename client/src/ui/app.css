@@ -785,6 +785,58 @@ body,
   opacity: 0.7;
 }
 
+.vehicle-hud {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(17, 25, 35, 0.82);
+  border: 1px solid rgba(94, 125, 160, 0.45);
+  font-size: 12px;
+  color: #dbe6f2;
+}
+
+.vehicle-hud .vehicle-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.vehicle-hud .vehicle-status,
+.vehicle-hud .vehicle-passengers {
+  color: #b9c6d4;
+  margin-bottom: 4px;
+}
+
+.vehicle-hud .vehicle-seats,
+.vehicle-hud .vehicle-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.vehicle-hud .vehicle-seat {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+
+.vehicle-hud .vehicle-seat.active {
+  border-color: #3b82f6;
+  color: #93c5fd;
+}
+
+.vehicle-hud .vehicle-near {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.vehicle-hud .vehicle-notice {
+  margin: 6px 0 0;
+  color: #ffd479;
+}
+
 /* T17 five-class loadout panel */
 .loadout-panel {
   border: 1px solid #2b3644;

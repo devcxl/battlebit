@@ -3,6 +3,7 @@ import { getAccessToken } from '../auth/api';
 import { GameSession } from '../net/game-client';
 import { getWeaponByNumericId } from '../combat/weapons';
 import { BattleHud } from './BattleHud';
+import { VehicleHud } from './VehicleHud';
 import { LoadoutPanel } from './LoadoutPanel';
 import { MatchSettlement } from './MatchSettlement';
 import { useThrottledSessionDebug } from './use-throttled-debug';
@@ -152,7 +153,7 @@ export function NetPanel({
             )}
           </div>
           <p className="hint">
-            WASD 移动 · Shift 冲刺 · Space 跳跃 · 左键开火 · 右键开镜 · R 换弹 · Q/1/2 切枪 · 点击场景锁定鼠标视角
+            WASD 移动/驾驶 · Shift 冲刺 · Space 跳跃/手刹 · E 上下车 · Q/1-6 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · 点击场景锁定鼠标视角
           </p>
           {error && (
             <p className="error" role="alert" data-testid="net-error">
@@ -172,11 +173,20 @@ export function NetPanel({
             />
           )}
           {joined && (
-            <MatchSettlement
-              match={debug?.match ?? null}
-              hud={hud ? { kills: hud.kills, deaths: hud.deaths, score: hud.kills * 100 } : null}
-              localPlayerId={debug?.playerId ?? 0}
-            />
+            <>
+              <VehicleHud
+                debug={debug}
+                onEnter={(vehicleId) => sessionRef.current?.requestVehicleEnter(vehicleId)}
+                onExit={() => sessionRef.current?.requestVehicleExit()}
+                onSwitchSeat={(seat) => sessionRef.current?.requestSeat(seat)}
+                onCycleSeat={() => sessionRef.current?.requestCycleSeat()}
+              />
+              <MatchSettlement
+                match={debug?.match ?? null}
+                hud={hud ? { kills: hud.kills, deaths: hud.deaths, score: hud.kills * 100 } : null}
+                localPlayerId={debug?.playerId ?? 0}
+              />
+            </>
           )}
           <dl data-testid="net-debug">
             <dt>状态</dt>

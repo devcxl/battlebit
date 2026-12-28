@@ -11,6 +11,8 @@ const (
 	AuthorityFlagADS       uint16 = 1 << 3
 	AuthorityFlagReloading uint16 = 1 << 4
 	AuthorityFlagSwitching uint16 = 1 << 5
+	// T30 riding flag (occupant position is driven by the vehicle seat).
+	AuthorityFlagRiding uint16 = 1 << 6
 )
 
 // Snapshot EntityState.Flags uses the same bit definitions as AuthorityState.
@@ -21,6 +23,7 @@ const (
 	EntityFlagADS       = AuthorityFlagADS
 	EntityFlagReloading = AuthorityFlagReloading
 	EntityFlagSwitching = AuthorityFlagSwitching
+	EntityFlagRiding    = AuthorityFlagRiding
 )
 
 // AuthorityState is the authoritative movement state of one player together

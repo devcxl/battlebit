@@ -14,8 +14,10 @@ import { computeFrameStats, type CameraPreset, type RenderStats } from './stats'
 import type { RenderPackage } from './world-package';
 import { CommandBus } from '../state/command-bus';
 import { WorldStore } from '../state/world-store';
-import { EntitiesRenderer } from './entities-renderer';
-import { SnapshotInterpolator } from './interpolation';
+import { EntitiesRenderer, ENTITY_ANIM_VEHICLE } from './entities-renderer';
+import { SnapshotInterpolator, type RenderEntity } from './interpolation';
+import { VehicleInterpolator, type RenderVehicle } from './vehicle-interpolation';
+import { AuthorityFlags } from '../protocol';
 import {
   WorldMarkersView,
   computeWorldMarkers,
@@ -371,6 +373,8 @@ export class WorldRenderer {
   // T12: 占位实体渲染、快照插值、画质/后处理/第一人称/基准
   private readonly entitiesRenderer!: EntitiesRenderer;
   private readonly interpolator!: SnapshotInterpolator;
+  private readonly vehicleInterpolator!: VehicleInterpolator;
+  private unsubscribeVehicles: (() => void) | null = null;
   private readonly markersView!: WorldMarkersView;
   private readonly weaponLayer!: WeaponLayer;
   private readonly destructionView!: DestructionView;
@@ -488,6 +492,7 @@ export class WorldRenderer {
       this.entitiesRenderer = new EntitiesRenderer();
       this.scene.add(this.entitiesRenderer.group);
       this.interpolator = new SnapshotInterpolator();
+      this.vehicleInterpolator = new VehicleInterpolator();
       this.markersView = new WorldMarkersView();
       this.scene.add(this.markersView.group);
       this.weaponLayer = new WeaponLayer({
@@ -624,6 +629,10 @@ export class WorldRenderer {
       this.unsubscribeSession();
       this.unsubscribeSession = null;
     }
+    if (this.unsubscribeVehicles) {
+      this.unsubscribeVehicles();
+      this.unsubscribeVehicles = null;
+    }
     if (this.unsubscribeDestructionState) {
       this.unsubscribeDestructionState();
       this.unsubscribeDestructionState = null;
@@ -639,10 +648,22 @@ export class WorldRenderer {
       return;
     }
     this.interpolator.clear();
+    this.vehicleInterpolator.clear();
     const latest = session.getLatestSnapshot();
     if (latest) this.interpolator.pushSnapshot(latest, performance.now());
     this.unsubscribeSession = session.onSnapshot((snapshot) => {
       this.interpolator.pushSnapshot(snapshot, performance.now());
+    });
+    const latestVehicles = session.getVehiclesState();
+    if (latestVehicles) {
+      this.vehicleInterpolator.pushVehicles(
+        latestVehicles.tick,
+        latestVehicles.vehicles,
+        performance.now(),
+      );
+    }
+    this.unsubscribeVehicles = session.onVehicles((state) => {
+      this.vehicleInterpolator.pushVehicles(state.tick, state.vehicles, performance.now());
     });
     this.unsubscribeDestructionState = session.onDestructionState((state) => {
       this.destructionView.applyKeyframe(state);
@@ -1109,10 +1130,31 @@ export class WorldRenderer {
     const dt = Math.min(Math.max(rawFrameMs / 1000, 0), 0.1);
     this.lastFrameTime = now;
 
+    const sampled = this.benchmarkActive ? [] : this.interpolator.sampleAt(now);
+    const localId = this.session?.predictor.playerId ?? null;
+    const sampledLocalEntity =
+      localId !== null ? sampled.find((e) => e.id === localId) ?? null : null;
+    const localRiding =
+      sampledLocalEntity !== null &&
+      (sampledLocalEntity.flags & AuthorityFlags.Riding) !== 0;
+
     let localPose: LocalPlayerPose | null = null;
     if (this.firstPersonEnabled) {
       const sessionPose = this.session?.getLocalPose() ?? null;
-      localPose = sessionPose ?? this.fallbackLocalPose;
+      if (localRiding && sampledLocalEntity) {
+        // No client prediction while riding: the camera follows the
+        // interpolated server snapshot of the seat position/heading.
+        localPose = {
+          pos: sampledLocalEntity.pos,
+          yaw: sampledLocalEntity.yaw,
+          pitch: sampledLocalEntity.pitch,
+          aiming: Boolean(sessionPose?.aiming),
+          sprinting: false,
+          eyeHeight: 0.95,
+        };
+      } else {
+        localPose = sessionPose ?? this.fallbackLocalPose;
+      }
       if (localPose) {
         applyFirstPersonPose(this.camera, localPose);
         this.weaponLayer.setAiming(Boolean(localPose.aiming));
@@ -1140,8 +1182,7 @@ export class WorldRenderer {
       this.markersView.update([]);
       this.benchmarkElapsedMs += Math.max(rawFrameMs, 0);
     } else {
-      const sampled = this.interpolator.sampleAt(now);
-      const localId = this.session?.predictor.playerId ?? null;
+      const sampledVehicles = this.vehicleInterpolator.sampleAt(now);
       const localClass = normalizeClassId(this.session?.getLoadoutState()?.classId);
       if (localClass && localClass !== this.localCharacterClass) {
         this.localCharacterClass = localClass;
@@ -1153,7 +1194,8 @@ export class WorldRenderer {
               const classId = this.session?.getPlayerClass(entity.id);
               return classId ? { ...entity, classId } : entity;
             });
-      this.entitiesRenderer.update(withClasses, {
+      const renderEntities = withClasses.concat(sampledVehicles.map(vehicleRenderEntity));
+      this.entitiesRenderer.update(renderEntities, {
         hideLocalId: this.firstPersonEnabled ? localId : null,
         elapsedSeconds: now / 1000,
       });
@@ -1271,6 +1313,10 @@ export class WorldRenderer {
       this.unsubscribeSession();
       this.unsubscribeSession = null;
     }
+    if (this.unsubscribeVehicles) {
+      this.unsubscribeVehicles();
+      this.unsubscribeVehicles = null;
+    }
     if (this.unsubscribeDestructionState) {
       this.unsubscribeDestructionState();
       this.unsubscribeDestructionState = null;
@@ -1299,6 +1345,26 @@ export class WorldRenderer {
       }
     }
   }
+}
+
+function vehicleRenderEntity(vehicle: RenderVehicle): RenderEntity {
+  const fx = -Math.sin(vehicle.yaw);
+  const fz = -Math.cos(vehicle.yaw);
+  return {
+    // Offset synthetic IDs so they never collide with player entity IDs
+    // (hideLocalId only ever matches the local player ID).
+    id: 0x40000000 + vehicle.id,
+    pos: vehicle.pos,
+    yaw: vehicle.yaw,
+    pitch: 0,
+    vel: { x: fx * vehicle.speed, y: 0, z: fz * vehicle.speed },
+    team: vehicle.team,
+    health: Math.min(255, Math.max(0, Math.round(vehicle.health))),
+    armor: 0,
+    anim: ENTITY_ANIM_VEHICLE,
+    flags: 0,
+    vehicleType: vehicle.type,
+  };
 }
 
 export { QUALITY_CONFIGS };

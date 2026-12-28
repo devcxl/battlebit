@@ -16,6 +16,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/rules"
+	"github.com/devcxl/battlebit/server/internal/vehicles"
 )
 
 // MoveConfig carries all player movement physics parameters. Every value is
@@ -173,6 +174,9 @@ type Config struct {
 	Combat      combat.Config
 	Rules       rules.Config
 	Destruction destruction.Config
+	// Vehicles configures T30 ground vehicles (enter range, respawn cooldown,
+	// state cadence, optional type-definition overrides).
+	Vehicles vehicles.Config
 	// MatchStateInterval is the tick cadence for personalized MatchState
 	// frames (default 6 = 10Hz at 60Hz); state changes also force a send.
 	MatchStateInterval uint32
@@ -263,6 +267,11 @@ func (c Config) normalize() (Config, error) {
 		return c, fmt.Errorf("room.Destruction: %w", err)
 	}
 	c.Destruction = normalizedDest
+	vehicleCfg, err := c.Vehicles.Normalize()
+	if err != nil {
+		return c, fmt.Errorf("room.Vehicles: %w", err)
+	}
+	c.Vehicles = vehicleCfg
 	if c.MatchStateInterval == 0 {
 		c.MatchStateInterval = 6
 	}

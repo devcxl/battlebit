@@ -69,6 +69,13 @@ export enum EventKind {
   SquadLeft = 23,
   SquadLeaderChanged = 24,
   SquadRequestDenied = 25,
+  VehicleEntered = 26,
+  VehicleExited = 27,
+  VehicleSeatChanged = 28,
+  VehicleDamaged = 29,
+  VehicleDestroyed = 30,
+  VehicleDenied = 31,
+  VehicleSpawned = 32,
 }
 
 export interface Event {

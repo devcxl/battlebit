@@ -120,6 +120,14 @@ type Player struct {
 	ArmorReduction      float64
 	IsCaptain           bool
 
+	// T30 vehicle riding state (0 = on foot).
+	RidingVehicle uint32
+	VehicleSeat   uint32
+	// lastControlInput holds the most recently received real client input for
+	// vehicle control hold-over across low client input rates.
+	lastControlInput protocol.ClientInput
+	lastControlTick  uint32
+
 	// T14 conquest/respawn state.
 	DeathProcessed   bool
 	RespawnReadyTick uint32
@@ -202,6 +210,11 @@ type Room struct {
 	squadRejectLog           []SquadRejectRecord
 	projectiles              []*combat.Projectile
 	nextProjectileID         uint64
+	vehicleEntries           []*vehicleEntry
+	vehicleByID              map[uint32]*vehicleEntry
+	vehicleRejectCounts      map[string]uint64
+	vehicleRejectLog         []VehicleRejectRecord
+	forceVehiclesState       bool
 	pendingEvents            []protocol.Event
 	combatRejectCounts       map[string]uint64
 	combatRejectLog          []RejectRecord
@@ -261,6 +274,7 @@ func New(cfg Config) (*Room, error) {
 		loadoutDirty:            make(map[uint32]bool),
 		loadoutRejected:         make(map[uint32]string),
 		respawnRejectCounts:     make(map[string]uint64),
+		vehicleRejectCounts:     make(map[string]uint64),
 		forceMatchStateByPlayer: make(map[uint32]bool),
 		squad:                   squad.NewManager(normalized.SquadMaxMembers),
 		squadForceByPlayer:      make(map[uint32]bool),
@@ -308,6 +322,7 @@ func New(cfg Config) (*Room, error) {
 	}
 	r.interest = interest
 	r.loadSpawns()
+	r.initVehiclesLocked()
 	r.spawnPlaceholdersLocked()
 	return r, nil
 }
@@ -545,6 +560,14 @@ func (r *Room) Leave(playerID uint32) {
 	if !ok || p.placeholder {
 		return
 	}
+	if p.RidingVehicle != 0 {
+		if v := r.vehicleByID[p.RidingVehicle]; v != nil {
+			r.removeOccupantLocked(v, p, "disconnect")
+		} else {
+			p.RidingVehicle = 0
+			p.VehicleSeat = 0
+		}
+	}
 	team := p.Team
 	wasCaptain := p.IsCaptain
 	r.cleanupSquadOnRemovalLocked(playerID)
@@ -750,6 +773,8 @@ func (r *Room) Step() []Outbound {
 				in := p.pending[0]
 				p.pending = p.pending[1:]
 				p.currentInput = in
+				p.lastControlInput = in
+				p.lastControlTick = r.tick
 				p.LastProcessedSeq = in.Seq
 			} else {
 				p.currentInput = protocol.ClientInput{
@@ -766,6 +791,17 @@ func (r *Room) Step() []Outbound {
 		for _, p := range r.sortedPlayersLocked() {
 			if p.placeholder {
 				continue
+			}
+			if p.RidingVehicle != 0 {
+				if v := r.vehicleByID[p.RidingVehicle]; v != nil && v.Alive && int(p.VehicleSeat) < len(v.Seats) && v.Seats[p.VehicleSeat] == p.ID {
+					r.syncOccupantPoseLocked(p, v, int(p.VehicleSeat))
+				} else {
+					p.RidingVehicle = 0
+					p.VehicleSeat = 0
+				}
+				if p.RidingVehicle != 0 {
+					continue
+				}
 			}
 			if !p.Dead {
 				moveCfg := r.cfg.Move
@@ -788,6 +824,7 @@ func (r *Room) Step() []Outbound {
 	})
 	r.runStageLocked(StageProjectilesVehicles, func() {
 		r.stageProjectilesLocked()
+		r.stageVehiclesLocked()
 	})
 	r.runStageLocked(StageCaptureRules, func() {
 		r.stageRulesLocked()
@@ -866,6 +903,13 @@ func (r *Room) buildOutboundLocked() []Outbound {
 			r.forceMatchState = false
 			r.forceMatchStateByPlayer = make(map[uint32]bool)
 		}
+	}
+	if len(r.vehicleEntries) > 0 && (r.forceVehiclesState || (r.cfg.Vehicles.StateInterval > 0 && r.tick%r.cfg.Vehicles.StateInterval == 0)) {
+		stateFrame := protocol.EncodeVehiclesState(r.vehicleStateMessageLocked())
+		for _, p := range real {
+			frames = append(frames, Outbound{PlayerID: p.ID, Data: stateFrame, Reliable: true})
+		}
+		r.forceVehiclesState = false
 	}
 	for _, p := range real {
 		if !r.loadoutDirty[p.ID] {
@@ -1117,6 +1161,8 @@ func (r *Room) Digest() string {
 			h.Write([]byte{0})
 		}
 		writeU32(uint32(len(p.pending)))
+		writeU32(p.RidingVehicle)
+		writeU32(p.VehicleSeat)
 		h.Write([]byte{p.Health, p.Armor})
 		if p.Dead {
 			h.Write([]byte{1})
@@ -1279,6 +1325,32 @@ func (r *Room) Digest() string {
 		writeF64(ev.DirZ)
 		h.Write([]byte(ev.Text))
 		h.Write([]byte{0})
+	}
+	writeU32(uint32(len(r.vehicleEntries)))
+	for _, v := range r.sortedVehiclesLocked() {
+		writeU32(v.ID)
+		h.Write([]byte(v.SpawnID))
+		h.Write([]byte{0})
+		h.Write([]byte(v.Def.Type))
+		h.Write([]byte{0})
+		h.Write([]byte{byte(v.Team)})
+		if v.Alive {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		for k := 0; k < 3; k++ {
+			writeF64(v.State.Pos[k])
+		}
+		writeF64(v.State.Yaw)
+		writeF64(v.State.Speed)
+		writeU32(uint32(v.Health))
+		writeU32(v.RespawnTick)
+		writeU32(v.CooldownTicks)
+		writeU32(uint32(len(v.Seats)))
+		for _, occupant := range v.Seats {
+			writeU32(occupant)
+		}
 	}
 	if r.destruction != nil {
 		d := r.destruction.Digest()

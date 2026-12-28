@@ -14,13 +14,17 @@ import {
   decodeSnapshot,
   decodeSnapshotHeader,
   decodeSquadState,
+  decodeVehiclesState,
   encodeHandshake,
   encodeInput,
   encodeLoadoutRequest,
   encodeRespawnRequest,
   encodeSnapshotAck,
   encodeSquadRequest,
+  encodeVehicleCommand,
   SnapshotAckFlags,
+  SEAT_AUTO,
+  VehicleAction,
   type AuthorityState,
   type ClientInput,
   type DestructionState,
@@ -29,6 +33,8 @@ import {
   type MatchState,
   type Snapshot,
   type SquadState,
+  type VehicleCommand,
+  type VehiclesState,
 } from '../protocol';
 import { CombatEffects, type CombatEffectsState } from '../combat/effects';
 import {
@@ -49,6 +55,15 @@ import { loadDefaultCollisionWorld } from './default-world';
 import { FIXED_DT, type MoveConfig, type PlayerMoveState } from './movement';
 import { MovementPredictor } from './predictor';
 import { EventFeed, type FeedEntry } from './event-feed';
+import {
+  findLocalVehicle,
+  findNearVehicle,
+  nextFreeSeat,
+  summarizeLocalVehicle,
+  vehicleTypeLabel,
+  type LocalVehicleSummary,
+  type NearVehicleSummary,
+} from './vehicle-state';
 
 export type GameSessionStatus = 'idle' | 'connecting' | 'connected' | 'closed' | 'error';
 
@@ -78,6 +93,10 @@ export interface GameSessionDebug {
   feed: FeedEntry[];
   audio?: SoundEventRouterDebug;
   roomId: string;
+  vehicles?: VehiclesState | null;
+  localVehicle?: LocalVehicleSummary | null;
+  nearVehicle?: NearVehicleSummary | null;
+  vehicleNotice?: string | null;
 }
 
 export interface SquadDeniedInfo {
@@ -165,6 +184,9 @@ export class GameSession {
   private keyboardAttached = false;
   private debugInstalled = false;
   private snapshotListeners = new Set<(snapshot: Snapshot) => void>();
+  private vehiclesState: VehiclesState | null = null;
+  private vehicleListeners = new Set<(state: VehiclesState) => void>();
+  private vehicleNotice: string | null = null;
   private destructionKeyframe: DestructionState | null = null;
   private destructionStateListeners = new Set<(state: DestructionState) => void>();
   private destructionEventListeners = new Set<(ev: Event) => void>();
@@ -211,6 +233,8 @@ export class GameSession {
     this.squadState = null;
     this.squadDenied = null;
     this.feed.reset();
+    this.vehiclesState = null;
+    this.vehicleNotice = null;
     return new Promise<void>((resolve, reject) => {
       this.connectResolve = resolve;
       this.connectReject = reject;
@@ -351,6 +375,76 @@ export class GameSession {
     return this.matchState;
   }
 
+  /** 最近一次服务器下发的载具状态（无则为 null）。 */
+  getVehiclesState(): VehiclesState | null {
+    return this.vehiclesState;
+  }
+
+  /** 订阅载具状态帧（用于客户端插值渲染）。 */
+  onVehicles(listener: (state: VehiclesState) => void): () => void {
+    this.vehicleListeners.add(listener);
+    return () => {
+      this.vehicleListeners.delete(listener);
+    };
+  }
+
+  /** 发送载具命令（进入/离开/切座）；服务器裁决并广播状态/事件。 */
+  requestVehicleCommand(command: VehicleCommand): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    if (command.action > VehicleAction.SwitchSeat) return false;
+    try {
+      this.ws.send(sendableBytes(encodeVehicleCommand(command)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  requestVehicleEnter(vehicleId: number, seat: number = SEAT_AUTO): boolean {
+    return this.requestVehicleCommand({ action: VehicleAction.Enter, vehicleId, seat });
+  }
+
+  requestVehicleExit(vehicleId = 0): boolean {
+    return this.requestVehicleCommand({ action: VehicleAction.Exit, vehicleId, seat: 0 });
+  }
+
+  requestVehicleSwitchSeat(vehicleId: number, seat: number): boolean {
+    return this.requestVehicleCommand({ action: VehicleAction.SwitchSeat, vehicleId, seat });
+  }
+
+  /** Enter the nearest alive vehicle within interaction range (E / prompt). */
+  requestEnterNearestVehicle(): boolean {
+    const playerId = this.predictor.playerId;
+    if (findLocalVehicle(this.vehiclesState, playerId)) return false;
+    const disp = this.predictor.hasAuthority ? this.predictor.getDisplayState() : null;
+    const pos = disp?.pos ?? this.lastAuthority?.pos ?? null;
+    const near = findNearVehicle(this.vehiclesState, pos, playerId);
+    if (!near) return false;
+    return this.requestVehicleEnter(near.vehicleId, SEAT_AUTO);
+  }
+
+  /** Cycle to the next free seat in the current vehicle (Q). */
+  requestCycleSeat(): boolean {
+    const playerId = this.predictor.playerId;
+    const found = findLocalVehicle(this.vehiclesState, playerId);
+    if (!found) return false;
+    const target = nextFreeSeat(found.vehicle, found.seat);
+    if (target === null) return false;
+    return this.requestVehicleSwitchSeat(found.vehicle.id, target);
+  }
+
+  /** Switch to a specific seat (digits 1..6). */
+  requestSeat(seat: number): boolean {
+    const playerId = this.predictor.playerId;
+    const found = findLocalVehicle(this.vehiclesState, playerId);
+    if (!found) return false;
+    if (seat < 0 || seat >= (found.vehicle.seatCount || 0)) {
+      return false;
+    }
+    if (seat === found.seat) return false;
+    return this.requestVehicleSwitchSeat(found.vehicle.id, seat);
+  }
+
   /** 最近一次服务器下发的个性化配装状态（无则为 null）。 */
   getLoadoutState(): LoadoutState | null {
     return this.loadoutState;
@@ -466,6 +560,14 @@ export class GameSession {
       feed: this.feed.getEntries(),
       audio: this.audioRouter.getDebugState(),
       roomId: this.roomId,
+      vehicles: this.vehiclesState,
+      localVehicle: summarizeLocalVehicle(this.vehiclesState, this.predictor.playerId),
+      nearVehicle: findNearVehicle(
+        this.vehiclesState,
+        disp ? disp.pos : this.lastAuthority?.pos ?? null,
+        this.predictor.playerId,
+      ),
+      vehicleNotice: this.vehicleNotice,
     };
   }
 
@@ -529,6 +631,18 @@ export class GameSession {
         this.matchState = decodeMatchState(data);
         break;
       }
+      case MessageType.VehiclesState: {
+        const state = decodeVehiclesState(data);
+        this.vehiclesState = state;
+        for (const listener of Array.from(this.vehicleListeners)) {
+          try {
+            listener(state);
+          } catch {
+            // 渲染订阅者异常不应中断网络循环。
+          }
+        }
+        break;
+      }
       case MessageType.LoadoutState: {
         const state = decodeLoadoutState(data);
         this.loadoutState = state;
@@ -586,6 +700,7 @@ export class GameSession {
           this.suppressServerSound = false;
         }
         this.feed.apply(ev, localId);
+        this.applyVehicleEventNotice(ev);
         break;
       }
       case MessageType.DestructionState: {
@@ -605,6 +720,39 @@ export class GameSession {
         this.fail(`server error ${em.code}: ${em.message}`);
         break;
       }
+      default:
+        break;
+    }
+  }
+
+  private applyVehicleEventNotice(ev: ReturnType<typeof decodeEvent>): void {
+    const localId = this.predictor.playerId;
+    if (localId <= 0) return;
+    switch (ev.kind) {
+      case EventKind.VehicleEntered:
+        if (ev.actorId === localId) {
+          this.vehicleNotice = `已进入${vehicleTypeLabel(ev.text)} · 座位 ${ev.param1 + 1}`;
+        }
+        break;
+      case EventKind.VehicleExited:
+        if (ev.actorId === localId) {
+          this.vehicleNotice =
+            ev.text === 'destroyed' ? '载具被摧毁，已自动下车' : '已离开载具';
+        }
+        break;
+      case EventKind.VehicleSeatChanged:
+        if (ev.actorId === localId) {
+          this.vehicleNotice = `已切换到座位 ${ev.param2 + 1}`;
+        }
+        break;
+      case EventKind.VehicleDenied:
+        if (ev.actorId === localId) {
+          this.vehicleNotice = `载具操作被拒绝：${vehicleDenyReasonLabel(ev.text)}`;
+        }
+        break;
+      case EventKind.VehicleDestroyed:
+        this.vehicleNotice = '载具已被摧毁';
+        break;
       default:
         break;
     }
@@ -712,9 +860,30 @@ export class GameSession {
           pitch: this.input.pitch,
           buttons: this.input.buttons,
         };
-        const firePressed =
-          (input.buttons & Button.Fire) !== 0 && (this.prevButtons & Button.Fire) === 0;
+        const prevButtons = this.prevButtons;
+        const firePressed = (input.buttons & Button.Fire) !== 0 && (prevButtons & Button.Fire) === 0;
+        const interactPressed =
+          (input.buttons & Button.Interact) !== 0 && (prevButtons & Button.Interact) === 0;
+        const switchPressed =
+          (input.buttons & Button.SwitchWeapon) !== 0 &&
+          (prevButtons & Button.SwitchWeapon) === 0;
+        const slot1Pressed =
+          (input.buttons & Button.WeaponSlot1) !== 0 &&
+          (prevButtons & Button.WeaponSlot1) === 0;
+        const slot2Pressed =
+          (input.buttons & Button.WeaponSlot2) !== 0 &&
+          (prevButtons & Button.WeaponSlot2) === 0;
         this.prevButtons = input.buttons;
+        const riding = this.predictor.isRiding;
+        if (interactPressed) {
+          if (riding) this.requestVehicleExit();
+          else this.requestEnterNearestVehicle();
+        }
+        if (riding) {
+          if (switchPressed) this.requestCycleSeat();
+          if (slot1Pressed) this.requestSeat(0);
+          if (slot2Pressed) this.requestSeat(1);
+        }
         if (firePressed && !this.combat.getState().hud.dead) {
           const st = this.predictor.getDisplayState();
           const cp = Math.cos(input.pitch);
@@ -787,9 +956,11 @@ export class GameSession {
     if (k.has('ShiftLeft') || k.has('ShiftRight')) buttons |= Button.Sprint;
     if (k.has('Space')) buttons |= Button.Jump;
     if (k.has('KeyR')) buttons |= Button.Reload;
-    if (k.has('KeyQ')) buttons |= Button.SwitchWeapon;
-    if (k.has('Digit1')) buttons |= Button.WeaponSlot1;
-    if (k.has('Digit2')) buttons |= Button.WeaponSlot2;
+    if (!this.predictor.isRiding) {
+      if (k.has('KeyQ')) buttons |= Button.SwitchWeapon;
+      if (k.has('Digit1')) buttons |= Button.WeaponSlot1;
+      if (k.has('Digit2')) buttons |= Button.WeaponSlot2;
+    }
     buttons |= this.mouseButtons;
     // Virtual input is additive so tests/automation can drive movement and
     // firing without relying on real keyboard/mouse hardware events.
@@ -834,6 +1005,19 @@ export class GameSession {
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     this.keys.add(event.code);
     if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
+    if (event.repeat) return;
+    if (event.code === 'KeyE') {
+      if (this.predictor.isRiding) this.requestVehicleExit();
+      else this.requestEnterNearestVehicle();
+      return;
+    }
+    if (this.predictor.isRiding) {
+      if (event.code === 'KeyQ') {
+        this.requestCycleSeat();
+      } else if (/^Digit[1-6]$/.test(event.code)) {
+        this.requestSeat(Number(event.code.slice(5)) - 1);
+      }
+    }
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
@@ -919,5 +1103,34 @@ export class GameSession {
     };
     if (w.__netDebug?.session === this) delete w.__netDebug;
     this.debugInstalled = false;
+  }
+}
+
+function vehicleDenyReasonLabel(reason: string): string {
+  switch (reason) {
+    case 'vehicle_full':
+      return '座位已满';
+    case 'seat_occupied':
+      return '座位已被占用';
+    case 'invalid_seat':
+      return '无效座位';
+    case 'too_far':
+      return '距离过远';
+    case 'invalid_vehicle':
+      return '无效载具';
+    case 'destroyed':
+      return '载具已摧毁';
+    case 'already_riding':
+      return '已在载具内';
+    case 'not_in_vehicle':
+      return '未乘坐载具';
+    case 'same_seat':
+      return '已是该座位';
+    case 'dead':
+      return '阵亡状态';
+    case 'no_free_seat':
+      return '没有空座';
+    default:
+      return reason || '未知原因';
   }
 }

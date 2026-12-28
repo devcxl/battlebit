@@ -122,6 +122,11 @@ func (c *Client) SendSquadRequest(ctx context.Context, req protocol.SquadRequest
 	return c.tr.SendReliable(ctx, protocol.EncodeSquadRequest(req))
 }
 
+// SendVehicleCommand requests a vehicle enter/exit/seat switch (T30).
+func (c *Client) SendVehicleCommand(ctx context.Context, cmd protocol.VehicleCommand) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeVehicleCommand(cmd))
+}
+
 // SendReliable sends a raw protocol frame on the reliable channel.
 func (c *Client) SendReliable(ctx context.Context, frame []byte) error {
 	return c.tr.SendReliable(ctx, frame)

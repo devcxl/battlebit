@@ -19,6 +19,8 @@ export enum MessageType {
   LoadoutState = 14,
   SquadState = 15,
   SquadRequest = 16,
+  VehiclesState = 17,
+  VehicleCommand = 18,
 }
 
 export enum ErrorCode {

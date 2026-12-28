@@ -39,6 +39,9 @@ const (
 	// T27 append-only squad state/request messages (after T17 numbering).
 	MessageSquadState   MessageType = 15
 	MessageSquadRequest MessageType = 16
+	// T30 append-only vehicle state/command messages (17/18 after T17/T27).
+	MessageVehiclesState  MessageType = 17
+	MessageVehicleCommand MessageType = 18
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

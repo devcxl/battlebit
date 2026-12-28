@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "mapId": "training-400m",
-  "sourceHash": "c0946e444aca31cd3f0d052067c3d8b43692baba718a1e78de1ec835cff0815b",
-  "contentHash": "30c1edd3fcc7825556ae15b8e3a89d238e8525481b71e54d9c65c47f6317c988",
+  "sourceHash": "ad229a0e54f39aa7acc8605b888192ea59fa857f45e8c1fd1c86b7570599c66f",
+  "contentHash": "dad204a8ab744997eed62986ae3c827725c3cde1f708c6f2cd1e9b1644f3159f",
   "terrain": {
     "size": 400,
     "resolution": 2,
@@ -40991,5 +40991,30 @@
       ]
     }
   ],
-  "vehicleSpawns": []
+  "vehicleSpawns": [
+    {
+      "id": "blue-truck-1",
+      "team": "blue",
+      "vehicle": "truck",
+      "position": [
+        -145,
+        0,
+        -150
+      ],
+      "yawDeg": 90,
+      "cooldownSeconds": 180
+    },
+    {
+      "id": "red-truck-1",
+      "team": "red",
+      "vehicle": "truck",
+      "position": [
+        145,
+        0,
+        150
+      ],
+      "yawDeg": 270,
+      "cooldownSeconds": 180
+    }
+  ]
 }

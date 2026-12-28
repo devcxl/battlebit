@@ -99,6 +99,14 @@ const (
 	EventSquadLeft          EventKind = 23
 	EventSquadLeaderChanged EventKind = 24
 	EventSquadRequestDenied EventKind = 25
+	// T30 vehicle events (append-only numbering after T17/T27).
+	EventVehicleEntered     EventKind = 26
+	EventVehicleExited      EventKind = 27
+	EventVehicleSeatChanged EventKind = 28
+	EventVehicleDamaged     EventKind = 29
+	EventVehicleDestroyed   EventKind = 30
+	EventVehicleDenied      EventKind = 31
+	EventVehicleSpawned     EventKind = 32
 )
 
 // Event is a reliable event/control message.

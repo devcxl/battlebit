@@ -845,6 +845,86 @@
         "squadId": "blue-1"
       },
       "encodedHex": "1008021206626c75652d31"
+    },
+    {
+      "name": "vehicles_state",
+      "kind": "vehicles_state",
+      "value": {
+        "tick": 900,
+        "vehicles": [
+          {
+            "id": 1,
+            "type": "truck",
+            "team": 1,
+            "posX": -140,
+            "posY": 0.5,
+            "posZ": -140,
+            "yaw": 1.5707963267948966,
+            "speed": 6.5,
+            "health": 280,
+            "maxHealth": 300,
+            "alive": true,
+            "seats": [
+              {
+                "seat": 0,
+                "playerId": 7
+              },
+              {
+                "seat": 2,
+                "playerId": 42
+              }
+            ],
+            "seatCount": 6
+          },
+          {
+            "id": 2,
+            "type": "truck",
+            "team": 2,
+            "posX": 140,
+            "posY": 0,
+            "posZ": 140,
+            "yaw": -1.5707963267948966,
+            "speed": 0,
+            "health": 0,
+            "maxHealth": 300,
+            "alive": false,
+            "seats": [],
+            "seatCount": 6
+          }
+        ]
+      },
+      "encodedHex": "11088407124c08011205747275636b18012100000000008061c029000000000000e03f3100000000008061c039182d4454fb21f93f410000000000001a4048980250ac0258016202100762040802102a6806122b08021205747275636b180221000000000080614031000000000080614039182d4454fb21f9bf50ac026806"
+    },
+    {
+      "name": "vehicle_command",
+      "kind": "vehicle_command",
+      "value": {
+        "action": 0,
+        "vehicleId": 1,
+        "seat": 4294967295
+      },
+      "encodedHex": "12100118ffffffff0f"
+    },
+    {
+      "name": "event_vehicle_entered",
+      "kind": "event",
+      "value": {
+        "kind": 26,
+        "tick": 901,
+        "actorId": 7,
+        "targetId": 1,
+        "text": "truck",
+        "param1": 0,
+        "param2": 0,
+        "value": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04081a108507180720012a05747275636b"
     }
   ]
 }

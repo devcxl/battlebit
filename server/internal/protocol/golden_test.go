@@ -276,6 +276,29 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		},
 	}
 	squadRequest := SquadRequest{Action: SquadActionJoin, SquadID: "blue-1"}
+	vehiclesState := VehiclesState{
+		Tick: 900,
+		Vehicles: []VehicleState{
+			{
+				ID: 1, Type: "truck", Team: 1,
+				PosX: -140, PosY: 0.5, PosZ: -140,
+				Yaw: 1.5707963267948966, Speed: 6.5,
+				Health: 280, MaxHealth: 300, Alive: true,
+				Seats: []VehicleSeat{{Seat: 0, PlayerID: 7}, {Seat: 2, PlayerID: 42}}, SeatCount: 6,
+			},
+			{
+				ID: 2, Type: "truck", Team: 2,
+				PosX: 140, PosY: 0, PosZ: 140,
+				Yaw: -1.5707963267948966, Speed: 0,
+				Health: 0, MaxHealth: 300, Alive: false, Seats: []VehicleSeat{}, SeatCount: 6,
+			},
+		},
+	}
+	vehicleCommand := VehicleCommand{Action: VehicleActionEnter, VehicleID: 1, Seat: SeatAuto}
+	eventVehicleEntered := Event{
+		Kind: EventVehicleEntered, Tick: 901, ActorID: 7, TargetID: 1,
+		Text: "truck", Param1: 0,
+	}
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
@@ -315,6 +338,9 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "destruction_state", Kind: "destruction_state", Value: mustRaw(t, goldenDestructionValueFrom(destructionState)), EncodedHex: hex.EncodeToString(destructionBytes)},
 		{Name: "squad_state", Kind: "squad_state", Value: mustRaw(t, squadState), EncodedHex: hex.EncodeToString(EncodeSquadState(squadState))},
 		{Name: "squad_request", Kind: "squad_request", Value: mustRaw(t, squadRequest), EncodedHex: hex.EncodeToString(EncodeSquadRequest(squadRequest))},
+		{Name: "vehicles_state", Kind: "vehicles_state", Value: mustRaw(t, vehiclesState), EncodedHex: hex.EncodeToString(EncodeVehiclesState(vehiclesState))},
+		{Name: "vehicle_command", Kind: "vehicle_command", Value: mustRaw(t, vehicleCommand), EncodedHex: hex.EncodeToString(EncodeVehicleCommand(vehicleCommand))},
+		{Name: "event_vehicle_entered", Kind: "event", Value: mustRaw(t, eventVehicleEntered), EncodedHex: hex.EncodeToString(EncodeEvent(eventVehicleEntered))},
 	}
 }
 
@@ -685,6 +711,36 @@ func TestGoldenVectors(t *testing.T) {
 				if got := EncodeSquadRequest(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
+			case "vehicles_state":
+				var v VehiclesState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeVehiclesState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeVehiclesState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertVehiclesStateEqual(t, dec, v)
+				if got := EncodeVehiclesState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "vehicle_command":
+				var v VehicleCommand
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeVehicleCommand(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeVehicleCommand(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded vehicle command = %+v, want %+v", dec, v)
+				}
+				if got := EncodeVehicleCommand(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
 			case "destruction_state":
 				var gv goldenDestructionValue
 				mustUnmarshal(t, vec.Value, &gv)
@@ -881,6 +937,30 @@ func assertDestructionStateEqual(t *testing.T, got, want DestructionState) {
 			!approx(g.MinX, w.MinX) || !approx(g.MinY, w.MinY) || !approx(g.MinZ, w.MinZ) ||
 			!approx(g.MaxX, w.MaxX) || !approx(g.MaxY, w.MaxY) || !approx(g.MaxZ, w.MaxZ) {
 			t.Fatalf("destruction rubble[%d] = %+v, want %+v", i, g, w)
+		}
+	}
+}
+
+func assertVehiclesStateEqual(t *testing.T, got, want VehiclesState) {
+	t.Helper()
+	if got.Tick != want.Tick || len(got.Vehicles) != len(want.Vehicles) {
+		t.Fatalf("vehicles state header = %+v, want %+v", got, want)
+	}
+	for i := range want.Vehicles {
+		g, w := got.Vehicles[i], want.Vehicles[i]
+		if g.ID != w.ID || g.Type != w.Type || g.Team != w.Team ||
+			g.Health != w.Health || g.MaxHealth != w.MaxHealth || g.Alive != w.Alive || g.SeatCount != w.SeatCount ||
+			!approx(g.PosX, w.PosX) || !approx(g.PosY, w.PosY) || !approx(g.PosZ, w.PosZ) ||
+			!approx(g.Yaw, w.Yaw) || !approx(g.Speed, w.Speed) {
+			t.Fatalf("vehicle[%d] = %+v, want %+v", i, g, w)
+		}
+		if len(g.Seats) != len(w.Seats) {
+			t.Fatalf("vehicle[%d] seats = %+v, want %+v", i, g.Seats, w.Seats)
+		}
+		for j := range w.Seats {
+			if g.Seats[j] != w.Seats[j] {
+				t.Fatalf("vehicle[%d] seat[%d] = %+v, want %+v", i, j, g.Seats[j], w.Seats[j])
+			}
 		}
 	}
 }

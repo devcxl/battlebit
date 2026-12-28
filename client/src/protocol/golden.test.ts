@@ -51,6 +51,12 @@ import {
   encodeSquadRequest,
   type SquadState,
   type SquadRequest,
+  decodeVehiclesState,
+  encodeVehiclesState,
+  decodeVehicleCommand,
+  encodeVehicleCommand,
+  type VehiclesState,
+  type VehicleCommand,
 } from './index';
 
 interface GoldenVector {
@@ -327,6 +333,40 @@ describe('shared protocol golden vectors', () => {
             expectApprox(g.maxZ, w.maxZ, `rubble[${i}].maxZ`);
           }
           expect(bytesToHex(encodeDestructionState(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'vehicles_state': {
+          const v = vec.value as VehiclesState;
+          expect(bytesToHex(encodeVehiclesState(v))).toBe(vec.encodedHex);
+          const dec = decodeVehiclesState(wantBytes);
+          expect(dec.tick).toBe(v.tick);
+          expect(dec.vehicles.length).toBe(v.vehicles.length);
+          for (let i = 0; i < v.vehicles.length; i += 1) {
+            const g = dec.vehicles[i];
+            const w = v.vehicles[i];
+            expect(g.id).toBe(w.id);
+            expect(g.type).toBe(w.type);
+            expect(g.team).toBe(w.team);
+            expect(g.health).toBe(w.health);
+            expect(g.maxHealth).toBe(w.maxHealth);
+            expect(g.alive).toBe(w.alive);
+            expect(g.seatCount).toBe(w.seatCount);
+            expectApprox(g.posX, w.posX, `vehicle[${i}].posX`);
+            expectApprox(g.posY, w.posY, `vehicle[${i}].posY`);
+            expectApprox(g.posZ, w.posZ, `vehicle[${i}].posZ`);
+            expectApprox(g.yaw, w.yaw, `vehicle[${i}].yaw`);
+            expectApprox(g.speed, w.speed, `vehicle[${i}].speed`);
+            expect(g.seats).toEqual(w.seats);
+          }
+          expect(bytesToHex(encodeVehiclesState(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'vehicle_command': {
+          const v = vec.value as VehicleCommand;
+          expect(bytesToHex(encodeVehicleCommand(v))).toBe(vec.encodedHex);
+          const dec = decodeVehicleCommand(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeVehicleCommand(dec))).toBe(vec.encodedHex);
           break;
         }
         default:

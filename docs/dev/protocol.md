@@ -81,6 +81,8 @@
 | 14 | `LoadoutState` | Protobuf | S → C（按玩家个性化） | 可靠流（加入/请求/重生时） |
 | 15 | `SquadState` | Protobuf | S → C（按玩家个性化） | 可靠流（默认 10Hz + 成员变化强制） |
 | 16 | `SquadRequest` | Protobuf | C → S | 可靠流 |
+| 17 | `VehiclesState` | Protobuf | S → C | 可靠流（默认 10Hz + 变化强制，T30） |
+| 18 | `VehicleCommand` | Protobuf | C → S | 可靠流（T30 上下车/切座请求） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -157,6 +159,7 @@ per entity (232 bit):
 | 3 | `ADS` | 服务器权威开镜状态 |
 | 4 | `Reloading` | 正在换弹 |
 | 5 | `Switching` | 正在切枪 |
+| 6 | `Riding` | T30：正在乘坐载具（位置由座位权威驱动，客户端移动预测禁用） |
 
 ### 4.3 `AuthorityState`（类型 7，仅本地玩家，35 字节 = 280 bit）
 
@@ -294,6 +297,13 @@ per updated entity:
 | 23 | SquadLeft（T27） |
 | 24 | SquadLeaderChanged（T27） |
 | 25 | SquadRequestDenied（T27） |
+| 26 | VehicleEntered（T30） |
+| 27 | VehicleExited（T30） |
+| 28 | VehicleSeatChanged（T30） |
+| 29 | VehicleDamaged（T30） |
+| 30 | VehicleDestroyed（T30） |
+| 31 | VehicleDenied（T30） |
+| 32 | VehicleSpawned（T30） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
@@ -477,3 +487,24 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 - WebTransport datagram：一个 datagram 承载一帧完整协议消息，无长度前缀。
 - 心跳：空载荷帧（WebTransport 空 datagram / WebSocket 空二进制消息 / 可靠流长度 0），服务端按间隔发送、客户端回空心跳；任意入站帧刷新空闲计时。网关默认限制（可配置）为可靠/WS 单帧 4096B、datagram 1024B、每连接 240 突发/120 条每秒、握手超时 5s、心跳 5s、空闲超时 30s。
 - 连接建立首帧必须为 `Handshake`（WebTransport 在首条可靠双向流上，WebSocket 为首条二进制消息）；版本不匹配回 `HandshakeAck{errorCode=1}`，令牌校验失败回 `HandshakeAck{errorCode=2}` 后关闭。详见 `docs/dev/gateway.md`。
+
+### 5.10 `VehiclesState`（类型 17，Protobuf，S → C，T30）
+
+服务端权威载具状态（默认每 6 tick = 10Hz + 加入/命令/伤害/摧毁/重生强制下发），可靠广播。字段按编号升序、默认值省略：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `tick` | 1 | uint32 | 状态对应服务器 tick |
+| `vehicles` | 2 | repeated `VehicleState` | 全部载具（含已摧毁） |
+
+嵌套 `VehicleState`：`1 id uint32`、`2 type string`（`truck`/`apc`/`helicopter`）、`3 team uint32`（1 蓝/2 红）、`4..6 posX/posY/posZ double`、`7 yaw double`、`8 speed double`（带符号前进速度 m/s）、`9 health uint32`、`10 maxHealth uint32`、`11 alive bool`、`12 seats repeated VehicleSeat`、`13 seatCount uint32`。嵌套 `VehicleSeat`：`1 seat uint32`、`2 playerId uint32`（仅列已占用座位）。
+
+### 5.11 `VehicleCommand`（类型 18，Protobuf，C → S，T30）
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `action` | 1 | uint32 | 0=Enter、1=Exit、2=SwitchSeat |
+| `vehicleId` | 2 | uint32 | 目标载具 id（SwitchSeat 可传 0 表示当前载具） |
+| `seat` | 3 | uint32 | 座位号（0 起；`0xFFFFFFFF`=SeatAuto 自动选空座/下一空座） |
+
+服务端由房间 `RequestVehicleCommand` 裁决；拒绝（满员/占座/非法座位/距离过远/死亡/未乘车等）通过 `EventVehicleDenied` + 房间审计记录，不改变连接错误码。事件字段：`VehicleEntered`（actor=玩家、target=载具、text=类型、param1=座位）、`VehicleExited`（text=`exit`/`dead`/`disconnect`/`destroyed`）、`VehicleSeatChanged`（param1=原座位、param2=新座位）、`VehicleDamaged`（actor=攻击者、target=载具、text=来源、value/param1=最终伤害）、`VehicleDestroyed`（param1=最大血量、value=原始伤害）、`VehicleDenied`（text=原因、param1=座位、param2=动作）、`VehicleSpawned`（target=载具、text=刷点 id、param1=座位数、param2=队伍）。详见 `docs/dev/vehicles.md`。
