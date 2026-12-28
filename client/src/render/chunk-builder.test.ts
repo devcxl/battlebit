@@ -1,5 +1,12 @@
 import * as THREE from 'three';
-import { buildWorld, disposeBuiltWorld, trianglesOf } from './chunk-builder';
+import {
+  buildWorld,
+  disposeBuiltWorld,
+  trianglesOf,
+  updateTerrainLod,
+  LARGE_MAP_CHUNK_THRESHOLD,
+  TERRAIN_TILE_CHUNK_SPAN,
+} from './chunk-builder';
 import { loadDefaultWorldPackage } from './world-loader';
 import { loadWorldPackageById } from './map-registry';
 import { computeFrameStats, RENDER_BUDGET } from './stats';
@@ -175,17 +182,35 @@ describe('chunk-builder', () => {
     }
   });
 
-  it('builds the 2km map with 256 128m chunks, render decimation and instancing', async () => {
+  it('builds the 2km map with 256 logical chunks, terrain tiles/LOD and global batching', async () => {
     const pkg = await loadWorldPackageById('saltline-2km');
     const world = buildWorld(pkg);
     try {
+      expect(pkg.chunks.length).toBeGreaterThan(LARGE_MAP_CHUNK_THRESHOLD);
       expect(world.chunks).toHaveLength(256);
       expect(world.totals.chunks).toBe(256);
-      expect(world.totals.terrainMeshes).toBe(256);
+
+      // 大图地形按 4x4 chunk 合并为 16 个 tile，每个 tile 3 档 LOD；draw call 由 256 降到 16。
+      expect(TERRAIN_TILE_CHUNK_SPAN).toBe(4);
+      expect(world.totals.terrainMeshes).toBe(16);
+      expect(world.terrainTiles).toHaveLength(16);
+      for (const tile of world.terrainTiles) {
+        expect(tile.levels).toHaveLength(3);
+        expect(tile.levels[0].triangles).toBeGreaterThan(tile.levels[1].triangles);
+        expect(tile.levels[1].triangles).toBeGreaterThan(tile.levels[2].triangles);
+        expect(tile.levels[0].mesh.userData.kind).toBe('terrain');
+      }
+
+      // 跨 chunk 全局合批：静态/可破坏按材质各 1 mesh；纯静态重复 prefab 全局实例化。
+      expect(world.totals.staticMeshes).toBeGreaterThan(0);
+      expect(world.totals.staticMeshes).toBeLessThanOrEqual(4);
+      expect(world.totals.destructibleMeshes).toBeGreaterThan(0);
+      expect(world.totals.destructibleMeshes).toBeLessThanOrEqual(4);
       expect(world.totals.instancedMeshes).toBeGreaterThan(0);
+      expect(world.totals.instancedMeshes).toBeLessThanOrEqual(2);
       expect(world.totals.triangles).toBeLessThan(RENDER_BUDGET.maxTriangles);
 
-      // 每个 chunk 每材质至多 1 个静态/可破坏合批 mesh，重复 prefab 走 InstancedMesh。
+      // 每个 chunk 仍满足每材质至多 1 个静态/可破坏合批 mesh（大图为空，全局 mesh 负责渲染）。
       for (const chunk of world.chunks) {
         for (const list of [chunk.staticMeshes, chunk.destructibleMeshes]) {
           const byMaterial = new Map<string, number>();
@@ -197,25 +222,44 @@ describe('chunk-builder', () => {
         }
       }
 
-      // renderResolution=4 => 每 chunk 32x32 格（2048 三角形），角块精确裁剪到 [-1024,-896]。
-      const corner = world.chunks.find((c) => c.id === '-8_-8')!;
-      expect(corner.terrainMesh).not.toBeNull();
-      const box = corner.terrainMesh!.geometry.boundingBox!;
+      // 地形 tile 角块精确裁剪到 [-1024,-512]（4x4 chunk），LOD0 32,768 三角形。
+      const cornerTile = world.terrainTiles.find((t) => t.id === '-2_-2')!;
+      expect(cornerTile).toBeDefined();
+      const lod0Mesh = cornerTile.levels[0].mesh;
+      const box = lod0Mesh.geometry.boundingBox!;
       expect(box.min.x).toBeCloseTo(-1024);
-      expect(box.max.x).toBeCloseTo(-896);
+      expect(box.max.x).toBeCloseTo(-512);
       expect(box.min.z).toBeCloseTo(-1024);
-      expect(box.max.z).toBeCloseTo(-896);
-      expect(trianglesOf(corner.terrainMesh!.geometry)).toBe(2048);
+      expect(box.max.z).toBeCloseTo(-512);
+      expect(trianglesOf(lod0Mesh.geometry)).toBe(32768);
+      expect(trianglesOf(cornerTile.levels[2].mesh.geometry)).toBe(2048);
 
-      // 全图鸟瞰仍在 600k 三角形预算内（renderResolution 降采样：256*2048=524288）。
+      // 全图鸟瞰经地形 LOD 后大幅低于 600k 三角形 / 400 draw calls 预算。
       const overview = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 6000);
       overview.position.set(0, 2048 * 0.475, 2048 * 0.8);
       overview.lookAt(0, 0, 0);
       const stats = computeFrameStats(world, overview);
       expect(stats.chunks.visible).toBeGreaterThan(0);
-      expect(stats.triangles).toBeLessThan(RENDER_BUDGET.maxTriangles);
-      expect(stats.drawCalls).toBeLessThan(RENDER_BUDGET.maxDrawCalls);
+      expect(stats.triangles).toBeLessThan(120_000);
+      expect(stats.drawCalls).toBeLessThan(120);
       expect(stats.budget.withinBudget).toBe(true);
+      // 鸟瞰距离下全部使用最粗 LOD
+      for (const tile of world.terrainTiles) {
+        expect(tile.levels[0].mesh.visible).toBe(false);
+        expect(tile.levels[2].mesh.visible).toBe(true);
+      }
+
+      // 近地机位：相机所在 tile 使用 LOD0，远处 tile 使用 LOD2。
+      const ground = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 6000);
+      ground.position.set(-768, 20, -768);
+      ground.lookAt(-768, 0, -900);
+      updateTerrainLod(world, ground);
+      const nearTile = world.terrainTiles.find((t) => t.id === '-2_-2')!;
+      const farTile = world.terrainTiles.find((t) => t.id === '1_1')!;
+      expect(nearTile.levels[0].mesh.visible).toBe(true);
+      expect(nearTile.levels[2].mesh.visible).toBe(false);
+      expect(farTile.levels[2].mesh.visible).toBe(true);
+      expect(farTile.levels[0].mesh.visible).toBe(false);
     } finally {
       disposeBuiltWorld(world);
     }

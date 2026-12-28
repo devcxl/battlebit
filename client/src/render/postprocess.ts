@@ -40,6 +40,8 @@ export interface PostProcessPassOptions {
   height: number;
   pixelRatio: number;
   bloom?: boolean;
+  /** 轻量 FXAA（单 pass 内亮度邻域混合，默认开启；关闭时节省采样）。 */
+  fxaa?: boolean;
 }
 
 /**
@@ -53,6 +55,7 @@ export class PostProcessPass {
   readonly material: THREE.ShaderMaterial;
   readonly quad: THREE.Mesh;
   bloom: boolean;
+  fxaa: boolean;
   fallback = false;
   lastMs = 0;
   private readonly samples: number[] = [];
@@ -68,10 +71,14 @@ export class PostProcessPass {
       stencilBuffer: false,
     });
     this.bloom = options.bloom ?? false;
+    this.fxaa = options.fxaa ?? true;
     this.material = new THREE.ShaderMaterial({
+      name: 'post-process-chain',
+      toneMapped: true,
       uniforms: {
         tDiffuse: { value: this.target.texture },
         uBloom: { value: this.bloom ? 1 : 0 },
+        uFxaa: { value: this.fxaa ? 1 : 0 },
         uTexel: { value: new THREE.Vector2(1 / w, 1 / h) },
       },
       vertexShader: /* glsl */ `
@@ -85,29 +92,45 @@ export class PostProcessPass {
         precision highp float;
         uniform sampler2D tDiffuse;
         uniform float uBloom;
+        uniform float uFxaa;
         uniform vec2 uTexel;
         varying vec2 vUv;
-        vec3 rgbSample(vec2 uv) {
-          vec4 c = texture2D(tDiffuse, uv);
-          return c.rgb / max(c.a, 0.0001);
+        float lumaOf(vec3 c) {
+          return dot(c, vec3(0.2126, 0.7152, 0.0722));
         }
         void main() {
-          vec4 base = texture2D(tDiffuse, vUv);
-          vec3 color = base.rgb;
-          if (base.a > 0.0001) color /= base.a;
+          vec3 color = texture2D(tDiffuse, vUv).rgb;
           if (uBloom > 0.5) {
             // 轻量 4 邻域亮度混合，替代多 pass 重 Bloom。
             vec3 sum = vec3(0.0);
-            sum += rgbSample(vUv + vec2(uTexel.x * 2.0, 0.0));
-            sum += rgbSample(vUv - vec2(uTexel.x * 2.0, 0.0));
-            sum += rgbSample(vUv + vec2(0.0, uTexel.y * 2.0));
-            sum += rgbSample(vUv - vec2(0.0, uTexel.y * 2.0));
+            sum += texture2D(tDiffuse, vUv + vec2(uTexel.x * 2.0, 0.0)).rgb;
+            sum += texture2D(tDiffuse, vUv - vec2(uTexel.x * 2.0, 0.0)).rgb;
+            sum += texture2D(tDiffuse, vUv + vec2(0.0, uTexel.y * 2.0)).rgb;
+            sum += texture2D(tDiffuse, vUv - vec2(0.0, uTexel.y * 2.0)).rgb;
             sum *= 0.25;
-            float luma = dot(sum, vec3(0.2126, 0.7152, 0.0722));
+            float luma = lumaOf(sum);
             float highlight = smoothstep(0.65, 1.0, luma);
             color += sum * highlight * 0.25;
           }
+          if (uFxaa > 0.5) {
+            // 单 pass 轻量 FXAA：按中心与四邻域亮度差做边缘混合。
+            vec3 cN = texture2D(tDiffuse, vUv + vec2(0.0, uTexel.y)).rgb;
+            vec3 cS = texture2D(tDiffuse, vUv - vec2(0.0, uTexel.y)).rgb;
+            vec3 cE = texture2D(tDiffuse, vUv + vec2(uTexel.x, 0.0)).rgb;
+            vec3 cW = texture2D(tDiffuse, vUv - vec2(uTexel.x, 0.0)).rgb;
+            float lC = lumaOf(color);
+            float lAvg = (lumaOf(cN) + lumaOf(cS) + lumaOf(cE) + lumaOf(cW)) * 0.25;
+            float diff = abs(lAvg - lC);
+            if (diff > 0.06) {
+              vec3 avg = (cN + cS + cE + cW) * 0.25;
+              color = mix(color, avg, clamp(diff * 2.0, 0.0, 0.5));
+            }
+          }
+          // 场景渲染到离屏目标时不做色调映射/编码，由本 pass 统一输出：
+          // 末尾包含 tonemapping + colorspace chunk（按 renderer 配置与输出色彩空间）。
           gl_FragColor = vec4(color, 1.0);
+          #include <tonemapping_fragment>
+          #include <colorspace_fragment>
         }
       `,
       depthTest: false,
@@ -129,6 +152,11 @@ export class PostProcessPass {
   setBloom(enabled: boolean): void {
     this.bloom = enabled;
     this.material.uniforms.uBloom.value = enabled ? 1 : 0;
+  }
+
+  setFxaa(enabled: boolean): void {
+    this.fxaa = enabled;
+    this.material.uniforms.uFxaa.value = enabled ? 1 : 0;
   }
 
   /** 执行后处理并返回本次耗时（毫秒）。失败时回退并标记 fallback。 */

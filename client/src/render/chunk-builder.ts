@@ -2,10 +2,12 @@ import * as THREE from 'three';
 import {
   buildTerrainSliceGeometry,
   createMaterialCache,
+  disposeMaterialCache,
   getWorldMaterial,
   mergeBoxGeometries,
   type MaterialCache,
 } from './material-batching';
+import { applyTerrainStyle } from './terrain-style';
 import type {
   ChunkDef,
   ChunkInstance,
@@ -15,6 +17,21 @@ import type {
 } from './world-package';
 
 export type WorldRenderable = THREE.Mesh | THREE.InstancedMesh;
+
+export interface TerrainLodLevel {
+  mesh: THREE.Mesh;
+  /** 相机到 tile 中心距离不超过该值时使用此 LOD（最后一档为 Infinity）。 */
+  maxDistance: number;
+  triangles: number;
+}
+
+export interface TerrainTile {
+  id: string;
+  coord: [number, number];
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number };
+  center: THREE.Vector3;
+  levels: TerrainLodLevel[];
+}
 
 export interface BuiltChunk {
   id: string;
@@ -34,6 +51,7 @@ export interface BuiltChunk {
 export interface WorldBuildTotals {
   chunks: number;
   chunksWithGeometry: number;
+  /** 地形 mesh 数量（大图按 4x4 chunk 合并 tile 计 1，不含 LOD 副本；小图按 chunk 计）。 */
   terrainMeshes: number;
   staticMeshes: number;
   destructibleMeshes: number;
@@ -42,6 +60,7 @@ export interface WorldBuildTotals {
   instances: number;
   /** 去重后实际渲染的 prefab 实例总数。 */
   uniqueInstances: number;
+  /** 逻辑全精度三角形数（地形按 LOD0 计）。 */
   triangles: number;
   terrainTriangles: number;
   prefabTriangles: number;
@@ -83,7 +102,15 @@ export interface BuiltWorld {
   /** 合并网格部件 id -> 可见性范围（可破坏/可坍塌部件独立控制）。 */
   partVisuals: Map<string, PartVisualHandle>;
   mergedPartMeshes: MergedMeshParts[];
+  /** 大图地形 LOD tile（小图为空，地形按 chunk 单网格渲染）。 */
+  terrainTiles: TerrainTile[];
 }
+
+/** 大图（>64 chunks）按 4x4 chunk 合并地形 tile，并跨 chunk 全局合批静态/可破坏网格。 */
+export const LARGE_MAP_CHUNK_THRESHOLD = 64;
+export const TERRAIN_TILE_CHUNK_SPAN = 4;
+/** 地形 LOD 相机距离阈值（米）：LOD0 / LOD1 / LOD2。 */
+export const TERRAIN_LOD_DISTANCES: [number, number] = [320, 800];
 
 interface InstanceWithTransform extends ChunkInstance {
   prefab: PrefabDef;
@@ -204,6 +231,162 @@ function mergeTransformedParts(entries: TransformedPart[]): {
   return { geometry, ranges };
 }
 
+function addPart(
+  map: Map<string, TransformedPart[]>,
+  part: PrefabPartDef,
+  matrix: THREE.Matrix4,
+  instanceId: string,
+): void {
+  const list = map.get(part.material);
+  const entry = { part, matrix, partKey: `${instanceId}/${part.id}` };
+  if (list) list.push(entry);
+  else map.set(part.material, [entry]);
+}
+
+interface MergedBuildResult {
+  mesh: THREE.Mesh;
+  triangles: number;
+}
+
+function createMergedMesh(
+  material: string,
+  entries: TransformedPart[],
+  kind: 'static' | 'destructible',
+  chunkId: string,
+  materialCache: MaterialCache,
+  partVisuals: Map<string, PartVisualHandle>,
+  mergedPartMeshes: MergedMeshParts[],
+): MergedBuildResult {
+  const { geometry, ranges } = mergeTransformedParts(entries);
+  const mesh = new THREE.Mesh(geometry, getWorldMaterial(materialCache, material));
+  mesh.name = `${kind}:${material}:${chunkId}`;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData = { kind, material, chunkId };
+  const indexAttribute = geometry.getIndex();
+  if (indexAttribute && ranges.length > 0) {
+    const record: MergedMeshParts = {
+      mesh,
+      indexAttribute,
+      originalIndices: Uint32Array.from(indexAttribute.array as ArrayLike<number>),
+      ranges,
+      hidden: new Set(),
+    };
+    mergedPartMeshes.push(record);
+    for (const range of ranges) {
+      partVisuals.set(range.partId, { record, range });
+    }
+  }
+  return { mesh, triangles: trianglesOf(geometry) };
+}
+
+function createInstancedMesh(
+  prefabId: string,
+  material: string,
+  parts: PrefabPartDef[],
+  instances: InstanceWithTransform[],
+  suffix: string,
+  materialCache: MaterialCache,
+): { mesh: THREE.InstancedMesh; triangles: number } {
+  const geometry = mergeBoxGeometries(
+    parts.map((p) => ({ min: p.localBox.min, max: p.localBox.max })),
+  );
+  const mesh = new THREE.InstancedMesh(
+    geometry,
+    getWorldMaterial(materialCache, material),
+    instances.length,
+  );
+  mesh.name = `inst:${prefabId}:${material}:${suffix}`;
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  mesh.userData = {
+    kind: 'instanced',
+    prefabId,
+    material,
+    chunkId: suffix,
+    instanceIds: instances.map((inst) => inst.id),
+  };
+  for (let i = 0; i < instances.length; i += 1) {
+    mesh.setMatrixAt(i, instances[i].matrix);
+  }
+  mesh.instanceMatrix.needsUpdate = true;
+  mesh.computeBoundingBox();
+  mesh.computeBoundingSphere();
+  return { mesh, triangles: trianglesOf(geometry) * instances.length };
+}
+
+/** 根据相机位置切换地形 tile LOD（隐藏其余 LOD 网格）。无地形 tile 时为空操作。 */
+export function updateTerrainLod(world: BuiltWorld, camera: THREE.Camera): void {
+  if (world.terrainTiles.length === 0) return;
+  const pos = camera.position;
+  for (const tile of world.terrainTiles) {
+    const distance = Math.hypot(
+      pos.x - tile.center.x,
+      pos.y - tile.center.y,
+      pos.z - tile.center.z,
+    );
+    let chosen = tile.levels.length - 1;
+    for (let i = 0; i < tile.levels.length; i += 1) {
+      if (distance <= tile.levels[i].maxDistance) {
+        chosen = i;
+        break;
+      }
+    }
+    for (let i = 0; i < tile.levels.length; i += 1) {
+      tile.levels[i].mesh.visible = i === chosen;
+    }
+  }
+}
+
+function buildTerrainTile(
+  pkg: RenderPackage,
+  tileId: string,
+  coord: [number, number],
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number },
+  materialCache: MaterialCache,
+  root: THREE.Group,
+): {
+  tile: TerrainTile;
+  meshes: THREE.Mesh[];
+  lod0Triangles: number;
+  levels: TerrainLodLevel[];
+} {
+  const multipliers = [1, 2, 4];
+  const maxDistances: number[] = [TERRAIN_LOD_DISTANCES[0], TERRAIN_LOD_DISTANCES[1], Infinity];
+  const levels: TerrainLodLevel[] = [];
+  const meshes: THREE.Mesh[] = [];
+  let lod0Triangles = 0;
+  for (let i = 0; i < multipliers.length; i += 1) {
+    const geometry = buildTerrainSliceGeometry(pkg.terrain, bounds, {
+      stepMultiplier: multipliers[i],
+    });
+    if (!geometry) continue;
+    applyTerrainStyle(geometry, pkg);
+    const mesh = new THREE.Mesh(geometry, getWorldMaterial(materialCache, 'terrain'));
+    mesh.name = `terrain:${tileId}:lod${i}`;
+    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    mesh.visible = i === 0;
+    mesh.userData = { kind: 'terrain', material: 'terrain', tileId, lod: i };
+    root.add(mesh);
+    meshes.push(mesh);
+    const triangles = trianglesOf(geometry);
+    if (i === 0) lod0Triangles = triangles;
+    levels.push({ mesh, maxDistance: maxDistances[i], triangles });
+  }
+  const center = new THREE.Vector3(
+    (bounds.minX + bounds.maxX) / 2,
+    (pkg.bounds.min[1] + pkg.bounds.max[1]) / 2,
+    (bounds.minZ + bounds.maxZ) / 2,
+  );
+  return {
+    tile: { id: tileId, coord, bounds, center, levels },
+    meshes,
+    lod0Triangles,
+    levels,
+  };
+}
+
 export function buildWorld(pkg: RenderPackage): BuiltWorld {
   const prefabById = new Map<string, PrefabDef>();
   for (const prefab of pkg.prefabs) prefabById.set(prefab.id, prefab);
@@ -211,11 +394,13 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
   const root = new THREE.Group();
   root.name = `world:${pkg.mapId}`;
   const assigned = assignInstancesToChunks(pkg);
+  const mergeGlobally = pkg.chunks.length > LARGE_MAP_CHUNK_THRESHOLD;
 
   const builtChunks: BuiltChunk[] = [];
   const allRenderables: WorldRenderable[] = [];
   const partVisuals = new Map<string, PartVisualHandle>();
   const mergedPartMeshes: MergedMeshParts[] = [];
+  const terrainTiles: TerrainTile[] = [];
   const totals: WorldBuildTotals = {
     chunks: pkg.chunks.length,
     chunksWithGeometry: 0,
@@ -234,6 +419,55 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
     for (const inst of chunk.instances) uniqueInstances.add(inst.id);
   }
 
+  // 大图：按 4x4 chunk 合并地形 tile，每个 tile 生成 3 档 LOD，渲染时按相机距离切换。
+  if (mergeGlobally) {
+    const tiles = new Map<
+      string,
+      { coord: [number, number]; bounds: { minX: number; maxX: number; minZ: number; maxZ: number } }
+    >();
+    for (const chunk of pkg.chunks) {
+      const tx = Math.floor(chunk.coord[0] / TERRAIN_TILE_CHUNK_SPAN);
+      const tz = Math.floor(chunk.coord[1] / TERRAIN_TILE_CHUNK_SPAN);
+      const key = chunkKey(tx, tz);
+      const minX = chunk.origin[0];
+      const minZ = chunk.origin[2];
+      const maxX = chunk.origin[0] + chunk.size;
+      const maxZ = chunk.origin[2] + chunk.size;
+      const existing = tiles.get(key);
+      if (existing) {
+        existing.bounds.minX = Math.min(existing.bounds.minX, minX);
+        existing.bounds.maxX = Math.max(existing.bounds.maxX, maxX);
+        existing.bounds.minZ = Math.min(existing.bounds.minZ, minZ);
+        existing.bounds.maxZ = Math.max(existing.bounds.maxZ, maxZ);
+      } else {
+        tiles.set(key, { coord: [tx, tz], bounds: { minX, maxX, minZ, maxZ } });
+      }
+    }
+    for (const [tileId, info] of tiles) {
+      const built = buildTerrainTile(
+        pkg,
+        tileId,
+        info.coord,
+        info.bounds,
+        materialCache,
+        root,
+      );
+      terrainTiles.push(built.tile);
+      for (const mesh of built.meshes) allRenderables.push(mesh);
+      totals.terrainMeshes += 1;
+      totals.terrainTriangles += built.lod0Triangles;
+      totals.triangles += built.lod0Triangles;
+    }
+  }
+
+  // 大图的跨 chunk 合批缓冲区
+  const globalStaticByMaterial = new Map<string, TransformedPart[]>();
+  const globalDestructibleByMaterial = new Map<string, TransformedPart[]>();
+  const globalStaticOnlyInstances = new Map<
+    string,
+    { prefab: PrefabDef; instances: InstanceWithTransform[] }
+  >();
+
   for (const chunk of pkg.chunks) {
     const group = new THREE.Group();
     group.name = `chunk:${chunk.id}`;
@@ -250,21 +484,27 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
     let chunkInstances = 0;
     let renderedInstanceCount = 0;
 
-    // 1. 地形高度场切片网格
+    // 1. 小图：地形高度场切片网格按 chunk 渲染（大图在上方按 tile+LOD 构建）
     let terrainMesh: THREE.Mesh | null = null;
-    const terrainGeometry = buildTerrainSliceGeometry(pkg.terrain, chunkBounds);
-    if (terrainGeometry) {
-      terrainMesh = new THREE.Mesh(terrainGeometry, getWorldMaterial(materialCache, 'terrain'));
-      terrainMesh.name = `terrain:${chunk.id}`;
-      terrainMesh.receiveShadow = true;
-      terrainMesh.userData = { kind: 'terrain', material: 'terrain', chunkId: chunk.id };
-      group.add(terrainMesh);
-      chunkRenderables.push(terrainMesh);
-      materialNames.add('terrain');
-      const tris = trianglesOf(terrainGeometry);
-      chunkTriangles += tris;
-      totals.terrainTriangles += tris;
-      totals.terrainMeshes += 1;
+    if (!mergeGlobally) {
+      const terrainGeometry = buildTerrainSliceGeometry(pkg.terrain, chunkBounds);
+      if (terrainGeometry) {
+        applyTerrainStyle(terrainGeometry, pkg);
+        terrainMesh = new THREE.Mesh(
+          terrainGeometry,
+          getWorldMaterial(materialCache, 'terrain'),
+        );
+        terrainMesh.name = `terrain:${chunk.id}`;
+        terrainMesh.receiveShadow = true;
+        terrainMesh.userData = { kind: 'terrain', material: 'terrain', chunkId: chunk.id };
+        group.add(terrainMesh);
+        chunkRenderables.push(terrainMesh);
+        materialNames.add('terrain');
+        const tris = trianglesOf(terrainGeometry);
+        chunkTriangles += tris;
+        totals.terrainTriangles += tris;
+        totals.terrainMeshes += 1;
+      }
     }
 
     // 2. 实例分组
@@ -284,29 +524,43 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
 
     const staticPartsByMaterial = new Map<string, TransformedPart[]>();
     const destructiblePartsByMaterial = new Map<string, TransformedPart[]>();
-    const addPart = (
+    const addChunkPart = (
       map: Map<string, TransformedPart[]>,
       part: PrefabPartDef,
       matrix: THREE.Matrix4,
       instanceId: string,
-    ) => {
-      const list = map.get(part.material);
-      const entry = { part, matrix, partKey: `${instanceId}/${part.id}` };
-      if (list) list.push(entry);
-      else map.set(part.material, [entry]);
-    };
+    ) => addPart(map, part, matrix, instanceId);
 
     for (const [, prefabInstances] of byPrefab) {
       const prefab = prefabInstances[0].prefab;
       const staticParts = prefab.parts.filter((p) => !p.destructible);
       const destructibleParts = prefab.parts.filter((p) => p.destructible);
 
+      if (mergeGlobally) {
+        if (destructibleParts.length === 0 && staticParts.length > 0) {
+          // 纯静态 prefab（如瞭望塔）跨 chunk 合并实例
+          const groupEntry = globalStaticOnlyInstances.get(prefab.id);
+          if (groupEntry) groupEntry.instances.push(...prefabInstances);
+          else globalStaticOnlyInstances.set(prefab.id, { prefab, instances: [...prefabInstances] });
+        } else {
+          for (const inst of prefabInstances) {
+            for (const part of staticParts) {
+              addPart(globalStaticByMaterial, part, inst.matrix, inst.id);
+            }
+            for (const part of destructibleParts) {
+              addPart(globalDestructibleByMaterial, part, inst.matrix, inst.id);
+            }
+          }
+        }
+        continue;
+      }
+
       if (
         prefabInstances.length > 1 &&
         staticParts.length > 0 &&
         destructibleParts.length === 0
       ) {
-        // 纯静态重复 prefab -> 按材质 InstancedMesh（不可破坏实例不会被隐藏）
+        // 纯静态重复 prefab -> 按材质 InstancedMesh（小图按 chunk）
         const partsByMaterial = new Map<string, PrefabPartDef[]>();
         for (const part of staticParts) {
           const list = partsByMaterial.get(part.material);
@@ -314,43 +568,26 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
           else partsByMaterial.set(part.material, [part]);
         }
         for (const [material, parts] of partsByMaterial) {
-          const geometry = mergeBoxGeometries(
-            parts.map((p) => ({ min: p.localBox.min, max: p.localBox.max })),
-          );
-          const mesh = new THREE.InstancedMesh(
-            geometry,
-            getWorldMaterial(materialCache, material),
-            prefabInstances.length,
-          );
-          mesh.name = `inst:${prefab.id}:${material}:${chunk.id}`;
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
-          mesh.userData = {
-            kind: 'instanced',
-            prefabId: prefab.id,
+          const built = createInstancedMesh(
+            prefab.id,
             material,
-            chunkId: chunk.id,
-            instanceIds: prefabInstances.map((inst) => inst.id),
-          };
-          for (let i = 0; i < prefabInstances.length; i += 1) {
-            mesh.setMatrixAt(i, prefabInstances[i].matrix);
-          }
-          mesh.instanceMatrix.needsUpdate = true;
-          mesh.computeBoundingBox();
-          mesh.computeBoundingSphere();
-          group.add(mesh);
-          chunkRenderables.push(mesh);
+            parts,
+            prefabInstances,
+            chunk.id,
+            materialCache,
+          );
+          group.add(built.mesh);
+          chunkRenderables.push(built.mesh);
           materialNames.add(material);
-          const tris = trianglesOf(geometry) * prefabInstances.length;
-          chunkTriangles += tris;
-          totals.prefabTriangles += tris;
+          chunkTriangles += built.triangles;
+          totals.prefabTriangles += built.triangles;
           totals.instancedMeshes += 1;
           chunkInstances += prefabInstances.length;
         }
       } else {
         for (const inst of prefabInstances) {
           for (const part of staticParts) {
-            addPart(staticPartsByMaterial, part, inst.matrix, inst.id);
+            addChunkPart(staticPartsByMaterial, part, inst.matrix, inst.id);
           }
         }
       }
@@ -358,58 +595,52 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
       // 可破坏部件独立于静态合批；按部件 id 记录范围以便运行时隐藏/恢复
       for (const inst of prefabInstances) {
         for (const part of destructibleParts) {
-          addPart(destructiblePartsByMaterial, part, inst.matrix, inst.id);
+          addChunkPart(destructiblePartsByMaterial, part, inst.matrix, inst.id);
         }
       }
     }
 
-    // 3. 单实例静态/可破坏部件按 chunk + 材质合批（每材质 1 mesh per chunk）
-    const materialize = (
-      buffers: Map<string, TransformedPart[]>,
-      kind: 'static' | 'destructible',
-    ): THREE.Mesh[] => {
-      const meshes: THREE.Mesh[] = [];
-      for (const [material, entries] of buffers) {
-        const { geometry, ranges } = mergeTransformedParts(entries);
-        const mesh = new THREE.Mesh(geometry, getWorldMaterial(materialCache, material));
-        mesh.name = `${kind}:${material}:${chunk.id}`;
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        mesh.userData = { kind, material, chunkId: chunk.id };
-        group.add(mesh);
-        chunkRenderables.push(mesh);
-        materialNames.add(material);
-        const tris = trianglesOf(geometry);
-        chunkTriangles += tris;
-        totals.prefabTriangles += tris;
-        if (kind === 'static') totals.staticMeshes += 1;
-        else totals.destructibleMeshes += 1;
-        const indexAttribute = geometry.getIndex();
-        if (indexAttribute && ranges.length > 0) {
-          const record: MergedMeshParts = {
-            mesh,
-            indexAttribute,
-            originalIndices: Uint32Array.from(indexAttribute.array as ArrayLike<number>),
-            ranges,
-            hidden: new Set(),
-          };
-          mergedPartMeshes.push(record);
-          for (const range of ranges) {
-            partVisuals.set(range.partId, { record, range });
-          }
+    // 3. 小图：单实例静态/可破坏部件按 chunk + 材质合批（每材质 1 mesh per chunk）
+    let staticMeshes: THREE.Mesh[] = [];
+    let destructibleMeshes: THREE.Mesh[] = [];
+    if (!mergeGlobally) {
+      const materialize = (
+        buffers: Map<string, TransformedPart[]>,
+        kind: 'static' | 'destructible',
+      ): THREE.Mesh[] => {
+        const meshes: THREE.Mesh[] = [];
+        for (const [material, entries] of buffers) {
+          const built = createMergedMesh(
+            material,
+            entries,
+            kind,
+            chunk.id,
+            materialCache,
+            partVisuals,
+            mergedPartMeshes,
+          );
+          group.add(built.mesh);
+          chunkRenderables.push(built.mesh);
+          materialNames.add(material);
+          chunkTriangles += built.triangles;
+          totals.prefabTriangles += built.triangles;
+          if (kind === 'static') totals.staticMeshes += 1;
+          else totals.destructibleMeshes += 1;
+          meshes.push(built.mesh);
         }
-        meshes.push(mesh);
-      }
-      return meshes;
-    };
+        return meshes;
+      };
+      staticMeshes = materialize(staticPartsByMaterial, 'static');
+      destructibleMeshes = materialize(destructiblePartsByMaterial, 'destructible');
+    }
 
-    const staticMeshes = materialize(staticPartsByMaterial, 'static');
-    const destructibleMeshes = materialize(destructiblePartsByMaterial, 'destructible');
     const instancedMeshes = chunkRenderables.filter(
       (r): r is THREE.InstancedMesh => (r as THREE.InstancedMesh).isInstancedMesh === true,
     );
 
-    if (chunkRenderables.length > 0) totals.chunksWithGeometry += 1;
+    if (chunkRenderables.length > 0 || (mergeGlobally && instances.length > 0)) {
+      totals.chunksWithGeometry += 1;
+    }
     totals.triangles += chunkTriangles;
     totals.instances += chunkInstances;
     totals.uniqueInstances += renderedInstanceCount;
@@ -432,6 +663,65 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
     });
   }
 
+  // 4. 大图：全局合批静态/可破坏网格 + 跨 chunk 实例化纯静态 prefab
+  if (mergeGlobally) {
+    for (const [prefabId, entry] of globalStaticOnlyInstances) {
+      const { prefab, instances } = entry;
+      const staticParts = prefab.parts.filter((p) => !p.destructible);
+      if (instances.length > 1) {
+        const partsByMaterial = new Map<string, PrefabPartDef[]>();
+        for (const part of staticParts) {
+          const list = partsByMaterial.get(part.material);
+          if (list) list.push(part);
+          else partsByMaterial.set(part.material, [part]);
+        }
+        for (const [material, parts] of partsByMaterial) {
+          const built = createInstancedMesh(
+            prefabId,
+            material,
+            parts,
+            instances,
+            'global',
+            materialCache,
+          );
+          root.add(built.mesh);
+          allRenderables.push(built.mesh);
+          totals.prefabTriangles += built.triangles;
+          totals.instancedMeshes += 1;
+          totals.instances += instances.length;
+        }
+      } else {
+        const single = instances[0];
+        for (const part of staticParts) {
+          addPart(globalStaticByMaterial, part, single.matrix, single.id);
+        }
+      }
+    }
+    const materializeGlobal = (
+      buffers: Map<string, TransformedPart[]>,
+      kind: 'static' | 'destructible',
+    ): void => {
+      for (const [material, entries] of buffers) {
+        const built = createMergedMesh(
+          material,
+          entries,
+          kind,
+          'global',
+          materialCache,
+          partVisuals,
+          mergedPartMeshes,
+        );
+        root.add(built.mesh);
+        allRenderables.push(built.mesh);
+        totals.prefabTriangles += built.triangles;
+        if (kind === 'static') totals.staticMeshes += 1;
+        else totals.destructibleMeshes += 1;
+      }
+    };
+    materializeGlobal(globalStaticByMaterial, 'static');
+    materializeGlobal(globalDestructibleByMaterial, 'destructible');
+  }
+
   // 去重校验：实际渲染实例数应等于渲染包唯一实例数（未引用 prefab 的除外）。
   totals.uniqueInstances = Math.min(totals.uniqueInstances, uniqueInstances.size);
 
@@ -445,6 +735,7 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
     totals,
     partVisuals,
     mergedPartMeshes,
+    terrainTiles,
   };
 }
 
@@ -501,6 +792,5 @@ export function disposeBuiltWorld(world: BuiltWorld): void {
   }
   for (const chunk of world.chunks) chunk.group.removeFromParent();
   world.group.removeFromParent();
-  for (const material of world.materialCache.values()) material.dispose();
-  world.materialCache.clear();
+  disposeMaterialCache(world.materialCache);
 }

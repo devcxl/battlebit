@@ -25,6 +25,26 @@ describe('post-process measurement and budget', () => {
     expect(elapsed).toBeCloseTo(1.5, 5);
   });
 
+  it('applies tone mapping/color space in the output pass and toggles FXAA', () => {
+    const pass = new PostProcessPass({ width: 320, height: 180, pixelRatio: 1, bloom: false });
+    try {
+      // 场景渲染到离屏目标是线性未色调映射的，输出 pass 统一做 tonemapping + sRGB 编码，避免重复/缺失色调映射
+      expect(pass.material.fragmentShader).toContain('#include <tonemapping_fragment>');
+      expect(pass.material.fragmentShader).toContain('#include <colorspace_fragment>');
+      expect(pass.material.toneMapped).toBe(true);
+      expect(pass.fxaa).toBe(true);
+      expect(pass.material.uniforms.uFxaa.value).toBe(1);
+      pass.setFxaa(false);
+      expect(pass.fxaa).toBe(false);
+      expect(pass.material.uniforms.uFxaa.value).toBe(0);
+      const noFxaa = new PostProcessPass({ width: 320, height: 180, pixelRatio: 1, fxaa: false });
+      expect(noFxaa.material.uniforms.uFxaa.value).toBe(0);
+      noFxaa.dispose();
+    } finally {
+      pass.dispose();
+    }
+  });
+
   it('builds p50/p95 measurements and falls back to forward render on failure', () => {
     const pass = new PostProcessPass({ width: 320, height: 180, pixelRatio: 1, bloom: true });
     try {

@@ -4,6 +4,7 @@ import type { BakedModel } from '../models/types';
 import type { ModelCatalog } from '../models/catalog';
 import { getDefaultModelCatalog } from '../models/default-catalog';
 import { resolveCatalogModel, weaponModelKey } from '../models/mappings';
+import { WORLD_LIGHTING } from './lighting';
 
 export const FIRST_PERSON_EYE_HEIGHT = 1.62;
 export const FIRST_PERSON_PITCH_LIMIT = (89 * Math.PI) / 180;
@@ -145,10 +146,18 @@ export class WeaponLayer {
     this.mesh.renderOrder = 10;
     this.scene.add(this.mesh);
 
-    const key = new THREE.DirectionalLight(0xffffff, 2.2);
+    // 与主世界共享光照色温/环境色（方向光略降强度避免近景武器过曝），保持两面一致。
+    const key = new THREE.DirectionalLight(
+      WORLD_LIGHTING.sunColor,
+      WORLD_LIGHTING.sunIntensity * 0.9,
+    );
     key.position.set(0.4, 0.8, 0.3);
     this.scene.add(key);
-    const fill = new THREE.HemisphereLight(0xdfeeff, 0x40352b, 1.1);
+    const fill = new THREE.HemisphereLight(
+      WORLD_LIGHTING.hemiSky,
+      WORLD_LIGHTING.hemiGround,
+      WORLD_LIGHTING.hemiIntensity * 0.95,
+    );
     this.scene.add(fill);
   }
 
