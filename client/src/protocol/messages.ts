@@ -49,6 +49,9 @@ export enum EventKind {
   Chat = 11,
   KillFeed = 12,
   RoomAssigned = 13,
+  CombatDamage = 14,
+  BulletImpact = 15,
+  ReloadFinished = 16,
 }
 
 export interface Event {
@@ -60,6 +63,13 @@ export interface Event {
   param1: number;
   param2: number;
   value: number;
+  /** T13 append-only positional fields (protobuf 9..14). */
+  posX?: number;
+  posY?: number;
+  posZ?: number;
+  dirX?: number;
+  dirY?: number;
+  dirZ?: number;
 }
 
 export function encodeHandshake(h: Handshake): Uint8Array {
@@ -225,6 +235,12 @@ export function encodeEvent(ev: Event): Uint8Array {
   w.uint32(6, ev.param1);
   w.uint32(7, ev.param2);
   w.double(8, ev.value);
+  w.double(9, ev.posX ?? 0);
+  w.double(10, ev.posY ?? 0);
+  w.double(11, ev.posZ ?? 0);
+  w.double(12, ev.dirX ?? 0);
+  w.double(13, ev.dirY ?? 0);
+  w.double(14, ev.dirZ ?? 0);
   return frame(MessageType.Event, w.finish());
 }
 
@@ -239,6 +255,12 @@ export function decodeEvent(data: Uint8Array): Event {
     param1: 0,
     param2: 0,
     value: 0,
+    posX: 0,
+    posY: 0,
+    posZ: 0,
+    dirX: 0,
+    dirY: 0,
+    dirZ: 0,
   };
   const r = new ProtoReader(payload);
   while (!r.done) {
@@ -275,6 +297,30 @@ export function decodeEvent(data: Uint8Array): Event {
       case 8:
         expectWire(field, wire, WIRE_FIXED64);
         out.value = r.readDouble();
+        break;
+      case 9:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.posX = r.readDouble();
+        break;
+      case 10:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.posY = r.readDouble();
+        break;
+      case 11:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.posZ = r.readDouble();
+        break;
+      case 12:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.dirX = r.readDouble();
+        break;
+      case 13:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.dirY = r.readDouble();
+        break;
+      case 14:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.dirZ = r.readDouble();
         break;
       default:
         r.skip(wire);

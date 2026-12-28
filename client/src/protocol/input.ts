@@ -35,6 +35,9 @@ export const Button = {
   Interact: 1 << 7,
   Sprint: 1 << 8,
   UseGadget: 1 << 9,
+  // Appended T13 combat actions (same 16-bit buttons field, append-only).
+  WeaponSlot1: 1 << 10,
+  WeaponSlot2: 1 << 11,
 } as const;
 
 /**

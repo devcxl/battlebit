@@ -119,6 +119,9 @@ Protobuf 确定性编码规则（双端一致）：
 | 2 | Jump | 7 | Interact |
 | 3 | Crouch | 8 | Sprint |
 | 4 | Prone | 9 | UseGadget |
+| 10 | WeaponSlot1（T13 追加，选主武器槽） | 11 | WeaponSlot2（T13 追加，选副武器槽） |
+
+- 战斗动作（T13）：`Fire`/`ADS` 为按住语义（`Fire` 自动射击按武器射速、`ADS` 经过 `adsTime` 生效），`Reload`/`SwitchWeapon`/`WeaponSlot1`/`WeaponSlot2` 为按下沿触发。输入仍不含任何伤害/弹道/命中结果；服务器按权威武器状态机校验射速、弹药、换弹、ADS、切枪与存活状态，非法动作被忽略并写入房间战斗审计（不改变连接错误码）。详见 `docs/dev/combat.md`。
 
 ### 4.2 `Snapshot` 关键帧（类型 6，`baselineTick = 0`）
 
@@ -131,6 +134,15 @@ per entity (232 bit):
 ```
 
 实体在编码前按 `id` 升序排序，保证跨端字节确定性。
+
+`EntityState.Flags`（以及 `AuthorityState.Flags`）在原有 bit0 `Grounded`、bit1 `Sprinting` 基础上追加（T13）：
+
+| 位 | 名称 | 含义 |
+| --- | --- | --- |
+| 2 | `Dead` | 已阵亡（Health=0，不可移动/战斗） |
+| 3 | `ADS` | 服务器权威开镜状态 |
+| 4 | `Reloading` | 正在换弹 |
+| 5 | `Switching` | 正在切枪 |
 
 ### 4.3 `AuthorityState`（类型 7，仅本地玩家，35 字节 = 280 bit）
 
@@ -146,7 +158,7 @@ per entity (232 bit):
 | 6 | 16×3 | `velX/velY/velZ` | 权威速度（1/128m/s 量化） |
 | 7 | 16 | `yaw` | 朝向（量化同输入） |
 | 8 | 16 | `pitch` | 俯仰（量化同输入） |
-| 9 | 16 | `flags` | bit0 `Grounded`，bit1 `Sprinting` |
+| 9 | 16 | `flags` | bit0 `Grounded`，bit1 `Sprinting`；T13 追加 bit2 `Dead`、bit3 `ADS`、bit4 `Reloading`、bit5 `Switching` |
 | 10 | 8 | `stamina` | 冲刺耐力（0–100，四舍五入） |
 
 - 客户端按 `lastProcessedSeq` 丢弃已确认输入，回滚到权威状态并重放未确认输入，再平滑校正视觉位置。
@@ -237,7 +249,13 @@ per updated entity:
 | `text` | 5 | string | 聊天文本等 |
 | `param1` | 6 | uint32 | 事件参数 1（如武器/道具 id） |
 | `param2` | 7 | uint32 | 事件参数 2 |
-| `value` | 8 | double | 通用数值参数（如坐标/进度/伤害占位） |
+| `value` | 8 | double | 通用数值参数（如坐标/进度/伤害） |
+| `posX` | 9 | double | T13 追加：世界 X 坐标（枪口/命中点），默认 0 省略 |
+| `posY` | 10 | double | T13 追加：世界 Y 坐标 |
+| `posZ` | 11 | double | T13 追加：世界 Z 坐标 |
+| `dirX` | 12 | double | T13 追加：弹道方向 X（单位向量，用于曳光视觉） |
+| `dirY` | 13 | double | T13 追加：弹道方向 Y |
+| `dirZ` | 14 | double | T13 追加：弹道方向 Z |
 
 `EventKind` 当前清单：
 
@@ -249,13 +267,30 @@ per updated entity:
 | 4 | PlayerSpawned | 10 | CaptureProgress |
 | 5 | ShotFired | 11 | Chat |
 | 6 | ReloadStarted | 12 | KillFeed |
-| 13 | RoomAssigned | | |
+| 13 | RoomAssigned |
+| 14 | CombatDamage（T13） |
+| 15 | BulletImpact（T13） |
+| 16 | ReloadFinished（T13） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
+T13 战斗事件语义（均为可靠广播）：
+
+| 事件 | 字段 |
+| --- | --- |
+| `ShotFired`（5） | `actorId` 射手；`param1` 武器数字 id；`param2` 剩余弹匣；`value` 子弹初速；`pos*` 枪口位置；`dir*` 弹道方向 |
+| `ReloadStarted`（6） | `actorId`；`param1` 武器数字 id；`param2` 当前弹匣；`value` 换弹时长（秒） |
+| `WeaponSwitched`（7） | `actorId`；`param1` 新武器数字 id；`param2` 当前弹匣；`value` 备弹 |
+| `CombatDamage`（14） | `actorId` 射手；`targetId` 受害者；`param1` 武器数字 id；`param2` bit0=爆头；`value` 最终伤害；`pos*` 命中点 |
+| `BulletImpact`（15） | `actorId` 射手；`targetId` 被命中玩家或 0；`param1` surface（0 世界、1 玩家、2 过期）；`param2` bit0=爆头；`text` surface 名称（terrain/box/player/expired）；`value` 飞行距离；`pos*` 命中点 |
+| `ReloadFinished`（16） | `actorId`；`param1` 武器数字 id；`param2` 弹匣弹药；`value` 备弹 |
+| `PlayerDied`（3） | `actorId` 击杀者；`targetId` 受害者；`param1` 武器数字 id；`param2` bit0=爆头；`value` 伤害 |
+
+- 战斗拒绝码（房间审计/日志，不是连接错误码）：`dead`、`fire_cooldown`、`no_ammo`、`fire_reloading`、`fire_switching`、`reload_in_progress`、`reload_full_mag`、`reload_no_reserve`、`switch_in_progress`、`invalid_slot`、`ads_reloading`、`ads_switching`。
+
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天事件、两条输入、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。

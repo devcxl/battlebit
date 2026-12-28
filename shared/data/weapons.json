@@ -1,0 +1,64 @@
+{
+  "formatVersion": 1,
+  "comment": "设计参数基线（T13 试作武器）；数值可调，供 T18 扩展到 47 把武器。",
+  "defaultLoadout": ["trial_rifle", "trial_pistol"],
+  "weapons": [
+    {
+      "id": "trial_rifle",
+      "numericId": 1,
+      "name": "试作步枪",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 34,
+      "fireRate": 10,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.2,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": { "hip": 0.01, "ads": 0.004 },
+      "recoil": { "pitch": 0.012, "yaw": 0.006 },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        { "distance": 0, "multiplier": 1.0 },
+        { "distance": 40, "multiplier": 1.0 },
+        { "distance": 120, "multiplier": 0.6 },
+        { "distance": 250, "multiplier": 0.45 }
+      ]
+    },
+    {
+      "id": "trial_pistol",
+      "numericId": 2,
+      "name": "试作手枪",
+      "category": "pistol",
+      "slot": "secondary",
+      "audioSlot": "weapon_fire_pistol",
+      "damage": 28,
+      "fireRate": 6,
+      "magazineSize": 15,
+      "reserveAmmo": 60,
+      "reloadTime": 1.2,
+      "adsTime": 0.12,
+      "switchTime": 0.25,
+      "muzzleVelocity": 420,
+      "lifetime": 1.0,
+      "maxRange": 200,
+      "gravity": 0,
+      "spread": { "hip": 0.015, "ads": 0.006 },
+      "recoil": { "pitch": 0.02, "yaw": 0.008 },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        { "distance": 0, "multiplier": 1.0 },
+        { "distance": 20, "multiplier": 1.0 },
+        { "distance": 60, "multiplier": 0.65 }
+      ]
+    }
+  ]
+}

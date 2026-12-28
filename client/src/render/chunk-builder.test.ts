@@ -1,6 +1,7 @@
 import * as THREE from 'three';
-import { buildWorld, disposeBuiltWorld } from './chunk-builder';
+import { buildWorld, disposeBuiltWorld, trianglesOf } from './chunk-builder';
 import { loadDefaultWorldPackage } from './world-loader';
+import { loadWorldPackageById } from './map-registry';
 import { computeFrameStats, RENDER_BUDGET } from './stats';
 import { validateWorldPackage, type RenderPackage } from './world-package';
 
@@ -169,6 +170,52 @@ describe('chunk-builder', () => {
       expect(bbox.max.z).toBeCloseTo(12);
       expect(bbox.min.y).toBeCloseTo(0);
       expect(bbox.max.y).toBeCloseTo(3);
+    } finally {
+      disposeBuiltWorld(world);
+    }
+  });
+
+  it('builds the 2km map with 256 128m chunks, render decimation and instancing', async () => {
+    const pkg = await loadWorldPackageById('saltline-2km');
+    const world = buildWorld(pkg);
+    try {
+      expect(world.chunks).toHaveLength(256);
+      expect(world.totals.chunks).toBe(256);
+      expect(world.totals.terrainMeshes).toBe(256);
+      expect(world.totals.instancedMeshes).toBeGreaterThan(0);
+      expect(world.totals.triangles).toBeLessThan(RENDER_BUDGET.maxTriangles);
+
+      // 每个 chunk 每材质至多 1 个静态/可破坏合批 mesh，重复 prefab 走 InstancedMesh。
+      for (const chunk of world.chunks) {
+        for (const list of [chunk.staticMeshes, chunk.destructibleMeshes]) {
+          const byMaterial = new Map<string, number>();
+          for (const mesh of list) {
+            const material = mesh.userData.material as string;
+            byMaterial.set(material, (byMaterial.get(material) ?? 0) + 1);
+          }
+          for (const count of byMaterial.values()) expect(count).toBeLessThanOrEqual(1);
+        }
+      }
+
+      // renderResolution=4 => 每 chunk 32x32 格（2048 三角形），角块精确裁剪到 [-1024,-896]。
+      const corner = world.chunks.find((c) => c.id === '-8_-8')!;
+      expect(corner.terrainMesh).not.toBeNull();
+      const box = corner.terrainMesh!.geometry.boundingBox!;
+      expect(box.min.x).toBeCloseTo(-1024);
+      expect(box.max.x).toBeCloseTo(-896);
+      expect(box.min.z).toBeCloseTo(-1024);
+      expect(box.max.z).toBeCloseTo(-896);
+      expect(trianglesOf(corner.terrainMesh!.geometry)).toBe(2048);
+
+      // 全图鸟瞰仍在 600k 三角形预算内（renderResolution 降采样：256*2048=524288）。
+      const overview = new THREE.PerspectiveCamera(55, 16 / 9, 0.1, 6000);
+      overview.position.set(0, 2048 * 0.475, 2048 * 0.8);
+      overview.lookAt(0, 0, 0);
+      const stats = computeFrameStats(world, overview);
+      expect(stats.chunks.visible).toBeGreaterThan(0);
+      expect(stats.triangles).toBeLessThan(RENDER_BUDGET.maxTriangles);
+      expect(stats.drawCalls).toBeLessThan(RENDER_BUDGET.maxDrawCalls);
+      expect(stats.budget.withinBudget).toBe(true);
     } finally {
       disposeBuiltWorld(world);
     }

@@ -70,6 +70,10 @@ const (
 	EventChat            EventKind = 11
 	EventKillFeed        EventKind = 12
 	EventRoomAssigned    EventKind = 13
+	// T13 combat events (append-only numbering).
+	EventCombatDamage   EventKind = 14
+	EventBulletImpact   EventKind = 15
+	EventReloadFinished EventKind = 16
 )
 
 // Event is a reliable event/control message.
@@ -91,6 +95,14 @@ type Event struct {
 	Param1   uint32    `json:"param1"`
 	Param2   uint32    `json:"param2"`
 	Value    float64   `json:"value"`
+	// T13 append-only positional fields (protobuf fields 9..14) used by
+	// ShotFired/BulletImpact for visual echo (muzzle origin/direction/impact).
+	PosX float64 `json:"posX"`
+	PosY float64 `json:"posY"`
+	PosZ float64 `json:"posZ"`
+	DirX float64 `json:"dirX"`
+	DirY float64 `json:"dirY"`
+	DirZ float64 `json:"dirZ"`
 }
 
 // EncodeHandshake encodes a handshake frame (type byte + protobuf payload).
@@ -348,6 +360,12 @@ func EncodeEvent(ev Event) []byte {
 	payload = appendUint32Field(payload, 6, ev.Param1)
 	payload = appendUint32Field(payload, 7, ev.Param2)
 	payload = appendDoubleField(payload, 8, ev.Value)
+	payload = appendDoubleField(payload, 9, ev.PosX)
+	payload = appendDoubleField(payload, 10, ev.PosY)
+	payload = appendDoubleField(payload, 11, ev.PosZ)
+	payload = appendDoubleField(payload, 12, ev.DirX)
+	payload = appendDoubleField(payload, 13, ev.DirY)
+	payload = appendDoubleField(payload, 14, ev.DirZ)
 	return frame(MessageEvent, payload)
 }
 
@@ -436,6 +454,29 @@ func DecodeEvent(data []byte) (Event, error) {
 				return ev, err
 			}
 			ev.Value = math.Float64frombits(v)
+		case 9, 10, 11, 12, 13, 14:
+			if err := expectWire(field, wire, wireFixed64); err != nil {
+				return ev, err
+			}
+			v, err := r.readFixed64()
+			if err != nil {
+				return ev, err
+			}
+			f := math.Float64frombits(v)
+			switch field {
+			case 9:
+				ev.PosX = f
+			case 10:
+				ev.PosY = f
+			case 11:
+				ev.PosZ = f
+			case 12:
+				ev.DirX = f
+			case 13:
+				ev.DirY = f
+			case 14:
+				ev.DirZ = f
+			}
 		default:
 			if err := r.skip(wire); err != nil {
 				return ev, err

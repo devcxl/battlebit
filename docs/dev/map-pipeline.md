@@ -11,12 +11,18 @@
 
 ```text
 shared/maps/
-├── prefabs.json                 # 共享 prefab 库（建筑/掩体/楼梯/柱等部件定义）
-└── training-400m/
-    ├── source.json              # 旧 400m 地图转换后的统一 source
+├── prefabs.json                 # 旧 400m 共享 prefab 库（保持 400m 哈希不变）
+├── prefabs-2km.json             # 2km 新图独立 prefab 库（仓库/民居/掩体/树/瞭望塔等）
+├── training-400m/
+│   ├── source.json              # 旧 400m 地图转换后的统一 source
+│   └── baked/
+│       ├── collision.json       # 服务端碰撞包（入库，供后续任务消费）
+│       └── render.json          # 客户端渲染包（入库，T11 消费）
+└── saltline-2km/                # 2km 官方 128v128 新图（T33 / #85）
+    ├── source.json              # 2048m 地形 / 1536m 可玩区 / 5 据点 / 两端出生区 / 载具点
     └── baked/
-        ├── collision.json       # 服务端碰撞包（入库，供后续任务消费）
-        └── render.json          # 客户端渲染包（入库，T11 消费）
+        ├── collision.json
+        └── render.json
 tools/map-import/
 └── convert-legacy-world.mjs     # legacy/src/config/world.ts -> source.json 转换脚本
 server/internal/mapbake/         # source/prefab 校验 + 确定性烘焙
@@ -32,13 +38,14 @@ server/cmd/map-tool/             # bake / verify / hashes CLI
 | `id` / `name` / `description` | 地图标识与展示名 |
 | `terrain.size` | 地形边长（米，正方形），**参数化**，不假设 400m |
 | `terrain.playableSize` | 可玩区边长（米），缺省等于 `size` |
-| `terrain.resolution` | 高度场采样间距（米，默认 2）；`size / resolution` 必须为正整数 |
+| `terrain.resolution` | 高度场/碰撞采样间距（米，默认 2）；`size / resolution` 必须为正整数 |
+| `terrain.renderResolution` | 可选，客户端渲染网格采样间距（米，须为 `resolution` 正整数倍且整除 `size`）；缺省等于 `resolution`；不写时烘焙包不含该字段，旧 400m 哈希不变 |
 | `terrain.heightmap` | 高度场来源，二选一：程序化或高度图引用 |
-| `prefabLibrary` | prefab 库路径，相对 source 文件所在目录（如 `../prefabs.json`） |
+| `prefabLibrary` | prefab 库路径，相对 source 文件所在目录（如 `../prefabs.json` / `../prefabs-2km.json`）；各图可使用独立库避免改动影响其他地图哈希 |
 | `instances[]` | prefab 实例：`{id, prefab, position:[x,y,z], yawDeg?}` |
-| `controlPoints[]` | 据点：`{id, name, position:[x,y,z], radius}` |
+| `controlPoints[]` | 据点：`{id, name, position:[x,y,z], radius, initialOwner?}`；`initialOwner` 可选 `neutral`/`blue`/`red` |
 | `spawnZones[]` | 出生区：`{id, team:"blue"\|"red", min:[x,y,z], max:[x,y,z], points:[[x,y,z],...]}` |
-| `vehicleSpawns[]` | 载具点：`{id, team, vehicle, position:[x,y,z], yawDeg?}` |
+| `vehicleSpawns[]` | 载具点：`{id, team, vehicle, position:[x,y,z], yawDeg?, cooldownSeconds?}`；`cooldownSeconds` 可选非负整数 |
 
 ### 高度场来源
 
@@ -118,6 +125,13 @@ server/cmd/map-tool/             # bake / verify / hashes CLI
 
 所有尺寸、高度采样与空间哈希单元都由碰撞包数据参数化，测试覆盖 400m、600m、1024m 等尺寸。
 
+## 2km 新图（saltline-2km）
+
+- `shared/maps/saltline-2km/source.json` 由 `node tools/map-import/generate-saltline-2km.mjs` 确定性生成，使用独立 `prefabs-2km.json`（因此旧 400m `prefabs.json` 与哈希保持不变）。
+- 参数：`size=2048`、`playableSize=1536`、`resolution=2`、`renderResolution=4`、`hills`（seed 20261228 / baseHeight 4 / amplitude 5 / frequency 0.0015）；5 个据点（A Harbor 初始 blue、B/C/D neutral、E Airfield 初始 red）、两端蓝/红出生区（各 8 点）、8 个载具点（双方各 2 apc / 1 truck / 1 helicopter，冷却 120/180/240s）。
+- 烘焙结果：碰撞包 261 静态盒体（202 可破坏），渲染包 256 个 128m chunk（16×16，chunk 坐标 -8..7）。详细设计与测试见 `docs/dev/new-map.md`。
+- CI 哈希门禁在 `server/internal/mapbake/bake_test.go`（`expectedSaltline*` 常量）并分别对两张图运行 `map-tool verify`。
+
 ## 旧 400m 地图转换记录
 
 转换脚本：`node tools/map-import/convert-legacy-world.mjs`（读取 `legacy/src/config/world.ts`，去除 TS 类型后用 `vec3`/`aabb` 求值，再映射到统一格式，输出 `shared/maps/training-400m/source.json`）。
@@ -149,23 +163,28 @@ node tools/map-import/convert-legacy-world.mjs
 # 烘焙（默认输出到 <source 所在目录>/baked）
 cd server
 go run ./cmd/map-tool bake --source ../shared/maps/training-400m/source.json
+go run ./cmd/map-tool bake --source ../shared/maps/saltline-2km/source.json
 
-# 校验已入库产物与最新 source 烘焙结果逐字节一致（CI 门禁）
+# 校验已入库产物与最新 source 烘焙结果逐字节一致（CI 门禁，两张图都校验）
 go run ./cmd/map-tool verify --source ../shared/maps/training-400m/source.json
+go run ./cmd/map-tool verify --source ../shared/maps/saltline-2km/source.json
 
 # 只打印哈希
 go run ./cmd/map-tool hashes --source ../shared/maps/training-400m/source.json
+go run ./cmd/map-tool hashes --source ../shared/maps/saltline-2km/source.json
 ```
+
+新图 source 生成：`node tools/map-import/generate-saltline-2km.mjs`。
 
 ## CI 哈希门禁与更新流程
 
 CI（`.github/workflows/ci.yml`）执行：
 
-1. `go test ./...`：`internal/mapbake` 测试固定断言 `training-400m` 的 `sourceHash`、`collision.contentHash`、`render.contentHash`，并校验重复烘焙字节一致、入库产物等于现场烘焙结果；`internal/mapcollision` 测试覆盖双线性采样、空间哈希、DDA+slab 射线、AABB 扫掠与台阶、参数化尺寸。
-2. `go run ./cmd/map-tool verify --source ../shared/maps/training-400m/source.json`：校验入库 `baked/*.json` 与重新烘焙完全一致。
+1. `go test ./...`：`internal/mapbake` 测试固定断言 `training-400m` 与 `saltline-2km` 的 `sourceHash`、`collision.contentHash`、`render.contentHash`，并校验重复烘焙字节一致、入库产物等于现场烘焙结果；`internal/mapcollision` 测试覆盖双线性采样、空间哈希、DDA+slab 射线、AABB 扫掠与台阶、参数化尺寸与 2km 新图碰撞/据点/出生区/载具点完整性。
+2. `go run ./cmd/map-tool verify --source ../shared/maps/training-400m/source.json` 与 `--source ../shared/maps/saltline-2km/source.json`：校验两张图入库 `baked/*.json` 与重新烘焙完全一致。
 
-修改 `source.json` / `prefabs.json` 或烘焙逻辑后必须显式更新哈希门禁：
+修改 `source.json` / 对应 prefab 库或烘焙逻辑后必须显式更新哈希门禁：
 
-1. 运行 `go run ./cmd/map-tool bake --source ../shared/maps/training-400m/source.json` 重写 `baked/`。
+1. 运行 `go run ./cmd/map-tool bake --source <对应地图>/source.json` 重写 `baked/`。
 2. 运行 `go run ./cmd/map-tool hashes --source ...` 获取新哈希。
-3. 更新 `server/internal/mapbake/bake_test.go` 中的 `expectedLegacySourceHash` / `expectedLegacyCollisionHash` / `expectedLegacyRenderHash` 三个常量（在同一提交中显式体现变更）。
+3. 更新 `server/internal/mapbake/bake_test.go` 中对应地图的期望哈希常量（`expectedLegacy*` 或 `expectedSaltline*`，在同一提交中显式体现变更）。

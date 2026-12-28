@@ -29,6 +29,12 @@ go build ./...
 - 真实浏览器 E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:voice`（假麦克风设备）。
 - RNNoise 许可：BSD-3-Clause，经 `@shiguredo/rnnoise-wasm`（Apache-2.0）分发并动态加载 WASM。
 
+## 战斗系统（T13）
+
+- 服务端权威闭环：`shared/data/weapons.json` 数据驱动武器参数（伤害/射速/弹药/换弹/ADS/切枪/初速/生命周期/重力/后坐散布/护甲与爆头倍率/距离衰减曲线）；`server/internal/combat` + `room` 实现射速/弹药/换弹/切枪/ADS/存活校验与审计、服务器投射物与地图/玩家碰撞、护甲先扣/爆头/距离衰减、按 RTT 回溯约 200ms 位姿历史的延迟补偿、击杀/伤害事件与死亡/重生占位。
+- 客户端仅视觉回显（不预测弹道）：`client/src/combat/` 事件驱动开火/后坐/枪口/曳光/命中反馈与固定容量弹孔池，`client/src/render/combat-effects-view.ts` 提供 Three.js 池化表现层，`NetPanel` 显示武器/弹药/生命/护甲/命中/击杀 HUD，并复用 T37 音频引擎。
+- 协议 append-only：输入按钮位追加武器槽位，`Event` 追加位置/方向字段与 `CombatDamage`/`BulletImpact`/`ReloadFinished` 事件，快照标志位追加 Dead/ADS/Reloading/Switching；详见 `docs/dev/combat.md`、`docs/dev/protocol.md`。
+
 ## 本地账号认证
 
 - 密码：Argon2id（PHC 格式存 `t_user_identity.password_hash`）；本地用户名只存 SHA-256 哈希。
@@ -52,7 +58,8 @@ go build ./...
 - 数据驱动模型与 VAT 渲染（T35）：`shared/models/registry.json` → manifest → 模型 JSON 经 `npm run bake:models`（`npm run build` 自动执行）烘焙为 `shared/models/baked/models.baked.json`；客户端加载烘焙几何 + 浮点 VAT 纹理，实例属性含位置/朝向/动画状态/时间偏移，顶点着色器按皮肤权重/索引采样 VAT 播放 idle/run；第一人称武器独立层加载武器模型；模型缺失/校验失败自动回退程序化占位。详见 `docs/dev/model-rendering.md`。
 - 完整模型集（T36 / Issue #88）：5 兵种人物 + 47 武器（9 类）+ 3 载具（装甲车/卡车/直升机），由 `server/internal/modelgen` 确定性生成后走 `modelimport` 改形管线产出 JSON + manifest（`source.kind=project_generated`，本机无原版游戏资源，如实记录不伪造；原始游戏文件永不入库）；`registry.json` 58 条并兼容旧 synthetic 键；对局内角色按兵种、载具按类型、第一/第三人称武器按武器 id 使用对应模型，缺失/损坏回退占位；模型体积/VRAM/256 压力/视觉检查报告见 `docs/dev/model-assets-report.md`。
 - 客户端预测：`client/src/net/`（碰撞/移动物理与 Go 对齐、预测器回滚重放与平滑校正、WebSocket 会话）；登录后可在 UI「联机移动」面板加入房间并用 WASD/Shift/Space 移动，面板显示本地/权威位置、延迟与未确认输入。
-- 官方房间池：配置化 `training-400m` / `conquest` / 32 人调试房（`GAME_ROOM_*` 可配），空房 30s 延迟回收（可配），满员可排队或自动开新房（`GAME_ROOM_FULL_POLICY=queue|new_room`）；`/internal/rooms` 返回实时房间列表并要求 `X-Service-Token`（`SERVICE_TOKEN`，开发默认 `battlebit-dev-service-token`）。
+- 官方房间池：预设 `GAME_ROOM_PRESET=debug-400m`（默认，`training-400m` / `conquest` / 32 人调试房）或 `conquest-256`（`saltline-2km` 2km 新图 / `conquest-256` / 256 人），单项参数仍可用 `GAME_ROOM_*` 覆盖；空房 30s 延迟回收（可配），满员可排队或自动开新房（`GAME_ROOM_FULL_POLICY=queue|new_room`）；`/internal/rooms` 返回实时房间列表并要求 `X-Service-Token`（`SERVICE_TOKEN`，开发默认 `battlebit-dev-service-token`）。
+- 地图与渲染：`shared/maps/training-400m`（旧 400m 调试图）与 `shared/maps/saltline-2km`（2km 新图）统一烘焙；客户端默认加载旧图，`?map=saltline-2km` 切换新图，`?debug=1` 或 F3/右侧面板开启调试叠加层（碰撞盒/高度场/据点/出生区/载具点）；详见 `docs/dev/new-map.md`、`docs/dev/render-check-2km.md`。
 - Headless 客户端：`server/internal/game/client`（`DialWebSocket` / `DialWebTransport`、`Options.RoomID`、`ListServers`），CLI 示例 `cd server && go run ./cmd/headless-client -transport ws -url ws://localhost:8081/ws -token "$TOKEN" -room room-1`；`-list-servers -api-url https://localhost -token "$TOKEN" -insecure` 查询服务器列表；`-wait-room 10s` 排队等待分配。
 - 压测与监控（T10）：`server/cmd/loadtest` + `scripts/loadtest.sh` 支持 32 并发 CI smoke、256 并发 30 分钟 / 24h soak、多机分片（同一 `-room` + `-client-offset`）与 Room 内不联网模拟（`-mode room-sim` / `GAME_SIM_BOTS`）；`game` 内建 `/internal/stats`（服务令牌保护，房间/玩家/tick p95/p99/CPU/内存/带宽/AOI 快照/goroutine）与 `/internal/debug/pprof/*`（服务令牌保护）。报告 JSON/Markdown 与预算/内存增长断言见 `docs/dev/loadtest.md`，实测归档见 `docs/dev/loadtest-report.md`、`docs/dev/loadtest-reports/`。
 

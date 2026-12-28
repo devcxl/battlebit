@@ -11,6 +11,7 @@ import (
 	"runtime"
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
+	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 )
@@ -151,9 +152,12 @@ type Config struct {
 	MapPath string
 	// World overrides MapPath when non-nil (used by tests/custom maps).
 	World *mapcollision.World
+	// WeaponsPath optionally overrides shared/data/weapons.json.
+	WeaponsPath string
 
-	Move  MoveConfig
-	Input InputLimits
+	Move   MoveConfig
+	Input  InputLimits
+	Combat combat.Config
 
 	// Placeholders spawns deterministic non-session placeholder entities
 	// (used by the T12 256-entity render benchmark / wind tunnel). They are
@@ -191,6 +195,14 @@ func (c Config) normalize() (Config, error) {
 	if c.Input.Burst < 1 || c.Input.PerSecond <= 0 || c.Input.QueueCap < 1 {
 		return c, errors.New("room: invalid input limits")
 	}
+	if c.WeaponsPath != "" && c.Combat.WeaponsPath == "" && c.Combat.Registry == nil {
+		c.Combat.WeaponsPath = c.WeaponsPath
+	}
+	combatCfg, err := c.Combat.Normalize()
+	if err != nil {
+		return c, fmt.Errorf("room.Combat: %w", err)
+	}
+	c.Combat = combatCfg
 	if c.StateAckInterval == 0 {
 		c.StateAckInterval = 3
 	}
@@ -224,10 +236,14 @@ func (c Config) normalize() (Config, error) {
 	return c, nil
 }
 
-// DefaultMapPath locates the baked training-400m collision package across
-// common working directories and source-tree layouts.
-func DefaultMapPath() string {
-	rel := filepath.Join("shared", "maps", "training-400m", "baked", "collision.json")
+// FindMapPath locates shared/maps/<mapID>/baked/collision.json across common
+// working directories and source-tree layouts. Map IDs are validated to avoid
+// path traversal when configured through environment variables.
+func FindMapPath(mapID string) string {
+	if mapID == "" || filepath.Base(mapID) != mapID || mapID == "." || mapID == ".." {
+		return ""
+	}
+	rel := filepath.Join("shared", "maps", mapID, "baked", "collision.json")
 	candidates := []string{
 		rel,
 		filepath.Join("..", rel),
@@ -248,6 +264,11 @@ func DefaultMapPath() string {
 		}
 	}
 	return ""
+}
+
+// DefaultMapPath locates the baked training-400m collision package.
+func DefaultMapPath() string {
+	return FindMapPath("training-400m")
 }
 
 // SpawnZone is a normalized spawn description derived from the baked package.

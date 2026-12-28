@@ -68,6 +68,79 @@ func waitRoomAssigned(t *testing.T, c *client.Client) string {
 	}
 }
 
+func TestOfficialRoomPresets(t *testing.T) {
+	debug := game.DefaultRoomPoolConfig()
+	if debug.Template.Map != "training-400m" || debug.Template.Mode != "conquest" || debug.Template.MaxPlayers != 32 {
+		t.Fatalf("unexpected debug preset: %+v", debug.Template)
+	}
+	conquest, err := game.RoomPoolConfigForPreset(game.RoomPresetConquest256)
+	if err != nil {
+		t.Fatalf("conquest preset: %v", err)
+	}
+	if conquest.Template.Map != "saltline-2km" || conquest.Template.Mode != "conquest-256" ||
+		conquest.Template.MaxPlayers != 256 || conquest.Template.FullPolicy != game.FullPolicyNewRoom {
+		t.Fatalf("unexpected conquest-256 preset: %+v", conquest.Template)
+	}
+	if _, err := game.RoomPoolConfigForPreset("missing"); err == nil {
+		t.Fatal("expected error for unknown preset")
+	}
+}
+
+func TestConquest256RoomConfigUsesSaltlineMap(t *testing.T) {
+	env := newTestEnv(t, func(cfg *game.Config) {
+		cfg.RoomPool = game.DefaultConquest256RoomPoolConfig()
+	})
+
+	rooms := fetchRooms(t, env)
+	if len(rooms.Rooms) != 1 {
+		t.Fatalf("rooms = %+v, want 1 initial room", rooms.Rooms)
+	}
+	r := rooms.Rooms[0]
+	if r.ID != "room-1" || r.Map != "saltline-2km" || r.Mode != "conquest-256" ||
+		r.MaxPlayers != 256 || r.Status != "empty" {
+		t.Fatalf("unexpected 256 room info: %+v", r)
+	}
+
+	sim := env.srv.RoomSimulation()
+	if sim == nil {
+		t.Fatal("missing room simulation")
+	}
+	world := sim.World()
+	if world.MapID() != "saltline-2km" || world.Size() != 2048 || world.PlayableSize() != 1536 {
+		t.Fatalf("world = map %s size %v playable %v", world.MapID(), world.Size(), world.PlayableSize())
+	}
+	if len(world.ControlPoints()) != 5 || len(world.SpawnZones()) != 2 || len(world.VehicleSpawns()) != 8 {
+		t.Fatalf("world metadata incomplete: cps=%d spawns=%d vehicles=%d",
+			len(world.ControlPoints()), len(world.SpawnZones()), len(world.VehicleSpawns()))
+	}
+	id, err := sim.Join()
+	if err != nil {
+		t.Fatalf("join simulation: %v", err)
+	}
+	pos, ok := sim.Position(id)
+	if !ok {
+		t.Fatal("missing simulated player position")
+	}
+	if pos[0] < -768 || pos[0] > 768 || pos[2] < -768 || pos[2] > 768 {
+		t.Fatalf("spawn position %v outside 1536m playable area", pos)
+	}
+	sim.Leave(id)
+
+	c, err := env.dialWS(env.keys.token(t), nil)
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer c.Close()
+	if c.Ack().RoomID != "room-1" || c.Ack().Queued {
+		t.Fatalf("ack = %+v, want assigned room-1", c.Ack())
+	}
+	expectPlayerJoined(t, c)
+	waitFor(t, time.Second, func() bool {
+		rs := fetchRooms(t, env)
+		return len(rs.Rooms) == 1 && rs.Rooms[0].Players == 1 && rs.Rooms[0].Status == "open"
+	}, "256 room accepts a player")
+}
+
 func TestOfficialRoomListAndJoinSpecificRoom(t *testing.T) {
 	env := newTestEnv(t, func(cfg *game.Config) {
 		cfg.RoomPool.Template.MaxPlayers = 4
