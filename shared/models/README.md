@@ -9,6 +9,9 @@
 - `schema/model.schema.json`：模型 JSON 的 JSON Schema（编辑器提示用；权威校验器为 `server/internal/modelimport` 的 Go 实现）。
 - `schema/manifest.schema.json`：manifest JSON 的 JSON Schema。
 - `examples/synthetic_character.json`、`examples/synthetic_character.manifest.json`：由 `tools/model-import` 合成 fixture + 示例改形配置生成的示例产物，Go 测试会校验其与工具输出同步。
+- `examples/synthetic_vehicle.json`、`examples/synthetic_weapon.json` 及对应 manifest：T35 合成载具/第一人称武器 fixture（手写合成数据，非原版资源）。
+- `registry.json`：客户端模型槽位（`character` / `vehicle` / `weapon`）到 manifest 的映射（`battlebit.model-registry/v1`）。
+- `baked/models.baked.json`：客户端构建期烘焙产物（`battlebit.model-baked-bundle/v1`），由 `client/scripts/bake-models.ts` 从 registry → manifest → 模型 JSON 生成，包含 LOD0 合并几何、skin 权重/关节、材质、动画帧表与 VAT 数据（每个动画帧每关节 4 个 RGBA 矩阵列纹素）。构建命令：`npm run bake:models`（`npm run build` 自动运行；`npm run bake:models:check --workspace client` 校验一致性）。管线说明见 `docs/dev/model-rendering.md`。
 - 后续 T35/T36 的正式模型按 `shared/models/<type>/<name>.json` 与同目录 `<name>.manifest.json` 组织。
 
 ## 模型 JSON（`battlebit.model/v1`）

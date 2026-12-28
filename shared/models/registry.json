@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "battlebit.model-registry/v1",
+  "models": {
+    "character": {
+      "manifest": "examples/synthetic_character.manifest.json"
+    },
+    "vehicle": {
+      "manifest": "examples/synthetic_vehicle.manifest.json"
+    },
+    "weapon": {
+      "manifest": "examples/synthetic_weapon.manifest.json"
+    }
+  }
+}

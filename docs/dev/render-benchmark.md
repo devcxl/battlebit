@@ -5,7 +5,7 @@
 - 静态世界基线：`docs/dev/render-check-400m.md`（T11）
 - 代码：
   - `client/src/render/interpolation.ts`：快照插值
-  - `client/src/render/entities-renderer.ts`：占位角色/载具 `InstancedMesh` 单批渲染
+  - `client/src/render/entities-renderer.ts`：角色/载具数据驱动 VAT `InstancedMesh` 单批渲染（T35；缺失时回退占位几何，详见 `docs/dev/model-rendering.md`）
   - `client/src/render/quality.ts`：三档画质、自动检测、覆盖、像素预算/DPR、动态分辨率、自动降档阶梯
   - `client/src/render/postprocess.ts`：轻量后处理链与 ≤2ms 预算测量接口
   - `client/src/render/first-person.ts`：第一人称相机与独立武器层
@@ -33,13 +33,15 @@
   5. `shadowsOff`：完全关闭阴影
 - 档位切换会重置降档等级与动态分辨率；`AutoQualityController` 与 `effectiveRenderSettings` 均为纯逻辑，可在测试中完整触发全部阶梯。
 
-## 2. 占位角色/载具实例化渲染
+## 2. 角色/载具实例化渲染（T12 占位 → T35 数据驱动 VAT）
+
+> T35 起 `EntitiesRenderer` 默认按 `shared/models/registry.json` + 烘焙产物加载 `synthetic_character` / `synthetic_vehicle` JSON 模型，角色 16 顶点/12 三角形、载具 8 顶点/6 三角形，使用 VAT 顶点着色器骨骼动画；模型缺失/损坏时自动回退下方 T12 程序化占位。完整管线、VAT 布局与 benchmark 详见 `docs/dev/model-rendering.md`。
 
 - `EntitiesRenderer` 使用两个 `InstancedMesh`：
-  - 角色批次容量 512，单批渲染全部占位角色（低多边形人形 48 三角形，位置/朝向由实例矩阵写入，队伍颜色由 `instanceColor` 写入：蓝 `#3b82f6` / 红 `#ef4444`）。
-  - 载具批次容量 128，单批渲染载具占位（低多边形盒体 48 三角形）。
-- 256 占位角色仅 **1 个 draw call**；同时存在载具时最多 **2 个 draw call**；256 角色三角形约 1.2 万（预算 600k）。
-- 占位协议约定：`EntityState.anim & 0x80`（`ENTITY_ANIM_VEHICLE`）标记载具，其余为角色；真实 Room 占位实体默认全部为角色。
+  - 角色批次容量 512，单批渲染全部角色（数据驱动模型 + VAT 材质；缺失时回退低多边形人形占位 48 三角形）。位置/朝向由实例矩阵写入，队伍颜色由 `instanceColor` 写入（蓝 `#3b82f6` / 红 `#ef4444`）；实例属性 `aAnimState` / `aTimeOffset` 驱动 VAT 动画状态（idle/run）与时间偏移。
+  - 载具批次容量 128，单批渲染载具（数据驱动载具模型 + VAT；缺失时回退低多边形盒体占位 48 三角形）。
+- 256 实体场景（240 角色 + 16 载具）：实体 **2 draw calls / 2,976 三角形**；与 training-400m 世界合计 28 draw calls / 83,228 三角形（预算 400 / 600k）。
+- 占位协议约定：`EntityState.anim & 0x80`（`ENTITY_ANIM_VEHICLE`）标记载具，其余为角色；`anim & 0x7f` 低 7 位可用于动画状态（0=idle/自动，1=run；移动实体自动切 run）。
 - 本地玩家在第一人称模式下从第三人称实例批次中隐藏。
 
 ## 3. 快照插值
@@ -57,7 +59,7 @@
 
 - `computeFirstPersonCameraPose` / `applyFirstPersonPose`：脚底位置 + 眼高 `1.62m`，俯仰钳制 `±89°`，遵循协议 yaw 约定（yaw=0 朝 -Z，正 yaw 朝 -X）。
 - 本地位姿来自 `GameSession.getLocalPose()`（预测+平滑后的本地位置/朝向/开镜状态），无会话时可用调试 API `setLocalPose()` 注入。
-- `WeaponLayer`：独立 `Scene` + 独立 `PerspectiveCamera(near=0.01, far=10)`，程序化枪模；主场景渲染后 `clearDepth()` 再渲染武器层，武器网格永不加入世界场景，避免穿墙/被世界几何裁剪。ADS 开镜改变 FOV（×0.7）与枪模位置。
+- `WeaponLayer`：独立 `Scene` + 独立 `PerspectiveCamera(near=0.01, far=10)`；T35 起武器几何/材质默认来自 JSON 模型（`shared/models` 烘焙的 `weapon` 槽位，缺失时回退程序化枪模）；主场景渲染后 `clearDepth()` 再渲染武器层，武器网格永不加入世界场景，避免穿墙/被世界几何裁剪。ADS 开镜改变 FOV（×0.7）与枪模位置。
 - 切换入口：调试面板「第一人称 / 武器层」按钮（`data-testid="first-person-toggle"`）、命令 `camera.setFirstPerson`、调试 API `setFirstPerson()` / `isWeaponLayerIsolated()`。退出第一人称恢复 T11 轨道相机。
 
 ## 5. 基准模式与统计接口
@@ -78,6 +80,8 @@ JSON 报告包含：配置（entities/characters/vehicles/quality/duration/warmu
 - 后处理测量接口：`PostProcessPass.render()` 返回单帧耗时、`getMeasurement()` 输出 p50/p95/max 与预算判断；`measurePostProcess()` / `evaluatePostProcessBudget()` 支持注入时钟。后处理异常自动回退前向渲染并标记 `fallback=true`。
 
 ### 5.3 本地实测结果（SwiftShader 软件渲染）
+
+> T12 基线数据（占位几何）。T35 数据驱动 VAT 模型接入后的实测数据（draw calls 28、三角形 83,228、shader 0 错误）见 `docs/dev/model-rendering.md` §6.2。
 
 环境：无独立 GPU 的本地 headless Chromium，`/usr/bin/chromium`，启动参数 `--use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader`；GPU 字符串 `ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)`；viewport 640×360，DPR=1；256 占位实体（240 角色 + 16 载具）。**软件渲染帧率不代表 RTX 3060 / GTX 1050 / 核显硬件目标。**
 
@@ -116,7 +120,7 @@ npm run preview --workspace client -- --host 127.0.0.1 --port 4173
 
 ## 7. 测试与 CI
 
-- 新增 vitest：`quality.test.ts`（档位/检测/覆盖/像素预算/DPR/动态分辨率边界/降档阶梯全部触发）、`interpolation.test.ts`（插值/丢包外推/间隔保持/AOI/多快照/256 实体）、`entities-renderer.test.ts`（256 角色单批/载具批次/颜色/容量/隐藏本地）、`first-person.test.ts`（相机眼高/俯仰/朝向/武器独立层与 clearDepth/ADS）、`postprocess.test.ts`（≤2ms 边界/注入时钟/回退/统计）、`benchmark.test.ts`（参数解析/分位数/预算/场景复现/报告/未达标标记）。
+- 新增 vitest：`quality.test.ts`（档位/检测/覆盖/像素预算/DPR/动态分辨率边界/降档阶梯全部触发）、`interpolation.test.ts`（插值/丢包外推/间隔保持/AOI/多快照/256 实体）、`entities-renderer.test.ts`（256 角色单批/载具批次/颜色/容量/隐藏本地）、`first-person.test.ts`（相机眼高/俯仰/朝向/武器独立层与 clearDepth/ADS + T35 数据驱动武器模型/回退）、`postprocess.test.ts`（≤2ms 边界/注入时钟/回退/统计）、`benchmark.test.ts`（参数解析/分位数/预算/场景复现/报告/未达标标记）；T35 新增 `models.test.ts`（JSON 校验/烘焙/VAT CPU 采样/替换 fixture/fallback）、`vat-renderer.test.ts`（VAT 单批/实例动画属性/256 预算/回退/替换模型）。
 - 新增 Go 测试：Room 256 占位与真实网关 256 占位关键帧/delta 路径。
 - CI 校验命令：
 
