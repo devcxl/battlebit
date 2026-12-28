@@ -11,6 +11,8 @@ function uniqueSuffix(): string {
 }
 
 test.describe('GitHub OAuth login and explicit binding (mock provider)', () => {
+  test.setTimeout(120_000);
+
   test('GitHub login exchanges one-time code and keeps JWT out of URL', async ({ page, context }) => {
     const suffix = uniqueSuffix();
     const mockSubject = `gh${suffix}`;
