@@ -8,6 +8,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/auth"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
+	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
@@ -103,6 +104,11 @@ type Config struct {
 	// WeaponsPath overrides shared/data/weapons.json used by the room combat
 	// subsystem. Empty uses the repository default.
 	WeaponsPath string
+	// RulesPath overrides shared/data/rules.json used by Conquest rules.
+	RulesPath string
+	// Rules supplies per-field non-zero overrides on top of rules.json/defaults
+	// (e.g. short match duration for headless integration tests).
+	Rules rules.Config
 	// SimSeed seeds the deterministic room simulation. Default 1.
 	SimSeed int64
 	// RoomInputLimits overrides per-player room input validation limits.

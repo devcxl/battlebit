@@ -1,0 +1,13 @@
+{
+  "_comment": "Conquest rule parameters (T14). All numeric values are tunable design parameters; BattleBit does not publish exact official initial tickets/bleed/duration values.",
+  "initialTickets": 500,
+  "matchDurationSeconds": 1800,
+  "ticketBleedPerPointPerSecond": 0.5,
+  "deathTicketCost": 1,
+  "captureRatePerSecond": 0.1,
+  "extraPlayerCaptureBonus": 0.5,
+  "maxCaptureSpeedMultiplier": 2.0,
+  "respawnDelaySeconds": 5,
+  "disableControlPointSpawn": false,
+  "tieRule": "draw"
+}

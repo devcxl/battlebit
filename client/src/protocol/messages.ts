@@ -52,6 +52,8 @@ export enum EventKind {
   CombatDamage = 14,
   BulletImpact = 15,
   ReloadFinished = 16,
+  MatchEnded = 17,
+  RespawnDenied = 18,
 }
 
 export interface Event {

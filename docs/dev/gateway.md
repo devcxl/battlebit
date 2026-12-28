@@ -52,12 +52,13 @@
 实现：`server/internal/room`（纯确定性仿真）+ `server/internal/game/room.go`（每 Room 独立 goroutine）。
 
 - 每 Room 一个独立 goroutine，固定 60Hz tick；每 tick 串行执行固定阶段：
-  `input → movement_collision → weapons_damage → projectiles_vehicles → capture_rules → aoi_snapshot`；后四个阶段当前为可扩展占位（`Room.AddHook` 可注册阶段钩子）。
+  `input → movement_collision → weapons_damage → projectiles_vehicles → capture_rules → aoi_snapshot`；阶段可扩展（`Room.AddHook` 可注册阶段钩子）。`weapons_damage`/`projectiles_vehicles` 为战斗系统（T13），`capture_rules` 为 Conquest 占点/spawn lock/票数/时限/胜负/死亡扣票（T14，见下文与 `docs/dev/rules.md`）。
 - 移动/碰撞消费 `shared/maps/<map>/baked/collision.json`（`mapcollision` 高度场 + 静态盒体空间哈希）。参数来自 `room.MoveConfig`（默认步行 4.5m/s、冲刺 7m/s、跳跃初速 6m/s、重力 18m/s²、胶囊半径 0.35m、高 1.7m、最大上步 0.4m、耐力）；地图尺寸/出生区由碰撞包读取（`terrain.size` / `playableSize` / `spawnZones`），不硬编码 400m。
 - 实体使用 Room 内稳定 `uint32` 槽位（最低空闲槽位复用，按 id 升序模拟）；确定性 RNG 使用房间种子（`GAME_SIM_SEED`，默认 1），同种子 + 同输入序列得到完全一致状态（可回放）。
 - 输入校验：协议输入不含位置/速度；拒绝 seq=0、重复/倒退 seq（`ErrStaleInput`，网关静默忽略）、非法移动轴向/NaN/Inf/未知按键位/俯仰超限/clientTick 异常跳变；每玩家输入令牌桶按 tick 时间补充（默认 burst 90、75/s），超速返回 `Error{RateLimited}` 并断开；服务端速度始终由物理参数裁剪，客户端无法超速或改位置。
 - 服务端默认配置：`GAME_MAP_PATH`（可显式覆盖；缺省按房间模板的 `Map` 定位 `shared/maps/<map>/baked/collision.json`，容器镜像位于 `/app/shared/maps/...`）、`GAME_SIM_SEED`。断线/超时/超限路径会释放槽位并广播 `PlayerLeft`。
 - 战斗系统（T13）：`server/internal/combat` 与 `room` 的 `weapons_damage`/`projectiles_vehicles` 阶段实现权威武器状态机、投射物弹道、伤害/护甲/爆头/距离衰减、200ms 位姿历史延迟补偿与拒绝审计；战斗事件（`ShotFired`/`CombatDamage`/`BulletImpact`/`PlayerDied`/`Reload*`/`WeaponSwitched`）可靠广播。`game.Config.WeaponsPath` / `GAME_WEAPONS_PATH` 可覆盖 `shared/data/weapons.json`。详见 `docs/dev/combat.md`。
+- Conquest 规则与基础重生（T14）：`server/internal/rules` + `room.capture_rules` 实现地图驱动的 4–5 据点占点（先回退到 0 再反转、多人加速封顶）、spawn lock（敌方存活进入据点即锁定、离开解除）、每队默认 500 票/30 分钟/据点差 0.5 票每秒掉票、死亡扣 1 票、票尽或时限票高者胜、时间到票同按 `tieRule`（默认平局/可选加时）、5s 重生冷却与基地/己方据点出生点选择；规则参数来自 `shared/data/rules.json`（`GAME_RULES_PATH` 或 `GAME_INITIAL_TICKETS`/`GAME_MATCH_DURATION_SECONDS`/`GAME_RESPAWN_DELAY_SECONDS`/`GAME_TIE_RULE` 覆盖，均为可调设计参数）。房间每 6 tick 及状态变化时向每个连接下发个性化 `MatchState`（消息类型 10），收到客户端 `RespawnRequest`（类型 11）后调用 `Room.RequestRespawn`，拒绝时产生 `RespawnDenied` 事件与房间审计但不发连接错误；结算广播 `MatchEnded` 事件并提供 `Room.MatchResult()` / `Server.RoomSimulation().MatchResult()` 供 T16 消费。详见 `docs/dev/rules.md`。
 - 占位实体（T12）：`GAME_PLACEHOLDERS`（默认 0，范围 0–1024）让 Room 生成确定性非会话占位实体（用于 256 渲染风洞/基准）；占位实体参与 AOI/快照但不接受输入、不发 `AuthorityState`，`Placeholders>0` 时网关自动抬高 outbound 可靠帧上限（`128+32*placeholders`）以容纳 256 实体关键帧/delta，详见 `docs/dev/render-benchmark.md`。
 - 兴趣管理与快照（T9）：`server/internal/aoi` 维护 64m 空间网格、AOI 128m（16m 滞回，144m 离开）、近距 ≤64m 20Hz / 远距 10Hz（`room.Config.AOI` 可配 `NearHz`/`FarHz`/`NearRadius`/`KeyframeInterval`）；自己、小队、据点、事件等常发实体通过 `room.Room.SetAlwaysSend` 占位接口注入，不因距离被裁剪。`server/internal/room` 在 `aoi_snapshot` 阶段按连接生成 keyframe/delta，`SnapshotAck`（类型 8）由网关可靠通道交给 `Room.ackSnapshot` 推进已确认基线/请求关键帧；无 ack 时退回关键帧以兼容旧客户端。带宽报告见 `docs/dev/aoi-report.md`。
 
@@ -107,6 +108,7 @@ defer c.Close()
 // c.Ack() 为已接受的 HandshakeAck；首条应用事件为 Event{PlayerJoined}
 frame, err := c.Recv(ctx)
 err = c.SendInput(ctx, protocol.ClientInput{Seq: 1, MoveZ: -1})
+err = c.SendRespawnRequest(ctx, protocol.RespawnRequest{SpawnID: "base"}) // T14 重生请求
 ```
 
 - `DialWebSocket` / `DialWebTransport` 完成连接 + 首帧握手；拒绝时返回 `*client.HandshakeError`（含服务端 `HandshakeAck`）。

@@ -1,0 +1,490 @@
+package room
+
+import (
+	"errors"
+	"log"
+	"math"
+
+	"github.com/devcxl/battlebit/server/internal/combat"
+	"github.com/devcxl/battlebit/server/internal/mapbake"
+	"github.com/devcxl/battlebit/server/internal/protocol"
+	"github.com/devcxl/battlebit/server/internal/rules"
+)
+
+// Respawn request rejection errors (never disconnect the client; audited).
+var (
+	ErrNotDead         = errors.New("room: player is not dead")
+	ErrRespawnCooldown = errors.New("room: respawn cooldown active")
+	ErrInvalidSpawn    = errors.New("room: invalid spawn point")
+	ErrSpawnLocked     = errors.New("room: spawn point locked")
+	ErrMatchFinished   = errors.New("room: match finished")
+)
+
+// Spawn kinds shared with protocol (base=0, control point=1).
+const (
+	SpawnKindBase         uint8 = 0
+	SpawnKindControlPoint uint8 = 1
+)
+
+// SpawnOption is a selectable respawn location for a player/team.
+type SpawnOption struct {
+	ID        string
+	Kind      uint8
+	Team      uint8
+	PointID   string
+	Locked    bool
+	Available bool
+	Pos       mapbake.Vec3
+	Yaw       float64
+}
+
+// RespawnRejectRecord is one audited rejected respawn request.
+type RespawnRejectRecord struct {
+	Tick     uint32
+	PlayerID uint32
+	SpawnID  string
+	Reason   string
+}
+
+func parseInitialOwner(v string) rules.Team {
+	switch v {
+	case "blue":
+		return rules.TeamBlue
+	case "red":
+		return rules.TeamRed
+	default:
+		return rules.TeamNeutral
+	}
+}
+
+func teamToRules(team uint8) rules.Team {
+	switch team {
+	case TeamBlue:
+		return rules.TeamBlue
+	case TeamRed:
+		return rules.TeamRed
+	default:
+		return rules.TeamNeutral
+	}
+}
+
+func teamFromRules(team rules.Team) uint8 {
+	switch team {
+	case rules.TeamBlue:
+		return TeamBlue
+	case rules.TeamRed:
+		return TeamRed
+	default:
+		return 0
+	}
+}
+
+func (r *Room) initRules() error {
+	defs := make([]rules.PointDef, 0)
+	for _, cp := range r.world.ControlPoints() {
+		defs = append(defs, rules.PointDef{
+			ID:           cp.ID,
+			Name:         cp.Name,
+			X:            cp.Position[0],
+			Y:            cp.Position[1],
+			Z:            cp.Position[2],
+			Radius:       cp.Radius,
+			InitialOwner: parseInitialOwner(cp.InitialOwner),
+		})
+	}
+	st, err := rules.New(r.cfg.Rules, defs, r.cfg.TickRate)
+	if err != nil {
+		return err
+	}
+	r.rules = st
+	return nil
+}
+
+// stageRulesLocked runs the capture_rules stage base logic: detects deaths,
+// advances conquest rules and queues rule events.
+func (r *Room) stageRulesLocked() {
+	if r.rules == nil || r.rules.Status() != rules.StatusRunning {
+		return
+	}
+	players := r.sortedRealPlayersLocked()
+	var deaths rules.Deaths
+	for _, p := range players {
+		if p.Dead && !p.DeathProcessed {
+			p.DeathProcessed = true
+			delayTicks := r.rules.RespawnDelayTicks()
+			p.RespawnReadyTick = r.tick + delayTicks
+			if p.Team == TeamBlue {
+				deaths.Blue++
+			} else if p.Team == TeamRed {
+				deaths.Red++
+			}
+		} else if !p.Dead && p.DeathProcessed {
+			p.DeathProcessed = false
+			p.RespawnReadyTick = 0
+		}
+	}
+	presence := make([]rules.Presence, 0, len(players))
+	for _, p := range players {
+		if p.Dead {
+			continue
+		}
+		presence = append(presence, rules.Presence{
+			ID:   p.ID,
+			Team: teamToRules(p.Team),
+			X:    p.Move.Pos[0],
+			Z:    p.Move.Pos[2],
+		})
+	}
+	events := r.rules.Step(presence, deaths)
+	for _, ev := range events {
+		switch ev.Kind {
+		case rules.EventPointCaptured:
+			r.pendingEvents = append(r.pendingEvents, protocol.Event{
+				Kind:    protocol.EventCaptureProgress,
+				Tick:    r.tick,
+				ActorID: uint32(teamFromRules(ev.Owner)),
+				Text:    ev.PointID,
+				Param1:  uint32(teamFromRules(ev.Owner)),
+				Param2:  1,
+				Value:   100,
+			})
+		case rules.EventMatchFinished:
+			res := r.rules.Result()
+			r.pendingEvents = append(r.pendingEvents, protocol.Event{
+				Kind:    protocol.EventMatchEnded,
+				Tick:    r.tick,
+				ActorID: uint32(teamFromRules(ev.Winner)),
+				Text:    ev.Reason,
+				Param1:  uint32(math.Round(res.BlueTickets)),
+				Param2:  uint32(math.Round(res.RedTickets)),
+				Value:   res.ElapsedSeconds,
+			})
+			r.forceMatchState = true
+		}
+	}
+}
+
+// MatchResult returns the authoritative match settlement/state summary.
+func (r *Room) MatchResult() rules.Result {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.rules == nil {
+		return rules.Result{}
+	}
+	return r.rules.Result()
+}
+
+// MatchPoints returns a copy of current control point states.
+func (r *Room) MatchPoints() []rules.PointState {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.rules == nil {
+		return nil
+	}
+	return r.rules.Points()
+}
+
+// MatchStateForPlayer returns the personalized MatchState for a player.
+func (r *Room) MatchStateForPlayer(playerID uint32) (protocol.MatchState, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	p, ok := r.players[playerID]
+	if !ok || p.placeholder || r.rules == nil {
+		return protocol.MatchState{}, false
+	}
+	return r.matchStateLocked(p), true
+}
+
+func (r *Room) matchStateLocked(p *Player) protocol.MatchState {
+	res := r.rules.Result()
+	points := r.rules.Points()
+	out := protocol.MatchState{
+		Status:          uint32(res.Status),
+		BlueTickets:     res.BlueTickets,
+		RedTickets:      res.RedTickets,
+		TimeRemainingMs: secondsToMs(r.rules.TimeRemainingSeconds()),
+		ElapsedMs:       secondsToMs(res.ElapsedSeconds),
+		DurationMs:      secondsToMs(res.DurationSeconds),
+		Winner:          uint32(teamFromRules(res.Winner)),
+		Reason:          res.Reason,
+		Dead:            p.Dead,
+		Team:            uint32(p.Team),
+		Tick:            r.tick,
+	}
+	for _, pt := range points {
+		out.Points = append(out.Points, protocol.CapturePointState{
+			ID:           pt.ID,
+			Name:         pt.Name,
+			Owner:        uint32(teamFromRules(pt.Owner)),
+			Progress:     pt.Progress,
+			ProgressTeam: uint32(teamFromRules(pt.ProgressTeam)),
+			SpawnLocked:  pt.SpawnLocked,
+			PosX:         pt.X,
+			PosY:         pt.Y,
+			PosZ:         pt.Z,
+			Radius:       pt.Radius,
+		})
+	}
+	options := r.spawnOptionsLocked(p.Team)
+	for _, opt := range options {
+		out.Spawns = append(out.Spawns, protocol.SpawnOption{
+			ID:        opt.ID,
+			Kind:      uint32(opt.Kind),
+			Available: opt.Available,
+			Locked:    opt.Locked,
+		})
+	}
+	if p.Dead && r.rules.Status() == rules.StatusRunning {
+		if r.tick < p.RespawnReadyTick {
+			out.RespawnRemainingMs = uint32(math.Ceil(float64(p.RespawnReadyTick-r.tick) * 1000 / float64(r.cfg.TickRate)))
+		} else {
+			out.CanRespawn = true
+		}
+	}
+	return out
+}
+
+func secondsToMs(seconds float64) uint32 {
+	if seconds <= 0 || math.IsNaN(seconds) || math.IsInf(seconds, 0) {
+		return 0
+	}
+	ms := math.Round(seconds * 1000)
+	if ms > math.MaxUint32 {
+		return math.MaxUint32
+	}
+	return uint32(ms)
+}
+
+// spawnOptionsLocked builds the ordered legal spawn choices for a team: base
+// first, then owned control points (locked points remain listed as locked).
+func (r *Room) spawnOptionsLocked(team uint8) []SpawnOption {
+	options := make([]SpawnOption, 0, 1+len(r.rules.Points()))
+	base := SpawnOption{
+		ID:        "base",
+		Kind:      SpawnKindBase,
+		Team:      team,
+		Available: true,
+		Locked:    false,
+	}
+	base.Pos, base.Yaw = r.baseSpawnPoseLocked(team, 0, 0)
+	options = append(options, base)
+	if r.cfg.Rules.DisableControlPointSpawn {
+		return options
+	}
+	for _, pt := range r.rules.Points() {
+		if teamFromRules(pt.Owner) != team {
+			continue
+		}
+		x, z := pt.X, pt.Z
+		pos := mapbake.Vec3{x, r.world.HeightAt(x, z), z}
+		options = append(options, SpawnOption{
+			ID:        "cp:" + pt.ID,
+			Kind:      SpawnKindControlPoint,
+			Team:      team,
+			PointID:   pt.ID,
+			Locked:    pt.SpawnLocked,
+			Available: !pt.SpawnLocked,
+			Pos:       pos,
+			Yaw:       math.Atan2(x, z),
+		})
+	}
+	return options
+}
+
+// baseSpawnPoseLocked selects a deterministic spawn point inside the team's
+// spawn zones using player id/respawn count (avoids wall-clock/rand debounce).
+func (r *Room) baseSpawnPoseLocked(team uint8, playerID, respawnCount uint32) (mapbake.Vec3, float64) {
+	var points []mapbake.Vec3
+	for _, z := range r.spawns[team] {
+		points = append(points, z.Points...)
+	}
+	var x, z float64
+	if len(points) > 0 {
+		idx := int((playerID + respawnCount) % uint32(len(points)))
+		x, z = points[idx][0], points[idx][2]
+	} else if zones := r.spawns[team]; len(zones) > 0 {
+		zone := zones[0]
+		frac := float64((playerID+respawnCount)%100) / 100.0
+		x = zone.Min[0] + (zone.Max[0]-zone.Min[0])*frac
+		z = zone.Min[2] + (zone.Max[2]-zone.Min[2])*frac
+	} else {
+		playable := r.world.PlayableSize()
+		sign := -1.0
+		if team == TeamRed {
+			sign = 1.0
+		}
+		x, z = sign*playable*0.4, sign*playable*0.4
+	}
+	limit := r.world.PlayableSize()/2 - r.cfg.Move.Radius
+	if limit > 0 {
+		x = clamp(x, -limit, limit)
+		z = clamp(z, -limit, limit)
+	}
+	pos := mapbake.Vec3{x, r.world.HeightAt(x, z), z}
+	return pos, math.Atan2(x, z)
+}
+
+func (r *Room) recordRespawnRejectLocked(playerID uint32, spawnID, reason string) {
+	r.respawnRejectCounts[reason]++
+	remainingMs := uint32(0)
+	if p, ok := r.players[playerID]; ok && p.Dead && r.tick < p.RespawnReadyTick {
+		remainingMs = uint32(math.Ceil(float64(p.RespawnReadyTick-r.tick) * 1000 / float64(r.cfg.TickRate)))
+	}
+	r.respawnRejectLog = append(r.respawnRejectLog, RespawnRejectRecord{
+		Tick:     r.tick,
+		PlayerID: playerID,
+		SpawnID:  spawnID,
+		Reason:   reason,
+	})
+	const maxAudit = 256
+	if len(r.respawnRejectLog) > maxAudit {
+		copy(r.respawnRejectLog, r.respawnRejectLog[len(r.respawnRejectLog)-maxAudit:])
+		r.respawnRejectLog = r.respawnRejectLog[:maxAudit]
+	}
+	log.Printf("respawn: rejected player=%d spawn=%q reason=%s tick=%d", playerID, spawnID, reason, r.tick)
+	r.pendingEvents = append(r.pendingEvents, protocol.Event{
+		Kind:    protocol.EventRespawnDenied,
+		Tick:    r.tick,
+		ActorID: playerID,
+		Text:    reason,
+		Param1:  remainingMs,
+	})
+	if r.forceMatchStateByPlayer == nil {
+		r.forceMatchStateByPlayer = make(map[uint32]bool)
+	}
+	r.forceMatchStateByPlayer[playerID] = true
+}
+
+// RequestRespawn handles a player's respawn request at the chosen spawn point.
+// Invalid requests are rejected with an audited reason and EventRespawnDenied.
+func (r *Room) RequestRespawn(playerID uint32, spawnID string) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	p, ok := r.players[playerID]
+	if !ok || p.placeholder {
+		return ErrUnknownPlayer
+	}
+	if spawnID == "" {
+		spawnID = "base"
+	}
+	if r.rules.Status() != rules.StatusRunning {
+		r.recordRespawnRejectLocked(playerID, spawnID, "match_finished")
+		return ErrMatchFinished
+	}
+	if !p.Dead {
+		r.recordRespawnRejectLocked(playerID, spawnID, "not_dead")
+		return ErrNotDead
+	}
+	if r.tick < p.RespawnReadyTick {
+		r.recordRespawnRejectLocked(playerID, spawnID, "cooldown")
+		return ErrRespawnCooldown
+	}
+	var chosen *SpawnOption
+	for _, opt := range r.spawnOptionsLocked(p.Team) {
+		if opt.ID == spawnID {
+			copy := opt
+			chosen = &copy
+			break
+		}
+	}
+	if chosen == nil {
+		r.recordRespawnRejectLocked(playerID, spawnID, "invalid_spawn")
+		return ErrInvalidSpawn
+	}
+	if !chosen.Available {
+		reason := "invalid_spawn"
+		if chosen.Locked {
+			reason = "spawn_locked"
+		}
+		r.recordRespawnRejectLocked(playerID, spawnID, reason)
+		if chosen.Locked {
+			return ErrSpawnLocked
+		}
+		return ErrInvalidSpawn
+	}
+	r.respawnPlayerLocked(p, *chosen)
+	return nil
+}
+
+func (r *Room) respawnPlayerLocked(p *Player, opt SpawnOption) {
+	var pos mapbake.Vec3
+	var yaw float64
+	if opt.Kind == SpawnKindControlPoint {
+		// Recompute point position deterministically from map height.
+		x, z := opt.Pos[0], opt.Pos[2]
+		pos = mapbake.Vec3{x, r.world.HeightAt(x, z), z}
+		yaw = math.Atan2(x, z)
+	} else {
+		pos, yaw = r.baseSpawnPoseLocked(p.Team, p.ID, p.RespawnCount)
+	}
+	p.Health = 100
+	p.Armor = 0
+	p.Dead = false
+	p.DeathProcessed = false
+	p.RespawnReadyTick = 0
+	p.RespawnCount++
+	p.Weapon = combat.NewWeaponState(r.combatCfg.Registry, nil)
+	p.Move = MoveState{
+		Pos:      pos,
+		Vel:      mapbake.Vec3{},
+		Yaw:      yaw,
+		Pitch:    0,
+		Grounded: true,
+		Stamina:  r.cfg.Move.StaminaMax,
+	}
+	p.currentInput.Yaw = yaw
+	p.currentInput.Pitch = 0
+	p.currentInput.MoveX = 0
+	p.currentInput.MoveZ = 0
+	p.history = combat.NewPoseHistory(float64(r.cfg.TickRate), r.combatCfg.MaxRewindMs)
+	p.history.Record(r.tick, pos)
+	r.pendingEvents = append(r.pendingEvents, protocol.Event{
+		Kind:    protocol.EventPlayerSpawned,
+		Tick:    r.tick,
+		ActorID: p.ID,
+		Text:    opt.ID,
+		Param1:  uint32(opt.Kind),
+	})
+	if w := p.Weapon.ActiveWeapon(r.combatCfg.Registry); w != nil {
+		ammo, _, _ := p.Weapon.ActiveAmmo(r.combatCfg.Registry)
+		r.pendingEvents = append(r.pendingEvents, protocol.Event{
+			Kind:    protocol.EventWeaponSwitched,
+			Tick:    r.tick,
+			ActorID: p.ID,
+			Param1:  w.NumericID,
+			Param2:  uint32(ammo),
+		})
+	}
+	if r.forceMatchStateByPlayer == nil {
+		r.forceMatchStateByPlayer = make(map[uint32]bool)
+	}
+	r.forceMatchStateByPlayer[p.ID] = true
+}
+
+// RespawnRejectCounts returns audited respawn rejection counters by reason.
+func (r *Room) RespawnRejectCounts() map[string]uint64 {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	out := make(map[string]uint64, len(r.respawnRejectCounts))
+	for k, v := range r.respawnRejectCounts {
+		out[k] = v
+	}
+	return out
+}
+
+// RespawnRejectLog returns the bounded recent respawn rejection audit log.
+func (r *Room) RespawnRejectLog() []RespawnRejectRecord {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]RespawnRejectRecord(nil), r.respawnRejectLog...)
+}
+
+// SpawnOptions returns the team's legal spawn choices (tests/debug).
+func (r *Room) SpawnOptions(team uint8) []SpawnOption {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.rules == nil {
+		return nil
+	}
+	return r.spawnOptionsLocked(team)
+}

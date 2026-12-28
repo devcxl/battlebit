@@ -402,3 +402,57 @@ body,
   justify-content: space-between;
   gap: 10px;
 }
+
+.match-hud {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #2a3644;
+}
+
+.match-hud h3 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.match-score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 13px;
+  color: #b9c6d4;
+}
+
+.match-result {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: #ffd479;
+}
+
+.match-points {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: #b9c6d4;
+}
+
+.respawn-panel {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid #5c3d3d;
+  border-radius: 8px;
+  background: rgba(60, 25, 25, 0.35);
+}
+
+.respawn-panel p {
+  margin: 0 0 8px;
+}
+
+.respawn-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

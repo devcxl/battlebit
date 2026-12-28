@@ -13,6 +13,10 @@ import {
   decodeHandshake,
   decodeHandshakeAck,
   decodeInput,
+  decodeMatchState,
+  decodeRespawnRequest,
+  encodeMatchState,
+  encodeRespawnRequest,
   decodeSnapshot,
   decodeSnapshotAck,
   decodeSnapshotHeader,
@@ -207,5 +211,57 @@ describe('room join handshake extensions', () => {
     expect(decodeHandshakeAck(encodeHandshakeAck(ack))).toEqual(ack);
     expect(EventKind.RoomAssigned).toBe(13);
     expect(ErrorCode.RoomNotFound).toBe(8);
+  });
+});
+
+describe('conquest match state and respawn protocol', () => {
+  it('round-trips MatchState including points and spawn options', () => {
+    const state = {
+      status: 1,
+      blueTickets: 500,
+      redTickets: 432.5,
+      timeRemainingMs: 1200000,
+      elapsedMs: 600000,
+      durationMs: 1800000,
+      winner: 0,
+      reason: '',
+      points: [
+        {
+          id: 'A',
+          owner: 1,
+          progress: 0.5,
+          progressTeam: 2,
+          spawnLocked: true,
+          posX: -500,
+          posY: 1.5,
+          posZ: -420,
+          radius: 70,
+          name: 'Harbor',
+        },
+      ],
+      spawns: [
+        { id: 'base', kind: 0, available: true, locked: false },
+        { id: 'cp:A', kind: 1, available: false, locked: true },
+      ],
+      dead: true,
+      respawnRemainingMs: 3200,
+      canRespawn: false,
+      team: 1,
+      tick: 1234,
+    };
+    const wire = encodeMatchState(state);
+    expect(wire[0]).toBe(MessageType.MatchState);
+    expect(decodeMatchState(wire)).toEqual(state);
+    expect(() => decodeMatchState(encodeRespawnRequest({ spawnId: 'base' }))).toThrow();
+  });
+
+  it('round-trips RespawnRequest and keeps appended EventKind numbers', () => {
+    const wire = encodeRespawnRequest({ spawnId: 'cp:A' });
+    expect(wire[0]).toBe(MessageType.RespawnRequest);
+    expect(decodeRespawnRequest(wire)).toEqual({ spawnId: 'cp:A' });
+    expect(MessageType.MatchState).toBe(10);
+    expect(MessageType.RespawnRequest).toBe(11);
+    expect(EventKind.MatchEnded).toBe(17);
+    expect(EventKind.RespawnDenied).toBe(18);
   });
 });

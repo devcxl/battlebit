@@ -105,6 +105,11 @@ func (c *Client) SendSnapshotAck(ctx context.Context, ack protocol.SnapshotAck) 
 	return c.tr.SendReliable(ctx, protocol.EncodeSnapshotAck(ack))
 }
 
+// SendRespawnRequest requests a respawn at the chosen spawn point id (T14).
+func (c *Client) SendRespawnRequest(ctx context.Context, req protocol.RespawnRequest) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeRespawnRequest(req))
+}
+
 // SendReliable sends a raw protocol frame on the reliable channel.
 func (c *Client) SendReliable(ctx context.Context, frame []byte) error {
 	return c.tr.SendReliable(ctx, frame)

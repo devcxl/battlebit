@@ -40,7 +40,7 @@
 - **换弹**：`ButtonReload` 按下沿；正在换弹拒绝 `reload_in_progress`，满弹匣拒绝 `reload_full_mag`，无备弹拒绝 `reload_no_reserve`，切枪中拒绝 `switch_in_progress`；换弹中开火拒绝 `fire_reloading`。换弹完成按缺失量从备弹补满并发送 `ReloadFinished`。
 - **切枪**：`ButtonSwitchWeapon` 循环槽位，`ButtonWeaponSlot1/2` 直选；切枪中再次切枪拒绝 `switch_in_progress`，非法/相同/不存在槽位拒绝 `invalid_slot`，切枪中开火拒绝 `fire_switching`；切枪开始会取消换弹，完成耗时 `switchTime` 后发送 `WeaponSwitched`。
 - **ADS**：按住 `ButtonADS` 经过 `adsTime` 后进入开镜状态（散布使用 `spread.ads`，快照/AuthorityState 标志位同步），松开立即退出；换弹中按 ADS 拒绝 `ads_reloading`，切枪中按 ADS 拒绝 `ads_switching`。
-- **死亡/存活**：`Dead` 玩家不移动、不能开火/换弹/切枪/ADS，动作按下沿拒绝 `dead`；死亡状态与 `Dead` 标志位随快照下发。`Room.RespawnPlayer` 为 T14/T15 提供重生占位，发送 `PlayerSpawned`/`WeaponSwitched`。
+- **死亡/存活**：`Dead` 玩家不移动、不能开火/换弹/切枪/ADS，动作按下沿拒绝 `dead`；死亡状态与 `Dead` 标志位随快照下发。T14 起死亡由 `capture_rules` 规则扣 1 票并进入 5s 重生冷却；`Room.RespawnPlayer` 兼容委托 `RequestRespawn(id,"base")`，详见 `docs/dev/rules.md`。
 - **审计**：每次拒绝累计 `Stats.CombatRejects`、按原因计数 `Room.CombatRejectCounts()`、滚动明细 `Room.CombatRejectLog()`（最近 256 条：tick/player/weapon/reason），并写服务端日志 `combat: rejected ...`。拒绝不主动断开连接，但不会改变弹药/弹道/玩家状态。
 
 ## 3. 投射物与命中判定
@@ -116,6 +116,6 @@ newHealth  = max(0, health - healthDamage)
 
 ## 9. 后续接口（T14/T15 等）
 
-- 死亡状态已写入快照 `Health=0` 与 `Flags` 的 Dead 位；`Room.RespawnPlayer(playerID)` 提供占位重生（恢复生命/护甲/武器/出生点并发送 `PlayerSpawned`/`WeaponSwitched`），可按 T15 的重生延迟/出生点规则替换。
+- 死亡状态已写入快照 `Health=0` 与 `Flags` 的 Dead 位；T14 已接入规则化死亡扣票、5s 重生冷却、出生点选择与 `MatchState`/`RespawnRequest` 协议（见 `docs/dev/rules.md`）。T20 完整医疗后续接入流血死亡/放弃扣 1 票、被救起不扣票，复用同一死亡检测入口。
 - 武器表字段已按 47 把武器需求预留（类别/槽位/音频槽位/后坐/散布/护甲倍率/头部倍率/分段衰减/重力）；T18 只需扩展 `shared/data/weapons.json` 与附件/兵种配装逻辑。
 - 事件/投射物目前广播全部玩家，后续可按 AOI/事件范围裁剪；Room 审计计数可通过 `Stats`/`Room.CombatRejectCounts()` 暴露到 stats 端点。

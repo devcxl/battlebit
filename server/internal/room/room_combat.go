@@ -373,6 +373,9 @@ func (r *Room) SetPlayerVitals(playerID uint32, health, armor uint8) bool {
 		p.Weapon.Reloading = false
 		p.Weapon.Switching = false
 		p.Weapon.ADS = false
+	} else {
+		p.DeathProcessed = false
+		p.RespawnReadyTick = 0
 	}
 	return true
 }
@@ -397,42 +400,10 @@ func (r *Room) TeleportPlayer(playerID uint32, pos mapbake.Vec3, yaw, pitch floa
 	return true
 }
 
-// RespawnPlayer is the T13 placeholder respawn hook: restores vitals, weapon
-// and a deterministic team spawn position, emitting PlayerSpawned and
-// WeaponSwitched events for T14/T15 integration.
+// RespawnPlayer is the legacy T13 respawn helper. T14 routes it through the
+// rules-aware RequestRespawn at the base spawn (respecting delay/match state).
 func (r *Room) RespawnPlayer(playerID uint32) bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	p, ok := r.players[playerID]
-	if !ok {
-		return false
-	}
-	p.Health = 100
-	p.Armor = 0
-	p.Dead = false
-	p.Weapon = combat.NewWeaponState(r.combatCfg.Registry, nil)
-	p.Move.Pos = r.spawnPositionLocked(p.Team, p.ID)
-	p.Move.Vel = mapbake.Vec3{}
-	p.Move.Grounded = true
-	p.Move.Stamina = r.cfg.Move.StaminaMax
-	p.history = combat.NewPoseHistory(float64(r.cfg.TickRate), r.combatCfg.MaxRewindMs)
-	p.history.Record(r.tick, p.Move.Pos)
-	r.pendingEvents = append(r.pendingEvents, protocol.Event{
-		Kind:    protocol.EventPlayerSpawned,
-		Tick:    r.tick,
-		ActorID: p.ID,
-	})
-	if w := p.Weapon.ActiveWeapon(r.combatCfg.Registry); w != nil {
-		ammo, _, _ := p.Weapon.ActiveAmmo(r.combatCfg.Registry)
-		r.pendingEvents = append(r.pendingEvents, protocol.Event{
-			Kind:    protocol.EventWeaponSwitched,
-			Tick:    r.tick,
-			ActorID: p.ID,
-			Param1:  w.NumericID,
-			Param2:  uint32(ammo),
-		})
-	}
-	return true
+	return r.RequestRespawn(playerID, "base") == nil
 }
 
 // CombatRejectCounts returns a copy of combat rejection counters by reason.

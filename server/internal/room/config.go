@@ -14,6 +14,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
+	"github.com/devcxl/battlebit/server/internal/rules"
 )
 
 // MoveConfig carries all player movement physics parameters. Every value is
@@ -154,10 +155,17 @@ type Config struct {
 	World *mapcollision.World
 	// WeaponsPath optionally overrides shared/data/weapons.json.
 	WeaponsPath string
+	// RulesPath optionally loads shared/data/rules.json for Conquest rules.
+	// Rules fields act as non-zero overrides on top of the file/defaults.
+	RulesPath string
 
 	Move   MoveConfig
 	Input  InputLimits
 	Combat combat.Config
+	Rules  rules.Config
+	// MatchStateInterval is the tick cadence for personalized MatchState
+	// frames (default 6 = 10Hz at 60Hz); state changes also force a send.
+	MatchStateInterval uint32
 
 	// Placeholders spawns deterministic non-session placeholder entities
 	// (used by the T12 256-entity render benchmark / wind tunnel). They are
@@ -203,6 +211,23 @@ func (c Config) normalize() (Config, error) {
 		return c, fmt.Errorf("room.Combat: %w", err)
 	}
 	c.Combat = combatCfg
+	rulesCfg := rules.DefaultConfig()
+	if c.RulesPath != "" {
+		loaded, err := rules.LoadConfigFile(c.RulesPath)
+		if err != nil {
+			return c, err
+		}
+		rulesCfg = loaded
+	}
+	rulesCfg = rulesCfg.Overlay(c.Rules)
+	normalizedRules, err := rulesCfg.Normalize()
+	if err != nil {
+		return c, fmt.Errorf("room.Rules: %w", err)
+	}
+	c.Rules = normalizedRules
+	if c.MatchStateInterval == 0 {
+		c.MatchStateInterval = 6
+	}
 	if c.StateAckInterval == 0 {
 		c.StateAckInterval = 3
 	}

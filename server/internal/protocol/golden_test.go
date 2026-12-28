@@ -166,6 +166,36 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 	if err != nil {
 		t.Fatalf("encode voice squad: %v", err)
 	}
+	matchState := MatchState{
+		Status:          MatchStatusRunning,
+		BlueTickets:     500,
+		RedTickets:      432.5,
+		TimeRemainingMs: 1200000,
+		ElapsedMs:       600000,
+		DurationMs:      1800000,
+		Winner:          0,
+		Reason:          "",
+		Points: []CapturePointState{
+			{
+				ID: "A", Owner: 1, Progress: 0.5, ProgressTeam: 1, SpawnLocked: true,
+				PosX: -500, PosY: 1.5, PosZ: -420, Radius: 70, Name: "Harbor",
+			},
+			{
+				ID: "B", Owner: 2, Progress: 0, ProgressTeam: 0, SpawnLocked: false,
+				PosX: -120, PosY: 0, PosZ: 120, Radius: 65, Name: "Quarry",
+			},
+		},
+		Spawns: []SpawnOption{
+			{ID: "base", Kind: SpawnKindBase, Available: true, Locked: false},
+			{ID: "cp:A", Kind: SpawnKindControlPoint, Available: false, Locked: true},
+		},
+		Dead:               true,
+		RespawnRemainingMs: 3200,
+		CanRespawn:         false,
+		Team:               1,
+		Tick:               1234,
+	}
+	respawnReq := RespawnRequest{SpawnID: "cp:A"}
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
@@ -190,6 +220,8 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "snapshot_ack", Kind: "snapshot_ack", Value: mustRaw(t, snapshotAck), EncodedHex: hex.EncodeToString(EncodeSnapshotAck(snapshotAck))},
 		{Name: "voice_frame_spatial", Kind: "voice_frame", Value: mustRaw(t, voiceSpatial), EncodedHex: hex.EncodeToString(voiceSpatialBytes)},
 		{Name: "voice_frame_squad", Kind: "voice_frame", Value: mustRaw(t, voiceSquad), EncodedHex: hex.EncodeToString(voiceSquadBytes)},
+		{Name: "match_state", Kind: "match_state", Value: mustRaw(t, matchState), EncodedHex: hex.EncodeToString(EncodeMatchState(matchState))},
+		{Name: "respawn_request", Kind: "respawn_request", Value: mustRaw(t, respawnReq), EncodedHex: hex.EncodeToString(EncodeRespawnRequest(respawnReq))},
 	}
 }
 
@@ -443,6 +475,36 @@ func TestGoldenVectors(t *testing.T) {
 				if !bytes.Equal(gotAgain, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", gotAgain, wantBytes)
 				}
+			case "match_state":
+				var v MatchState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeMatchState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeMatchState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertMatchStateEqual(t, dec, v)
+				if got := EncodeMatchState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "respawn_request":
+				var v RespawnRequest
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeRespawnRequest(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeRespawnRequest(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded respawn request = %+v, want %+v", dec, v)
+				}
+				if got := EncodeRespawnRequest(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
 			default:
 				t.Fatalf("unknown golden kind %q", vec.Kind)
 			}
@@ -510,6 +572,34 @@ func assertAuthorityStateApprox(t *testing.T, got, want AuthorityState) {
 	assertVecApprox(t, "authority.vel", got.Vel, want.Vel)
 	if !approx(got.Yaw, want.Yaw) || !approx(got.Pitch, want.Pitch) {
 		t.Fatalf("authority angles = (%f,%f), want (%f,%f)", got.Yaw, got.Pitch, want.Yaw, want.Pitch)
+	}
+}
+
+func assertMatchStateEqual(t *testing.T, got, want MatchState) {
+	t.Helper()
+	if got.Status != want.Status || got.BlueTickets != want.BlueTickets ||
+		got.RedTickets != want.RedTickets || got.TimeRemainingMs != want.TimeRemainingMs ||
+		got.ElapsedMs != want.ElapsedMs || got.DurationMs != want.DurationMs ||
+		got.Winner != want.Winner || got.Reason != want.Reason ||
+		got.Dead != want.Dead || got.RespawnRemainingMs != want.RespawnRemainingMs ||
+		got.CanRespawn != want.CanRespawn || got.Team != want.Team || got.Tick != want.Tick {
+		t.Fatalf("match state header = %+v, want %+v", got, want)
+	}
+	if len(got.Points) != len(want.Points) {
+		t.Fatalf("match state points = %d, want %d", len(got.Points), len(want.Points))
+	}
+	for i := range want.Points {
+		if got.Points[i] != want.Points[i] {
+			t.Fatalf("match state point[%d] = %+v, want %+v", i, got.Points[i], want.Points[i])
+		}
+	}
+	if len(got.Spawns) != len(want.Spawns) {
+		t.Fatalf("match state spawns = %d, want %d", len(got.Spawns), len(want.Spawns))
+	}
+	for i := range want.Spawns {
+		if got.Spawns[i] != want.Spawns[i] {
+			t.Fatalf("match state spawn[%d] = %+v, want %+v", i, got.Spawns[i], want.Spawns[i])
+		}
 	}
 }
 

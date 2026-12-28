@@ -31,9 +31,15 @@ go build ./...
 
 ## 战斗系统（T13）
 
-- 服务端权威闭环：`shared/data/weapons.json` 数据驱动武器参数（伤害/射速/弹药/换弹/ADS/切枪/初速/生命周期/重力/后坐散布/护甲与爆头倍率/距离衰减曲线）；`server/internal/combat` + `room` 实现射速/弹药/换弹/切枪/ADS/存活校验与审计、服务器投射物与地图/玩家碰撞、护甲先扣/爆头/距离衰减、按 RTT 回溯约 200ms 位姿历史的延迟补偿、击杀/伤害事件与死亡/重生占位。
+- 服务端权威闭环：`shared/data/weapons.json` 数据驱动武器参数（伤害/射速/弹药/换弹/ADS/切枪/初速/生命周期/重力/后坐散布/护甲与爆头倍率/距离衰减曲线）；`server/internal/combat` + `room` 实现射速/弹药/换弹/切枪/ADS/存活校验与审计、服务器投射物与地图/玩家碰撞、护甲先扣/爆头/距离衰减、按 RTT 回溯约 200ms 位姿历史的延迟补偿、击杀/伤害事件；死亡重生由 T14 规则化（见下节）。
 - 客户端仅视觉回显（不预测弹道）：`client/src/combat/` 事件驱动开火/后坐/枪口/曳光/命中反馈与固定容量弹孔池，`client/src/render/combat-effects-view.ts` 提供 Three.js 池化表现层，`NetPanel` 显示武器/弹药/生命/护甲/命中/击杀 HUD，并复用 T37 音频引擎。
 - 协议 append-only：输入按钮位追加武器槽位，`Event` 追加位置/方向字段与 `CombatDamage`/`BulletImpact`/`ReloadFinished` 事件，快照标志位追加 Dead/ADS/Reloading/Switching；详见 `docs/dev/combat.md`、`docs/dev/protocol.md`。
+
+## Conquest 规则与基础死亡重生（T14）
+
+- 服务端权威规则闭环（`server/internal/rules` + `room.capture_rules`）：地图驱动的 4–5 据点占点（敌方进入先回退到 0 再反转、多人加速封顶、争夺冻结）、敌方存活进入据点即 spawn lock/离开解除、每队默认 500 票/30 分钟/据点差 0.5 票每秒掉票、死亡扣 1 票、票尽或时限票高者胜、票同按配置 `tieRule`（默认平局 `draw`/可选加时 `overtime`）、5s 重生冷却与基地/己方据点出生点选择（锁定/非法/冷却拒绝并审计）。所有数值为可调设计参数，配置见 `shared/data/rules.json`（`GAME_RULES_PATH` 或环境变量覆盖），详见 `docs/dev/rules.md`。
+- 协议 append-only：新增 `MatchState`（类型 10，个性化对局/据点/出生点/重生倒计时，默认 10Hz + 状态变化强制）与 `RespawnRequest`（类型 11），事件追加 `MatchEnded=17`/`RespawnDenied=18`；Go/TS 编解码与 `shared/protocol/golden.json` 同步，详见 `docs/dev/protocol.md`。
+- 客户端：`NetPanel` 内嵌独立 `MatchHud` 组件显示票数/倒计时/据点进度与归属/重生锁定/对局结果/死亡倒计时/出生点按钮；Headless 客户端与 loadtest 支持重生请求与结算事件，真实网关集成测试驱动对局直到结算（`server/internal/game/conquest_test.go`）。
 
 ## 本地账号认证
 

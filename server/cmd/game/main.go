@@ -15,6 +15,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/game"
+	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
@@ -48,6 +49,16 @@ func main() {
 	roomPool.Template.EmptyReclaimDelay = durationEnv("GAME_ROOM_EMPTY_RECLAIM_DELAY", roomPool.Template.EmptyReclaimDelay)
 	roomPool.Template.Bots = nonNegIntEnv("GAME_SIM_BOTS", roomPool.Template.Bots)
 
+	// Conquest rule overrides (all values are design parameters; see
+	// docs/dev/rules.md). GAME_RULES_PATH loads a full rules.json; individual
+	// env vars below override non-zero fields on top of the file/defaults.
+	rulesCfg := rules.Config{
+		InitialTickets:       floatEnv("GAME_INITIAL_TICKETS", 0),
+		MatchDurationSeconds: floatEnv("GAME_MATCH_DURATION_SECONDS", 0),
+		RespawnDelaySeconds:  floatEnv("GAME_RESPAWN_DELAY_SECONDS", 0),
+		TieRule:              rules.TieRule(os.Getenv("GAME_TIE_RULE")),
+	}
+
 	srv, err := game.NewServer(game.Config{
 		Verifier:          verifier,
 		Limits:            limits,
@@ -60,6 +71,8 @@ func main() {
 		WebTransportPath:  getenv("GAME_WT_PATH", "/webtransport"),
 		MapPath:           os.Getenv("GAME_MAP_PATH"),
 		WeaponsPath:       os.Getenv("GAME_WEAPONS_PATH"),
+		RulesPath:         os.Getenv("GAME_RULES_PATH"),
+		Rules:             rulesCfg,
 		SimSeed:           int64Env("GAME_SIM_SEED", 1),
 		Placeholders:      nonNegativeIntEnv("GAME_PLACEHOLDERS", 0),
 		RoomPool:          roomPool,
