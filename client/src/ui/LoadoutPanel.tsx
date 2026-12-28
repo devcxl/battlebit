@@ -1,4 +1,16 @@
 import { useMemo, useState } from 'react';
+import { getWeaponById } from '../combat/weapons';
+import {
+  attachmentCompatible,
+  attachmentLabel,
+  computeEffectiveWeapon,
+  formatAttachmentSelection,
+  getAttachmentById,
+  getAttachmentSlots,
+  legalAttachmentsForWeapon,
+  parseAttachmentSelection,
+  validateAttachmentsForWeapon,
+} from '../combat/attachments';
 import {
   CLASS_IDS,
   classColor,
@@ -41,6 +53,68 @@ export function LoadoutPanel({ onChange, compact = false, heading = '兵种与�
   const primaryOptions = weaponsForClass(def, 'primary');
   const secondaryOptions = weaponsForClass(def, 'secondary');
   const passives = passiveSummary(def);
+  const primaryWeapon = primaryOptions.find((w) => w.id === loadout.primary) ?? getWeaponById(loadout.primary);
+  const secondaryWeapon =
+    secondaryOptions.find((w) => w.id === loadout.secondary) ?? getWeaponById(loadout.secondary);
+  const parsedSelection = parseAttachmentSelection(loadout.attachments);
+  const selectionEntries = parsedSelection.ok ? parsedSelection.entries : [];
+  const attachmentSlots = getAttachmentSlots();
+  const selectedFor = (weaponSlot: 'primary' | 'secondary') =>
+    new Map(
+      selectionEntries
+        .filter((e) => e.weaponSlot === weaponSlot)
+        .map((e) => [getAttachmentById(e.attachmentId)?.slot ?? '', e.attachmentId] as const)
+        .filter(([slot]) => slot !== ''),
+    );
+  const selectedPrimary = selectedFor('primary');
+  const selectedSecondary = selectedFor('secondary');
+  const primaryIds = validateAttachmentsForWeapon(primaryWeapon ?? primaryOptions[0], [...selectedPrimary.values()]);
+  const effectivePrimary =
+    primaryWeapon && primaryIds.ok ? computeEffectiveWeapon(primaryWeapon, primaryIds.canonicalIds) : undefined;
+
+  const filterAttachmentsForWeapon = (
+    weaponId: string,
+    weaponSlot: 'primary' | 'secondary',
+  ): string[] => {
+    const nextWeapon = getWeaponById(weaponId);
+    if (!nextWeapon) return [];
+    const ids = selectionEntries
+      .filter((e) => e.weaponSlot === weaponSlot)
+      .map((e) => e.attachmentId)
+      .filter((id) => {
+        const a = getAttachmentById(id);
+        return a ? attachmentCompatible(a, nextWeapon) : false;
+      });
+    const valid = validateAttachmentsForWeapon(nextWeapon, ids);
+    return valid.ok ? valid.canonicalIds : [];
+  };
+
+  const setAttachment = (
+    weaponSlot: 'primary' | 'secondary',
+    attachSlotId: string,
+    attachmentId: string,
+  ) => {
+    const entries = selectionEntries.filter((e) => {
+      if (e.weaponSlot !== weaponSlot) return true;
+      if (!attachmentId) return true;
+      const existingSlot = getAttachmentById(e.attachmentId)?.slot;
+      return existingSlot !== attachSlotId;
+    });
+    const nextEntries = [...entries];
+    if (attachmentId) nextEntries.push({ weaponSlot, attachmentId });
+    const primaryAttIds = nextEntries
+      .filter((e) => e.weaponSlot === 'primary')
+      .map((e) => e.attachmentId);
+    const secondaryAttIds = nextEntries
+      .filter((e) => e.weaponSlot === 'secondary')
+      .map((e) => e.attachmentId);
+    // Validate each slot against its current weapon and canonicalize.
+    const pCheck = primaryWeapon ? validateAttachmentsForWeapon(primaryWeapon, primaryAttIds) : { ok: false as const, reason: 'unknown_weapon', message: '' };
+    const sCheck = secondaryWeapon ? validateAttachmentsForWeapon(secondaryWeapon, secondaryAttIds) : { ok: false as const, reason: 'unknown_weapon', message: '' };
+    if (!pCheck.ok || !sCheck.ok) return;
+    const canonical = formatAttachmentSelection(pCheck.canonicalIds, sCheck.canonicalIds);
+    update({ attachments: canonical || undefined });
+  };
 
   const apply = (next: PlayerLoadout) => {
     const result = validateLoadout(next);
@@ -60,7 +134,17 @@ export function LoadoutPanel({ onChange, compact = false, heading = '兵种与�
   };
 
   const update = (patch: Partial<PlayerLoadout>) => {
-    apply({ ...loadout, ...patch });
+    const next: PlayerLoadout = { ...loadout, ...patch };
+    if (patch.primary || patch.secondary) {
+      const nextPrimary = patch.primary ?? loadout.primary;
+      const nextSecondary = patch.secondary ?? loadout.secondary;
+      const pIds = filterAttachmentsForWeapon(nextPrimary, 'primary');
+      const sIds = filterAttachmentsForWeapon(nextSecondary, 'secondary');
+      const canonical = formatAttachmentSelection(pIds, sIds);
+      if (canonical) next.attachments = canonical;
+      else delete next.attachments;
+    }
+    apply(next);
   };
 
   return (
@@ -157,6 +241,55 @@ export function LoadoutPanel({ onChange, compact = false, heading = '兵种与�
             ))}
           </select>
         </label>
+      </div>
+
+      <div className="loadout-attachments" data-testid="loadout-attachments">
+        {(
+          [
+            ['primary', '主武器', primaryWeapon, selectedPrimary],
+            ['secondary', '副武器', secondaryWeapon, selectedSecondary],
+          ] as const
+        ).map(([weaponSlot, label, weapon, selected]) => {
+          if (!weapon) return null;
+          const rows = attachmentSlots
+            .map((slot) => ({ slot, options: legalAttachmentsForWeapon(weapon, slot.id) }))
+            .filter((row) => row.options.length > 0);
+          if (rows.length === 0) return null;
+          return (
+            <div key={weaponSlot} className="loadout-attachment-group">
+              <h4>
+                {label}附件（{weapon.name}）
+              </h4>
+              {rows.map(({ slot, options }) => (
+                <label key={`${weaponSlot}-${slot.id}`}>
+                  {slot.name}
+                  <select
+                    data-testid={`loadout-attachment-${weaponSlot}-${slot.id}`}
+                    value={selected.get(slot.id) ?? ''}
+                    onChange={(e) => setAttachment(weaponSlot, slot.id, e.target.value)}
+                  >
+                    <option value="">无</option>
+                    {options.map((a) => (
+                      <option key={a.id} value={a.id}>
+                        {a.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          );
+        })}
+        {effectivePrimary && (
+          <p className="hint" data-testid="loadout-effective-primary">
+            主武器有效参数（服务器权威）：伤害 {effectivePrimary.damage.toFixed(1)} · 射速{' '}
+            {(effectivePrimary.fireRate * 60).toFixed(0)} RPM · 弹匣 {effectivePrimary.magazineSize} ·
+            换弹 {effectivePrimary.reloadTime.toFixed(2)}s · ADS {effectivePrimary.adsTime.toFixed(2)}s
+            {selectedPrimary.size > 0
+              ? ` · 附件 ${[...selectedPrimary.values()].map(attachmentLabel).join(' / ')}`
+              : ''}
+          </p>
+        )}
       </div>
 
       <div className="loadout-stats" data-testid="loadout-stats">

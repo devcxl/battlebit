@@ -293,6 +293,9 @@ func New(cfg Config) (*Room, error) {
 	if err != nil {
 		return nil, fmt.Errorf("room classes: %w", err)
 	}
+	if err := classReg.ValidateWeaponCatalog(normalized.Combat.Registry); err != nil {
+		return nil, fmt.Errorf("room classes: %w", err)
+	}
 	r.classReg = classReg
 	dest, err := destruction.New(normalized.Destruction, r.world)
 	if err != nil {
@@ -1166,7 +1169,7 @@ func (r *Room) Digest() string {
 		} else {
 			h.Write([]byte{0})
 		}
-		for _, s := range []string{p.ClassID, p.Loadout.Primary, p.Loadout.Secondary, p.Loadout.Gadget, p.Loadout.Armor, p.PendingLoadout.ClassID, p.PendingLoadout.Primary, p.ArmorClass} {
+		for _, s := range []string{p.ClassID, p.Loadout.Primary, p.Loadout.Secondary, p.Loadout.Gadget, p.Loadout.Armor, p.Loadout.Attachments, p.PendingLoadout.ClassID, p.PendingLoadout.Primary, p.PendingLoadout.Attachments, p.ArmorClass} {
 			h.Write([]byte(s))
 			h.Write([]byte{0})
 		}

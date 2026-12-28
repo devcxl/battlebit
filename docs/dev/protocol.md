@@ -27,6 +27,7 @@
 | `secondary` | 9 | string | T17 追加：副武器手枪 id（空取兵种默认） |
 | `gadget` | 10 | string | T17 追加：装备 id（必须在兵种装备池内；空取默认） |
 | `armor` | 11 | string | T17 追加：护甲选项 id（必须在兵种护甲选项内；空取默认） |
+| `attachments` | 12 | string | T18 追加：附件选择规范字符串 `primary=id,primary=id2,secondary=id`（空表示无附件；服务器校验/规范化） |
 
 - 握手应答（`MessageType = 2`，Protobuf）：
 
@@ -54,7 +55,7 @@
 | 6 | `InvalidMessage` | 非法帧/消息类型/解码失败（网关层，回 `Error` 后断开） |
 | 7 | `ServerFull` | 并发会话已满（网关层，`HandshakeAck` 拒绝） |
 | 8 | `RoomNotFound` | 请求的官方房间 id 不存在或已回收（网关层，`HandshakeAck` 拒绝） |
-| 9 | `InvalidLoadout` | T17：握手配装非法（兵种/武器池/槽位/装备/护甲校验失败） |
+| 9 | `InvalidLoadout` | T17/T18：握手配装非法（兵种/武器池/槽位/装备/护甲/附件校验失败） |
 
 3–9 为同版本追加的错误码，不改变既有消息布局与 golden 向量。
 
@@ -397,8 +398,9 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 | `secondary` | 3 | string | 副武器手枪 id |
 | `gadget` | 4 | string | 装备 id |
 | `armor` | 5 | string | 护甲选项 id |
+| `attachments` | 6 | string | T18 追加：附件选择规范字符串（`primary=id,primary=id2,secondary=id`） |
 
-服务端校验后存为待生效配装（下次重生应用）；非法请求不断开连接，写入房间审计并通过 `LoadoutState{accepted=false, reason=...}` 返回，原因码：`invalid_class` / `unknown_weapon` / `invalid_slot` / `weapon_not_allowed` / `invalid_gadget` / `invalid_armor`。握手携带非法配装则以 `HandshakeAck{errorCode=InvalidLoadout}` 拒绝。
+服务端校验后存为待生效配装（下次重生应用）；非法请求不断开连接，写入房间审计并通过 `LoadoutState{accepted=false, reason=...}` 返回，原因码：`invalid_class` / `unknown_weapon` / `invalid_slot` / `weapon_not_allowed` / `invalid_gadget` / `invalid_armor` / `invalid_attachment_selection` / `unknown_attachment` / `duplicate_attachment_slot` / `attachment_not_compatible`。握手携带非法配装则以 `HandshakeAck{errorCode=InvalidLoadout}` 拒绝。
 
 ### 5.7 `LoadoutState`（类型 14，Protobuf，S → C）
 
@@ -420,6 +422,7 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 | `isCaptain` | 13 | bool | 是否队长（身份，任意兵种可担任） |
 | `playerId` | 14 | uint32 | 接收者玩家实体 id |
 | `applied` | 15 | bool | 配装是否已生效（false 表示下次重生生效） |
+| `attachments` | 16 | string | T18 追加：当前/待生效附件选择规范字符串 |
 
 ### 5.8 小队系统（T27）：`SquadState`（类型 15）、`SquadRequest`（类型 16）与小队事件
 
@@ -450,7 +453,7 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。

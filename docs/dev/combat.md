@@ -5,7 +5,7 @@
 - 协议：`docs/dev/protocol.md`（输入按钮位、Event 扩展字段/事件类型、快照标志位）
 - 服务端实现：`server/internal/combat`（配置/状态机/伤害/投射物/历史缓冲）、`server/internal/room`（tick 阶段集成/审计/事件广播）
 - 客户端实现：`client/src/combat/`（事件驱动视觉回显、武器配置、弹孔池）、`client/src/render/combat-effects-view.ts`（Three.js 池化表现层）、`client/src/ui/NetPanel.tsx`（简单 HUD）
-- 配置数据：`shared/data/weapons.json`（T13 试作武器基线，字段可扩展供 T18 全 47 武器使用）
+- 配置数据：`shared/data/weapons.json`（T13 试作兼容武器 + T18 全 47 把正式武器参数表）、`shared/data/attachments.json`（附件槽位与修饰），数据 schema/来源/附件说明见 `docs/dev/weapons.md`
 
 ## 1. 武器配置（设计参数）
 
@@ -27,8 +27,19 @@
 | `spread.hip` / `spread.ads` | 腰射/开镜散布角（弧度，服务器使用房间确定性 RNG） | 0.01 / 0.004 |
 | `recoil.pitch` / `recoil.yaw` | 客户端后坐视觉冲量（设计参数） | 0.012 / 0.006 |
 | `armorDamageMultiplier` | 护甲伤害倍率 | 1.0 |
-| `headshotMultiplier` | 爆头倍率（规格：SMG/小口径手枪 ×1.2、狙击 ×1.9、其余 ×1.5） | 1.5 |
+| `headshotMultiplier` | 爆头倍率（规格：SMG/非大口径手枪 ×1.2、大口径手枪与其余 ×1.5、狙击 ×1.9；schema 校验强制） | 1.5 |
+| `lightArmorDamage` / `heavyArmorDamage` | L-Armor（轻载具）/ H-Armor（APC/坦克）伤害元数据（设计参数） | 0 / 0 |
+| `soundSpread` | 枪口音效传播范围倍率（附件修饰，默认 1.0） | 1.0 |
 | `falloff` | 分段线性距离衰减曲线 `[{distance, multiplier}]`，超出最后一点取末端倍率 | 0/40m ×1.0 → 120m ×0.6 → 250m ×0.45 |
+| `allowedClasses` / `source` / `designParameters` / `notes` | T18 兵种可用（与 classes.json 交叉校验）与来源/设计参数标注 | — |
+
+`combat.LoadRegistryFile` 严格校验 schema：`officialWeaponCount=47`、9 类计数、id/numericId 唯一连续、字段范围、`source/notes/designParameters` 必填、爆头/重力/衰减规则与默认解锁策略（禁止 unlock/level/currency/inventory 字段）；`classes.Catalog.ValidateWeaponCatalog` 启动期校验 `allowedClasses` 与 `classes.json` 武器池一致。`combat.Config` 同时加载 `attachments.json`（`AttachmentsPath` 可覆盖）并校验附件表。
+
+### 1.1 附件与有效参数（T18）
+
+- `AttachmentRegistry` 定义 7 类槽位（瞄具/枪口/下挂/弹匣/枪托/握把/激光）与附件，每条修饰为 `{stat, op(add|mul), value}`；全部默认解锁。
+- `EffectiveWeapon(base, ids)` 校验未知附件/重复槽位/武器不兼容后深拷贝基础武器并按槽位顺序确定性叠加修饰；有效参数用于 `WeaponState` 的射速冷却、弹匣/备弹、换弹、ADS、切枪、散布/后坐，以及投射物初速/生命周期/射程/重力与命中伤害/破坏伤害（`Projectile.Weapon` 携带有效配置）。
+- `classes.Catalog.Resolve` 将附件选择字符串（`primary=id,secondary=id`）与兵种/武器池一并校验并规范化；非法附件原因码 `invalid_attachment_selection` / `unknown_attachment` / `duplicate_attachment_slot` / `attachment_not_compatible` 进入握手拒绝、`LoadoutState` 拒绝与房间审计。详见 `docs/dev/weapons.md`。
 
 `defaultLoadout` 定义出生默认槽位（当前试作步枪 + 试作手枪，支持 `ButtonSwitchWeapon` 循环与 `ButtonWeaponSlot1/2` 直选）。
 
@@ -47,7 +58,7 @@
 
 实现：`server/internal/combat/projectile.go`，在 `projectiles_vehicles` 阶段步进 `Room.projectiles`。
 
-- 开火时生成 `combat.Projectile`：起点为脚底 + `EyeHeight`（默认 1.4m），方向由 `yaw/pitch`（`yaw=0` 朝 `-Z`，正 `pitch` 向上）叠加确定性散布；初速取 `muzzleVelocity`，生命周期/射程取 `lifetime`/`maxRange`。
+- 开火时生成 `combat.Projectile`：起点为脚底 + `EyeHeight`（默认 1.4m），方向由 `yaw/pitch`（`yaw=0` 朝 `-Z`，正 `pitch` 向上）叠加确定性散布（有效 `spread`）；初速取有效 `muzzleVelocity`，生命周期/射程取有效 `lifetime`/`maxRange`，并携带有效武器配置用于命中伤害/衰减。
 - 每个 tick 按 `ProjectileSubstep`（默认 0.01s）积分：`vy -= 9.81 * gravity * h`，然后对子步线段做碰撞检测。`gravity=0` 为直线；>0 产生可配置下坠（狙击/DMR 后续启用）。
 - **世界碰撞**：调用 `mapcollision.World.Raycast`（高度场 + 静态盒体空间哈希），命中立即结束并广播 `BulletImpact`（surface：0 世界/1 玩家/2 过期，`text` 记录 terrain/box/player）。命中 `box` 时会调用 T21 破坏系统：按武器 `RawDamage`（含距离衰减、不含爆头）与 `shared/data/destruction.json` 材质/部件倍率扣减部件 HP，产生 `PartDamaged`/`PartDestroyed`/`StructureCollapsed` 可靠事件；部件被毁/坍塌会动态移除碰撞盒体并加入废墟盒体（见 `docs/dev/destruction.md`）。
 - **玩家碰撞**：开火瞬间为所有敌方存活玩家捕获目标位姿（经延迟补偿回溯），生成时固定，保证飞行期间判定公平且确定；子弹沿子步线段检测玩家 AABB（半径来自 `MoveConfig.Radius`、高来自 `MoveConfig.Height`），AABB 顶部 `HeadHeight`（默认 0.25m）区域判定为头部，其余为身体。同队/已死亡目标跳过。
@@ -109,7 +120,9 @@ newHealth  = max(0, health - healthDamage)
 ## 8. 测试与验证
 
 - Go `internal/combat/combat_test.go`：配置加载/距离衰减插值、伤害（护甲先扣/溢出/爆头/致死）、射速冷却/弹药/换弹/ADS 时长/切枪/非法槽位/死亡拒绝、投射物初速/生命周期/重力下坠/抬枪/最大射程/世界碰撞/头身命中、位姿历史与回溯 tick 计算。
+- Go `internal/combat/weapons_schema_test.go` / `attachments_test.go`：T18 47 武器 schema 校验与非法变异拒绝、附件 schema/有效修饰数值/非法组合拒绝。
 - Go `internal/room/combat_test.go`：投射物命中护甲/爆头/击杀/死亡审计、配置化伤害与墙阻挡、射速/弹药/换弹/ADS/切枪拒绝计数与审计日志、200ms RTT 移动目标延迟补偿命中与无回溯 miss 对照、战斗确定性回放（Digest 一致/不同输入不同）。
+- Go `internal/room/room_weapons_test.go`：47 把武器合法兵种可用、附件有效伤害/射速冷却/换弹/ADS/初速/弹匣备弹在服务器实际生效、非法附件加入与请求拒绝审计、待生效附件重生应用。
 - Go `internal/game/combat_test.go`：真实 WebSocket 与 WebTransport 两条传输下两客户端加入同一房间，服务器裁决射击/命中/击杀并广播事件；快速非法开火被计数审计且连接保持；`ShotFired` 携带视觉位置/方向。
 - 客户端 vitest：`client/src/combat/effects.test.ts`（本地开火仅视觉/不预测弹道、事件驱动开火/命中/击杀/弹药/存活、弹孔池上限与环形复用、曳光上限与过期）、`client/src/render/combat-effects-view.test.ts`（固定 Three 对象池/复用/后坐偏移）。
 - 全量门禁：`cd server && go test ./... && go build ./...`；仓库根 `npm run typecheck && npm test -- run && npm run build`。
@@ -117,5 +130,5 @@ newHealth  = max(0, health - healthDamage)
 ## 9. 后续接口（T14/T15 等）
 
 - 死亡状态已写入快照 `Health=0` 与 `Flags` 的 Dead 位；T14 已接入规则化死亡扣票、5s 重生冷却、出生点选择与 `MatchState`/`RespawnRequest` 协议（见 `docs/dev/rules.md`）。T20 完整医疗后续接入流血死亡/放弃扣 1 票、被救起不扣票，复用同一死亡检测入口。
-- 武器表字段已按 47 把武器需求预留（类别/槽位/音频槽位/后坐/散布/护甲倍率/头部倍率/分段衰减/重力）；T18 只需扩展 `shared/data/weapons.json` 与附件/兵种配装逻辑。
+- T18 已完成：47 把武器完整数据表 + schema 校验、附件槽位与修饰模型、服务器有效参数计算与投影/伤害应用、非法附件组合拒绝与审计（见 `docs/dev/weapons.md`）；载具 L/H-Armor 字段已预留待载具伤害系统接入。
 - 事件/投射物目前广播全部玩家，后续可按 AOI/事件范围裁剪；Room 审计计数可通过 `Stats`/`Room.CombatRejectCounts()` 暴露到 stats 端点。

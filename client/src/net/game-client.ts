@@ -264,6 +264,7 @@ export class GameSession {
                 secondary: this.initialLoadout?.secondary ?? '',
                 gadget: this.initialLoadout?.gadget ?? '',
                 armor: this.initialLoadout?.armor ?? '',
+                attachments: this.initialLoadout?.attachments ?? '',
               }),
             ),
           );
@@ -477,6 +478,7 @@ export class GameSession {
             secondary: loadout.secondary,
             gadget: loadout.gadget,
             armor: loadout.armor,
+            attachments: loadout.attachments ?? '',
           }),
         ),
       );

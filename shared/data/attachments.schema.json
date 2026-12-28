@@ -1,0 +1,74 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "battlebit.attachments/v1",
+  "title": "BattleBit multiplayer attachments catalog (T18)",
+  "description": "Documentation schema for shared/data/attachments.json. Runtime authority is server/internal/combat.LoadAttachmentRegistry (strict Go decoder + semantic validation); client/src/combat/attachments.ts implements matching preview/validation. Modifier stats: damage, fireRate, magazineSize, reserveAmmo, reloadTime, adsTime, switchTime, muzzleVelocity, lifetime, maxRange, gravity, spreadHip, spreadADS, recoilPitch, recoilYaw, armorDamageMultiplier, headshotMultiplier, lightArmorDamage, heavyArmorDamage, soundSpread. Ops: add | mul. Every attachment is default unlocked; unlock fields are forbidden.",
+  "type": "object",
+  "required": ["formatVersion", "unlocks", "slots", "attachments"],
+  "additionalProperties": false,
+  "properties": {
+    "formatVersion": { "const": 1 },
+    "comment": { "type": "string" },
+    "unlocks": {
+      "type": "object",
+      "required": ["enabled", "allDefaultUnlocked"],
+      "additionalProperties": false,
+      "properties": {
+        "enabled": { "const": false },
+        "allDefaultUnlocked": { "const": true },
+        "note": { "type": "string" }
+      }
+    },
+    "slots": {
+      "type": "array",
+      "minItems": 4,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "nameEn"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string" },
+          "nameEn": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
+    },
+    "attachments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "slot", "compatibleCategories", "modifiers", "source", "notes"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "name": { "type": "string", "minLength": 1 },
+          "slot": { "type": "string", "minLength": 1 },
+          "compatibleCategories": {
+            "type": "array",
+            "items": { "enum": ["ar", "carbine", "pdw", "smg", "lsg", "lmg", "dmr", "sniper", "pistol"] }
+          },
+          "compatibleWeapons": { "type": "array", "items": { "type": "string" } },
+          "modifiers": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["stat", "op", "value"],
+              "additionalProperties": false,
+              "properties": {
+                "stat": { "type": "string" },
+                "op": { "enum": ["add", "mul"] },
+                "value": { "type": "number" }
+              }
+            }
+          },
+          "audioSlot": { "type": "string" },
+          "source": { "type": "string", "minLength": 1 },
+          "notes": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

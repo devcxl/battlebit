@@ -1,5 +1,10 @@
 import classesJson from '../../../shared/data/classes.json';
 import { getWeaponsData, type WeaponConfig } from '../combat/weapons';
+import {
+  formatAttachmentSelection,
+  parseAttachmentSelection,
+  validateAttachmentsForWeapon,
+} from '../combat/attachments';
 
 export interface ArmorOption {
   id: string;
@@ -43,6 +48,8 @@ export interface PlayerLoadout {
   secondary: string;
   gadget: string;
   armor: string;
+  /** Canonical selection string "primary=id,secondary=id"; omitted when empty. */
+  attachments?: string;
 }
 
 export type LoadoutValidation =
@@ -206,6 +213,28 @@ export function validateLoadout(input: PlayerLoadout): LoadoutValidation {
   if (secondary.slot !== 'secondary' || secondary.category !== 'pistol') {
     return { ok: false, reason: 'invalid_slot', message: `${secondary.name} 不是副武器手枪` };
   }
+  const parsedAttachments = parseAttachmentSelection(input.attachments);
+  if (!parsedAttachments.ok) {
+    return { ok: false, reason: parsedAttachments.reason, message: parsedAttachments.message };
+  }
+  const primaryAttachmentIds = parsedAttachments.entries
+    .filter((e) => e.weaponSlot === 'primary')
+    .map((e) => e.attachmentId);
+  const secondaryAttachmentIds = parsedAttachments.entries
+    .filter((e) => e.weaponSlot === 'secondary')
+    .map((e) => e.attachmentId);
+  const primaryAtt = validateAttachmentsForWeapon(primary, primaryAttachmentIds);
+  if (!primaryAtt.ok) {
+    return { ok: false, reason: primaryAtt.reason, message: `主武器：${primaryAtt.message}` };
+  }
+  const secondaryAtt = validateAttachmentsForWeapon(secondary, secondaryAttachmentIds);
+  if (!secondaryAtt.ok) {
+    return { ok: false, reason: secondaryAtt.reason, message: `副武器：${secondaryAtt.message}` };
+  }
+  const canonicalAttachments = formatAttachmentSelection(
+    primaryAtt.canonicalIds,
+    secondaryAtt.canonicalIds,
+  );
   const gadget = input.gadget || def.defaultGadget;
   if (gadget && !def.gadgets.includes(gadget)) {
     return {
@@ -223,17 +252,19 @@ export function validateLoadout(input: PlayerLoadout): LoadoutValidation {
       message: `护甲 ${armorId || '空'} 不是 ${def.displayName} 可用护甲`,
     };
   }
+  const loadout: PlayerLoadout = {
+    classId: def.id,
+    primary: primary.id,
+    secondary: secondary.id,
+    gadget,
+    armor: armor.id,
+  };
+  if (canonicalAttachments) loadout.attachments = canonicalAttachments;
   return {
     ok: true,
     classDef: def,
     armor,
-    loadout: {
-      classId: def.id,
-      primary: primary.id,
-      secondary: secondary.id,
-      gadget,
-      armor: armor.id,
-    },
+    loadout,
   };
 }
 
@@ -251,6 +282,14 @@ export function loadoutReasonLabel(reason: string): string {
       return '装备不在该兵种装备池内';
     case 'invalid_armor':
       return '护甲选项不合法';
+    case 'invalid_attachment_selection':
+      return '附件选择格式不合法';
+    case 'unknown_attachment':
+      return '附件不存在';
+    case 'duplicate_attachment_slot':
+      return '同一附件槽位重复选择';
+    case 'attachment_not_compatible':
+      return '附件不兼容当前武器';
     default:
       return reason || '配装被拒绝';
   }
@@ -300,6 +339,9 @@ function candidateFromRaw(raw: unknown): PlayerLoadout | null {
     secondary: r.secondary,
     gadget: typeof r.gadget === 'string' ? r.gadget : '',
     armor: typeof r.armor === 'string' ? r.armor : '',
+    ...(typeof r.attachments === 'string' && r.attachments
+      ? { attachments: r.attachments }
+      : {}),
   };
 }
 

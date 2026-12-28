@@ -16,6 +16,7 @@ import (
 //	6 room_id string (optional requested official room; empty = any available)
 //	7..11 appended T17 loadout selection: class_id, primary, secondary,
 //	      gadget, armor (empty fields use class defaults; all empty = legacy join)
+//	12 appended T18 attachment selection string "primary=id,primary=id2,secondary=id"
 type Handshake struct {
 	Version       uint32 `json:"version"`
 	AccessToken   string `json:"accessToken"`
@@ -28,6 +29,7 @@ type Handshake struct {
 	Secondary     string `json:"secondary"`
 	Gadget        string `json:"gadget"`
 	Armor         string `json:"armor"`
+	Attachments   string `json:"attachments"`
 }
 
 // HandshakeAck rejects or accepts a handshake.
@@ -150,6 +152,7 @@ func EncodeHandshake(h Handshake) []byte {
 	payload = appendStringField(payload, 9, h.Secondary)
 	payload = appendStringField(payload, 10, h.Gadget)
 	payload = appendStringField(payload, 11, h.Armor)
+	payload = appendStringField(payload, 12, h.Attachments)
 	return frame(MessageHandshake, payload)
 }
 
@@ -211,7 +214,7 @@ func DecodeHandshake(data []byte) (Handshake, error) {
 				return h, err
 			}
 			h.Nonce = v
-		case 6, 7, 8, 9, 10, 11:
+		case 6, 7, 8, 9, 10, 11, 12:
 			if err := expectWire(field, wire, wireBytes); err != nil {
 				return h, err
 			}
@@ -232,6 +235,8 @@ func DecodeHandshake(data []byte) (Handshake, error) {
 				h.Gadget = string(b)
 			case 11:
 				h.Armor = string(b)
+			case 12:
+				h.Attachments = string(b)
 			}
 		default:
 			if err := r.skip(wire); err != nil {
