@@ -2,7 +2,9 @@ import { GameSession } from './game-client';
 import { CombatEffects } from '../combat/effects';
 import {
   AuthorityFlags,
+  EventKind,
   encodeAuthorityState,
+  encodeEvent,
   encodeHandshakeAck,
   type AuthorityState,
 } from '../protocol';
@@ -109,6 +111,68 @@ describe('GameSession room map collision sync', () => {
       expect(steady.displayedPos?.x).toBeCloseTo(-699.95, 1);
       expect(steady.corrections).toBe(0);
       expect(steady.lastCorrection).toBe(0);
+    } finally {
+      session.disconnect();
+      (globalThis as { WebSocket?: unknown }).WebSocket = original;
+    }
+  });
+
+  it('waits for RoomAssigned when the room is full and finishes with the authoritative map', async () => {
+    const original = (globalThis as { WebSocket?: unknown }).WebSocket;
+    (globalThis as { WebSocket?: unknown }).WebSocket = FakeWebSocket;
+    const session = new GameSession({
+      token: 'test-token',
+      url: 'ws://test',
+      roomId: 'room-full',
+      attachKeyboard: false,
+      effects: new CombatEffects({}),
+    });
+    try {
+      const connectPromise = session.connect();
+      const ws = FakeWebSocket.last!;
+      ws.open();
+      ws.deliver(
+        encodeHandshakeAck({
+          accepted: true,
+          errorCode: 0,
+          protocolVersion: 1,
+          message: 'queued',
+          serverTimeMs: 1,
+          roomId: '',
+          queued: true,
+          queuePosition: 2,
+          mapId: 'saltline-2km',
+        }),
+      );
+      let resolved = false;
+      void connectPromise.then(() => {
+        resolved = true;
+      });
+      await Promise.resolve();
+      expect(resolved).toBe(false);
+      const queued = session.getDebug();
+      expect(queued.status).toBe('connecting');
+      expect(queued.queued).toBe(true);
+      expect(queued.queuePosition).toBe(2);
+
+      ws.deliver(
+        encodeEvent({
+          kind: EventKind.RoomAssigned,
+          tick: 0,
+          actorId: 7,
+          targetId: 0,
+          text: 'room-9',
+          param1: 0,
+          param2: 0,
+          value: 0,
+        }),
+      );
+      await connectPromise;
+      const joined = session.getDebug();
+      expect(joined.status).toBe('connected');
+      expect(joined.queued).toBe(false);
+      expect(joined.roomId).toBe('room-9');
+      expect(joined.mapId).toBe('saltline-2km');
     } finally {
       session.disconnect();
       (globalThis as { WebSocket?: unknown }).WebSocket = original;

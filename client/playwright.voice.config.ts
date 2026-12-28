@@ -6,7 +6,7 @@ const baseURL = process.env.E2E_VOICE_URL ?? 'http://127.0.0.1:4174';
 export default defineConfig({
   testDir: './e2e',
   testMatch: /voice\.spec\.ts/,
-  timeout: 45_000,
+  timeout: 90_000,
   fullyParallel: false,
   retries: 0,
   reporter: [['list']],

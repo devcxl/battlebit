@@ -325,6 +325,11 @@ test.describe('T19 loadout UI and attachment closed loop', () => {
 
       // Join the real server: server applies loadout + attachments immediately.
       await page.getByTestId('net-connect').click();
+      await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: 10_000 });
+      // 局内从菜单打开配装（对局内左侧工作台隐藏）。
+      await page.getByTestId('game-menu-button').click();
+      await expect(page.getByTestId('game-menu')).toBeVisible();
+      await expect(page.getByTestId('lobby-panel')).toHaveCount(0);
       await waitConnectedWithEffectiveStats(page);
       await assertClientServerStatConsistency(page, 'primary');
       const serverPrimary = await page.evaluate(() => {
@@ -440,6 +445,9 @@ test.describe('T19 loadout UI and attachment closed loop', () => {
       );
 
       await page.getByTestId('net-connect').click();
+      await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: 10_000 });
+      await page.getByTestId('game-menu-button').click();
+      await expect(page.getByTestId('game-menu')).toBeVisible();
       await waitConnectedWithEffectiveStats(page);
       await assertClientServerStatConsistency(page, 'primary');
       const reconServerPrimary = await page.evaluate(() => {

@@ -154,6 +154,9 @@ export interface GameSessionDebug {
   roomId: string;
   /** 当前会话加载的地图/碰撞 id（旧服务端无 mapId 时回退本地默认图）。 */
   mapId?: string;
+  /** 排队状态（满员房间排队时由服务器 HandshakeAck 给出）。 */
+  queued?: boolean;
+  queuePosition?: number;
   vehicles?: VehiclesState | null;
   localVehicle?: LocalVehicleSummary | null;
   nearVehicle?: NearVehicleSummary | null;
@@ -248,6 +251,9 @@ export class GameSession {
   private readonly clientVersion: string;
   private roomId: string;
   private roomMapId = '';
+  private queued = false;
+  private queuePosition = 0;
+  private inputBlocked = false;
   private deferredFrames: Uint8Array[] | null = null;
   private readonly attachKeyboardEnabled: boolean;
   private ws: WebSocket | null = null;
@@ -481,6 +487,8 @@ export class GameSession {
     this.specialNotice = null;
     this.reconState = null;
     this.reconNotice = null;
+    this.queued = false;
+    this.queuePosition = 0;
     return new Promise<void>((resolve, reject) => {
       this.connectResolve = resolve;
       this.connectReject = reject;
@@ -581,6 +589,15 @@ export class GameSession {
   setVirtualInput(partial: Partial<VirtualInput>): void {
     this.virtualInput = { ...this.virtualInput, ...partial };
     this.input = { ...this.input, ...partial };
+  }
+
+  /** 弹窗/菜单/聊天等 UI 打开时冻结真实键鼠输入（不清除测试用虚拟输入）。 */
+  setInputBlocked(blocked: boolean): void {
+    this.inputBlocked = blocked;
+    if (blocked) {
+      this.keys.clear();
+      this.mouseButtons = 0;
+    }
   }
 
   getFeed(): FeedEntry[] {
@@ -1165,6 +1182,8 @@ export class GameSession {
       audio: this.audioRouter.getDebugState(),
       roomId: this.roomId,
       mapId: this.getMapId(),
+      queued: this.queued,
+      queuePosition: this.queuePosition,
       vehicles: this.vehiclesState,
       localVehicle: summarizeLocalVehicle(this.vehiclesState, this.predictor.playerId),
       nearVehicle: findNearVehicle(
@@ -1203,6 +1222,8 @@ export class GameSession {
       this.deferredFrames = null;
       return;
     }
+    this.queued = false;
+    this.queuePosition = 0;
     this.status = 'connected';
     this.error = null;
     const buffered = this.deferredFrames ?? [];
@@ -1240,6 +1261,17 @@ export class GameSession {
         if (ack.roomId) this.roomId = ack.roomId;
         const mapId = ack.mapId ?? '';
         if (mapId) this.roomMapId = mapId;
+        if (ack.queued) {
+          // Full room: wait for EventRoomAssigned before loading the collision
+          // world and finishing the handshake. Keep frames flowing so the
+          // assignment event is not buffered behind the map load.
+          this.queued = true;
+          this.queuePosition = ack.queuePosition;
+          this.deferredFrames = null;
+          break;
+        }
+        this.queued = false;
+        this.queuePosition = 0;
         // Hold subsequent frames until the room map's collision world is ready
         // so the first AuthorityState/Snapshot is reconciled against it.
         this.deferredFrames = [];
@@ -1375,6 +1407,13 @@ export class GameSession {
       }
       case MessageType.Event: {
         const ev = decodeEvent(data);
+        if (ev.kind === EventKind.RoomAssigned && this.queued) {
+          this.queued = false;
+          this.queuePosition = 0;
+          if (ev.text) this.roomId = ev.text;
+          this.deferredFrames = [];
+          void this.finishHandshake(this.roomMapId);
+        }
         if (ev.kind === EventKind.PlayerJoined && this.combat.getLocalPlayerId() === 0) {
           this.combat.setLocalPlayerId(ev.actorId);
           this.notifyPlayerId();
@@ -1925,6 +1964,7 @@ export class GameSession {
     const target = event.target as HTMLElement | null;
     const tag = target?.tagName?.toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (this.inputBlocked) return;
     this.keys.add(event.code);
     if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
       switch (event.code) {
@@ -1993,10 +2033,17 @@ export class GameSession {
   };
 
   private onMouseDown = (event: MouseEvent): void => {
+    if (this.inputBlocked) return;
     const target = event.target as HTMLElement | null;
     const tag = target?.tagName?.toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
-    if (target?.closest?.('.panel')) return;
+    if (
+      target?.closest?.(
+        '.panel, button, a, label, .ui-modal, .settings-modal, .game-menu, [data-ui-interactive]',
+      )
+    ) {
+      return;
+    }
     if (event.button === 0) this.mouseButtons |= Button.Fire;
     if (event.button === 2) this.mouseButtons |= Button.ADS;
     if (
@@ -2015,7 +2062,7 @@ export class GameSession {
   };
 
   private onMouseMove = (event: MouseEvent): void => {
-    if (!this.pointerLocked) return;
+    if (this.inputBlocked || !this.pointerLocked) return;
     const sensitivity = 0.0022;
     const yaw = this.input.yaw - event.movementX * sensitivity;
     const pitch = Math.max(

@@ -281,9 +281,12 @@ test.describe('T41 M4 acceptance: 2km saltline-256 new map full loop', () => {
         .first()
         .waitFor({ state: 'visible', timeout: 10_000 });
       if ((await emptyLoc.count()) > 0 && (await emptyLoc.isVisible())) {
-        await page.getByTestId('join-auto').click();
+        await page.getByTestId('net-connect').click();
+        await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: 10_000 });
         await expect(page.getByTestId('join-joined')).toContainText('已加入服务器');
-        await page.getByTestId('leave-room').click();
+        await page.getByTestId('game-menu-button').click();
+        await page.getByTestId('net-disconnect').click();
+        await expect(page.getByTestId('lobby-panel')).toBeVisible();
         await expect(page.getByTestId('join-status')).toHaveCount(0);
       }
 

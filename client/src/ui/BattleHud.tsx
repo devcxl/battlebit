@@ -150,7 +150,7 @@ export function BattleHud({
               <strong data-testid="hud-class-label">{classInfo.label}</strong>
               {classInfo.isCaptain && (
                 <span className="hud-captain" data-testid="hud-captain">
-                  队长
+                  房间队长
                 </span>
               )}
               <span className="hud-bandages" data-testid="hud-bandages">

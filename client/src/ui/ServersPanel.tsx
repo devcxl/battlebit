@@ -1,20 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  errorText,
-  fetchServers,
-  getAccessToken,
-  refreshSession,
-  type ServerInfo,
-} from '../auth/api';
-import { GatewayClient } from '../net/gateway';
-import { defaultLoadoutForClass, loadSavedLoadout } from '../classes/loadout';
-
-type JoinState =
-  | { status: 'idle' }
-  | { status: 'connecting'; roomId: string }
-  | { status: 'joined'; roomId: string }
-  | { status: 'queued'; roomId: string; position: number }
-  | { status: 'error'; message: string };
+import { errorText, fetchServers, type ServerInfo } from '../auth/api';
 
 function statusLabel(status: string): string {
   switch (status) {
@@ -29,12 +14,17 @@ function statusLabel(status: string): string {
   }
 }
 
-export function ServersPanel() {
+export interface ServersPanelProps {
+  /** 单一加入入口：由上层创建并连接唯一 GameSession。 */
+  onJoinRoom: (roomId: string) => void;
+  activeRoomId?: string | null;
+  busy?: boolean;
+}
+
+export function ServersPanel({ onJoinRoom, activeRoomId = null, busy = false }: ServersPanelProps) {
   const [servers, setServers] = useState<ServerInfo[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [join, setJoin] = useState<JoinState>({ status: 'idle' });
-  const gatewayRef = useRef<GatewayClient | null>(null);
   const mountedRef = useRef(true);
 
   const load = useCallback(async (initial = false) => {
@@ -61,77 +51,13 @@ export function ServersPanel() {
     return () => {
       mountedRef.current = false;
       window.clearInterval(timer);
-      gatewayRef.current?.close();
-      gatewayRef.current = null;
     };
   }, [load]);
-
-  const handleJoin = async (serverId: string) => {
-    gatewayRef.current?.close();
-    const gateway = new GatewayClient();
-    gatewayRef.current = gateway;
-    const requestedRoom = serverId || '快速加入';
-    setJoin({ status: 'connecting', roomId: requestedRoom });
-    try {
-      let token = getAccessToken();
-      if (!token) {
-        const session = await refreshSession();
-        token = session?.accessToken ?? null;
-      }
-      if (!token) {
-        throw new Error('请先登录');
-      }
-      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const url = `${proto}//${window.location.host}/ws`;
-      const loadout = loadSavedLoadout() ?? defaultLoadoutForClass('assault');
-      const ack = await gateway.connect(url, token, serverId, {
-        onJoined: (roomId) => {
-          if (mountedRef.current && gatewayRef.current === gateway) {
-            setJoin({ status: 'joined', roomId });
-          }
-        },
-        onQueued: (position) => {
-          if (mountedRef.current && gatewayRef.current === gateway) {
-            setJoin({ status: 'queued', roomId: requestedRoom, position });
-          }
-        },
-        onError: (message) => {
-          if (mountedRef.current && gatewayRef.current === gateway) {
-            setJoin({ status: 'error', message });
-          }
-        },
-        onClose: () => {
-          if (mountedRef.current && gatewayRef.current === gateway) {
-            gatewayRef.current = null;
-            setJoin({ status: 'idle' });
-          }
-        },
-      }, loadout);
-      if (!ack.queued) {
-        setJoin({ status: 'joined', roomId: ack.roomId || serverId });
-      }
-      void load(false);
-    } catch (err) {
-      if (gatewayRef.current === gateway) {
-        gatewayRef.current = null;
-      }
-      if (mountedRef.current) {
-        setJoin({ status: 'error', message: errorText(err) });
-      }
-    }
-  };
-
-  const handleLeave = () => {
-    gatewayRef.current?.close();
-    gatewayRef.current = null;
-    setJoin({ status: 'idle' });
-    void load(false);
-  };
 
   return (
     <div className="servers" data-testid="servers-panel">
       <div className="servers-header">
-        <h2>官方服务器</h2>
+        <h3>服务器列表</h3>
         <button
           type="button"
           className="btn secondary small"
@@ -142,37 +68,6 @@ export function ServersPanel() {
           {loading ? '刷新中…' : '刷新'}
         </button>
       </div>
-
-      {join.status !== 'idle' && (
-        <div className="join-status" data-testid="join-status">
-          {join.status === 'connecting' && <p>正在连接 {join.roomId}…</p>}
-          {join.status === 'joined' && (
-            <>
-              <p className="notice" data-testid="join-joined">
-                已加入服务器 {join.roomId}
-              </p>
-              <button type="button" className="btn secondary small" data-testid="leave-room" onClick={handleLeave}>
-                离开房间
-              </button>
-            </>
-          )}
-          {join.status === 'queued' && (
-            <>
-              <p className="notice" data-testid="join-queued">
-                服务器已满，排队中（第 {join.position} 位）…
-              </p>
-              <button type="button" className="btn secondary small" data-testid="leave-room" onClick={handleLeave}>
-                取消排队
-              </button>
-            </>
-          )}
-          {join.status === 'error' && (
-            <p className="error" role="alert" data-testid="join-error">
-              {join.message}
-            </p>
-          )}
-        </div>
-      )}
 
       {error && (
         <p className="error" role="alert" data-testid="servers-error">
@@ -189,16 +84,8 @@ export function ServersPanel() {
       {servers !== null && servers.length === 0 && (
         <div className="servers-empty">
           <p className="muted" data-testid="servers-empty">
-            暂无可用房间
+            暂无可用房间。点击上方“快速加入”即可创建并进入新房间。
           </p>
-          <button
-            type="button"
-            className="btn small"
-            data-testid="join-auto"
-            onClick={() => void handleJoin('')}
-          >
-            快速加入
-          </button>
         </div>
       )}
 
@@ -215,7 +102,8 @@ export function ServersPanel() {
                   人数 {server.players} / {server.maxPlayers}
                 </span>
                 <span>
-                  状态 <span data-testid={`server-${server.id}-status`}>{statusLabel(server.status)}</span>
+                  状态{' '}
+                  <span data-testid={`server-${server.id}-status`}>{statusLabel(server.status)}</span>
                   {server.queue > 0 ? ` · 排队 ${server.queue}` : ''}
                 </span>
               </div>
@@ -223,11 +111,8 @@ export function ServersPanel() {
                 type="button"
                 className="btn small"
                 data-testid={`join-${server.id}`}
-                onClick={() => void handleJoin(server.id)}
-                disabled={
-                  join.status === 'connecting' ||
-                  ((join.status === 'joined' || join.status === 'queued') && join.roomId === server.id)
-                }
+                onClick={() => onJoinRoom(server.id)}
+                disabled={busy || activeRoomId === server.id}
               >
                 {server.status === 'full' ? '排队' : '加入'}
               </button>

@@ -147,7 +147,7 @@ describe('SquadHud', () => {
     });
     render(<SquadHud debug={debug({ squad: state })} />);
     expect(screen.getByTestId('squad-status')).toHaveTextContent('当前小队：blue-1');
-    expect(screen.getByTestId('squad-status')).toHaveTextContent('队长：玩家#1');
+    expect(screen.getByTestId('squad-status')).toHaveTextContent('小队队长：玩家#1');
     const leader = screen.getByTestId('squad-member-1');
     expect(leader).toHaveAttribute('data-leader', 'true');
     expect(leader).toHaveAttribute('data-status', 'alive');

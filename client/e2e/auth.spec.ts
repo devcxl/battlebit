@@ -50,7 +50,8 @@ test.describe('local account auth flow', () => {
     expect(secondRefresh).toBeTruthy();
     expect(secondRefresh?.value).not.toBe(firstRefresh?.value);
 
-    // Logout through UI.
+    // Logout through UI (设置弹窗 → 账号与资料).
+    await page.getByTestId('open-settings').click();
     await page.getByTestId('logout-button').click();
     await expect(page.getByTestId('tab-login')).toBeVisible();
     const afterLogout = (await context.cookies()).find((c) => c.name === 'bb_refresh');
