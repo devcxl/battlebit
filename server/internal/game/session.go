@@ -346,6 +346,28 @@ func (s *Session) handleInbound(in inbound) bool {
 			// EventVehicleDenied; they never disconnect the session.
 			_ = room.requestVehicleCommand(s.playerID.Load(), cmd)
 		}
+	case protocol.MessageChatSend:
+		req, err := protocol.DecodeChatSend(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid chat send")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Chat rejections are audited by the room and returned as
+			// targeted EventChatRejected; they never disconnect the session.
+			_ = room.requestChat(s.playerID.Load(), req.Channel, req.Text)
+		}
+	case protocol.MessageMarkerRequest:
+		req, err := protocol.DecodeMarkerRequest(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid marker request")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Marker rejections are audited and returned as targeted
+			// EventMarkerRejected; they never disconnect the session.
+			_ = room.requestMarker(s.playerID.Load(), req)
+		}
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.
 	default:

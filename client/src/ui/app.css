@@ -1059,3 +1059,102 @@ body,
   background: #0b1015;
   color: #e8eef5;
 }
+/* T29 social HUD: chat (All/Team/Squad) + world markers. */
+.hud-social {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(340px, 36vw);
+  pointer-events: auto;
+  text-shadow: none;
+}
+.social-panel {
+  background: rgba(15, 20, 26, 0.82);
+  border: 1px solid #2a3644;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.social-panel h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #8ea0b3;
+}
+.social-panel .btn {
+  font-size: 11px;
+  padding: 3px 7px;
+}
+.social-panel .btn.active {
+  border-color: #5c9ded;
+  color: #ffffff;
+  background: #1f3a5c;
+}
+.chat-channels,
+.marker-types,
+.marker-scopes,
+.marker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.chat-messages {
+  list-style: none;
+  margin: 0 0 5px;
+  padding: 4px 6px;
+  max-height: 120px;
+  overflow-y: auto;
+  background: rgba(8, 12, 16, 0.6);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chat-messages .chat-time {
+  color: #8ea0b3;
+  font-size: 10px;
+}
+.chat-messages .chat-channel-tag {
+  color: #8fb8ef;
+}
+.chat-messages li.self .chat-text {
+  color: #cfe4ff;
+}
+.chat-input-row {
+  display: flex;
+  gap: 4px;
+}
+.chat-input-row input {
+  flex: 1;
+  min-width: 0;
+  background: #0d141c;
+  color: #e8eef5;
+  border: 1px solid #2a3644;
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.marker-shortcut {
+  color: #8ea0b3;
+  font-size: 11px;
+}
+.marker-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  max-height: 110px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.marker-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
