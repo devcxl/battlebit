@@ -1,0 +1,206 @@
+package room
+
+import (
+	"math"
+
+	"github.com/devcxl/battlebit/server/internal/destruction"
+	"github.com/devcxl/battlebit/server/internal/mapbake"
+	"github.com/devcxl/battlebit/server/internal/protocol"
+)
+
+// DestructionState returns the authoritative full destruction keyframe at the
+// current tick.
+func (r *Room) DestructionState() protocol.DestructionState {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.destructionStateLocked()
+}
+
+func (r *Room) destructionStateLocked() protocol.DestructionState {
+	parts := r.destruction.Parts()
+	states := make([]uint8, len(parts))
+	hp := make([]uint32, len(parts))
+	for i, p := range parts {
+		states[i] = uint8(p.State)
+		hp[i] = uint32(p.HP)
+	}
+	rubble := r.destruction.RubbleBoxes()
+	outRubble := make([]protocol.RubbleBox, 0, len(rubble))
+	for _, rb := range rubble {
+		outRubble = append(outRubble, protocol.RubbleBox{
+			ID: rb.ID, InstanceID: rb.InstanceID,
+			MinX: rb.Min[0], MinY: rb.Min[1], MinZ: rb.Min[2],
+			MaxX: rb.Max[0], MaxY: rb.Max[1], MaxZ: rb.Max[2],
+		})
+	}
+	return protocol.DestructionState{
+		Tick:       r.tick,
+		PartStates: states,
+		PartHP:     hp,
+		Rubble:     outRubble,
+	}
+}
+
+func (r *Room) appendDestructionFramesLocked(frames []Outbound, real []*Player) []Outbound {
+	if r.destruction == nil || len(real) == 0 {
+		return frames
+	}
+	interval := r.cfg.Destruction.KeyframeIntervalTicks
+	periodic := interval > 0 && r.tick%interval == 0
+	force := r.destructionForceKeyframe
+	if !periodic && !force && len(r.destructionPending) == 0 {
+		return frames
+	}
+	data, err := protocol.EncodeDestructionState(r.destructionStateLocked())
+	if err != nil {
+		return frames
+	}
+	for _, p := range real {
+		if !periodic && !force && !r.destructionPending[p.ID] {
+			continue
+		}
+		frames = append(frames, Outbound{PlayerID: p.ID, Data: data, Reliable: true})
+		delete(r.destructionPending, p.ID)
+	}
+	r.destructionForceKeyframe = false
+	return frames
+}
+
+func (r *Room) emitDestructionChangesLocked(changes []destruction.Change) []protocol.Event {
+	if len(changes) == 0 {
+		return nil
+	}
+	events := make([]protocol.Event, 0, len(changes))
+	for _, ch := range changes {
+		var ev protocol.Event
+		switch ch.Kind {
+		case destruction.ChangePartDamaged:
+			ev = protocol.Event{
+				Kind: protocol.EventPartDamaged, Tick: ch.Tick, ActorID: ch.ActorID,
+				Text: ch.PartID, Param1: ch.PartIndex, Param2: uint32(ch.HP),
+				Value: float64(ch.Damage), PosX: ch.Pos[0], PosY: ch.Pos[1], PosZ: ch.Pos[2],
+			}
+		case destruction.ChangePartDestroyed:
+			ev = protocol.Event{
+				Kind: protocol.EventPartDestroyed, Tick: ch.Tick, ActorID: ch.ActorID,
+				Text: ch.PartID, Param1: ch.PartIndex, Param2: 0,
+				Value: float64(ch.Damage), PosX: ch.Pos[0], PosY: ch.Pos[1], PosZ: ch.Pos[2],
+			}
+		case destruction.ChangeStructureCollapsed:
+			ev = protocol.Event{
+				Kind: protocol.EventStructureCollapsed, Tick: ch.Tick, ActorID: ch.ActorID,
+				Text: ch.InstanceID, Param1: uint32(ch.Reason), Param2: uint32(ch.RubbleCount),
+				Value: ch.Value,
+			}
+			r.destructionForceKeyframe = true
+		default:
+			continue
+		}
+		events = append(events, ev)
+		r.pendingEvents = append(r.pendingEvents, ev)
+	}
+	return events
+}
+
+// ApplyDamageToPart applies a direct hit (projectile, melee, tool, C4 etc.)
+// to a stable part id. Damage uses the configured material/part table. Events
+// are queued for the next aoi_snapshot flush and returned for callers/tests.
+func (r *Room) ApplyDamageToPart(partID string, rawDamage float64, kind destruction.DamageKind, actorID uint32) []protocol.Event {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.destruction == nil {
+		return nil
+	}
+	changes := r.destruction.ApplyDamage(partID, rawDamage, kind, actorID, r.tick)
+	return r.emitDestructionChangesLocked(changes)
+}
+
+// ApplyExplosion applies deterministic area damage to destructible parts and
+// players around center. Parts use the destruction material table/falloff/LOS;
+// players use the same distance falloff + LOS attenuation with armor-first
+// damage. All generated events are queued and returned.
+func (r *Room) ApplyExplosion(center mapbake.Vec3, params destruction.ExplosionParams, actorID uint32) []protocol.Event {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.applyExplosionLocked(center, params, actorID)
+}
+
+func (r *Room) applyExplosionLocked(center mapbake.Vec3, params destruction.ExplosionParams, actorID uint32) []protocol.Event {
+	if r.destruction == nil {
+		return nil
+	}
+	changes := r.destruction.Explosion(center, params, actorID, r.tick)
+	events := r.emitDestructionChangesLocked(changes)
+	halfH := r.cfg.Move.Height * 0.5
+	for _, p := range r.sortedPlayersLocked() {
+		if p.placeholder || p.Dead {
+			continue
+		}
+		target := mapbake.Vec3{p.Move.Pos[0], p.Move.Pos[1] + halfH, p.Move.Pos[2]}
+		raw, _ := r.destruction.ExplosionAttenuation(center, target, params)
+		total := int(math.Round(raw))
+		if total <= 0 {
+			continue
+		}
+		health := int(p.Health)
+		armor := int(p.Armor)
+		absorbed := total
+		if absorbed > armor {
+			absorbed = armor
+		}
+		armor -= absorbed
+		remaining := total - absorbed
+		health -= remaining
+		if health < 0 {
+			health = 0
+		}
+		p.Health = uint8(health)
+		p.Armor = uint8(armor)
+		ev := protocol.Event{
+			Kind: protocol.EventCombatDamage, Tick: r.tick, ActorID: actorID,
+			TargetID: p.ID, Param2: 2, // bit1 marks explosion damage
+			Value: float64(total),
+			PosX:  target[0], PosY: target[1], PosZ: target[2],
+		}
+		events = append(events, ev)
+		r.pendingEvents = append(r.pendingEvents, ev)
+		if health == 0 && !p.Dead {
+			p.Dead = true
+			p.Weapon.Reloading = false
+			p.Weapon.Switching = false
+			p.Weapon.ADS = false
+			p.Weapon.FireTimer = 0
+			r.totalKills++
+			dieEv := protocol.Event{
+				Kind: protocol.EventPlayerDied, Tick: r.tick, ActorID: actorID,
+				TargetID: p.ID, Param2: 2, Value: float64(total),
+			}
+			events = append(events, dieEv)
+			r.pendingEvents = append(r.pendingEvents, dieEv)
+		}
+	}
+	return events
+}
+
+// ResetDestruction restores all parts/collision boxes to the initial map
+// state (used when restarting a new match in the same Room instance).
+func (r *Room) ResetDestruction() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.destruction == nil {
+		return
+	}
+	r.destruction.Reset()
+	r.destructionForceKeyframe = true
+}
+
+// DestructionDigest returns the destruction sub-state digest (Room.Digest
+// already includes it).
+func (r *Room) DestructionDigest() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.destruction == nil {
+		return ""
+	}
+	return r.destruction.Digest()
+}

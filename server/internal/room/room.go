@@ -12,6 +12,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/combat"
+	"github.com/devcxl/battlebit/server/internal/destruction"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/protocol"
@@ -152,26 +153,29 @@ type Room struct {
 	rng    *rng
 	spawns map[uint8][]SpawnZone
 
-	mu                      sync.Mutex
-	players                 map[uint32]*Player
-	slots                   map[uint32]bool
-	placeholder             map[uint32]placeholderSpec
-	tick                    uint32
-	interest                *aoi.Manager
-	combatCfg               combat.Config
-	rules                   *rules.State
-	respawnRejectCounts     map[string]uint64
-	respawnRejectLog        []RespawnRejectRecord
-	forceMatchState         bool
-	forceMatchStateByPlayer map[uint32]bool
-	projectiles             []*combat.Projectile
-	nextProjectileID        uint64
-	pendingEvents           []protocol.Event
-	combatRejectCounts      map[string]uint64
-	combatRejectLog         []RejectRecord
-	totalCombatRejects      uint64
-	totalShots              uint64
-	totalKills              uint64
+	mu                       sync.Mutex
+	players                  map[uint32]*Player
+	slots                    map[uint32]bool
+	placeholder              map[uint32]placeholderSpec
+	tick                     uint32
+	interest                 *aoi.Manager
+	destruction              *destruction.State
+	destructionPending       map[uint32]bool
+	destructionForceKeyframe bool
+	combatCfg                combat.Config
+	rules                    *rules.State
+	respawnRejectCounts      map[string]uint64
+	respawnRejectLog         []RespawnRejectRecord
+	forceMatchState          bool
+	forceMatchStateByPlayer  map[uint32]bool
+	projectiles              []*combat.Projectile
+	nextProjectileID         uint64
+	pendingEvents            []protocol.Event
+	combatRejectCounts       map[string]uint64
+	combatRejectLog          []RejectRecord
+	totalCombatRejects       uint64
+	totalShots               uint64
+	totalKills               uint64
 	// alwaysSendFn returns extra always-send entity IDs per listener (squad,
 	// capture points, events). Self is always included by the room.
 	alwaysSendFn func(listenerID uint32) []uint32
@@ -219,7 +223,13 @@ func New(cfg Config) (*Room, error) {
 		combatRejectCounts:      make(map[string]uint64),
 		respawnRejectCounts:     make(map[string]uint64),
 		forceMatchStateByPlayer: make(map[uint32]bool),
+		destructionPending:      make(map[uint32]bool),
 	}
+	dest, err := destruction.New(normalized.Destruction, r.world)
+	if err != nil {
+		return nil, fmt.Errorf("room destruction: %w", err)
+	}
+	r.destruction = dest
 	if err := r.initRules(); err != nil {
 		return nil, fmt.Errorf("room rules: %w", err)
 	}
@@ -452,6 +462,7 @@ func (r *Room) Join() (uint32, error) {
 	}
 	r.slots[slot] = true
 	r.players[slot] = p
+	r.destructionPending[slot] = true
 	return slot, nil
 }
 
@@ -500,6 +511,7 @@ func (r *Room) Leave(playerID uint32) {
 	delete(r.players, playerID)
 	delete(r.slots, playerID)
 	delete(r.snapStates, playerID)
+	delete(r.destructionPending, playerID)
 	r.interest.RemoveListener(playerID)
 }
 
@@ -529,6 +541,7 @@ func (r *Room) AckSnapshot(playerID, tick uint32, keyframeRequest bool) {
 	}
 	if keyframeRequest {
 		st.forceKeyframe = true
+		r.destructionPending[playerID] = true
 	}
 	if tick == 0 {
 		return
@@ -788,6 +801,7 @@ func (r *Room) buildOutboundLocked() []Outbound {
 			r.authorityFrames++
 		}
 	}
+	frames = r.appendDestructionFramesLocked(frames, real)
 	if r.rules != nil {
 		dueAll := r.forceMatchState || r.tick%r.cfg.MatchStateInterval == 0
 		for _, p := range real {
@@ -1180,6 +1194,11 @@ func (r *Room) Digest() string {
 		writeF64(ev.DirZ)
 		h.Write([]byte(ev.Text))
 		h.Write([]byte{0})
+	}
+	if r.destruction != nil {
+		d := r.destruction.Digest()
+		writeU32(uint32(len(d)))
+		h.Write([]byte(d))
 	}
 	return hex.EncodeToString(h.Sum(nil))
 }

@@ -30,6 +30,12 @@ export interface PrefabPartDef {
   destructible: boolean;
   hp?: number;
   debris?: PartDebris[];
+  /** T21 destruction metadata (optional, append-only). */
+  type?: string;
+  critical?: boolean;
+  weight?: number;
+  damageMultiplier?: number;
+  debrisShape?: string;
 }
 
 export interface PrefabDef {
@@ -195,6 +201,15 @@ function parsePrefab(raw: unknown, path: string): PrefabDef {
     };
     if (hp !== undefined) part.hp = hp;
     if (debris) part.debris = debris;
+    if (typeof partRaw.type === 'string' && partRaw.type.length > 0) part.type = partRaw.type;
+    if (partRaw.critical === true) part.critical = true;
+    if (partRaw.weight !== undefined) part.weight = expectFiniteNumber(partRaw.weight, `${partPath}.weight`);
+    if (partRaw.damageMultiplier !== undefined) {
+      part.damageMultiplier = expectFiniteNumber(partRaw.damageMultiplier, `${partPath}.damageMultiplier`);
+    }
+    if (typeof partRaw.debrisShape === 'string' && partRaw.debrisShape.length > 0) {
+      part.debrisShape = partRaw.debrisShape;
+    }
     return part;
   });
   const tags = Array.isArray(raw.tags)

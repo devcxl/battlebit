@@ -1,0 +1,60 @@
+{
+  "_comment": "T21 destruction parameters. Every numeric value is a tunable design parameter; BattleBit does not publish exact official collapse thresholds, material HP tables or explosion LOS attenuation values.",
+  "collapseThreshold": 0.6,
+  "minPartsForRatioCollapse": 2,
+  "criticalPartCollapse": true,
+  "weightedRatio": true,
+  "keyframeIntervalTicks": 300,
+  "materials": {
+    "concrete": {
+      "projectileMultiplier": 1.0,
+      "explosionMultiplier": 1.0,
+      "flatResistance": 0
+    },
+    "wood": {
+      "projectileMultiplier": 1.5,
+      "explosionMultiplier": 1.4,
+      "flatResistance": 0
+    },
+    "metal": {
+      "projectileMultiplier": 0.7,
+      "explosionMultiplier": 0.9,
+      "flatResistance": 0
+    },
+    "foliage": {
+      "projectileMultiplier": 1.5,
+      "explosionMultiplier": 1.5,
+      "flatResistance": 0
+    },
+    "default": {
+      "projectileMultiplier": 1.0,
+      "explosionMultiplier": 1.0,
+      "flatResistance": 0
+    }
+  },
+  "explosion": {
+    "defaultRadius": 8.0,
+    "defaultDamage": 150.0,
+    "falloffCurve": [
+      {
+        "fraction": 0.0,
+        "multiplier": 1.0
+      },
+      {
+        "fraction": 0.5,
+        "multiplier": 0.55
+      },
+      {
+        "fraction": 1.0,
+        "multiplier": 0.15
+      }
+    ],
+    "losBlockedMultiplier": 0.35
+  },
+  "rubble": {
+    "heightFraction": 0.3,
+    "minHeight": 0.6,
+    "maxHeight": 1.6,
+    "maxFootprintExtent": 12.0
+  }
+}

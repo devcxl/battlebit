@@ -72,14 +72,21 @@ type PrefabDef struct {
 }
 
 // PrefabPart is the smallest destructible/collidable structure unit.
+// Type/Critical/Weight/DamageMultiplier/DebrisShape are append-only T21
+// destruction metadata; older sources missing them get safe defaults.
 type PrefabPart struct {
-	ID           string `json:"id"`
-	Material     string `json:"material"`
-	LocalBox     Box3   `json:"localBox"`
-	Collidable   bool   `json:"collidable"`
-	Destructible bool   `json:"destructible"`
-	HP           int    `json:"hp,omitempty"`
-	Debris       []Box3 `json:"debris,omitempty"`
+	ID               string  `json:"id"`
+	Material         string  `json:"material"`
+	LocalBox         Box3    `json:"localBox"`
+	Collidable       bool    `json:"collidable"`
+	Destructible     bool    `json:"destructible"`
+	HP               int     `json:"hp,omitempty"`
+	Debris           []Box3  `json:"debris,omitempty"`
+	Type             string  `json:"type,omitempty"`             // wall/window/door/stairs/column/roof/...
+	Critical         bool    `json:"critical,omitempty"`         // key load-bearing part (destruction triggers collapse)
+	Weight           float64 `json:"weight,omitempty"`           // structural weight for weighted collapse ratio (default 1)
+	DamageMultiplier float64 `json:"damageMultiplier,omitempty"` // per-part incoming damage multiplier (default 1)
+	DebrisShape      string  `json:"debrisShape,omitempty"`      // pre-fractured debris shape placeholder (default "box" when debris exists)
 }
 
 // PrefabInstance places a prefab in the world.
@@ -128,16 +135,24 @@ type BakedTerrain struct {
 }
 
 // StaticBox is a world-space collision box produced from a prefab part.
+// ID is the stable part id "<instanceId>/<partId>" used by destruction state,
+// events and rubble box replacement.
 type StaticBox struct {
-	ID           string `json:"id"`
-	InstanceID   string `json:"instanceId"`
-	PrefabID     string `json:"prefabId"`
-	PartID       string `json:"partId"`
-	Min          Vec3   `json:"min"`
-	Max          Vec3   `json:"max"`
-	Destructible bool   `json:"destructible"`
-	HP           int    `json:"hp,omitempty"`
-	Material     string `json:"material"`
+	ID               string  `json:"id"`
+	InstanceID       string  `json:"instanceId"`
+	PrefabID         string  `json:"prefabId"`
+	PartID           string  `json:"partId"`
+	Min              Vec3    `json:"min"`
+	Max              Vec3    `json:"max"`
+	Destructible     bool    `json:"destructible"`
+	HP               int     `json:"hp,omitempty"`
+	Material         string  `json:"material"`
+	PartType         string  `json:"partType,omitempty"`
+	Critical         bool    `json:"critical,omitempty"`
+	Weight           float64 `json:"weight,omitempty"`
+	DamageMultiplier float64 `json:"damageMultiplier,omitempty"`
+	DebrisShape      string  `json:"debrisShape,omitempty"`
+	DebrisCount      int     `json:"debrisCount,omitempty"`
 }
 
 // SpatialHashInfo documents the baked spatial hash cell size.

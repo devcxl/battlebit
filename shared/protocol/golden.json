@@ -537,6 +537,105 @@
         "spawnId": "cp:A"
       },
       "encodedHex": "0b0a0463703a41"
+    },
+    {
+      "name": "event_part_damaged",
+      "kind": "event",
+      "value": {
+        "kind": 19,
+        "tick": 555,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "house-1/wall-east",
+        "param1": 3,
+        "param2": 320,
+        "value": 180,
+        "posX": 6,
+        "posY": 2.5,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04081310ab0418072a11686f7573652d312f77616c6c2d65617374300338c002410000000000806640490000000000001840510000000000000440"
+    },
+    {
+      "name": "event_part_destroyed",
+      "kind": "event",
+      "value": {
+        "kind": 9,
+        "tick": 556,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "house-1/wall-east",
+        "param1": 3,
+        "param2": 0,
+        "value": 320,
+        "posX": 6,
+        "posY": 2.5,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04080910ac0418072a11686f7573652d312f77616c6c2d656173743003410000000000007440490000000000001840510000000000000440"
+    },
+    {
+      "name": "event_structure_collapsed",
+      "kind": "event",
+      "value": {
+        "kind": 20,
+        "tick": 557,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "house-1",
+        "param1": 1,
+        "param2": 2,
+        "value": 0.6,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04081410ad0418072a07686f7573652d313001380241333333333333e33f"
+    },
+    {
+      "name": "destruction_state",
+      "kind": "destruction_state",
+      "value": {
+        "tick": 557,
+        "partStates": [
+          0,
+          1,
+          2,
+          3,
+          1,
+          0
+        ],
+        "partHP": [
+          500,
+          320,
+          0,
+          0,
+          210,
+          150
+        ],
+        "rubble": [
+          {
+            "id": "rubble/house-1/0",
+            "instanceId": "house-1",
+            "minX": -6,
+            "minY": 0,
+            "minZ": -5,
+            "maxX": 6,
+            "maxY": 1.5,
+            "maxZ": 5
+          }
+        ]
+      },
+      "encodedHex": "0c08ad0410061a02e4012218f4010000400100000000000000000000d2000000960000002a480a10727562626c652f686f7573652d312f301207686f7573652d311900000000000018c02900000000000014c031000000000000184039000000000000f83f410000000000001440"
     }
   ]
 }

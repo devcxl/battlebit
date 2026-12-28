@@ -85,6 +85,7 @@ server/cmd/map-tool/             # bake / verify / hashes CLI
 - 部件 `localBox` 以实例原点（底面中心）为参考系，实例按 `position` 平移、`yawDeg` 绕 Y 轴旋转。
 - `destructible: true` 要求 `hp > 0`；`debris` 为预破碎碎块局部盒（供后续破坏与客户端碎块表现复用）。
 - `collidable: false` 的部件不进入服务端碰撞包。
+- T21 追加的可选破坏元数据（append-only，缺省有安全默认值）：`type`（`wall`/`window`/`door`/`stairs`/`column`/`roof` 等）、`critical`（关键承重件）、`weight`（结构重量，默认 1）、`damageMultiplier`（部件伤害倍率，默认 1）、`debrisShape`（预破碎碎块形状占位，有 `debris` 时默认 `box`）。详见 `docs/dev/destruction.md`。
 
 ## 烘焙产物
 
@@ -99,7 +100,7 @@ server/cmd/map-tool/             # bake / verify / hashes CLI
 - `terrain`：`{size, resolution, samplesPerSide, heights[]}`，高度场行主序（z 外层、x 内层）。
 - `bounds`：地形与静态盒体的整体包围盒。
 - `playableSize`、`spatialHash.cellSize`（固定 8m，仅作元数据；运行时按包内值参数化构建）。
-- `staticBoxes[]`：每个可碰撞 prefab 部件展开为一个世界空间盒体：`{id:"<instanceId>/<partId>", instanceId, prefabId, partId, min, max, destructible, hp?, material}`。
+- `staticBoxes[]`：每个可碰撞 prefab 部件展开为一个世界空间盒体：`{id:"<instanceId>/<partId>", instanceId, prefabId, partId, min, max, destructible, hp?, material, partType?, critical?, weight?, damageMultiplier?, debrisShape?, debrisCount?}`；`id` 同时是破坏系统稳定部件 id，数组顺序是破坏状态位图索引顺序。
 - `controlPoints` / `spawnZones` / `vehicleSpawns` 原样带入，供规则与载具系统使用。
 
 ### 客户端渲染包（`render.json`，供 T11 消费）

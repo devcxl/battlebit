@@ -17,6 +17,8 @@ type RayHit struct {
 // Raycast returns the nearest hit along a ray against terrain and static boxes.
 // dir is normalized internally; maxDist is in meters.
 func (w *World) Raycast(origin, dir mapbake.Vec3, maxDist float64) (RayHit, bool) {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
 	if maxDist < 0 {
 		return RayHit{}, false
 	}

@@ -37,16 +37,34 @@ func Bake(ls *LoadedSource) (*BakeResult, error) {
 				continue
 			}
 			wb := worldBox(inst.Position, inst.YawDeg, part.LocalBox)
+			weight := part.Weight
+			if weight == 0 {
+				weight = 1
+			}
+			damageMul := part.DamageMultiplier
+			if damageMul == 0 {
+				damageMul = 1
+			}
+			debrisShape := part.DebrisShape
+			if debrisShape == "" && len(part.Debris) > 0 {
+				debrisShape = "box"
+			}
 			staticBoxes = append(staticBoxes, StaticBox{
-				ID:           inst.ID + "/" + part.ID,
-				InstanceID:   inst.ID,
-				PrefabID:     prefab.ID,
-				PartID:       part.ID,
-				Min:          wb.Min,
-				Max:          wb.Max,
-				Destructible: part.Destructible,
-				HP:           part.HP,
-				Material:     part.Material,
+				ID:               inst.ID + "/" + part.ID,
+				InstanceID:       inst.ID,
+				PrefabID:         prefab.ID,
+				PartID:           part.ID,
+				Min:              wb.Min,
+				Max:              wb.Max,
+				Destructible:     part.Destructible,
+				HP:               part.HP,
+				Material:         part.Material,
+				PartType:         part.Type,
+				Critical:         part.Critical,
+				Weight:           weight,
+				DamageMultiplier: damageMul,
+				DebrisShape:      debrisShape,
+				DebrisCount:      len(part.Debris),
 			})
 		}
 	}
