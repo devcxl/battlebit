@@ -36,7 +36,7 @@
 
 - `client/src/render/lighting.ts`：集中定义 `WORLD_LIGHTING`（太阳色/强度/方向、半球天空/地面色、雾色、天空/云色、ACES 曝光 1.0、阴影参数：2048/1024 由画质档控制，阴影相机覆盖玩家附近 ±60m，near 10 / far 420，bias -0.0005 / normalBias 0.02）。
 - `world-renderer.ts`：主世界 HemisphereLight + DirectionalLight 由共享配置创建；方向光/目标点跟随当前相机焦点，阴影隔帧更新（按档位 2/4 帧）；雾按地图尺寸派生（`size*0.45` ~ `size*1.85`）。
-- **武器层统一**（`first-person.ts` 仅光照部分）：武器层方向光/半球光颜色与主世界一致（强度略降至 0.9× / 0.95× 防止近景过曝）；枪位、手部、动画仍由 #151 负责，本票未改。
+- **武器层统一**（`first-person.ts` 光照部分）：武器层方向光/半球光颜色与主世界一致（强度略降至 0.9× / 0.95× 防止近景过曝）；#151 已沿用该配置接入程序化手部/武器细节、ADS 与动画基线，见 `docs/dev/visual-b.md`。
 - **色调映射/色彩空间修复**（`postprocess.ts`）：场景先渲染到离屏目标（three 对 render target 不做 tone mapping / sRGB 编码），全屏输出 pass 末尾统一包含 `#include <tonemapping_fragment>` 与 `#include <colorspace_fragment>`，使用 renderer 的 ACES 曝光与 sRGB 输出，修复此前 high/medium 档输出偏暗/线性未映射的问题；前向 low 档仍由渲染器直接应用 ACES + sRGB，与后处理档位观感一致（实测 low/high 同机位均值 RGB 差 <1/255）。
 - **画质档位不变**（`quality.ts`）：low 前向无后处理、无阴影；medium 后处理 + 1024 阴影；high 后处理 + Bloom + 2048 阴影；自动降档阶梯保持 `bloom → shadowQuality → particles → resolution → shadowsOff`。
 - **后处理轻量单 pass**：Bloom 仍为 4 邻域亮度混合（仅 high）；新增单 pass FXAA-lite 亮度边缘混合（medium/high，约 4 次额外采样，`setFxaa(false)` 可关闭）；失败自动回退前向渲染并报告 `fallback`。

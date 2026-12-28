@@ -2,24 +2,24 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.2",
+    "gameVersion": "project-model-gen/1.3",
     "inputName": "support.raw.json",
-    "inputSha256": "919cdd6b343ab10b4d1f5afe4226077e67c9e0c4d485581abcf820ae56c414bb"
+    "inputSha256": "08c04723182a9e31b4cc01cdc993c0803493ab48d2796b503b87a6e26e6da222"
   },
   "model": {
     "name": "support",
     "type": "character",
     "file": "support.json",
-    "sha256": "dc4f1d01afd5bf208d5e6bf193e1db29c6ae883d49c907a851fd33d5a4582f27",
+    "sha256": "497abaec953e9e73b308eb3247851eb2714670da69ff12374aa30c3ff3519f11",
     "schemaVersion": "battlebit.model/v1",
-    "vertices": 174,
-    "triangles": 86,
+    "vertices": 831,
+    "triangles": 413,
     "lodCount": 2
   },
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.2 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.3 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",
@@ -87,7 +87,7 @@
     },
     {
       "rule": "rename_material",
-      "summary": "orig_gear_mat -> gear"
+      "summary": "orig_detail_mat -> detail"
     },
     {
       "rule": "rename_material",
@@ -95,15 +95,19 @@
     },
     {
       "rule": "rename_material",
+      "summary": "orig_team_mat -> team"
+    },
+    {
+      "rule": "rename_material",
       "summary": "orig_unused_mat -> unused"
     },
     {
       "rule": "simplify_materials",
-      "summary": "merged 3 material slots"
+      "summary": "dropped 1 unused material slots"
     },
     {
       "rule": "replace_textures",
-      "summary": "replaced 3 texture references"
+      "summary": "replaced 4 texture references"
     },
     {
       "rule": "adjust_proportions",
@@ -111,15 +115,19 @@
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_body_mesh: 72 -> 52 triangles (strategy collapse, ratio 0.720)"
+      "summary": "mesh orig_primary_mesh: 156 -> 125 triangles (strategy collapse, ratio 0.800)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_head_mesh: 24 -> 17 triangles (strategy collapse, ratio 0.720)"
+      "summary": "mesh orig_detail_mesh: 228 -> 182 triangles (strategy collapse, ratio 0.800)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_gear_mesh: 24 -> 17 triangles (strategy collapse, ratio 0.720)"
+      "summary": "mesh orig_head_mesh: 60 -> 48 triangles (strategy collapse, ratio 0.800)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_team_mesh: 72 -> 58 triangles (strategy collapse, ratio 0.800)"
     },
     {
       "rule": "remove_animation",

@@ -2,24 +2,24 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.2",
+    "gameVersion": "project-model-gen/1.3",
     "inputName": "mp5.raw.json",
-    "inputSha256": "3b0ae5eaac38cd7669c0a8e9a6599624c5e22bf1ef89505ad694bdda4e7cf41f"
+    "inputSha256": "7dc02eca05979315adb35aba99bbe2fdea2d6fc38998fc8bbcec76ec6c9ad8d5"
   },
   "model": {
     "name": "mp5",
     "type": "weapon",
     "file": "mp5.json",
-    "sha256": "a47d1c923c6f03a3cf0be979e2a095a7c0b8ae7cebbbcf4bb58bea06025b5132",
+    "sha256": "799f3dad9d4ba6ff4532450a8499b9fcf3ff736b93105beb76689fa0f6ed811f",
     "schemaVersion": "battlebit.model/v1",
-    "vertices": 179,
-    "triangles": 89,
+    "vertices": 335,
+    "triangles": 169,
     "lodCount": 2
   },
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.2 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.3 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",
@@ -55,7 +55,7 @@
     },
     {
       "rule": "simplify_materials",
-      "summary": "merged 3 material slots"
+      "summary": "dropped 1 unused material slots"
     },
     {
       "rule": "replace_textures",
@@ -67,15 +67,15 @@
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_body_mesh: 60 -> 49 triangles (strategy collapse, ratio 0.820)"
+      "summary": "mesh orig_body_mesh: 60 -> 47 triangles (strategy collapse, ratio 0.780)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_barrel_mesh: 36 -> 30 triangles (strategy collapse, ratio 0.820)"
+      "summary": "mesh orig_barrel_mesh: 132 -> 103 triangles (strategy collapse, ratio 0.780)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_accent_mesh: 12 -> 10 triangles (strategy collapse, ratio 0.820)"
+      "summary": "mesh orig_accent_mesh: 24 -> 19 triangles (strategy collapse, ratio 0.780)"
     },
     {
       "rule": "remove_attachment",

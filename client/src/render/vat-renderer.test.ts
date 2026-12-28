@@ -90,6 +90,19 @@ describe('data-driven VAT instanced entities renderer', () => {
       expect(material.uniforms.uBaseColor.value.toArray()).toEqual(
         assault!.material.baseColorFactor.slice(0, 3),
       );
+      // Partitioned models expose per-vertex colors + team tint mask to the VAT shader.
+      const partColor = renderer.characterGeometry.getAttribute('aPartColor');
+      expect(partColor).toBeDefined();
+      expect(partColor.itemSize).toBe(4);
+      expect(partColor.count).toBe(assault!.vertexCount);
+      expect(material.defines.USE_PART_COLOR).toBeDefined();
+      expect(material.userData.partitioned).toBe(true);
+      let teamTinted = 0;
+      for (let i = 0; i < partColor.count; i += 1) {
+        if (partColor.getW(i) > 0.5) teamTinted += 1;
+      }
+      expect(teamTinted).toBeGreaterThan(0);
+      expect(teamTinted).toBeLessThan(partColor.count);
 
       expect(renderer.vehicleGeometry.getAttribute('position').count).toBe(
         apc!.vertexCount,

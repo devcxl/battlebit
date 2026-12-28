@@ -23,10 +23,24 @@ interface LocalPose {
   scale: Vector3;
 }
 
-function round6(value: number): number {
+function roundTo(value: number, digits: number): number {
   if (!Number.isFinite(value)) return 0;
-  const rounded = Math.round(value * 1e6) / 1e6;
+  const scale = 10 ** digits;
+  const rounded = Math.round(value * scale) / scale;
   return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function round6(value: number): number {
+  return roundTo(value, 6);
+}
+
+/** Geometry attributes are quantized to 0.1mm (4 decimals) to keep the baked bundle compact. */
+function roundGeometry(value: number): number {
+  return roundTo(value, 4);
+}
+
+function materialTeamTint(materialName: string): number {
+  return materialName === 'team' || materialName.endsWith('_team') ? 1 : 0;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -199,20 +213,33 @@ export function bakeModel(model: ModelDocument, options: BakeModelOptions = {}):
   const indices: number[] = [];
   const skinJoints: number[] = [];
   const skinWeights: number[] = [];
+  const colors: number[] = [];
+  const hasPartitions = model.materials.length > 1;
   const min: [number, number, number] = [Infinity, Infinity, Infinity];
   const max: [number, number, number] = [-Infinity, -Infinity, -Infinity];
 
   for (const meshIndex of meshIndices) {
     const mesh = model.meshes[meshIndex];
     if (!mesh) throw new Error(`bakeModel: mesh index ${meshIndex} not found`);
+    const material = model.materials[mesh.material] ?? model.materials[0];
+    const tint = materialTeamTint(material?.name ?? '');
+    const partColor = material?.baseColorFactor ?? [1, 1, 1, 1];
     const vertexOffset = positions.length / 3;
     for (let vi = 0; vi < mesh.positions.length; vi += 1) {
       const p = mesh.positions[vi];
       const n = mesh.normals[vi];
       const uv = mesh.uvs[vi];
-      positions.push(p[0], p[1], p[2]);
-      normals.push(n[0], n[1], n[2]);
-      uvs.push(uv[0], uv[1]);
+      positions.push(roundGeometry(p[0]), roundGeometry(p[1]), roundGeometry(p[2]));
+      normals.push(roundGeometry(n[0]), roundGeometry(n[1]), roundGeometry(n[2]));
+      uvs.push(roundGeometry(uv[0]), roundGeometry(uv[1]));
+      if (hasPartitions) {
+        colors.push(
+          roundTo(partColor[0], 3),
+          roundTo(partColor[1], 3),
+          roundTo(partColor[2], 3),
+          tint,
+        );
+      }
       for (let axis = 0; axis < 3; axis += 1) {
         if (p[axis] < min[axis]) min[axis] = p[axis];
         if (p[axis] > max[axis]) max[axis] = p[axis];
@@ -330,6 +357,7 @@ export function bakeModel(model: ModelDocument, options: BakeModelOptions = {}):
     bounds: { min, max },
     jointCount,
     material,
+    ...(hasPartitions ? { colors } : {}),
     animations,
     vat: {
       width: vatWidth,

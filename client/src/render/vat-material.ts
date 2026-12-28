@@ -9,11 +9,20 @@ uniform vec3 uLightColor;
 uniform vec3 uAmbientColor;
 varying vec3 vNormal;
 varying vec3 vColor;
+#ifdef USE_PART_COLOR
+varying vec4 vPartColor;
+#endif
 
 void main() {
   vec3 n = normalize(vNormal);
   float ndl = max(dot(n, normalize(uLightDir)), 0.0);
+#ifdef USE_PART_COLOR
+  vec3 base = vPartColor.rgb;
+  vec3 teamTint = mix(vec3(1.0), vColor, clamp(vPartColor.a, 0.0, 1.0));
+  vec3 color = base * teamTint * (uAmbientColor + uLightColor * ndl);
+#else
   vec3 color = uBaseColor * vColor * (uAmbientColor + uLightColor * ndl);
+#endif
   gl_FragColor = vec4(color, 1.0);
 }
 `;
@@ -31,6 +40,10 @@ attribute float aTimeOffset;
 
 varying vec3 vNormal;
 varying vec3 vColor;
+#ifdef USE_PART_COLOR
+attribute vec4 aPartColor;
+varying vec4 vPartColor;
+#endif
 
 mat4 sampleJoint(float joint, float row) {
   float base = joint * 4.0;
@@ -96,6 +109,9 @@ void main() {
   #else
     vColor = vec3(1.0);
   #endif
+  #ifdef USE_PART_COLOR
+    vPartColor = aPartColor;
+  #endif
   gl_Position = projectionMatrix * viewMatrix * worldPos;
 }
 `;
@@ -137,6 +153,7 @@ export function createVatMaterial(baked: BakedModel): THREE.ShaderMaterial {
     name: `${baked.name}:vat`,
     vertexShader: VAT_VERTEX_SHADER,
     fragmentShader: VAT_FRAGMENT_SHADER,
+    defines: baked.colors ? { USE_PART_COLOR: '' } : {},
     uniforms: {
       uVatTexture: { value: createVatTexture(baked) },
       uVatSize: { value: new THREE.Vector2(baked.vat.width, baked.vat.height) },
@@ -158,6 +175,7 @@ export function createVatMaterial(baked: BakedModel): THREE.ShaderMaterial {
     kind: 'vat',
     modelName: baked.name,
     modelMaterial: baked.material,
+    partitioned: Boolean(baked.colors),
   };
   return material;
 }

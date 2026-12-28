@@ -9,6 +9,9 @@ export function buildGeometryFromBaked(baked: BakedModel): THREE.BufferGeometry 
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(baked.uvs, 2));
   geometry.setAttribute('aSkinIndex', new THREE.Float32BufferAttribute(baked.skinJoints, 4));
   geometry.setAttribute('aSkinWeight', new THREE.Float32BufferAttribute(baked.skinWeights, 4));
+  if (baked.colors && baked.colors.length === baked.vertexCount * 4) {
+    geometry.setAttribute('aPartColor', new THREE.Float32BufferAttribute(baked.colors, 4));
+  }
   geometry.setIndex(baked.indices);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();

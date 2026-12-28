@@ -373,6 +373,31 @@ export class GameSession {
     return resolveServerEffectiveWeapon(this.loadoutState, base);
   }
 
+  /**
+   * Server-authoritative local weapon visual state for the first-person
+   * animation baseline (reload/switch flags + durations + local fire count).
+   * Reload/switch flags come from HUD snapshot/events; only presentation uses them.
+   */
+  getLocalWeaponAnimationState(): {
+    reloading: boolean;
+    switching: boolean;
+    fireCount: number;
+    weaponNumericId: number;
+    reloadDuration: number;
+    switchDuration: number;
+  } {
+    const hud = this.combat.getState().hud;
+    const weapon = this.getActiveWeaponConfig();
+    return {
+      reloading: Boolean(hud.reloading),
+      switching: Boolean(hud.switching),
+      fireCount: this.combat.getFireCount(),
+      weaponNumericId: hud.weaponNumericId,
+      reloadDuration: weapon?.reloadTime && weapon.reloadTime > 0 ? weapon.reloadTime : 2.4,
+      switchDuration: weapon?.switchTime && weapon.switchTime > 0 ? weapon.switchTime : 0.35,
+    };
+  }
+
   /** First-person weapon id for the applied weapon (authority-first). */
   getLocalWeaponId(): string | null {
     const hudId = this.combat.getState().hud.weaponNumericId;

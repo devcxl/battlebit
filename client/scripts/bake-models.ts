@@ -70,7 +70,31 @@ function bakeAll(): string {
     generator: 'client/scripts/bake-models.ts',
     models,
   };
-  return `${JSON.stringify(bundle, null, 2)}\n`;
+  return `${serializeValue(bundle, '')}\n`;
+}
+
+function serializeValue(value: unknown, indent: string): string {
+  if (Array.isArray(value)) {
+    if (value.every((item) => typeof item === 'number')) {
+      return `[${value.join(',')}]`;
+    }
+    if (value.length === 0) return '[]';
+    const next = indent + '  ';
+    const items = value.map((item) => `${next}${serializeValue(item, next)}`);
+    return `[\n${items.join(',\n')}\n${indent}]`;
+  }
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value as Record<string, unknown>).filter(
+      ([, item]) => item !== undefined,
+    );
+    if (entries.length === 0) return '{}';
+    const next = indent + '  ';
+    const lines = entries.map(
+      ([key, item]) => `${next}${JSON.stringify(key)}: ${serializeValue(item, next)}`,
+    );
+    return `{\n${lines.join(',\n')}\n${indent}}`;
+  }
+  return JSON.stringify(value);
 }
 
 const checkMode = process.argv.includes('--check');

@@ -480,6 +480,15 @@ export function validateBakedModel(raw: unknown): BakedModel {
   (raw.skinJoints as number[]).forEach((joint) => {
     if (joint >= (raw.jointCount as number)) fail('baked model: skin joint out of jointCount range');
   });
+  if (raw.colors !== undefined) {
+    if (!isNumberArray(raw.colors) || raw.colors.length !== v * 4) {
+      fail('baked model: colors length mismatch');
+    }
+    (raw.colors as number[]).forEach((c, index) => {
+      if (c < -1e-6 || c > 1.000001) fail('baked model: color component out of range');
+      if (index % 4 === 3 && (c < 0 || c > 1.000001)) fail('baked model: invalid team tint mask');
+    });
+  }
   validateBakedMaterial(raw.material);
   if (!isObject(raw.vat)) fail('baked model: vat is required');
   const vat = raw.vat;

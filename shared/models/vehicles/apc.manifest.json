@@ -2,24 +2,24 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.2",
+    "gameVersion": "project-model-gen/1.3",
     "inputName": "apc.raw.json",
-    "inputSha256": "f59a41b6e0b56e786b12c3a02fa906699eacefa5d04787d27336f31d7274323a"
+    "inputSha256": "468d6809dbe674461e4d4a9c32e6804ec658614df42ba516743b6a06e8e21412"
   },
   "model": {
     "name": "apc",
     "type": "vehicle",
     "file": "apc.json",
-    "sha256": "9458897f2a2dd9522c86c9a3c4a56785d8b65450e77c005a5134c9ccc1f7a4e1",
+    "sha256": "0cb64671e16146da15718645ceeb1da11cc36633194f7e6dada1c12cf0090bfb",
     "schemaVersion": "battlebit.model/v1",
-    "vertices": 146,
-    "triangles": 72,
+    "vertices": 1211,
+    "triangles": 695,
     "lodCount": 2
   },
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.2 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.3 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",
@@ -50,6 +50,22 @@
       "summary": "orig_wheel_3 -> wheel_3"
     },
     {
+      "rule": "rename_node",
+      "summary": "orig_wheel_4 -> wheel_4"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_wheel_5 -> wheel_5"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_wheel_6 -> wheel_6"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_wheel_7 -> wheel_7"
+    },
+    {
       "rule": "rename_bone",
       "summary": "orig_body_bone -> body"
     },
@@ -74,6 +90,22 @@
       "summary": "orig_wheel_3_bone -> wheel_3"
     },
     {
+      "rule": "rename_bone",
+      "summary": "orig_wheel_4_bone -> wheel_4"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_wheel_5_bone -> wheel_5"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_wheel_6_bone -> wheel_6"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_wheel_7_bone -> wheel_7"
+    },
+    {
       "rule": "rename_material",
       "summary": "orig_accent_mat -> accent"
     },
@@ -87,15 +119,19 @@
     },
     {
       "rule": "rename_material",
+      "summary": "orig_team_mat -> team"
+    },
+    {
+      "rule": "rename_material",
       "summary": "orig_unused_mat -> unused"
     },
     {
       "rule": "simplify_materials",
-      "summary": "merged 3 material slots"
+      "summary": "dropped 1 unused material slots"
     },
     {
       "rule": "replace_textures",
-      "summary": "replaced 3 texture references"
+      "summary": "replaced 4 texture references"
     },
     {
       "rule": "adjust_proportions",
@@ -103,19 +139,27 @@
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_hull_mesh: 12 -> 9 triangles (strategy collapse, ratio 0.740)"
+      "summary": "mesh orig_hull_mesh: 24 -> 19 triangles (strategy collapse, ratio 0.800)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_detail_mesh: 24 -> 18 triangles (strategy collapse, ratio 0.740)"
+      "summary": "mesh orig_detail_mesh: 116 -> 93 triangles (strategy collapse, ratio 0.800)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_accent_mesh: 12 -> 9 triangles (strategy collapse, ratio 0.740)"
+      "summary": "mesh orig_accent_mesh: 84 -> 67 triangles (strategy collapse, ratio 0.800)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_running_gear_mesh: 48 -> 36 triangles (strategy collapse, ratio 0.740)"
+      "summary": "mesh orig_team_mesh: 36 -> 29 triangles (strategy collapse, ratio 0.800)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_running_gear_mesh: 256 -> 205 triangles (strategy collapse, ratio 0.800)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_rim_mesh: 352 -> 282 triangles (strategy collapse, ratio 0.800)"
     },
     {
       "rule": "remove_animation",
