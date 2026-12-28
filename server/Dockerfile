@@ -10,4 +10,6 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/service
 FROM alpine:3.22
 RUN apk add --no-cache ca-certificates
 COPY --from=build /out/service /usr/local/bin/service
+COPY shared/maps /app/shared/maps
+WORKDIR /app
 ENTRYPOINT ["/usr/local/bin/service"]

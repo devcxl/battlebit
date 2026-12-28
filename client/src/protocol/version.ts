@@ -9,6 +9,7 @@ export enum MessageType {
   Event = 4,
   ClientInput = 5,
   Snapshot = 6,
+  AuthorityState = 7,
 }
 
 export enum ErrorCode {

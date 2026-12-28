@@ -37,6 +37,8 @@ go build ./...
 - 连接首帧发送 `Handshake`（EdDSA access token，不放 URL）；网关用 `JWT_PUBLIC_KEY` 验签，严格校验协议版本，成功后返回 `HandshakeAck` 并进入最小房间（广播 `PlayerJoined`）。
 - 心跳（空帧）、空闲超时、单帧大小上限（默认可靠 4096B / datagram 1024B）、每连接速率限制（默认 240 突发 / 120 条每秒）均可在 `game` 环境变量配置；错误码与帧格式见 `docs/dev/gateway.md`、`docs/dev/protocol.md`。
 - 本地/测试无证书时 `cmd/game` 使用自签 ECDSA P-256 证书；生产用 `WT_CERT_FILE`/`WT_KEY_FILE`，Compose 暴露 `WT_UDP_PORT`（默认 4433/udp）。
+- 权威仿真：`server/internal/room` 每 Room 独立 goroutine、60Hz 固定阶段、确定性 RNG、稳定实体槽位、服务端移动/碰撞（消费地图碰撞包、≤0.4m 台阶上步、输入校验），向客户端发送 `AuthorityState`（已处理 seq + 权威状态）与关键帧 `Snapshot`；协议 7 号消息见 `docs/dev/protocol.md`。
+- 客户端预测：`client/src/net/`（碰撞/移动物理与 Go 对齐、预测器回滚重放与平滑校正、WebSocket 会话）；登录后可在 UI「联机移动」面板加入房间并用 WASD/Shift/Space 移动，面板显示本地/权威位置、延迟与未确认输入。
 - Headless 客户端：`server/internal/game/client`（`DialWebSocket` / `DialWebTransport`），CLI 示例 `cd server && go run ./cmd/headless-client -transport wt -url https://localhost:4433/webtransport -token "$TOKEN" -insecure`。
 
 ## Docker Compose 部署

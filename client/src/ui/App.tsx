@@ -8,6 +8,7 @@ import { loadDefaultWorldPackage } from '../render/world-loader';
 import { CommandBus } from '../state/command-bus';
 import { WorldStore } from '../state/world-store';
 import { useWorldStore } from '../state/use-world-store';
+import { NetPanel } from './NetPanel';
 import {
   errorText,
   fetchMe,
@@ -292,6 +293,8 @@ export function App() {
             </div>
           )}
         </div>
+
+        <NetPanel authenticated={auth.status === 'authenticated'} />
       </section>
 
       {world.status === 'ready' && (
