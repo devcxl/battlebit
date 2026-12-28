@@ -88,6 +88,12 @@ func (c *Client) SendInput(ctx context.Context, in protocol.ClientInput) error {
 	return c.tr.SendDatagram(ctx, protocol.EncodeInput(in))
 }
 
+// SendSnapshotAck confirms a decoded snapshot baseline (and optionally
+// requests a fresh keyframe) on the reliable channel.
+func (c *Client) SendSnapshotAck(ctx context.Context, ack protocol.SnapshotAck) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeSnapshotAck(ack))
+}
+
 // SendReliable sends a raw protocol frame on the reliable channel.
 func (c *Client) SendReliable(ctx context.Context, frame []byte) error {
 	return c.tr.SendReliable(ctx, frame)

@@ -7,8 +7,11 @@ import {
   decodeEvent,
   decodeHandshakeAck,
   decodeSnapshot,
+  decodeSnapshotHeader,
   encodeHandshake,
   encodeInput,
+  encodeSnapshotAck,
+  SnapshotAckFlags,
   type AuthorityState,
   type ClientInput,
   type Snapshot,
@@ -89,6 +92,7 @@ export class GameSession {
   private clientTick = 0;
   private lastAuthority: AuthorityState | null = null;
   private snapshot: Snapshot | null = null;
+  private snapshotHistory = new Map<number, Snapshot>();
   private sentAt = new Map<number, number>();
   private latencyMs = 0;
   private tickTimer: ReturnType<typeof setTimeout> | null = null;
@@ -282,7 +286,7 @@ export class GameSession {
         break;
       }
       case MessageType.Snapshot: {
-        this.snapshot = decodeSnapshot(data);
+        this.handleSnapshotFrame(data);
         break;
       }
       case MessageType.Event: {
@@ -296,6 +300,57 @@ export class GameSession {
       }
       default:
         break;
+    }
+  }
+
+  private handleSnapshotFrame(data: Uint8Array): void {
+    let header: { tick: number; baselineTick: number };
+    try {
+      header = decodeSnapshotHeader(data);
+    } catch {
+      return;
+    }
+    let snap: Snapshot;
+    if (header.baselineTick === 0) {
+      try {
+        snap = decodeSnapshot(data);
+      } catch {
+        this.requestKeyframe();
+        return;
+      }
+    } else {
+      const base = this.snapshotHistory.get(header.baselineTick);
+      if (!base) {
+        this.requestKeyframe();
+        return;
+      }
+      try {
+        snap = decodeSnapshot(data, base);
+      } catch {
+        this.requestKeyframe();
+        return;
+      }
+    }
+    this.snapshot = snap;
+    this.snapshotHistory.set(snap.tick, snap);
+    while (this.snapshotHistory.size > 16) {
+      const oldest = this.snapshotHistory.keys().next().value;
+      if (oldest === undefined) break;
+      this.snapshotHistory.delete(oldest);
+    }
+    this.sendSnapshotAck(snap.tick, 0);
+  }
+
+  private requestKeyframe(): void {
+    this.sendSnapshotAck(this.snapshot?.tick ?? 0, SnapshotAckFlags.KeyframeRequest);
+  }
+
+  private sendSnapshotAck(tick: number, flags: number): void {
+    if (!this.ws || this.ws.readyState !== 1) return;
+    try {
+      this.ws.send(sendableBytes(encodeSnapshotAck({ tick, flags })));
+    } catch {
+      // The close handler will transition status.
     }
   }
 

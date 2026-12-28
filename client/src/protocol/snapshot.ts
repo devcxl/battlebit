@@ -292,3 +292,52 @@ export function decodeSnapshot(data: Uint8Array, base?: Snapshot): Snapshot {
   const entities = [...byID.values()].sort((a, b) => a.id - b.id);
   return { tick, entities, removed };
 }
+
+export const SnapshotAckFlags = {
+  KeyframeRequest: 1 << 0,
+} as const;
+
+export interface SnapshotAck {
+  tick: number;
+  flags: number;
+}
+
+/** SnapshotAck layout (48 bits = 6 bytes): type 8 | tick 32 | flags 8. */
+export function encodeSnapshotAck(ack: SnapshotAck): Uint8Array {
+  const w = new BitWriter();
+  w.writeBits(MessageType.SnapshotAck, 8);
+  w.writeBits(ack.tick >>> 0, 32);
+  w.writeBits(ack.flags & 0xff, 8);
+  return w.finish();
+}
+
+export function decodeSnapshotAck(data: Uint8Array): SnapshotAck {
+  if (data.length === 0 || data[0] !== MessageType.SnapshotAck) {
+    throw new Error('not a snapshot ack message');
+  }
+  const r = new BitReader(data);
+  r.readBits(8);
+  const tick = r.readBits(32);
+  const flags = r.readBits(8);
+  if (r.position !== r.totalBits) {
+    throw new Error(`trailing ${r.totalBits - r.position} bits in snapshot ack`);
+  }
+  return { tick, flags };
+}
+
+export interface SnapshotHeader {
+  tick: number;
+  baselineTick: number;
+}
+
+/** Reads only the common snapshot header; baselineTick=0 means keyframe. */
+export function decodeSnapshotHeader(data: Uint8Array): SnapshotHeader {
+  if (data.length === 0 || data[0] !== MessageType.Snapshot) {
+    throw new Error('not a snapshot message');
+  }
+  const r = new BitReader(data);
+  r.readBits(8);
+  const tick = r.readBits(32);
+  const baselineTick = r.readBits(32);
+  return { tick, baselineTick };
+}

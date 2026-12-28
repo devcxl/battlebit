@@ -262,3 +262,87 @@ func TestGatewayRejectsInvalidAndOverspeedInputs(t *testing.T) {
 		}
 	})
 }
+
+func TestGatewaySnapshotAckDeltaAndKeyframeRequest(t *testing.T) {
+	env := newTestEnv(t, nil)
+	c, err := env.dialWS(env.keys.token(t), nil)
+	if err != nil {
+		t.Fatalf("dial: %v", err)
+	}
+	defer c.Close()
+	expectPlayerJoined(t, c)
+
+	recvSnapshot := func() []byte {
+		t.Helper()
+		frame := waitForMessage(t, c, 3*time.Second, func(frame []byte) bool {
+			return protocol.MessageTypeOf(frame) == protocol.MessageSnapshot
+		})
+		return frame
+	}
+
+	// First snapshot is a keyframe (no baseline acked yet).
+	first := recvSnapshot()
+	tick1, base1, err := protocol.SnapshotHeader(first)
+	if err != nil {
+		t.Fatalf("first header: %v", err)
+	}
+	if base1 != 0 {
+		t.Fatalf("first snapshot base=%d, want keyframe 0", base1)
+	}
+	baseSnap, err := protocol.DecodeSnapshot(first, nil)
+	if err != nil {
+		t.Fatalf("decode first snapshot: %v", err)
+	}
+	if len(baseSnap.Entities) == 0 {
+		t.Fatal("first snapshot has no entities")
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+	err = c.SendSnapshotAck(ctx, protocol.SnapshotAck{Tick: tick1})
+	cancel()
+	if err != nil {
+		t.Fatalf("send ack: %v", err)
+	}
+
+	// Next snapshot should be a delta based on the acked tick.
+	second := recvSnapshot()
+	tick2, base2, err := protocol.SnapshotHeader(second)
+	if err != nil {
+		t.Fatalf("second header: %v", err)
+	}
+	if tick2 <= tick1 {
+		t.Fatalf("snapshot tick did not advance: %d -> %d", tick1, tick2)
+	}
+	if base2 != tick1 {
+		t.Fatalf("delta base=%d, want acked baseline %d", base2, tick1)
+	}
+	merged, err := protocol.DecodeSnapshot(second, &baseSnap)
+	if err != nil {
+		t.Fatalf("decode delta: %v", err)
+	}
+	if merged.Tick != tick2 || len(merged.Entities) == 0 {
+		t.Fatalf("merged snapshot = %+v", merged)
+	}
+
+	// Request a fresh keyframe (lost baseline recovery).
+	ctx, cancel = context.WithTimeout(context.Background(), time.Second)
+	err = c.SendSnapshotAck(ctx, protocol.SnapshotAck{
+		Tick:  tick2,
+		Flags: protocol.SnapshotAckFlagKeyframeRequest,
+	})
+	cancel()
+	if err != nil {
+		t.Fatalf("send keyframe request: %v", err)
+	}
+	third := recvSnapshot()
+	tick3, base3, err := protocol.SnapshotHeader(third)
+	if err != nil {
+		t.Fatalf("third header: %v", err)
+	}
+	if tick3 <= tick2 || base3 != 0 {
+		t.Fatalf("requested keyframe header tick=%d base=%d, want tick>%d base=0", tick3, base3, tick2)
+	}
+	if _, err := protocol.DecodeSnapshot(third, nil); err != nil {
+		t.Fatalf("decode requested keyframe: %v", err)
+	}
+}

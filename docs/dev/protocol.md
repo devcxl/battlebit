@@ -60,6 +60,7 @@
 | 5 | `ClientInput` | 位压缩二进制 | C → S | datagram（WS 回退走可靠） |
 | 6 | `Snapshot` | 位压缩二进制 | S → C | datagram（关键帧/WS 走可靠） |
 | 7 | `AuthorityState` | 位压缩二进制 | S → C | datagram（仅本国玩家，20Hz） |
+| 8 | `SnapshotAck` | 位压缩二进制 | C → S | 可靠流（WS 为二进制消息） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -176,6 +177,19 @@ per updated entity:
 - 解码器以基线重建**完整合并状态**（按 `id` 升序），并回填 `removed`；delta 帧必须带匹配 `baselineTick` 的基线，否则报错。
 - `tick` 必须大于基线 `tick`；周期性关键帧用于丢包/新加入恢复。
 
+### 4.5 `SnapshotAck`（类型 8，48 bit = 6 字节）
+
+| 顺序 | 位宽 | 字段 | 说明 |
+| --- | --- | --- | --- |
+| 1 | 8 | type | 固定 8 |
+| 2 | 32 | `tick` | 客户端已成功解码并作为新基线的快照 tick；0 表示只请求关键帧/暂无基线 |
+| 3 | 8 | `flags` | bit0 `KeyframeRequest`：请求服务器在下一次快照发送完整关键帧 |
+
+- 服务器按每个连接记录客户端已确认基线（落在每个连接最近发送的 AOI 快照历史中），只基于已确认基线生成 delta；未收到确认时退回完整关键帧（兼容不发送 ack 的旧客户端）。
+- 新加入 AOI/新连接首帧、请求关键帧（`flags` bit0）、周期关键帧（`AOI.KeyframeInterval`，默认 60 tick = 1s）以及基线不可用时发送关键帧（`baselineTick = 0`）。
+- 客户端解码 delta 结果为完整合并状态后，用该 tick 发送 `SnapshotAck` 推进基线；若 `baselineTick` 找不到本地历史基线或解码失败，发送 `flags = KeyframeRequest` 的 ack 请求恢复。
+- delta 帧基于已确认基线，即使中间某帧关键帧未确认/丢失，服务器继续使用旧确认基线（客户端保留快照历史可解码），周期关键帧与关键帧请求保证完整状态可恢复。
+
 ## 5. 事件与控制消息（Protobuf）
 
 ### 5.1 `Error`（类型 3）
@@ -213,7 +227,7 @@ per updated entity:
 
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天事件、两条输入、关键帧快照、AuthorityState、delta 快照。每个向量记录规范化输入值（`value`，delta 另含 `baseline`）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天事件、两条输入、关键帧快照、AuthorityState、delta 快照、SnapshotAck。每个向量记录规范化输入值（`value`，delta 另含 `baseline`）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。

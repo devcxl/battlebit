@@ -106,6 +106,7 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 	}
 	eventChat := Event{Kind: EventChat, Tick: 12346, ActorID: 42, Text: "hello 世界"}
 	errMsg := ErrorMessage{Code: ErrorProtocolVersionMismatch, Message: "protocol version mismatch"}
+	snapshotAck := SnapshotAck{Tick: 101, Flags: SnapshotAckFlagKeyframeRequest}
 	authority := AuthorityState{
 		Tick: 1234, PlayerID: 7, LastProcessedSeq: 4321,
 		Pos: Vec3{X: 12.5, Y: 0.4, Z: -33.25},
@@ -134,6 +135,7 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 			Value: mustRaw(t, delta), Baseline: mustRaw(t, keyframe),
 			EncodedHex: hex.EncodeToString(deltaBytes),
 		},
+		{Name: "snapshot_ack", Kind: "snapshot_ack", Value: mustRaw(t, snapshotAck), EncodedHex: hex.EncodeToString(EncodeSnapshotAck(snapshotAck))},
 	}
 }
 
@@ -316,6 +318,22 @@ func TestGoldenVectors(t *testing.T) {
 				}
 				if !bytes.Equal(gotAgain, wantBytes) {
 					t.Fatalf("re-encode delta mismatch\n got %x\nwant %x", gotAgain, wantBytes)
+				}
+			case "snapshot_ack":
+				var v SnapshotAck
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeSnapshotAck(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeSnapshotAck(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded = %+v, want %+v", dec, v)
+				}
+				if got := EncodeSnapshotAck(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
 			default:
 				t.Fatalf("unknown golden kind %q", vec.Kind)

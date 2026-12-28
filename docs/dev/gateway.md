@@ -43,7 +43,7 @@
 3. 协议版本一致后，用 `JWT_PUBLIC_KEY` 验签 `accessToken`：必须为 EdDSA（Ed25519）JWT，校验签名、`alg`/`typ`、issuer（`JWT_ISSUER`，默认 `battlebit-api`）、audience（`battlebit`）、过期时间，以及非空 `sub`/`sid`（`sub` 须为数字账号 id）。失败 → 回 `HandshakeAck{accepted=false, errorCode=AuthenticationFailed}` 并关闭。
 4. 成功 → 回 `HandshakeAck{accepted=true, errorCode=OK, protocolVersion=1}`，服务端将会话加入最小 Room（当前单房间，默认 `room-1`），并向房间成员广播 `Event{kind=PlayerJoined, actorId=玩家 id}`。
 5. 会话：服务端接收并解码 `ClientInput` 并提交给 Room 权威仿真（见下节）；收到未知/非法消息回 `Error` 并断开；离开时广播 `PlayerLeft`。
-6. Room 每 tick 在 AOI/快照阶段向每个连接发送 `AuthorityState`（默认 20Hz，datagram/WS 二进制）与全员关键帧 `Snapshot`（默认 10Hz，可靠通道），客户端解析见 `docs/dev/protocol.md`。
+6. Room 每 tick 在 AOI/快照阶段向每个连接发送 `AuthorityState`（默认 20Hz，datagram/WS 二进制）与按 AOI 裁剪的 `Snapshot`（近距 20Hz / 远距 10Hz；新进入 AOI 或新连接先发全量关键帧，确认基线后发 delta + 周期关键帧；可靠通道），客户端解析并回 `SnapshotAck` 推进基线/请求关键帧，见 `docs/dev/protocol.md`、`docs/dev/aoi.md`。
 
 拒绝与错误帧发出后服务端会短暂半关闭可靠通道（WebTransport FIN / WebSocket Close）以便对端读到原因再关闭连接。
 
@@ -57,6 +57,7 @@
 - 实体使用 Room 内稳定 `uint32` 槽位（最低空闲槽位复用，按 id 升序模拟）；确定性 RNG 使用房间种子（`GAME_SIM_SEED`，默认 1），同种子 + 同输入序列得到完全一致状态（可回放）。
 - 输入校验：协议输入不含位置/速度；拒绝 seq=0、重复/倒退 seq（`ErrStaleInput`，网关静默忽略）、非法移动轴向/NaN/Inf/未知按键位/俯仰超限/clientTick 异常跳变；每玩家输入令牌桶按 tick 时间补充（默认 burst 90、75/s），超速返回 `Error{RateLimited}` 并断开；服务端速度始终由物理参数裁剪，客户端无法超速或改位置。
 - 服务端默认配置：`GAME_MAP_PATH`（缺省自动定位 `shared/maps/training-400m/baked/collision.json`，容器镜像位于 `/app/shared/maps/...`）、`GAME_SIM_SEED`。断线/超时/超限路径会释放槽位并广播 `PlayerLeft`。
+- 兴趣管理与快照（T9）：`server/internal/aoi` 维护 64m 空间网格、AOI 128m（16m 滞回，144m 离开）、近距 ≤64m 20Hz / 远距 10Hz（`room.Config.AOI` 可配 `NearHz`/`FarHz`/`NearRadius`/`KeyframeInterval`）；自己、小队、据点、事件等常发实体通过 `room.Room.SetAlwaysSend` 占位接口注入，不因距离被裁剪。`server/internal/room` 在 `aoi_snapshot` 阶段按连接生成 keyframe/delta，`SnapshotAck`（类型 8）由网关可靠通道交给 `Room.ackSnapshot` 推进已确认基线/请求关键帧；无 ack 时退回关键帧以兼容旧客户端。带宽报告见 `docs/dev/aoi-report.md`。
 
 ## 5. 限制与超时（默认值，可配置）
 
