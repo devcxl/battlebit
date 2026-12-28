@@ -21,6 +21,7 @@ https://localhost, https://127.0.0.1 {
 		reverse_proxy api:8080
 	}
 
+	# WebSocket fallback; WebTransport is served directly by game over UDP.
 	handle /ws* {
 		reverse_proxy game:8081
 	}

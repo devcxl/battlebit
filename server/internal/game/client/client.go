@@ -1,0 +1,152 @@
+// Package client provides a headless Go client for the game gateway. It
+// supports both WebTransport (reliable stream + datagrams) and the WebSocket
+// fallback, authenticating with the first Handshake frame exactly like a
+// browser client.
+package client
+
+import (
+	"context"
+	"crypto/tls"
+	"fmt"
+	"time"
+
+	"github.com/devcxl/battlebit/server/internal/protocol"
+)
+
+// Options configures a headless client connection.
+type Options struct {
+	// AccessToken is the EdDSA JWT placed in the Handshake frame.
+	AccessToken string
+	// ClientVersion is the client release string (e.g. "0.2.0").
+	ClientVersion string
+	// ProtocolVersion overrides the handshake protocol version; 0 uses the
+	// build's current protocol.ProtocolVersion.
+	ProtocolVersion uint32
+	// TLSConfig is used for WebTransport (HTTP/3 requires TLS). For local
+	// self-signed tests set InsecureSkipVerify or RootCAs.
+	TLSConfig *tls.Config
+	// DisableAutoHeartbeat disables automatic replies to server heartbeat
+	// frames (useful for testing idle timeout).
+	DisableAutoHeartbeat bool
+}
+
+type inbound struct {
+	data     []byte
+	datagram bool
+	err      error
+}
+
+type clientTransport interface {
+	Name() string
+	SendReliable(ctx context.Context, frame []byte) error
+	SendDatagram(ctx context.Context, frame []byte) error
+	Incoming() <-chan inbound
+	Heartbeats() uint64
+	Start(opts Options)
+	Close() error
+}
+
+// HandshakeError is returned when the server rejects the handshake (wrong
+// protocol version, missing/invalid/expired token, server full, ...).
+type HandshakeError struct {
+	Ack protocol.HandshakeAck
+	Err error
+}
+
+func (e *HandshakeError) Error() string {
+	if e.Err != nil {
+		return fmt.Sprintf("handshake rejected: code=%d protocol=%d: %s (%v)", e.Ack.ErrorCode, e.Ack.ProtocolVersion, e.Ack.Message, e.Err)
+	}
+	return fmt.Sprintf("handshake rejected: code=%d protocol=%d: %s", e.Ack.ErrorCode, e.Ack.ProtocolVersion, e.Ack.Message)
+}
+
+func (e *HandshakeError) Unwrap() error { return e.Err }
+
+// Client is an authenticated game gateway session.
+type Client struct {
+	tr   clientTransport
+	ack  protocol.HandshakeAck
+	opts Options
+}
+
+func newClient(tr clientTransport, ack protocol.HandshakeAck, opts Options) *Client {
+	return &Client{tr: tr, ack: ack, opts: opts}
+}
+
+// Ack returns the server's accepted HandshakeAck.
+func (c *Client) Ack() protocol.HandshakeAck { return c.ack }
+
+// TransportName returns "webtransport" or "websocket".
+func (c *Client) TransportName() string { return c.tr.Name() }
+
+// HeartbeatsReceived returns the number of server heartbeat frames received.
+func (c *Client) HeartbeatsReceived() uint64 { return c.tr.Heartbeats() }
+
+// SendInput sends a ClientInput frame: datagram on WebTransport, binary
+// message on WebSocket.
+func (c *Client) SendInput(ctx context.Context, in protocol.ClientInput) error {
+	return c.tr.SendDatagram(ctx, protocol.EncodeInput(in))
+}
+
+// SendReliable sends a raw protocol frame on the reliable channel.
+func (c *Client) SendReliable(ctx context.Context, frame []byte) error {
+	return c.tr.SendReliable(ctx, frame)
+}
+
+// SendDatagram sends a raw protocol frame using the transport's datagram
+// path (WebTransport datagram or WebSocket binary message).
+func (c *Client) SendDatagram(ctx context.Context, frame []byte) error {
+	return c.tr.SendDatagram(ctx, frame)
+}
+
+// Recv returns the next application frame from the server (reliable or
+// datagram). Heartbeat frames are handled transparently and not returned.
+func (c *Client) Recv(ctx context.Context) ([]byte, error) {
+	select {
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	case in := <-c.tr.Incoming():
+		if in.err != nil {
+			return nil, in.err
+		}
+		return in.data, nil
+	}
+}
+
+// Close closes the client session and releases resources.
+func (c *Client) Close() error {
+	return c.tr.Close()
+}
+
+func handshakeFrame(opts Options) []byte {
+	version := opts.ProtocolVersion
+	if version == 0 {
+		version = protocol.ProtocolVersion
+	}
+	return protocol.EncodeHandshake(protocol.Handshake{
+		Version:       version,
+		AccessToken:   opts.AccessToken,
+		ClientVersion: opts.ClientVersion,
+	})
+}
+
+func decodeAck(frame []byte, err error) (protocol.HandshakeAck, error) {
+	if err != nil {
+		return protocol.HandshakeAck{}, err
+	}
+	ack, err := protocol.DecodeHandshakeAck(frame)
+	if err != nil {
+		return protocol.HandshakeAck{}, fmt.Errorf("decode handshake ack: %w", err)
+	}
+	if !ack.Accepted {
+		return ack, &HandshakeError{Ack: ack}
+	}
+	return ack, nil
+}
+
+func timeoutContext(parent context.Context, d time.Duration) (context.Context, context.CancelFunc) {
+	if deadline, ok := parent.Deadline(); ok {
+		return context.WithDeadline(context.Background(), deadline)
+	}
+	return context.WithTimeout(context.Background(), d)
+}

@@ -4,7 +4,7 @@ BattleBit Remastered 多人版 monorepo：Go 权威服务端（`server/`）、�
 
 ## 目录结构
 
-- `server/`：Go module，`cmd/api`（Gin，MySQL 唯一写者，`/api/health`、本地账号认证）、`cmd/game`（占位健康/会话/房间入口）、`internal/`、`migrations/`（golang-migrate SQL，启动时自动执行）
+- `server/`：Go module，`cmd/api`（Gin，MySQL 唯一写者，`/api/health`、本地账号认证）、`cmd/game`（WebTransport/WebSocket 会话网关 + 最小 Room）、`cmd/headless-client`（Go headless 客户端占位）、`internal/`、`migrations/`（golang-migrate SQL，启动时自动执行）
 - `client/`：React + Three.js + Vite 新工程（占位页 + 登录/注册/退出 UI）
 - `shared/`、`tools/`：协议、地图、模型、音频与导入工具（后续里程碑填充）
 - `legacy/`：原单人版，独立运行，不参与根构建与部署
@@ -34,6 +34,14 @@ go build ./...
 - OAuth 配置仅来自环境变量（见 `.env.example`）：`GITHUB_OAUTH_CLIENT_ID`、`GITHUB_OAUTH_CLIENT_SECRET`、`GITHUB_OAUTH_CALLBACK_URL`、`OAUTH_PUBLIC_URL`、`OAUTH_REDIRECT_URIS`；本地开发/E2E 可设 `GITHUB_OAUTH_MOCK=true` 启用内置 mock GitHub provider（authorize/token/user 端点，校验 PKCE）。
 - 迁移：`server/migrations/000001_create_auth_tables.{up,down}.sql` 通过 `go:embed` 编入 `api`，启动时自动执行并写入 golang-migrate 的 `schema_migrations` 表。
 
+## 游戏会话网关
+
+- WebTransport：`game` 直出 UDP（默认 `:4433`，路径 `/webtransport`），可靠双向流 + datagram；WebSocket 回退：Caddy `443/tcp` `/ws` → `game:8081`。
+- 连接首帧发送 `Handshake`（EdDSA access token，不放 URL）；网关用 `JWT_PUBLIC_KEY` 验签，严格校验协议版本，成功后返回 `HandshakeAck` 并进入最小房间（广播 `PlayerJoined`）。
+- 心跳（空帧）、空闲超时、单帧大小上限（默认可靠 4096B / datagram 1024B）、每连接速率限制（默认 240 突发 / 120 条每秒）均可在 `game` 环境变量配置；错误码与帧格式见 `docs/dev/gateway.md`、`docs/dev/protocol.md`。
+- 本地/测试无证书时 `cmd/game` 使用自签 ECDSA P-256 证书；生产用 `WT_CERT_FILE`/`WT_KEY_FILE`，Compose 暴露 `WT_UDP_PORT`（默认 4433/udp）。
+- Headless 客户端：`server/internal/game/client`（`DialWebSocket` / `DialWebTransport`），CLI 示例 `cd server && go run ./cmd/headless-client -transport wt -url https://localhost:4433/webtransport -token "$TOKEN" -insecure`。
+
 ## Docker Compose 部署
 
 ```bash
@@ -44,7 +52,7 @@ curl -k https://localhost/api/health   # {"mysql":"ok","status":"ok"}
 docker compose down -v
 ```
 
-四服务：`api`、`game`、`mysql`、`caddy`。`api`/`game`/`mysql` 端口仅 Compose 内网可达；公网只暴露 Caddy 的 80/443。Caddy 使用 `tls internal` 为本地提供 HTTPS，可用 `curl -k` 或临时信任 Caddy 内部根证书验证。
+四服务：`api`、`game`、`mysql`、`caddy`。`api`/`game` HTTP 与 `mysql` 端口仅 Compose 内网可达；对外暴露 Caddy 的 80/443（TCP）与 `game` 的 `4433/udp`（WebTransport，可用 `WT_UDP_PORT` 覆盖宿主机端口）。Caddy 使用 `tls internal` 为本地提供 HTTPS，可用 `curl -k` 或临时信任 Caddy 内部根证书验证。
 
 ### 认证集成测试 / E2E
 

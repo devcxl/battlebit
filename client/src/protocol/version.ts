@@ -15,6 +15,11 @@ export enum ErrorCode {
   OK = 0,
   ProtocolVersionMismatch = 1,
   AuthenticationFailed = 2,
+  RateLimited = 3,
+  MessageTooLarge = 4,
+  IdleTimeout = 5,
+  InvalidMessage = 6,
+  ServerFull = 7,
 }
 
 export class ProtocolError extends Error {

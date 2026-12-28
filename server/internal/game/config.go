@@ -1,0 +1,129 @@
+package game
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/devcxl/battlebit/server/internal/auth"
+)
+
+// TokenVerifier validates an EdDSA access token. *auth.TokenVerifier is the
+// production implementation; an interface keeps the gateway easy to test.
+type TokenVerifier interface {
+	Verify(raw string) (*auth.Claims, error)
+}
+
+// Limits configures per-connection message size and rate limits.
+type Limits struct {
+	// MaxReliableMessage is the maximum application frame size on the
+	// reliable channel (and WebSocket fallback), including the protocol type
+	// byte. Default 4096 bytes.
+	MaxReliableMessage int
+	// MaxDatagramMessage is the maximum WebTransport datagram payload.
+	// Default 1024 bytes.
+	MaxDatagramMessage int
+	// RateBurst is the token bucket size per connection. Default 240 messages.
+	RateBurst float64
+	// RatePerSecond is the sustained per-connection message rate. Default 120/s.
+	RatePerSecond float64
+}
+
+// DefaultLimits returns the gateway's default per-connection limits.
+func DefaultLimits() Limits {
+	return Limits{
+		MaxReliableMessage: 4096,
+		MaxDatagramMessage: 1024,
+		RateBurst:          240,
+		RatePerSecond:      120,
+	}
+}
+
+func (l Limits) normalize() (Limits, error) {
+	if l.MaxReliableMessage == 0 {
+		l.MaxReliableMessage = 4096
+	}
+	if l.MaxDatagramMessage == 0 {
+		l.MaxDatagramMessage = 1024
+	}
+	if l.RateBurst == 0 {
+		l.RateBurst = 240
+	}
+	if l.RatePerSecond == 0 {
+		l.RatePerSecond = 120
+	}
+	if l.MaxReliableMessage < 1 {
+		return l, errors.New("max reliable message must be positive")
+	}
+	if l.MaxDatagramMessage < 1 {
+		return l, errors.New("max datagram message must be positive")
+	}
+	if l.RateBurst <= 0 || l.RatePerSecond <= 0 {
+		return l, errors.New("rate limits must be positive")
+	}
+	return l, nil
+}
+
+// Config configures a game gateway Server.
+type Config struct {
+	// Verifier validates EdDSA access tokens presented in the handshake.
+	Verifier TokenVerifier
+
+	Limits Limits
+
+	// HandshakeTimeout bounds how long a new connection may take to send its
+	// first (Handshake) frame. Default 5s.
+	HandshakeTimeout time.Duration
+	// HeartbeatInterval is how often the server sends an empty heartbeat
+	// datagram/frame to each session. Default 5s.
+	HeartbeatInterval time.Duration
+	// IdleTimeout closes a session that sends no frames (including heartbeat
+	// responses) for this long. Default 30s.
+	IdleTimeout time.Duration
+	// MaxSessions is the maximum number of concurrent authenticated sessions.
+	// Default 256.
+	MaxSessions int
+	// AllowedOrigins lists extra browser Origins accepted for WS/WebTransport.
+	// Same-host origins are always accepted.
+	AllowedOrigins []string
+	// RoomName is the name of the initial minimal room. Default "room-1".
+	RoomName string
+	// WebTransportPath is the URL path served over HTTP/3 for WebTransport.
+	// Default "/webtransport".
+	WebTransportPath string
+	// WriteTimeout bounds reliable writes to a peer. Default 5s.
+	WriteTimeout time.Duration
+}
+
+func (c Config) normalize() (Config, error) {
+	if c.Verifier == nil {
+		return c, errors.New("game.Config.Verifier is required")
+	}
+	limits, err := c.Limits.normalize()
+	if err != nil {
+		return c, fmt.Errorf("game.Config.Limits: %w", err)
+	}
+	c.Limits = limits
+	if c.HandshakeTimeout <= 0 {
+		c.HandshakeTimeout = 5 * time.Second
+	}
+	if c.HeartbeatInterval <= 0 {
+		c.HeartbeatInterval = 5 * time.Second
+	}
+	if c.IdleTimeout <= 0 {
+		c.IdleTimeout = 30 * time.Second
+	}
+	if c.MaxSessions <= 0 {
+		c.MaxSessions = 256
+	}
+	if c.RoomName == "" {
+		c.RoomName = "room-1"
+	}
+	if c.WebTransportPath == "" {
+		c.WebTransportPath = "/webtransport"
+	}
+	if c.WriteTimeout <= 0 {
+		c.WriteTimeout = 5 * time.Second
+	}
+	return c, nil
+}

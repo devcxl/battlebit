@@ -29,6 +29,7 @@ services:
       DB_DSN: "${MYSQL_USER:-battlebit}:${MYSQL_PASSWORD:-battlebit}@tcp(mysql:3306)/${MYSQL_DATABASE:-battlebit}?charset=utf8mb4&parseTime=true&loc=UTC"
       JWT_PRIVATE_KEY: "${JWT_PRIVATE_KEY:?set JWT_PRIVATE_KEY in .env (see .env.example)}"
       JWT_PUBLIC_KEY: "${JWT_PUBLIC_KEY:-}"
+      JWT_ISSUER: "${JWT_ISSUER:-battlebit-api}"
       JWT_ACCESS_TTL: "${JWT_ACCESS_TTL:-15m}"
       JWT_REFRESH_TTL: "${JWT_REFRESH_TTL:-720h}"
       COOKIE_SECURE: "${COOKIE_SECURE:-true}"
@@ -63,6 +64,23 @@ services:
         CMD: game
     environment:
       PORT: "8081"
+      JWT_PUBLIC_KEY: "${JWT_PUBLIC_KEY:?set JWT_PUBLIC_KEY in .env (see .env.example)}"
+      JWT_ISSUER: "${JWT_ISSUER:-battlebit-api}"
+      WT_ADDR: "${WT_ADDR:-:4433}"
+      WT_CERT_FILE: "${WT_CERT_FILE:-}"
+      WT_KEY_FILE: "${WT_KEY_FILE:-}"
+      GAME_ROOM_NAME: "${GAME_ROOM_NAME:-room-1}"
+      GAME_HANDSHAKE_TIMEOUT: "${GAME_HANDSHAKE_TIMEOUT:-5s}"
+      GAME_HEARTBEAT_INTERVAL: "${GAME_HEARTBEAT_INTERVAL:-5s}"
+      GAME_IDLE_TIMEOUT: "${GAME_IDLE_TIMEOUT:-30s}"
+      GAME_MAX_SESSIONS: "${GAME_MAX_SESSIONS:-256}"
+      GAME_MAX_RELIABLE_MESSAGE: "${GAME_MAX_RELIABLE_MESSAGE:-4096}"
+      GAME_MAX_DATAGRAM_MESSAGE: "${GAME_MAX_DATAGRAM_MESSAGE:-1024}"
+      GAME_RATE_BURST: "${GAME_RATE_BURST:-240}"
+      GAME_RATE_PER_SEC: "${GAME_RATE_PER_SEC:-120}"
+      CORS_ALLOWED_ORIGINS: "${CORS_ALLOWED_ORIGINS:-https://localhost,https://127.0.0.1}"
+    ports:
+      - "${WT_UDP_PORT:-4433}:4433/udp"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8081/healthz"]
       interval: 5s
