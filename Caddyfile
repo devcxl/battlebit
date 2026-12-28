@@ -1,0 +1,28 @@
+{
+	https_port 443
+	auto_https disable_redirects
+}
+
+:80 {
+	redir https://{host}{uri} permanent
+}
+
+https://localhost, https://127.0.0.1 {
+	tls internal
+
+	root * /srv
+	encode gzip
+
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle /ws* {
+		reverse_proxy game:8081
+	}
+
+	handle {
+		try_files {path} /index.html
+		file_server
+	}
+}
