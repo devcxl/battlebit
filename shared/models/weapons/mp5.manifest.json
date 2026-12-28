@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "battlebit.model-manifest/v1",
+  "source": {
+    "kind": "project_generated",
+    "gameVersion": "project-model-gen/1.2",
+    "inputName": "mp5.raw.json",
+    "inputSha256": "3b0ae5eaac38cd7669c0a8e9a6599624c5e22bf1ef89505ad694bdda4e7cf41f"
+  },
+  "model": {
+    "name": "mp5",
+    "type": "weapon",
+    "file": "mp5.json",
+    "sha256": "a47d1c923c6f03a3cf0be979e2a095a7c0b8ae7cebbbcf4bb58bea06025b5132",
+    "schemaVersion": "battlebit.model/v1",
+    "vertices": 179,
+    "triangles": 89,
+    "lodCount": 2
+  },
+  "changes": [
+    {
+      "rule": "generate_raw",
+      "summary": "project-model-gen/1.2 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+    },
+    {
+      "rule": "import_raw",
+      "summary": "converted battlebit.raw-unpack/v1 document to battlebit.model/v1"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_barrel -> barrel"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_body -> body"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_root -> root"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_accent_mat -> accent"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_detail_mat -> detail"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_primary_mat -> primary"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_unused_mat -> unused"
+    },
+    {
+      "rule": "simplify_materials",
+      "summary": "merged 3 material slots"
+    },
+    {
+      "rule": "replace_textures",
+      "summary": "replaced 3 texture references"
+    },
+    {
+      "rule": "adjust_proportions",
+      "summary": "global scale=[1 1.0050007029250265 1]"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_body_mesh: 60 -> 49 triangles (strategy collapse, ratio 0.820)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_barrel_mesh: 36 -> 30 triangles (strategy collapse, ratio 0.820)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_accent_mesh: 12 -> 10 triangles (strategy collapse, ratio 0.820)"
+    },
+    {
+      "rule": "remove_attachment",
+      "summary": "removed attachment orig_legacy_bayonet"
+    }
+  ],
+  "compliance": {
+    "rawGameAssetsIncluded": false,
+    "riskNotice": "Transforms reduce similarity but do not guarantee non-infringement; raw game assets are never committed or distributed. Legal review is required before public release or commercialization."
+  }
+}

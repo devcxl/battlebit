@@ -16,6 +16,9 @@ const (
 	SourceLocalGameUnpack = "local_game_unpack"
 	// SourceSyntheticFixture marks a synthetic test fixture.
 	SourceSyntheticFixture = "synthetic_fixture"
+	// SourceProjectGenerated marks a deterministic project-owned generator
+	// output (no original game assets were involved).
+	SourceProjectGenerated = "project_generated"
 )
 
 const riskNotice = "Transforms reduce similarity but do not guarantee non-infringement; raw game assets are never committed or distributed. Legal review is required before public release or commercialization."
@@ -23,6 +26,7 @@ const riskNotice = "Transforms reduce similarity but do not guarantee non-infrin
 var validSourceKinds = map[string]bool{
 	SourceLocalGameUnpack:  true,
 	SourceSyntheticFixture: true,
+	SourceProjectGenerated: true,
 }
 
 // ForbiddenRawExtensions are unpacked game/binary media formats that must never

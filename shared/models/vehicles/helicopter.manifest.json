@@ -1,0 +1,121 @@
+{
+  "schemaVersion": "battlebit.model-manifest/v1",
+  "source": {
+    "kind": "project_generated",
+    "gameVersion": "project-model-gen/1.2",
+    "inputName": "helicopter.raw.json",
+    "inputSha256": "3c0841853d5acfde629d53abce15a2ed1db0588cc8f337abacf38361350c9e53"
+  },
+  "model": {
+    "name": "helicopter",
+    "type": "vehicle",
+    "file": "helicopter.json",
+    "sha256": "681aca90621743b55459d2e21bcfc94561b8a56a634545ab1c42db9165c70f7c",
+    "schemaVersion": "battlebit.model/v1",
+    "vertices": 231,
+    "triangles": 115,
+    "lodCount": 2
+  },
+  "changes": [
+    {
+      "rule": "generate_raw",
+      "summary": "project-model-gen/1.2 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+    },
+    {
+      "rule": "import_raw",
+      "summary": "converted battlebit.raw-unpack/v1 document to battlebit.model/v1"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_body -> body"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_root -> root"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_rotor_main -> rotor_main"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_rotor_tail -> rotor_tail"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_body_bone -> body"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_root_bone -> root"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_rotor_main_bone -> rotor_main"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_rotor_tail_bone -> rotor_tail"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_accent_mat -> accent"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_detail_mat -> detail"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_hull_mat -> hull"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_unused_mat -> unused"
+    },
+    {
+      "rule": "simplify_materials",
+      "summary": "merged 3 material slots"
+    },
+    {
+      "rule": "replace_textures",
+      "summary": "replaced 3 texture references"
+    },
+    {
+      "rule": "adjust_proportions",
+      "summary": "global scale=[0.98 1.02 1]"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_hull_mesh: 12 -> 9 triangles (strategy collapse, ratio 0.740)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_detail_mesh: 24 -> 18 triangles (strategy collapse, ratio 0.740)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_accent_mesh: 60 -> 44 triangles (strategy collapse, ratio 0.740)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_running_gear_mesh: 60 -> 44 triangles (strategy collapse, ratio 0.740)"
+    },
+    {
+      "rule": "remove_animation",
+      "summary": "removed animation legacy_death"
+    },
+    {
+      "rule": "remove_animation",
+      "summary": "removed animation unused_horn"
+    },
+    {
+      "rule": "remove_attachment",
+      "summary": "removed attachment orig_legacy_flag"
+    }
+  ],
+  "compliance": {
+    "rawGameAssetsIncluded": false,
+    "riskNotice": "Transforms reduce similarity but do not guarantee non-infringement; raw game assets are never committed or distributed. Legal review is required before public release or commercialization."
+  }
+}

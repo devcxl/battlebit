@@ -11,7 +11,7 @@
       "type": "object",
       "required": ["kind", "gameVersion"],
       "properties": {
-        "kind": {"enum": ["local_game_unpack", "synthetic_fixture"]},
+        "kind": {"enum": ["local_game_unpack", "synthetic_fixture", "project_generated"]},
         "gameVersion": {"type": "string", "minLength": 1},
         "inputName": {"type": "string"},
         "inputSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}

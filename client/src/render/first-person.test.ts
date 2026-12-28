@@ -188,4 +188,58 @@ describe('first-person weapon layer isolation', () => {
       fallback.dispose();
     }
   });
+
+  it('switches first-person weapon model by weapon id (weapon:<id>) and falls back on missing', () => {
+    const layer = new WeaponLayer({ fov: 60, weaponId: 'm4a1' });
+    try {
+      expect(layer.usingFallback).toBe(false);
+      expect(layer.modelName).toBe('m4a1');
+      expect(layer.modelErrors).toEqual([]);
+      const m4a1FirstZ = layer.geometry.getAttribute('position').getZ(0);
+
+      const info = layer.setWeaponId('ak74');
+      expect(info.name).toBe('ak74');
+      expect(info.fallback).toBe(false);
+      expect(layer.modelName).toBe('ak74');
+      const akPositions = layer.geometry.getAttribute('position').count;
+      expect(akPositions).toBeGreaterThan(0);
+      // Distinct JSON model geometry (deterministic per-weapon scale/params).
+      expect(layer.geometry.getAttribute('position').getZ(0)).not.toBeCloseTo(
+        m4a1FirstZ,
+        4,
+      );
+
+      // Pistol / sniper heights and lengths differ from the M4A1 geometry.
+      layer.setWeaponId('desert_eagle');
+      expect(layer.modelName).toBe('desert_eagle');
+      const pistolBox = new THREE.Box3().setFromBufferAttribute(
+        layer.geometry.getAttribute('position') as THREE.BufferAttribute,
+      );
+      layer.setWeaponId('m200');
+      expect(layer.modelName).toBe('m200');
+      const sniperBox = new THREE.Box3().setFromBufferAttribute(
+        layer.geometry.getAttribute('position') as THREE.BufferAttribute,
+      );
+      const pistolLen = pistolBox.max.z - pistolBox.min.z;
+      const sniperLen = sniperBox.max.z - sniperBox.min.z;
+      expect(sniperLen).toBeGreaterThan(pistolLen * 2);
+    } finally {
+      layer.dispose();
+    }
+
+    // Missing weapon model in a corrupt/empty catalog falls back to placeholder.
+    const fallback = new WeaponLayer({
+      fov: 60,
+      weaponId: 'm4a1',
+      catalog: createModelCatalog({ schemaVersion: 'bad', models: {} }),
+    });
+    try {
+      expect(fallback.usingFallback).toBe(true);
+      expect(fallback.modelName).toBe('procedural_weapon');
+      expect(fallback.geometry.getAttribute('position').count).toBeGreaterThan(0);
+      expect(fallback.modelErrors.length).toBeGreaterThan(0);
+    } finally {
+      fallback.dispose();
+    }
+  });
 });

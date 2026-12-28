@@ -5,6 +5,17 @@ import type { BakedModel } from '../models/types';
 import type { ModelCatalog } from '../models/catalog';
 import { getDefaultModelCatalog } from '../models/default-catalog';
 import {
+  CHARACTER_CLASS_IDS,
+  VEHICLE_TYPE_IDS,
+  classIdForEntity,
+  resolveCatalogModel,
+  vehicleTypeForEntity,
+  weaponIdForEntity,
+  type CharacterClassId,
+  type VehicleTypeId,
+  type WeaponId,
+} from '../models/mappings';
+import {
   attachInstanceAttributes,
   buildGeometryFromBaked,
   getInstanceAnimAttribute,
@@ -39,31 +50,27 @@ function buildVehicleGeometry(): THREE.BufferGeometry {
   ]);
 }
 
+function buildWeaponPlaceholderGeometry(): THREE.BufferGeometry {
+  return mergeBoxGeometries([
+    { min: [-0.06, -0.04, -0.28], max: [0.06, 0.07, 0.12] },
+    { min: [-0.028, -0.015, -0.62], max: [0.028, 0.025, -0.28] },
+    { min: [-0.045, -0.19, 0.02], max: [0.045, -0.04, 0.1] },
+    { min: [-0.04, -0.22, -0.12], max: [0.04, -0.04, -0.02] },
+  ]);
+}
+
 export interface EntitiesRendererOptions {
   characterCapacity?: number;
   vehicleCapacity?: number;
+  weaponCapacity?: number;
   shadows?: boolean;
   /** 数据驱动模型索引（默认读取构建期烘焙的 shared/models manifest 产物）。 */
   catalog?: ModelCatalog;
   /** 显式指定模型（null 强制回退占位）；未提供时按 catalog 查找。 */
   characterModel?: BakedModel | null;
   vehicleModel?: BakedModel | null;
-}
-
-export interface EntitiesRenderStats {
-  characterBatches: number;
-  vehicleBatches: number;
-  characters: number;
-  vehicles: number;
-  drawCalls: number;
-  triangles: number;
-  capacity: { characters: number; vehicles: number };
-  characterModel: string;
-  vehicleModel: string;
-  characterFallback: boolean;
-  vehicleFallback: boolean;
-  characterVatHeight: number;
-  vehicleVatHeight: number;
+  /** 关闭第三人称武器批次（默认开启，按实体 weaponId 使用对应武器模型）。 */
+  thirdPersonWeapons?: boolean;
 }
 
 export interface EntityModelInfo {
@@ -73,26 +80,53 @@ export interface EntityModelInfo {
   animations: string[];
 }
 
+export interface EntitiesRenderStats {
+  characterBatches: number;
+  vehicleBatches: number;
+  weaponBatches: number;
+  characters: number;
+  vehicles: number;
+  weapons: number;
+  drawCalls: number;
+  triangles: number;
+  capacity: { characters: number; vehicles: number; weapons: number };
+  characterModel: string;
+  vehicleModel: string;
+  characterFallback: boolean;
+  vehicleFallback: boolean;
+  characterVatHeight: number;
+  vehicleVatHeight: number;
+}
+
+export interface EntityModelInfoReport {
+  characters: EntityModelInfo;
+  vehicles: EntityModelInfo;
+  characterLayers: Record<string, EntityModelInfo>;
+  vehicleLayers: Record<string, EntityModelInfo>;
+  weaponLayers: Record<string, EntityModelInfo>;
+}
+
 const DEFAULT_CHARACTER_CAPACITY = 512;
 const DEFAULT_VEHICLE_CAPACITY = 128;
 
-function resolveModel(
-  explicit: BakedModel | null | undefined,
-  catalog: ModelCatalog,
-  key: string,
-): BakedModel | null {
-  if (explicit !== undefined) return explicit;
-  try {
-    return catalog.get(key);
-  } catch {
-    return null;
-  }
+type LayerKind = 'character' | 'vehicle' | 'weapon';
+
+interface ModelLayer {
+  kind: LayerKind;
+  id: string;
+  key: string;
+  mesh: THREE.InstancedMesh;
+  geometry: THREE.BufferGeometry;
+  material: THREE.Material;
+  model: BakedModel | null;
+  fallback: boolean;
+  fallbackReason: string | null;
+  triangles: number;
+  capacity: number;
+  active: number;
 }
 
-function buildModelGeometry(
-  baked: BakedModel,
-  capacity: number,
-): THREE.BufferGeometry {
+function buildModelGeometry(baked: BakedModel, capacity: number): THREE.BufferGeometry {
   const geometry = buildGeometryFromBaked(baked);
   attachInstanceAttributes(geometry, capacity);
   return geometry;
@@ -113,28 +147,49 @@ function disposeMaterial(material: THREE.Material): void {
   material.dispose();
 }
 
+function triangleCount(geometry: THREE.BufferGeometry): number {
+  const index = geometry.getIndex();
+  if (index) return Math.floor(index.count / 3);
+  const position = geometry.getAttribute('position');
+  return Math.floor((position?.count ?? 0) / 3);
+}
+
+function catalogHasPrefix(catalog: ModelCatalog, prefix: string): boolean {
+  try {
+    return catalog.keys().some((key) => key.startsWith(prefix));
+  } catch {
+    return false;
+  }
+}
+
 /**
- * 数据驱动 VAT 实例化角色/载具渲染：
- * - 几何/材质/VAT 全部来自构建期烘焙的 JSON manifest 产物（不硬编码网格）；
- * - 角色单 InstancedMesh、载具单 InstancedMesh；实例属性含位置/朝向（instanceMatrix）、
- *   动画状态 aAnimState 与时间偏移 aTimeOffset；顶点着色器按皮肤权重/索引采样 VAT；
- * - 模型缺失/加载失败自动回退 T12 程序化占位几何，不影响进入对局。
+ * 数据驱动 VAT 实例化角色/载具/第三人称武器渲染：
+ * - 角色按兵种使用 character:<class> 模型（5 层），载具按类型使用
+ *   vehicle:<type> 模型（3 层），第三人称武器按 pending weaponId 使用
+ *   weapon:<id> 模型（按需创建层）；几何/材质/VAT 全部来自 JSON manifest 产物，
+ *   不硬编码网格；
+ * - 每层单 InstancedMesh，实例属性含位置/朝向/动画状态/时间偏移；顶点着色器
+ *   按皮肤权重/索引采样 VAT；
+ * - 单个模型缺失/损坏时该层回退程序化占位几何；整个目录缺失时仍保留单批
+ *   占位回退，不阻塞进入对局。
  */
 export class EntitiesRenderer {
   readonly group = new THREE.Group();
-  readonly characterMesh: THREE.InstancedMesh;
-  readonly vehicleMesh: THREE.InstancedMesh;
-  readonly characterGeometry: THREE.BufferGeometry;
-  readonly vehicleGeometry: THREE.BufferGeometry;
-  readonly characterMaterial: THREE.Material;
-  readonly vehicleMaterial: THREE.Material;
   readonly characterCapacity: number;
   readonly vehicleCapacity: number;
-  readonly characterModel: BakedModel | null;
-  readonly vehicleModel: BakedModel | null;
-  readonly characterFallback: boolean;
-  readonly vehicleFallback: boolean;
+  readonly weaponCapacity: number;
   readonly modelErrors: string[];
+  private readonly catalog: ModelCatalog;
+  private readonly thirdPersonWeapons: boolean;
+  private readonly characterLayers = new Map<string, ModelLayer>();
+  private readonly vehicleLayers = new Map<string, ModelLayer>();
+  private readonly weaponLayers = new Map<string, ModelLayer>();
+  private readonly legacyCharacterKey: string | null = null;
+  private readonly legacyVehicleKey: string | null = null;
+  private readonly legacyWeaponModel: BakedModel | null = null;
+  private readonly hasInventoryCharacters: boolean;
+  private readonly hasInventoryVehicles: boolean;
+  private readonly hasInventoryWeapons: boolean;
 
   private readonly matrix = new THREE.Matrix4();
   private readonly position = new THREE.Vector3();
@@ -144,140 +199,260 @@ export class EntitiesRenderer {
   private readonly color = new THREE.Color();
   private activeCharacters = 0;
   private activeVehicles = 0;
-  private readonly characterTriangles: number;
-  private readonly vehicleTriangles: number;
+  private activeWeapons = 0;
 
   constructor(options: EntitiesRendererOptions = {}) {
     this.characterCapacity = Math.max(1, options.characterCapacity ?? DEFAULT_CHARACTER_CAPACITY);
     this.vehicleCapacity = Math.max(1, options.vehicleCapacity ?? DEFAULT_VEHICLE_CAPACITY);
+    this.weaponCapacity = Math.max(1, options.weaponCapacity ?? this.characterCapacity);
     const catalog = options.catalog ?? getDefaultModelCatalog();
+    this.catalog = catalog;
+    this.thirdPersonWeapons = options.thirdPersonWeapons ?? true;
     this.modelErrors = [...catalog.errors];
 
-    const characterModel = resolveModel(options.characterModel, catalog, 'character');
-    const vehicleModel = resolveModel(options.vehicleModel, catalog, 'vehicle');
-    this.characterModel = characterModel;
-    this.vehicleModel = vehicleModel;
+    this.hasInventoryCharacters = catalogHasPrefix(catalog, 'character:');
+    this.hasInventoryVehicles = catalogHasPrefix(catalog, 'vehicle:');
+    this.hasInventoryWeapons = catalogHasPrefix(catalog, 'weapon:');
 
-    const character = this.createModelResources(
-      characterModel,
-      'character',
-      buildCharacterGeometry,
-      this.characterCapacity,
-    );
-    this.characterGeometry = character.geometry;
-    this.characterMaterial = character.material;
-    this.characterFallback = character.fallback;
-    if (character.error) this.modelErrors.push(`character: ${character.error}`);
+    const forceLegacyCharacter = options.characterModel !== undefined;
+    const forceLegacyVehicle = options.vehicleModel !== undefined;
+    const useInventoryCharacters = this.hasInventoryCharacters && !forceLegacyCharacter;
+    const useInventoryVehicles = this.hasInventoryVehicles && !forceLegacyVehicle;
 
-    const vehicle = this.createModelResources(
-      vehicleModel,
-      'vehicle',
-      buildVehicleGeometry,
-      this.vehicleCapacity,
-    );
-    this.vehicleGeometry = vehicle.geometry;
-    this.vehicleMaterial = vehicle.material;
-    this.vehicleFallback = vehicle.fallback;
-    if (vehicle.error) this.modelErrors.push(`vehicle: ${vehicle.error}`);
-
-    this.characterTriangles = triangleCount(this.characterGeometry);
-    this.vehicleTriangles = triangleCount(this.vehicleGeometry);
-
-    this.characterMesh = new THREE.InstancedMesh(
-      this.characterGeometry,
-      this.characterMaterial,
-      this.characterCapacity,
-    );
-    this.characterMesh.name = 'entities:characters';
-    this.characterMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.characterMesh.frustumCulled = false;
-    this.characterMesh.castShadow = options.shadows ?? true;
-    this.characterMesh.receiveShadow = true;
-    this.characterMesh.count = 0;
-    this.characterMesh.visible = false;
-    this.characterMesh.userData = {
-      kind: 'characters',
-      model: this.characterModel?.name ?? 'procedural_fallback',
-      fallback: this.characterFallback,
-    };
-
-    this.vehicleMesh = new THREE.InstancedMesh(
-      this.vehicleGeometry,
-      this.vehicleMaterial,
-      this.vehicleCapacity,
-    );
-    this.vehicleMesh.name = 'entities:vehicles';
-    this.vehicleMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-    this.vehicleMesh.frustumCulled = false;
-    this.vehicleMesh.castShadow = options.shadows ?? true;
-    this.vehicleMesh.receiveShadow = true;
-    this.vehicleMesh.count = 0;
-    this.vehicleMesh.visible = false;
-    this.vehicleMesh.userData = {
-      kind: 'vehicles',
-      model: this.vehicleModel?.name ?? 'procedural_fallback',
-      fallback: this.vehicleFallback,
-    };
-
-    // 初始化 instanceColor，避免首次渲染时分配/未定义。
-    for (let i = 0; i < this.characterCapacity; i += 1) {
-      this.characterMesh.setColorAt(i, this.color.setHex(TEAM_COLOR_NEUTRAL));
+    if (useInventoryCharacters) {
+      for (const classId of CHARACTER_CLASS_IDS) {
+        const model = resolveCatalogModel(catalog, `character:${classId}`);
+        this.characterLayers.set(
+          classId,
+          this.createLayer('character', classId, `character:${classId}`, model, this.characterCapacity),
+        );
+      }
+    } else {
+      const explicit = options.characterModel;
+      const model = explicit !== undefined ? explicit : resolveCatalogModel(catalog, 'character');
+      const layer = this.createLayer('character', 'generic', 'character', model, this.characterCapacity);
+      this.characterLayers.set('generic', layer);
+      this.legacyCharacterKey = 'generic';
     }
-    for (let i = 0; i < this.vehicleCapacity; i += 1) {
-      this.vehicleMesh.setColorAt(i, this.color.setHex(TEAM_COLOR_NEUTRAL));
-    }
-    if (this.characterMesh.instanceColor) this.characterMesh.instanceColor.needsUpdate = true;
-    if (this.vehicleMesh.instanceColor) this.vehicleMesh.instanceColor.needsUpdate = true;
 
-    this.group.add(this.characterMesh);
-    this.group.add(this.vehicleMesh);
+    if (useInventoryVehicles) {
+      for (const type of VEHICLE_TYPE_IDS) {
+        const model = resolveCatalogModel(catalog, `vehicle:${type}`);
+        this.vehicleLayers.set(
+          type,
+          this.createLayer('vehicle', type, `vehicle:${type}`, model, this.vehicleCapacity),
+        );
+      }
+    } else {
+      const explicit = options.vehicleModel;
+      const model = explicit !== undefined ? explicit : resolveCatalogModel(catalog, 'vehicle');
+      const layer = this.createLayer('vehicle', 'generic', 'vehicle', model, this.vehicleCapacity);
+      this.vehicleLayers.set('generic', layer);
+      this.legacyVehicleKey = 'generic';
+    }
+
+    this.legacyWeaponModel = resolveCatalogModel(catalog, 'weapon');
+
+    for (const layer of [...this.characterLayers.values(), ...this.vehicleLayers.values()]) {
+      this.group.add(layer.mesh);
+    }
   }
 
-  private createModelResources(
+  private createLayer(
+    kind: LayerKind,
+    id: string,
+    key: string,
     baked: BakedModel | null,
-    kind: 'character' | 'vehicle',
-    fallbackFactory: () => THREE.BufferGeometry,
     capacity: number,
-  ): { geometry: THREE.BufferGeometry; material: THREE.Material; fallback: boolean; error?: string } {
+  ): ModelLayer {
+    const fallbackFactory =
+      kind === 'character'
+        ? buildCharacterGeometry
+        : kind === 'vehicle'
+          ? buildVehicleGeometry
+          : buildWeaponPlaceholderGeometry;
+    let geometry: THREE.BufferGeometry;
+    let material: THREE.Material;
+    let fallback = false;
+    let fallbackReason: string | null = null;
     if (baked) {
       try {
-        return {
-          geometry: buildModelGeometry(baked, capacity),
-          material: createVatMaterial(baked),
-          fallback: false,
-        };
+        geometry = buildModelGeometry(baked, capacity);
+        material = createVatMaterial(baked);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        return {
-          geometry: buildFallbackGeometry(fallbackFactory, capacity),
-          material: this.createFallbackMaterial(kind),
-          fallback: true,
-          error: `failed to build model ${baked.name}: ${message}`,
-        };
+        fallback = true;
+        fallbackReason = `failed to build model ${baked.name}: ${message}`;
+        geometry = buildFallbackGeometry(fallbackFactory, capacity);
+        material = this.createFallbackMaterial(kind);
       }
+    } else {
+      fallback = true;
+      fallbackReason = `${kind} model missing`;
+      geometry = buildFallbackGeometry(fallbackFactory, capacity);
+      material = this.createFallbackMaterial(kind);
     }
+    if (fallbackReason) this.modelErrors.push(`${key}: ${fallbackReason}`);
+
+    const mesh = new THREE.InstancedMesh(geometry, material, capacity);
+    mesh.name = `entities:${kind}:${id}`;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    mesh.frustumCulled = false;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.count = 0;
+    mesh.visible = false;
+    mesh.userData = {
+      kind: `${kind}s`,
+      modelId: id,
+      model: baked?.name ?? 'procedural_fallback',
+      fallback,
+    };
+    for (let i = 0; i < capacity; i += 1) {
+      mesh.setColorAt(i, this.color.setHex(TEAM_COLOR_NEUTRAL));
+    }
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+
     return {
-      geometry: buildFallbackGeometry(fallbackFactory, capacity),
-      material: this.createFallbackMaterial(kind),
-      fallback: true,
-      error: 'model missing',
+      kind,
+      id,
+      key,
+      mesh,
+      geometry,
+      material,
+      model: baked,
+      fallback,
+      fallbackReason,
+      triangles: triangleCount(geometry),
+      capacity,
+      active: 0,
     };
   }
 
-  private createFallbackMaterial(kind: 'character' | 'vehicle'): THREE.MeshStandardMaterial {
-    return kind === 'character'
-      ? new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0.05 })
-      : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.25 });
+  private createFallbackMaterial(kind: LayerKind): THREE.MeshStandardMaterial {
+    if (kind === 'character') {
+      return new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0.05 });
+    }
+    if (kind === 'vehicle') {
+      return new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, metalness: 0.25 });
+    }
+    return new THREE.MeshStandardMaterial({ color: 0x2f343b, roughness: 0.55, metalness: 0.45 });
+  }
+
+  private weaponLayerFor(weaponId: WeaponId): ModelLayer {
+    if (!this.hasInventoryWeapons) {
+      const existing = this.weaponLayers.get('generic');
+      if (existing) return existing;
+      const layer = this.createLayer(
+        'weapon',
+        'generic',
+        'weapon',
+        this.legacyWeaponModel,
+        this.weaponCapacity,
+      );
+      this.weaponLayers.set('generic', layer);
+      this.group.add(layer.mesh);
+      return layer;
+    }
+    const existing = this.weaponLayers.get(weaponId);
+    if (existing) return existing;
+    const model = resolveCatalogModel(this.catalog, `weapon:${weaponId}`);
+    const layer = this.createLayer(
+      'weapon',
+      weaponId,
+      `weapon:${weaponId}`,
+      model,
+      this.weaponCapacity,
+    );
+    this.weaponLayers.set(weaponId, layer);
+    this.group.add(layer.mesh);
+    return layer;
+  }
+
+  private characterLayerFor(classId: CharacterClassId): ModelLayer {
+    if (this.legacyCharacterKey) {
+      return this.characterLayers.get(this.legacyCharacterKey) as ModelLayer;
+    }
+    return (
+      this.characterLayers.get(classId) ??
+      (this.characterLayers.values().next().value as ModelLayer)
+    );
+  }
+
+  private vehicleLayerFor(vehicleType: VehicleTypeId): ModelLayer {
+    if (this.legacyVehicleKey) {
+      return this.vehicleLayers.get(this.legacyVehicleKey) as ModelLayer;
+    }
+    return (
+      this.vehicleLayers.get(vehicleType) ??
+      (this.vehicleLayers.values().next().value as ModelLayer)
+    );
+  }
+
+  /** Primary character layer (assault/first class or legacy generic). */
+  get characterMesh(): THREE.InstancedMesh {
+    return (this.characterLayers.values().next().value as ModelLayer).mesh;
+  }
+
+  get vehicleMesh(): THREE.InstancedMesh {
+    return (this.vehicleLayers.values().next().value as ModelLayer).mesh;
+  }
+
+  get characterGeometry(): THREE.BufferGeometry {
+    return (this.characterLayers.values().next().value as ModelLayer).geometry;
+  }
+
+  get vehicleGeometry(): THREE.BufferGeometry {
+    return (this.vehicleLayers.values().next().value as ModelLayer).geometry;
+  }
+
+  get characterMaterial(): THREE.Material {
+    return (this.characterLayers.values().next().value as ModelLayer).material;
+  }
+
+  get vehicleMaterial(): THREE.Material {
+    return (this.vehicleLayers.values().next().value as ModelLayer).material;
+  }
+
+  get characterModel(): BakedModel | null {
+    return (this.characterLayers.values().next().value as ModelLayer).model;
+  }
+
+  get vehicleModel(): BakedModel | null {
+    return (this.vehicleLayers.values().next().value as ModelLayer).model;
+  }
+
+  get characterFallback(): boolean {
+    return (this.characterLayers.values().next().value as ModelLayer).fallback;
+  }
+
+  get vehicleFallback(): boolean {
+    return (this.vehicleLayers.values().next().value as ModelLayer).fallback;
   }
 
   setShadows(enabled: boolean): void {
-    this.characterMesh.castShadow = enabled;
-    this.vehicleMesh.castShadow = enabled;
+    for (const layer of this.allLayers()) layer.mesh.castShadow = enabled;
+  }
+
+  private allLayers(): ModelLayer[] {
+    return [
+      ...this.characterLayers.values(),
+      ...this.vehicleLayers.values(),
+      ...this.weaponLayers.values(),
+    ];
+  }
+
+  private resetLayers(): void {
+    for (const layer of this.allLayers()) {
+      layer.active = 0;
+      layer.mesh.count = 0;
+      layer.mesh.visible = false;
+    }
   }
 
   /**
    * 用插值后的实体列表更新实例矩阵、颜色与 VAT 动画属性。
-   * hideLocalId 用于第一人称隐藏自己的第三人称占位。
+   * hideLocalId 用于第一人称隐藏自己的第三人称角色与武器。
    */
   update(
     entities: RenderEntity[],
@@ -285,65 +460,94 @@ export class EntitiesRenderer {
   ): void {
     const hideLocalId = options.hideLocalId ?? null;
     const elapsedSeconds = options.elapsedSeconds ?? 0;
-    let charIndex = 0;
-    let vehicleIndex = 0;
+    this.resetLayers();
+    const touched = new Set<ModelLayer>();
 
     for (const entity of entities) {
       if (entity.id === hideLocalId) continue;
       const isVehicle = (entity.anim & ENTITY_ANIM_VEHICLE) !== 0;
       if (isVehicle) {
-        if (vehicleIndex >= this.vehicleCapacity) continue;
-        this.writeInstance(this.vehicleMesh, vehicleIndex, entity, this.vehicleModel);
-        vehicleIndex += 1;
+        const layer = this.vehicleLayerFor(vehicleTypeForEntity(entity));
+        if (layer.active >= layer.capacity) continue;
+        this.writeInstance(layer, layer.active, entity, entity.pos, entity.yaw, layer.model);
+        layer.active += 1;
+        touched.add(layer);
       } else {
-        if (charIndex >= this.characterCapacity) continue;
-        this.writeInstance(this.characterMesh, charIndex, entity, this.characterModel);
-        charIndex += 1;
+        const layer = this.characterLayerFor(classIdForEntity(entity));
+        if (layer.active >= layer.capacity) continue;
+        this.writeInstance(layer, layer.active, entity, entity.pos, entity.yaw, layer.model);
+        layer.active += 1;
+        touched.add(layer);
+        if (this.thirdPersonWeapons) {
+          const weaponLayer = this.weaponLayerFor(weaponIdForEntity(entity));
+          if (weaponLayer.active < weaponLayer.capacity) {
+            const forwardX = -Math.sin(entity.yaw);
+            const forwardZ = -Math.cos(entity.yaw);
+            const rightX = Math.cos(entity.yaw);
+            const rightZ = -Math.sin(entity.yaw);
+            const weaponPos = {
+              x: entity.pos.x + rightX * 0.27 + forwardX * 0.16,
+              y: entity.pos.y + 1.02,
+              z: entity.pos.z + rightZ * 0.27 + forwardZ * 0.16,
+            };
+            this.writeInstance(
+              weaponLayer,
+              weaponLayer.active,
+              entity,
+              weaponPos,
+              entity.yaw,
+              weaponLayer.model,
+            );
+            weaponLayer.active += 1;
+            touched.add(weaponLayer);
+          }
+        }
       }
     }
 
-    this.activeCharacters = charIndex;
-    this.activeVehicles = vehicleIndex;
-    this.characterMesh.count = charIndex;
-    this.characterMesh.visible = charIndex > 0;
-    this.characterMesh.instanceMatrix.needsUpdate = true;
-    if (this.characterMesh.instanceColor) this.characterMesh.instanceColor.needsUpdate = true;
-    this.vehicleMesh.count = vehicleIndex;
-    this.vehicleMesh.visible = vehicleIndex > 0;
-    this.vehicleMesh.instanceMatrix.needsUpdate = true;
-    if (this.vehicleMesh.instanceColor) this.vehicleMesh.instanceColor.needsUpdate = true;
-
-    const charAnimAttr = getInstanceAnimAttribute(this.characterGeometry);
-    if (charAnimAttr) charAnimAttr.needsUpdate = true;
-    const charTimeAttr = getInstanceTimeAttribute(this.characterGeometry);
-    if (charTimeAttr) charTimeAttr.needsUpdate = true;
-    const vehicleAnimAttr = getInstanceAnimAttribute(this.vehicleGeometry);
-    if (vehicleAnimAttr) vehicleAnimAttr.needsUpdate = true;
-    const vehicleTimeAttr = getInstanceTimeAttribute(this.vehicleGeometry);
-    if (vehicleTimeAttr) vehicleTimeAttr.needsUpdate = true;
-
-    setVatMaterialTime(this.characterMaterial, elapsedSeconds);
-    setVatMaterialTime(this.vehicleMaterial, elapsedSeconds);
+    let characters = 0;
+    let vehicles = 0;
+    let weapons = 0;
+    for (const layer of touched) {
+      const visible = layer.active > 0;
+      layer.mesh.count = layer.active;
+      layer.mesh.visible = visible;
+      layer.mesh.instanceMatrix.needsUpdate = true;
+      if (layer.mesh.instanceColor) layer.mesh.instanceColor.needsUpdate = true;
+      const animAttr = getInstanceAnimAttribute(layer.geometry);
+      if (animAttr) animAttr.needsUpdate = true;
+      const timeAttr = getInstanceTimeAttribute(layer.geometry);
+      if (timeAttr) timeAttr.needsUpdate = true;
+      setVatMaterialTime(layer.material, elapsedSeconds);
+      if (layer.kind === 'character') characters += layer.active;
+      else if (layer.kind === 'vehicle') vehicles += layer.active;
+      else weapons += layer.active;
+    }
+    this.activeCharacters = characters;
+    this.activeVehicles = vehicles;
+    this.activeWeapons = weapons;
   }
 
   private writeInstance(
-    mesh: THREE.InstancedMesh,
+    layer: ModelLayer,
     index: number,
     entity: RenderEntity,
+    position: { x: number; y: number; z: number },
+    yaw: number,
     model: BakedModel | null,
   ): void {
-    this.position.set(entity.pos.x, entity.pos.y, entity.pos.z);
+    this.position.set(position.x, position.y, position.z);
     // 协议 yaw=0 朝 -Z；几何正面沿 -Z 构建，直接使用 yaw。
-    this.quaternion.setFromAxisAngle(this.up, entity.yaw);
+    this.quaternion.setFromAxisAngle(this.up, yaw);
     this.scale.setScalar(1);
     this.matrix.compose(this.position, this.quaternion, this.scale);
-    mesh.setMatrixAt(index, this.matrix);
+    layer.mesh.setMatrixAt(index, this.matrix);
     const color =
       entity.team === 1 ? TEAM_COLOR_BLUE : entity.team === 2 ? TEAM_COLOR_RED : TEAM_COLOR_NEUTRAL;
-    mesh.setColorAt(index, this.color.setHex(color));
+    layer.mesh.setColorAt(index, this.color.setHex(color));
 
-    const animAttr = getInstanceAnimAttribute(mesh.geometry);
-    const timeAttr = getInstanceTimeAttribute(mesh.geometry);
+    const animAttr = getInstanceAnimAttribute(layer.mesh.geometry);
+    const timeAttr = getInstanceTimeAttribute(layer.mesh.geometry);
     if (animAttr) {
       const speed = Math.hypot(entity.vel.x, entity.vel.z);
       const animIndex = model ? resolveAnimationIndex(model, { anim: entity.anim, speed }) : 0;
@@ -354,61 +558,98 @@ export class EntitiesRenderer {
     }
   }
 
-  getModelInfo(): { characters: EntityModelInfo; vehicles: EntityModelInfo } {
-    const describe = (model: BakedModel | null, fallback: boolean): EntityModelInfo => ({
-      name: model?.name ?? 'procedural_fallback',
-      fallback,
-      vatHeight: model?.vat.height ?? 0,
-      animations: model?.animations.map((animation) => animation.name) ?? [],
+  getModelInfo(): EntityModelInfoReport {
+    const describe = (layer: ModelLayer): EntityModelInfo => ({
+      name: layer.model?.name ?? 'procedural_fallback',
+      fallback: layer.fallback,
+      vatHeight: layer.model?.vat.height ?? 0,
+      animations: layer.model?.animations.map((animation) => animation.name) ?? [],
     });
+    const primaryCharacter = this.characterLayers.values().next().value as ModelLayer;
+    const primaryVehicle = this.vehicleLayers.values().next().value as ModelLayer;
+    const characterLayers: Record<string, EntityModelInfo> = {};
+    for (const [id, layer] of this.characterLayers) characterLayers[id] = describe(layer);
+    const vehicleLayers: Record<string, EntityModelInfo> = {};
+    for (const [id, layer] of this.vehicleLayers) vehicleLayers[id] = describe(layer);
+    const weaponLayers: Record<string, EntityModelInfo> = {};
+    for (const [id, layer] of this.weaponLayers) weaponLayers[id] = describe(layer);
     return {
-      characters: describe(this.characterModel, this.characterFallback),
-      vehicles: describe(this.vehicleModel, this.vehicleFallback),
+      characters: describe(primaryCharacter),
+      vehicles: describe(primaryVehicle),
+      characterLayers,
+      vehicleLayers,
+      weaponLayers,
     };
   }
 
   getStats(): EntitiesRenderStats {
+    const activeCharacterLayers = [...this.characterLayers.values()].filter((l) => l.active > 0);
+    const activeVehicleLayers = [...this.vehicleLayers.values()].filter((l) => l.active > 0);
+    const activeWeaponLayers = [...this.weaponLayers.values()].filter((l) => l.active > 0);
+    const characterTriangles = activeCharacterLayers.reduce((sum, l) => sum + l.active * l.triangles, 0);
+    const vehicleTriangles = activeVehicleLayers.reduce((sum, l) => sum + l.active * l.triangles, 0);
+    const weaponTriangles = activeWeaponLayers.reduce((sum, l) => sum + l.active * l.triangles, 0);
+    const primaryCharacter = this.characterLayers.values().next().value as ModelLayer;
+    const primaryVehicle = this.vehicleLayers.values().next().value as ModelLayer;
     return {
-      characterBatches: 1,
-      vehicleBatches: 1,
+      characterBatches: activeCharacterLayers.length,
+      vehicleBatches: activeVehicleLayers.length,
+      weaponBatches: activeWeaponLayers.length,
       characters: this.activeCharacters,
       vehicles: this.activeVehicles,
+      weapons: this.activeWeapons,
       drawCalls:
-        (this.activeCharacters > 0 ? 1 : 0) + (this.activeVehicles > 0 ? 1 : 0),
-      triangles:
-        this.activeCharacters * this.characterTriangles +
-        this.activeVehicles * this.vehicleTriangles,
+        activeCharacterLayers.length + activeVehicleLayers.length + activeWeaponLayers.length,
+      triangles: characterTriangles + vehicleTriangles + weaponTriangles,
       capacity: {
-        characters: this.characterCapacity,
-        vehicles: this.vehicleCapacity,
+        characters: this.characterCapacity * this.characterLayers.size,
+        vehicles: this.vehicleCapacity * this.vehicleLayers.size,
+        weapons: this.weaponCapacity * Math.max(1, this.weaponLayers.size),
       },
-      characterModel: this.characterModel?.name ?? 'procedural_fallback',
-      vehicleModel: this.vehicleModel?.name ?? 'procedural_fallback',
-      characterFallback: this.characterFallback,
-      vehicleFallback: this.vehicleFallback,
-      characterVatHeight: this.characterModel?.vat.height ?? 0,
-      vehicleVatHeight: this.vehicleModel?.vat.height ?? 0,
+      characterModel: primaryCharacter.model?.name ?? 'procedural_fallback',
+      vehicleModel: primaryVehicle.model?.name ?? 'procedural_fallback',
+      characterFallback: primaryCharacter.fallback,
+      vehicleFallback: primaryVehicle.fallback,
+      characterVatHeight: primaryCharacter.model?.vat.height ?? 0,
+      vehicleVatHeight: primaryVehicle.model?.vat.height ?? 0,
     };
   }
 
+  /** 所有实例化层（角色/载具/已创建的第三人称武器）。 */
   getRenderables(): THREE.InstancedMesh[] {
-    return [this.characterMesh, this.vehicleMesh];
+    return this.allLayers().map((layer) => layer.mesh);
+  }
+
+  /** 当前已创建图层（调试/测试）。 */
+  getLayerInfo(): Array<{
+    kind: LayerKind;
+    id: string;
+    key: string;
+    model: string;
+    fallback: boolean;
+    triangles: number;
+    active: number;
+  }> {
+    return this.allLayers().map((layer) => ({
+      kind: layer.kind,
+      id: layer.id,
+      key: layer.key,
+      model: layer.model?.name ?? 'procedural_fallback',
+      fallback: layer.fallback,
+      triangles: layer.triangles,
+      active: layer.active,
+    }));
   }
 
   dispose(): void {
     this.group.removeFromParent();
-    this.characterGeometry.dispose();
-    this.vehicleGeometry.dispose();
-    disposeMaterial(this.characterMaterial);
-    disposeMaterial(this.vehicleMaterial);
-    this.characterMesh.dispose();
-    this.vehicleMesh.dispose();
+    for (const layer of this.allLayers()) {
+      layer.geometry.dispose();
+      disposeMaterial(layer.material);
+      layer.mesh.dispose();
+    }
+    this.characterLayers.clear();
+    this.vehicleLayers.clear();
+    this.weaponLayers.clear();
   }
-}
-
-function triangleCount(geometry: THREE.BufferGeometry): number {
-  const index = geometry.getIndex();
-  if (index) return Math.floor(index.count / 3);
-  const position = geometry.getAttribute('position');
-  return Math.floor((position?.count ?? 0) / 3);
 }
