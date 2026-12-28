@@ -447,6 +447,21 @@ func (s *Session) handleInbound(in inbound) bool {
 			// SpecialState; the connection is never disconnected.
 			_ = room.requestSpecialCommand(s.playerID.Load(), cmd)
 		}
+	case protocol.MessageReconCommand:
+		cmd, err := protocol.DecodeReconCommand(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid recon command")
+			return false
+		}
+		if err := protocol.ValidateReconCommand(cmd); err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid recon command")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Rejections are audited and returned via EventDroneDenied /
+			// ReconState; the connection is never disconnected.
+			_ = room.requestReconCommand(s.playerID.Load(), cmd)
+		}
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.
 	default:

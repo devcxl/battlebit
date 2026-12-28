@@ -69,6 +69,7 @@ import type { MapSourceOrder, SourceInstanceOrder } from '../destruction/map-dat
 import type { RubbleBoxState } from '../protocol';
 import { PlaceablesView, type PlaceablesDebugSummary } from '../placeables/placeables-view';
 import { SpecialView, type SpecialViewDebug } from './special-view';
+import { ReconView, type ReconViewDebug } from './recon-view';
 import {
   DEFAULT_CHARACTER_CLASS,
   DEFAULT_WEAPON_ID,
@@ -203,6 +204,7 @@ export interface WorldDebugApi {
   resetPlaceables(): void;
   /** 特殊装备表现调试/状态查询（T25）。 */
   getSpecialEquip(): SpecialViewDebug;
+  getReconView(): ReconViewDebug;
   applySpecialState(state: SpecialState): void;
   applySpecialEvent(event: Event): void;
   resetSpecialEquip(): void;
@@ -395,6 +397,7 @@ export class WorldRenderer {
   private readonly destructionView!: DestructionView;
   private readonly placeablesView!: PlaceablesView;
   private readonly specialView!: SpecialView;
+  private readonly reconView!: ReconView;
   private session: GameSession | null = null;
   private unsubscribeSession: (() => void) | null = null;
   private unsubscribeDestructionState: (() => void) | null = null;
@@ -403,6 +406,8 @@ export class WorldRenderer {
   private unsubscribePlaceableEvent: (() => void) | null = null;
   private unsubscribeSpecialState: (() => void) | null = null;
   private unsubscribeSpecialEvent: (() => void) | null = null;
+  private unsubscribeReconState: (() => void) | null = null;
+  private unsubscribeReconEvent: (() => void) | null = null;
   private firstPersonEnabled = false;
   private fallbackLocalPose: LocalPlayerPose | null = null;
   private localWeaponId: string = DEFAULT_WEAPON_ID;
@@ -537,6 +542,7 @@ export class WorldRenderer {
         },
       });
       this.specialView = new SpecialView(this.scene);
+      this.reconView = new ReconView(this.scene);
 
       const search =
         options.urlSearch ?? (typeof window !== 'undefined' ? window.location.search : '');
@@ -687,10 +693,19 @@ export class WorldRenderer {
       this.unsubscribeSpecialEvent();
       this.unsubscribeSpecialEvent = null;
     }
+    if (this.unsubscribeReconState) {
+      this.unsubscribeReconState();
+      this.unsubscribeReconState = null;
+    }
+    if (this.unsubscribeReconEvent) {
+      this.unsubscribeReconEvent();
+      this.unsubscribeReconEvent = null;
+    }
     this.session = session;
     this.destructionView.reset();
     this.placeablesView.reset();
     this.specialView.reset();
+    this.reconView.reset();
     this.beaconView.update(null);
     if (!session) {
       this.publishState();
@@ -738,6 +753,14 @@ export class WorldRenderer {
     });
     const latestSpecial = session.getSpecialState();
     if (latestSpecial) this.specialView.applyState(latestSpecial);
+    this.unsubscribeReconState = session.onReconState((state) => {
+      this.reconView.applyState(state);
+    });
+    this.unsubscribeReconEvent = session.onReconEvent((event) => {
+      this.reconView.applyEvent(event);
+    });
+    const latestRecon = session.getReconState();
+    if (latestRecon) this.reconView.applyState(latestRecon);
     this.publishState();
   }
 
@@ -1124,6 +1147,7 @@ export class WorldRenderer {
       applyPlaceableEvent: (event) => this.placeablesView.applyEvent(event),
       resetPlaceables: () => this.placeablesView.reset(),
       getSpecialEquip: () => this.specialView.getSummary(),
+      getReconView: () => this.reconView.getSummary(),
       applySpecialState: (state) => this.specialView.applyState(state),
       applySpecialEvent: (event) => this.specialView.applyEvent(event),
       resetSpecialEquip: () => this.specialView.reset(),
@@ -1317,6 +1341,7 @@ export class WorldRenderer {
         yaw: localPose.yaw,
       });
     }
+    this.reconView.update(dt);
     this.specialView.update(dt, {
       localId: localId ?? undefined,
       getActorPose: (id) => {
@@ -1467,6 +1492,14 @@ export class WorldRenderer {
       this.unsubscribeSpecialEvent();
       this.unsubscribeSpecialEvent = null;
     }
+    if (this.unsubscribeReconState) {
+      this.unsubscribeReconState();
+      this.unsubscribeReconState = null;
+    }
+    if (this.unsubscribeReconEvent) {
+      this.unsubscribeReconEvent();
+      this.unsubscribeReconEvent = null;
+    }
     this.resizeObserver?.disconnect();
     window.removeEventListener('keydown', this.onDebugKeyDown);
     this.controls.dispose();
@@ -1478,6 +1511,7 @@ export class WorldRenderer {
     this.destructionView.dispose();
     this.placeablesView.dispose();
     this.specialView.dispose();
+    this.reconView.dispose();
     this.markersView.dispose();
     this.beaconView.dispose();
     disposeBuiltWorld(this.built);

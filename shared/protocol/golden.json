@@ -1963,6 +1963,240 @@
         "dirZ": 0
       },
       "encodedHex": "04084a10c40718072a08636f6f6c646f776e3002"
+    },
+    {
+      "name": "recon_command_deploy",
+      "kind": "recon_command",
+      "value": {
+        "action": 0,
+        "moveX": 0,
+        "moveZ": 0,
+        "vertical": 0,
+        "yaw": 0
+      },
+      "encodedHex": "22"
+    },
+    {
+      "name": "recon_command_control",
+      "kind": "recon_command",
+      "value": {
+        "action": 1,
+        "moveX": 0.5,
+        "moveZ": -1,
+        "vertical": 0.25,
+        "yaw": 1.25
+      },
+      "encodedHex": "22080111000000000000e03f19000000000000f0bf21000000000000d03f29000000000000f43f"
+    },
+    {
+      "name": "recon_command_detonate",
+      "kind": "recon_command",
+      "value": {
+        "action": 2,
+        "moveX": 0,
+        "moveZ": 0,
+        "vertical": 0,
+        "yaw": 0
+      },
+      "encodedHex": "220802"
+    },
+    {
+      "name": "recon_state",
+      "kind": "recon_state",
+      "value": {
+        "accepted": true,
+        "reason": "",
+        "classId": "recon",
+        "droneActive": true,
+        "droneId": 4,
+        "droneX": 5.5,
+        "droneY": 8.25,
+        "droneZ": -12.5,
+        "droneYaw": 0.75,
+        "droneHealth": 60,
+        "droneMaxHealth": 60,
+        "droneExpireMs": 21000,
+        "droneCooldown": 1.5,
+        "droneUses": 1,
+        "droneMaxUses": 2,
+        "droneMaxActive": 1,
+        "droneScanRadius": 22,
+        "droneScanEnabled": true,
+        "droneDetonateEnabled": true,
+        "droneAutoMark": true,
+        "detected": [
+          {
+            "playerId": 9,
+            "team": 2,
+            "posX": 12,
+            "posY": 0.5,
+            "posZ": -8,
+            "distance": 14.5,
+            "lastSeenTick": 1301
+          }
+        ],
+        "markerBonus": true,
+        "markerTtlMultiplier": 1.5,
+        "markerCooldownMultiplier": 0.5,
+        "markerMaxPerPlayer": 6,
+        "markerRangeMultiplier": 1.5,
+        "drones": [
+          {
+            "id": 4,
+            "ownerId": 7,
+            "team": 1,
+            "posX": 5.5,
+            "posY": 8.25,
+            "posZ": -12.5,
+            "yaw": 0.75,
+            "health": 60,
+            "maxHealth": 60,
+            "expireMs": 21000,
+            "detected": [
+              {
+                "playerId": 9,
+                "team": 2,
+                "posX": 12,
+                "posY": 0.5,
+                "posZ": -8,
+                "distance": 14.5,
+                "lastSeenTick": 1301
+              }
+            ]
+          }
+        ]
+      },
+      "encodedHex": "2108011a057265636f6e200128043100000000000016403900000000008020404100000000000029c049000000000000e83f503c583c6088a40169000000000000f83f7001780280010189010000000000003640900101980101a00101aa012b0809100219000000000000284021000000000000e03f2900000000000020c0310000000000002d4038950ab00101b901000000000000f83fc101000000000000e03fc80106d101000000000000f83fda015f0804100718012100000000000016402900000000008020403100000000000029c039000000000000e83f403c483c5088a4015a2b0809100219000000000000284021000000000000e03f2900000000000020c0310000000000002d4038950a"
+    },
+    {
+      "name": "marker_state_recon_bonus",
+      "kind": "marker_state",
+      "value": {
+        "tick": 1237,
+        "markers": [
+          {
+            "id": 11,
+            "ownerId": 7,
+            "team": 1,
+            "squadId": "blue-1",
+            "type": 1,
+            "scope": 0,
+            "posX": 12,
+            "posY": 0.5,
+            "posZ": -8,
+            "yaw": 0,
+            "createdTick": 1230,
+            "expireTick": 2580,
+            "bonus": true
+          }
+        ]
+      },
+      "encodedHex": "1608d5091233080b100718012206626c75652d31280139000000000000284041000000000000e03f4900000000000020c058ce096094146801"
+    },
+    {
+      "name": "event_drone_deployed",
+      "kind": "event",
+      "value": {
+        "kind": 76,
+        "tick": 1300,
+        "actorId": 7,
+        "targetId": 4,
+        "text": "air_drone",
+        "param1": 60,
+        "param2": 1,
+        "value": 30,
+        "posX": 5.5,
+        "posY": 1.5,
+        "posZ": -12.5,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04084c10940a180720042a096169725f64726f6e65303c3801410000000000003e4049000000000000164051000000000000f83f5900000000000029c0"
+    },
+    {
+      "name": "event_drone_detected",
+      "kind": "event",
+      "value": {
+        "kind": 77,
+        "tick": 1301,
+        "actorId": 7,
+        "targetId": 9,
+        "text": "air_drone",
+        "param1": 4,
+        "param2": 0,
+        "value": 14.5,
+        "posX": 12,
+        "posY": 0.5,
+        "posZ": -8,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04084d10950a180720092a096169725f64726f6e653004410000000000002d4049000000000000284051000000000000e03f5900000000000020c0"
+    },
+    {
+      "name": "event_drone_detonated",
+      "kind": "event",
+      "value": {
+        "kind": 78,
+        "tick": 1302,
+        "actorId": 7,
+        "targetId": 4,
+        "text": "detonate",
+        "param1": 6,
+        "param2": 0,
+        "value": 70,
+        "posX": 5.5,
+        "posY": 8.25,
+        "posZ": -12.5,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04084e10960a180720042a086465746f6e61746530064100000000008051404900000000000016405100000000008020405900000000000029c0"
+    },
+    {
+      "name": "event_drone_removed",
+      "kind": "event",
+      "value": {
+        "kind": 79,
+        "tick": 1303,
+        "actorId": 7,
+        "targetId": 4,
+        "text": "recalled",
+        "param1": 0,
+        "param2": 0,
+        "value": 0,
+        "posX": 5.5,
+        "posY": 8.25,
+        "posZ": -12.5,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04084f10970a180720042a08726563616c6c65644900000000000016405100000000008020405900000000000029c0"
+    },
+    {
+      "name": "event_drone_denied",
+      "kind": "event",
+      "value": {
+        "kind": 80,
+        "tick": 1304,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "cooldown",
+        "param1": 0,
+        "param2": 0,
+        "value": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04085010980a18072a08636f6f6c646f776e"
     }
   ]
 }

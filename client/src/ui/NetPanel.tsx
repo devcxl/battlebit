@@ -7,6 +7,7 @@ import { VehicleHud } from './VehicleHud';
 import { EngineerHud } from './EngineerHud';
 import { PlaceablesHud } from './PlaceablesHud';
 import { SpecialHud } from './SpecialHud';
+import { ReconHud } from './ReconHud';
 import { LoadoutPanel } from './LoadoutPanel';
 import { MatchSettlement } from './MatchSettlement';
 import { useThrottledSessionDebug } from './use-throttled-debug';
@@ -240,6 +241,13 @@ export function NetPanel({
                 onGrappleFire={() => sessionRef.current?.fireGrapple()}
                 onGrappleRelease={() => sessionRef.current?.releaseGrapple()}
                 onAmmoKitPlace={(kind) => sessionRef.current?.placeAmmoKit(kind)}
+              />
+              <ReconHud
+                debug={debug}
+                onDeploy={() => sessionRef.current?.deployDrone()}
+                onDetonate={() => sessionRef.current?.detonateDrone()}
+                onRecall={() => sessionRef.current?.recallDrone()}
+                onControl={(mx, mz, v) => sessionRef.current?.controlDrone(mx, mz, v)}
               />
               <MatchSettlement
                 match={debug?.match ?? null}

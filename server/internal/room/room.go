@@ -20,6 +20,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/medical"
 	"github.com/devcxl/battlebit/server/internal/placeables"
 	"github.com/devcxl/battlebit/server/internal/protocol"
+	"github.com/devcxl/battlebit/server/internal/recon"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/special"
 	"github.com/devcxl/battlebit/server/internal/squad"
@@ -143,6 +144,8 @@ type Player struct {
 	MaxGrenades     int
 	Explosives      int
 	MaxExplosives   int
+	// T26 recon Air Drone state (deploy cooldown and per-life uses).
+	Drone PlayerDrone
 	// lastControlInput holds the most recently received real client input for
 	// vehicle control hold-over across low client input rates.
 	lastControlInput protocol.ClientInput
@@ -315,12 +318,21 @@ type Room struct {
 	specialRejected     map[uint32]string
 	specialRejectCounts map[string]uint64
 	specialRejectLog    []SpecialRejectRecord
-	pendingEvents       []protocol.Event
-	combatRejectCounts  map[string]uint64
-	combatRejectLog     []RejectRecord
-	totalCombatRejects  uint64
-	totalShots          uint64
-	totalKills          uint64
+	// T26 recon Air Drone runtime state + audit.
+	reconCfg           *recon.Config
+	drones             []*droneEntry
+	nextDroneID        uint32
+	reconDirty         map[uint32]bool
+	reconForceAll      bool
+	reconRejected      map[uint32]string
+	reconRejectCounts  map[string]uint64
+	reconRejectLog     []ReconRejectRecord
+	pendingEvents      []protocol.Event
+	combatRejectCounts map[string]uint64
+	combatRejectLog    []RejectRecord
+	totalCombatRejects uint64
+	totalShots         uint64
+	totalKills         uint64
 	// T29 social chat/marker authoritative state + audit.
 	chatRejectCounts    map[string]uint64
 	chatRejectLog       []ChatRejectRecord
@@ -418,6 +430,10 @@ func New(cfg Config) (*Room, error) {
 		specialDirty:            make(map[uint32]bool),
 		specialRejected:         make(map[uint32]string),
 		specialRejectCounts:     make(map[string]uint64),
+		reconCfg:                normalized.Recon,
+		reconDirty:              make(map[uint32]bool),
+		reconRejected:           make(map[uint32]string),
+		reconRejectCounts:       make(map[string]uint64),
 	}
 	classesPath := normalized.ClassesPath
 	if classesPath == "" {
@@ -715,6 +731,7 @@ func (r *Room) Leave(playerID uint32) {
 		}
 	}
 	r.cleanupSpecialOnLeaveLocked(p)
+	r.removeDronesOwnedByLocked(playerID, "disconnect")
 	r.cleanupMedicalOnLeaveLocked(p)
 	r.cleanupSquadOnRemovalLocked(playerID)
 	r.removeMarkersOwnedByLocked(playerID, false)
@@ -729,6 +746,8 @@ func (r *Room) Leave(playerID uint32) {
 	delete(r.medicalDirty, playerID)
 	delete(r.specialDirty, playerID)
 	delete(r.specialRejected, playerID)
+	delete(r.reconDirty, playerID)
+	delete(r.reconRejected, playerID)
 	r.interest.RemoveListener(playerID)
 	r.promoteCaptainAfterLeaveLocked(team, wasCaptain)
 }
@@ -1007,6 +1026,7 @@ func (r *Room) Step() []Outbound {
 		r.stageVehiclesLocked()
 		r.stagePlaceablesLocked()
 		r.stageSpecialLocked()
+		r.stageReconLocked()
 	})
 	r.runStageLocked(StageCaptureRules, func() {
 		r.stageRulesLocked()
@@ -1074,6 +1094,7 @@ func (r *Room) buildOutboundLocked() []Outbound {
 	frames = r.appendDestructionFramesLocked(frames, real)
 	frames = r.appendPlaceablesFramesLocked(frames, real)
 	frames = r.appendSpecialFramesLocked(frames, real)
+	frames = r.appendReconFramesLocked(frames, real)
 	frames = r.appendSquadFramesLocked(frames, real)
 	frames = r.appendBeaconFramesLocked(frames, real)
 	frames = r.appendMedicalFramesLocked(frames, real)
@@ -1734,6 +1755,7 @@ func (r *Room) Digest() string {
 	writeU64(r.chatTotal)
 	writeU32(uint32(r.nextMarkerID))
 	r.specialDigestLocked(h, writeU32, writeF64)
+	r.reconDigestLocked(h, writeU32, writeF64)
 	return hex.EncodeToString(h.Sum(nil))
 }
 

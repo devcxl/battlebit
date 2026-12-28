@@ -42,6 +42,10 @@
     "autocannon_25mm": {
       "L-Armor": 1.0,
       "H-Armor": 0.35
+    },
+    "sniper": {
+      "L-Armor": 1.0,
+      "H-Armor": 1.0
     }
   }
 }

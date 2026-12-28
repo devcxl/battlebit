@@ -119,6 +119,11 @@ export enum EventKind {
   AmmoKitRemoved = 73,
   SpecialDenied = 74,
   VehicleShellExploded = 75,
+  DroneDeployed = 76,
+  DroneDetected = 77,
+  DroneDetonated = 78,
+  DroneRemoved = 79,
+  DroneDenied = 80,
 }
 
 export interface Event {

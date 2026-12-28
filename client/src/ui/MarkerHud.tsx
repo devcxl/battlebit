@@ -160,6 +160,7 @@ export function MarkerHud({ debug, onPlace, onDelete }: MarkerHudProps) {
               <span> · {m.ownerLabel}</span>
               <span> · {m.scopeLabel}</span>
               <span> · 距离 {m.distanceText}</span>
+              {m.bonus && <span data-testid={`marker-bonus-${m.id}`}> · 侦察加成</span>}
               <span data-testid={`marker-remaining-${m.id}`}> · {m.remainingText}</span>
               {m.canDelete && (
                 <button

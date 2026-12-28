@@ -142,6 +142,7 @@ func (r *Room) initPlayerSpecialLocked(p *Player) {
 	p.MaxExplosives = r.specialCfg.DefaultExplosives
 	p.Explosives = p.MaxExplosives
 	r.specialDirty[p.ID] = true
+	r.initPlayerReconLocked(p)
 }
 
 func (r *Room) defaultSwingToolLocked(p *Player) string {
@@ -525,7 +526,9 @@ func (r *Room) handleMeleeSwingLocked(p *Player, cmd protocol.SpecialCommand) er
 
 func (r *Room) handleGrappleFireLocked(p *Player, cmd protocol.SpecialCommand) error {
 	cfg := &r.specialCfg.GrapplingHook
-	if !r.classAllowedSpecialLocked("grappling_hook", p.ClassID) || p.Loadout.Gadget != cfg.GadgetID {
+	grappleEquipped := p.Loadout.Gadget == cfg.GadgetID ||
+		(p.ClassID == "recon" && r.reconCfg != nil && p.Loadout.Gadget == r.reconCfg.AirDrone.GadgetID)
+	if !r.classAllowedSpecialLocked("grappling_hook", p.ClassID) || !grappleEquipped {
 		return r.specialRejectLocked(p, cmd.Action, cmd.Variant, cmd.TargetID, "invalid_equipment")
 	}
 	if p.ShieldActive {
@@ -910,7 +913,11 @@ func (r *Room) clearOwnerAmmoKitsLocked(ownerID uint32, reason string) {
 // cleanupSpecialOnDownedLocked deactivates shield/grapple and clears kits
 // when a player is downed or killed.
 func (r *Room) cleanupSpecialOnDownedLocked(p *Player) {
-	if p == nil || r.specialCfg == nil {
+	if p == nil {
+		return
+	}
+	r.removeDronesOwnedByLocked(p.ID, "owner_death")
+	if r.specialCfg == nil {
 		return
 	}
 	if p.ShieldActive {
@@ -924,7 +931,11 @@ func (r *Room) cleanupSpecialOnDownedLocked(p *Player) {
 }
 
 func (r *Room) cleanupSpecialOnLeaveLocked(p *Player) {
-	if p == nil || r.specialCfg == nil {
+	if p == nil {
+		return
+	}
+	r.removeDronesOwnedByLocked(p.ID, "disconnect")
+	if r.specialCfg == nil {
 		return
 	}
 	p.ShieldActive = false
@@ -947,6 +958,7 @@ func (r *Room) resetSpecialEquipmentLocked() {
 	}
 	r.ammoKits = nil
 	r.nextAmmoKitID = 0
+	r.resetReconLocked()
 	for _, p := range r.sortedPlayersLocked() {
 		if p.placeholder {
 			continue

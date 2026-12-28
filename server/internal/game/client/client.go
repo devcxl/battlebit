@@ -152,6 +152,11 @@ func (c *Client) SendSpecialCommand(ctx context.Context, cmd protocol.SpecialCom
 	return c.tr.SendReliable(ctx, protocol.EncodeSpecialCommand(cmd))
 }
 
+// SendReconCommand requests a T26 Recon Air Drone action.
+func (c *Client) SendReconCommand(ctx context.Context, cmd protocol.ReconCommand) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeReconCommand(cmd))
+}
+
 // SendChatSend sends a text chat message request (T29).
 func (c *Client) SendChatSend(ctx context.Context, req protocol.ChatSend) error {
 	return c.tr.SendReliable(ctx, protocol.EncodeChatSend(req))

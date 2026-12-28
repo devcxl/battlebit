@@ -15,6 +15,7 @@ import {
   decodePlaceablesState,
   decodeBeaconState,
   decodeSpecialState,
+  decodeReconState,
   decodeSnapshot,
   decodeSnapshotHeader,
   decodeSquadState,
@@ -31,6 +32,7 @@ import {
   encodePlaceablesCommand,
   encodeBeaconRequest,
   encodeSpecialCommand,
+  encodeReconCommand,
   encodeRespawnRequest,
   encodeSnapshotAck,
   encodeSquadRequest,
@@ -40,6 +42,7 @@ import {
   MedicalAction,
   PlaceableAction,
   SpecialAction,
+  ReconAction,
   encodeMarkerRequest,
   BeaconAction,
   MarkerAction,
@@ -64,6 +67,8 @@ import {
   type PlaceablesState,
   type SpecialCommand,
   type SpecialState,
+  type ReconCommand,
+  type ReconState,
   type Snapshot,
   type SquadState,
   type ToolCommand,
@@ -81,6 +86,7 @@ import {
 } from '../placeables/config';
 import { PlaceablesMirror } from '../placeables/mirror';
 import { specialReasonLabel } from '../special/config';
+import { reconReasonLabel } from '../recon/config';
 import { CombatEffects, type CombatEffectsState } from '../combat/effects';
 import {
   SoundEventRouter,
@@ -157,6 +163,8 @@ export interface GameSessionDebug {
   placeableRepairingTargetId?: number | null;
   special?: SpecialState | null;
   specialNotice?: string | null;
+  recon?: ReconState | null;
+  reconNotice?: string | null;
   medical?: MedicalState | null;
   voiceFramesReceived?: number;
 }
@@ -293,6 +301,10 @@ export class GameSession {
   private specialNotice: string | null = null;
   private specialStateListeners = new Set<(state: SpecialState) => void>();
   private specialEventListeners = new Set<(ev: Event) => void>();
+  private reconState: ReconState | null = null;
+  private reconNotice: string | null = null;
+  private reconStateListeners = new Set<(state: ReconState) => void>();
+  private reconEventListeners = new Set<(ev: Event) => void>();
   private entityPositions = new Map<number, Vec3Position>();
   private voiceListeners = new Set<(frame: VoiceFrame, kind: 'ws-fallback') => void>();
   private playerIdListeners = new Set<(playerId: number) => void>();
@@ -453,6 +465,8 @@ export class GameSession {
     this.placeableRepairTargetId = null;
     this.specialState = null;
     this.specialNotice = null;
+    this.reconState = null;
+    this.reconNotice = null;
     return new Promise<void>((resolve, reject) => {
       this.connectResolve = resolve;
       this.connectReject = reject;
@@ -700,6 +714,50 @@ export class GameSession {
 
   placeAmmoKit(kind = ''): boolean {
     return this.requestSpecialCommand({ action: SpecialAction.AmmoKitPlace, variant: kind, active: false, targetId: 0 });
+  }
+
+  /** Subscribe to T26 Recon personalized state. */
+  onReconState(listener: (state: ReconState) => void): () => void {
+    this.reconStateListeners.add(listener);
+    return () => { this.reconStateListeners.delete(listener); };
+  }
+
+  getReconState(): ReconState | null {
+    return this.reconState;
+  }
+
+  /** Subscribe to T26 recon events (drone lifecycle/scan/detonation). */
+  onReconEvent(listener: (ev: Event) => void): () => void {
+    this.reconEventListeners.add(listener);
+    return () => { this.reconEventListeners.delete(listener); };
+  }
+
+  requestReconCommand(cmd: ReconCommand): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    if (cmd.action < ReconAction.Deploy || cmd.action > ReconAction.Recall) return false;
+    try {
+      this.ws.send(sendableBytes(encodeReconCommand(cmd)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  deployDrone(): boolean {
+    return this.requestReconCommand({ action: ReconAction.Deploy });
+  }
+
+  controlDrone(moveX = 0, moveZ = 0, vertical = 0, yaw?: number): boolean {
+    const targetYaw = yaw ?? this.reconState?.droneYaw ?? this.getLocalPose()?.yaw ?? 0;
+    return this.requestReconCommand({ action: ReconAction.Control, moveX, moveZ, vertical, yaw: targetYaw });
+  }
+
+  detonateDrone(): boolean {
+    return this.requestReconCommand({ action: ReconAction.Detonate });
+  }
+
+  recallDrone(): boolean {
+    return this.requestReconCommand({ action: ReconAction.Recall });
   }
 
   /** 最近一次服务器下发的 Conquest 状态（无则为 null）。 */
@@ -1102,6 +1160,8 @@ export class GameSession {
       placeableRepairingTargetId: this.placeableRepairTargetId,
       special: this.specialState,
       specialNotice: this.specialNotice,
+      recon: this.reconState,
+      reconNotice: this.reconNotice,
       voiceFramesReceived: this.voiceFramesReceived,
     };
   }
@@ -1217,6 +1277,18 @@ export class GameSession {
         }
         break;
       }
+      case MessageType.ReconState: {
+        const state = decodeReconState(data);
+        this.reconState = state;
+        for (const listener of Array.from(this.reconStateListeners)) {
+          try {
+            listener(state);
+          } catch {
+            // 侦察状态订阅者异常不应中断网络循环。
+          }
+        }
+        break;
+      }
       case MessageType.SquadState: {
         this.squadState = decodeSquadState(data);
         break;
@@ -1290,6 +1362,16 @@ export class GameSession {
               listener(ev);
             } catch {
               // 特殊装备表现订阅者异常不应中断网络循环。
+            }
+          }
+        }
+        if (ev.kind >= EventKind.DroneDeployed && ev.kind <= EventKind.DroneDenied) {
+          this.applyReconEventNotice(ev, localId);
+          for (const listener of Array.from(this.reconEventListeners)) {
+            try {
+              listener(ev);
+            } catch {
+              // 侦察表现订阅者异常不应中断网络循环。
             }
           }
         }
@@ -1459,6 +1541,35 @@ export class GameSession {
         break;
       case EventKind.SpecialDenied:
         if (isLocal) this.specialNotice = `操作被拒绝：${specialReasonLabel(ev.text)}`;
+        break;
+      default:
+        break;
+    }
+  }
+
+  private applyReconEventNotice(ev: Event, localId: number): void {
+    const isLocal = localId !== 0 && ev.actorId === localId;
+    switch (ev.kind) {
+      case EventKind.DroneDeployed:
+        if (isLocal) this.reconNotice = `无人机已部署（${ev.param1} HP）`;
+        break;
+      case EventKind.DroneDetected:
+        if (isLocal) this.reconNotice = `无人机发现敌人 #${ev.targetId}（${ev.value.toFixed(1)}m）`;
+        break;
+      case EventKind.DroneDetonated:
+        if (isLocal) this.reconNotice = '无人机已引爆';
+        break;
+      case EventKind.DroneRemoved:
+        if (isLocal || this.reconState?.drones.some((d) => d.id === ev.targetId)) {
+          const map: Record<string, string> = {
+            expired: '无人机已到期', recalled: '无人机已召回', owner_death: '无人机随侦察兵失效',
+            reset: '无人机已清理', disconnect: '无人机随断线移除', detonate: '无人机已引爆',
+          };
+          this.reconNotice = map[ev.text] ?? '无人机已移除';
+        }
+        break;
+      case EventKind.DroneDenied:
+        if (isLocal) this.reconNotice = `无人机操作被拒绝：${reconReasonLabel(ev.text)}`;
         break;
       default:
         break;
