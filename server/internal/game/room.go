@@ -40,7 +40,7 @@ type Room struct {
 	stopCh     chan struct{}
 	doneCh     chan struct{}
 
-	bots       []botState
+	pinnedBots bool
 	tickStats  *tickHistogram
 	txBytes    atomic.Uint64
 	txMessages atomic.Uint64
@@ -55,12 +55,13 @@ type Room struct {
 	matchReported bool
 }
 
-type botState struct {
-	playerID uint32
-	seq      uint32
-}
-
 func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath, medicalPath string, medicalCfg medical.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, chatCfg simroom.ChatConfig, markerCfg simroom.MarkerConfig, voiceCfg voice.Config, reporter *matchReporter) (*Room, error) {
+	// Explicit simulation bots (loadtest/benchmark mode) take precedence over
+	// per-team auto-fill so room-sim counts stay exact.
+	botFill := tmpl.BotsPerTeam
+	if tmpl.Bots > 0 {
+		botFill = 0
+	}
 	sim, err := simroom.New(simroom.Config{
 		Name:            name,
 		Seed:            seed,
@@ -78,6 +79,7 @@ func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, ru
 		AOI:             aoiCfg,
 		Chat:            chatCfg,
 		Marker:          markerCfg,
+		BotFillPerTeam:  botFill,
 	})
 	if err != nil {
 		return nil, err
@@ -97,15 +99,17 @@ func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, ru
 		doneCh:      make(chan struct{}),
 		tickStats:   newTickHistogram(4096),
 		reporter:    reporter,
+		pinnedBots:  tmpl.Bots > 0,
 	}
-	for i := 0; i < tmpl.Bots; i++ {
-		id, err := sim.Join()
-		if err != nil {
+	if tmpl.Bots > 0 {
+		if err := sim.AddBots(tmpl.Bots); err != nil {
 			return nil, err
 		}
-		room.bots = append(room.bots, botState{playerID: id})
 	}
-	if len(room.bots) > 0 {
+	// Auto-fill bots do not start the match clock on their own: the room tick
+	// loop starts when the first human session reserves a slot. Explicit
+	// simulation bots still start ticking immediately for loadtest mode.
+	if tmpl.Bots > 0 {
 		room.started = true
 		go room.tickLoop()
 	}
@@ -127,75 +131,18 @@ func (r *Room) tickLoop() {
 	defer close(r.doneCh)
 	ticker := time.NewTicker(time.Second / 60)
 	defer ticker.Stop()
-	var tick uint32
 	for {
 		select {
 		case <-r.stopCh:
 			return
 		case <-ticker.C:
 			start := time.Now()
-			tick++
-			if len(r.bots) > 0 && tick%3 == 0 {
-				r.submitBotInputs(tick)
-			}
 			frames := r.sim.Step()
 			r.dispatch(frames)
 			r.checkMatchReport()
 			r.tickStats.record(time.Since(start))
 		}
 	}
-}
-
-// submitBotInputs generates deterministic 20Hz inputs for local bot players.
-// Bots never touch the network; they only exercise the authoritative
-// simulation and snapshot encoding, mirroring the spec's in-room simulation
-// mode.
-func (r *Room) submitBotInputs(tick uint32) {
-	for i := range r.bots {
-		b := &r.bots[i]
-		b.seq++
-		in := botInput(i, tick, b.seq)
-		_ = r.sim.SubmitInput(b.playerID, in)
-	}
-}
-
-func botInput(index int, tick, seq uint32) protocol.ClientInput {
-	phase := float64(tick) / 60.0
-	angle := float64(index)*0.37 + phase*0.15
-	in := protocol.ClientInput{
-		Seq:        seq,
-		ClientTick: tick,
-		Yaw:        math.Mod(angle, 2*math.Pi),
-	}
-	switch index % 4 {
-	case 0:
-		in.MoveZ = -1
-		if index%8 == 0 {
-			in.Buttons |= protocol.ButtonSprint
-		}
-	case 1:
-		in.MoveX = 0.6
-		in.MoveZ = -0.8
-	case 2:
-		in.Yaw = math.Mod(angle+math.Pi/2, 2*math.Pi)
-		in.MoveZ = -1
-	default:
-		in.MoveX = -0.5
-		in.MoveZ = -0.5
-	}
-	if tick%90 < 6 {
-		in.Buttons |= protocol.ButtonJump
-	}
-	if (tick+uint32(index))%30 == 0 {
-		in.Buttons |= protocol.ButtonFire
-	}
-	if tick%120 == uint32(index%120) {
-		in.Buttons |= protocol.ButtonInteract
-	}
-	if tick%180 < 3 {
-		in.Buttons |= protocol.ButtonCrouch
-	}
-	return in
 }
 
 func (r *Room) dispatch(frames []simroom.Outbound) {
@@ -441,7 +388,9 @@ func (r *Room) memberCount() int {
 	return len(r.members)
 }
 
-func (r *Room) hasBots() bool { return len(r.bots) > 0 }
+// hasBots reports whether the room has pinned (explicit simulation) bots.
+// Auto-fill bots do not prevent empty rooms from being reclaimed.
+func (r *Room) hasBots() bool { return r.pinnedBots }
 
 func (r *Room) emptySinceTime() time.Time {
 	r.mu.Lock()
@@ -467,6 +416,7 @@ func (r *Room) stats() roomStats {
 		Map:        r.mapName,
 		Mode:       r.mode,
 		Players:    players,
+		Bots:       r.sim.BotCount(),
 		MaxPlayers: r.maxPlayers,
 		Status:     status,
 		Inputs:     simStats.Inputs,
@@ -618,7 +568,7 @@ func (r *Room) detailedStats(queue int) RoomStats {
 		Map:              r.mapName,
 		Mode:             r.mode,
 		Players:          players,
-		Bots:             len(r.bots),
+		Bots:             r.sim.BotCount(),
 		MaxPlayers:       r.maxPlayers,
 		Status:           status,
 		Queue:            queue,

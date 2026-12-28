@@ -196,6 +196,7 @@ type Player struct {
 	hasClientTick    bool
 	tokens           float64
 	placeholder      bool
+	bot              bool
 
 	// T29 social state: per-channel chat token buckets and marker cooldown.
 	chatTokens     [3]float64
@@ -344,6 +345,10 @@ type Room struct {
 	markerForceByPlayer map[uint32]bool
 	markerRejectCounts  map[string]uint64
 	markerRejectLog     []MarkerRejectRecord
+	// Bots (T-solo): auto-fill target per team and deterministic AI brains.
+	botFillPerTeam int
+	botBrains      map[uint32]*botBrain
+
 	// alwaysSendFn returns extra always-send entity IDs per listener (squad,
 	// capture points, events). Self is always included by the room.
 	alwaysSendFn func(listenerID uint32) []uint32
@@ -368,11 +373,13 @@ type Room struct {
 	lastStages []Stage
 	// Per-roster sorted player views are cached until membership changes so
 	// 256-player rooms avoid re-sorting on every stage/snapshot call.
-	rosterVersion         uint64
-	sortedPlayersCacheVer uint64
-	sortedPlayersCache    []*Player
-	sortedRealCacheVer    uint64
-	sortedRealCache       []*Player
+	rosterVersion          uint64
+	sortedPlayersCacheVer  uint64
+	sortedPlayersCache     []*Player
+	sortedRealCacheVer     uint64
+	sortedRealCache        []*Player
+	sortedOutboundCacheVer uint64
+	sortedOutboundCache    []*Player
 }
 
 type stageHook struct {
@@ -400,6 +407,7 @@ func New(cfg Config) (*Room, error) {
 		hooks:                   make(map[Stage][]*stageHook),
 		combatCfg:               normalized.Combat,
 		combatRejectCounts:      make(map[string]uint64),
+		botBrains:               make(map[uint32]*botBrain),
 		loadoutRejectCounts:     make(map[string]uint64),
 		loadoutDirty:            make(map[uint32]bool),
 		loadoutRejected:         make(map[uint32]string),
@@ -484,6 +492,10 @@ func New(cfg Config) (*Room, error) {
 	r.loadSpawns()
 	r.initVehiclesLocked()
 	r.spawnPlaceholdersLocked()
+	if normalized.BotFillPerTeam > 0 {
+		r.botFillPerTeam = normalized.BotFillPerTeam
+		r.rebalanceBotsLocked()
+	}
 	return r, nil
 }
 
@@ -735,10 +747,15 @@ func (r *Room) spawnPositionLocked(team uint8, slot uint32) mapbake.Vec3 {
 func (r *Room) Leave(playerID uint32) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	r.leaveLocked(playerID, true)
+}
+
+func (r *Room) leaveLocked(playerID uint32, rebalance bool) {
 	p, ok := r.players[playerID]
 	if !ok || p.placeholder {
 		return
 	}
+	wasBot := p.bot
 	if p.RidingVehicle != 0 {
 		if v := r.vehicleByID[p.RidingVehicle]; v != nil {
 			r.removeOccupantLocked(v, p, "disconnect")
@@ -764,6 +781,7 @@ func (r *Room) Leave(playerID uint32) {
 	delete(r.markerForceByPlayer, playerID)
 	delete(r.players, playerID)
 	delete(r.slots, playerID)
+	delete(r.botBrains, playerID)
 	delete(r.snapStates, playerID)
 	r.invalidateRosterCacheLocked()
 	delete(r.destructionPending, playerID)
@@ -777,6 +795,9 @@ func (r *Room) Leave(playerID uint32) {
 	delete(r.reconRejected, playerID)
 	r.interest.RemoveListener(playerID)
 	r.promoteCaptainAfterLeaveLocked(team, wasCaptain)
+	if !wasBot && rebalance && r.botFillPerTeam > 0 {
+		r.rebalanceBotsLocked()
+	}
 }
 
 // SetAlwaysSend installs a placeholder policy returning entity IDs that must
@@ -875,7 +896,7 @@ func (r *Room) sortedPlayersLocked() []*Player {
 	return out
 }
 
-// sortedRealPlayersLocked returns only session-backed players (excludes
+// sortedRealPlayersLocked returns simulated players (humans + bots, excludes
 // deterministic placeholders) in stable ID order.
 func (r *Room) sortedRealPlayersLocked() []*Player {
 	if r.sortedRealCacheVer != r.rosterVersion || r.sortedRealCache == nil {
@@ -895,6 +916,27 @@ func (r *Room) sortedRealPlayersLocked() []*Player {
 	return out
 }
 
+// sortedOutboundPlayersLocked returns the session-backed (human) players that
+// receive outbound frames. Bots never touch the network so generating frames
+// for them would waste CPU and bandwidth accounting.
+func (r *Room) sortedOutboundPlayersLocked() []*Player {
+	if r.sortedOutboundCacheVer != r.rosterVersion || r.sortedOutboundCache == nil {
+		out := make([]*Player, 0, len(r.players))
+		for _, p := range r.players {
+			if p.placeholder || p.bot {
+				continue
+			}
+			out = append(out, p)
+		}
+		sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+		r.sortedOutboundCache = out
+		r.sortedOutboundCacheVer = r.rosterVersion
+	}
+	out := make([]*Player, len(r.sortedOutboundCache))
+	copy(out, r.sortedOutboundCache)
+	return out
+}
+
 // SubmitInput validates and queues a client input. Inputs never carry a
 // position or velocity; sequence/rate/parameter checks reject tampering and
 // spam deterministically in tick time.
@@ -905,6 +947,11 @@ func (r *Room) SubmitInput(playerID uint32, in protocol.ClientInput) error {
 	if !ok || p.placeholder {
 		return ErrUnknownPlayer
 	}
+	return r.submitInputLocked(p, in)
+}
+
+// submitInputLocked is SubmitInput's validation/queueing path shared by bots.
+func (r *Room) submitInputLocked(p *Player, in protocol.ClientInput) error {
 	if p.tokens < 1 {
 		r.rejected++
 		return ErrInputRateLimited
@@ -982,6 +1029,8 @@ func (r *Room) Step() []Outbound {
 	r.tick++
 	r.lastStages = r.lastStages[:0]
 	var frames []Outbound
+
+	r.runBotsLocked()
 
 	r.runStageLocked(StageInput, func() {
 		refill := r.cfg.Input.PerSecond / float64(r.cfg.TickRate)
@@ -1096,7 +1145,7 @@ func (r *Room) runStageLocked(stage Stage, base func()) {
 
 func (r *Room) buildOutboundLocked() []Outbound {
 	all := r.sortedPlayersLocked()
-	real := r.sortedRealPlayersLocked()
+	real := r.sortedOutboundPlayersLocked()
 	if len(real) == 0 {
 		return nil
 	}
@@ -1339,11 +1388,18 @@ func (r *Room) Tick() uint32 {
 }
 
 // PlayerCount returns the number of session-backed players (excludes
-// deterministic placeholders).
+// deterministic placeholders and AI bots).
 func (r *Room) PlayerCount() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return len(r.players) - len(r.placeholder)
+	count := 0
+	for _, p := range r.players {
+		if p.placeholder || p.bot {
+			continue
+		}
+		count++
+	}
+	return count
 }
 
 // Stats returns room counters.

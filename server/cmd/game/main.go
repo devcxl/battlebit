@@ -56,6 +56,7 @@ func main() {
 	roomPool.Template.InitialRooms = intEnv("GAME_ROOM_INITIAL_ROOMS", roomPool.Template.InitialRooms)
 	roomPool.Template.EmptyReclaimDelay = durationEnv("GAME_ROOM_EMPTY_RECLAIM_DELAY", roomPool.Template.EmptyReclaimDelay)
 	roomPool.Template.Bots = nonNegIntEnv("GAME_SIM_BOTS", roomPool.Template.Bots)
+	roomPool.Template.BotsPerTeam = nonNegIntEnv("GAME_BOTS_PER_TEAM", roomPool.Template.BotsPerTeam)
 
 	// Conquest rule overrides (all values are design parameters; see
 	// docs/dev/rules.md). GAME_RULES_PATH loads a full rules.json; individual

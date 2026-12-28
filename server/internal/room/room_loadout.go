@@ -45,16 +45,61 @@ func (r *Room) joinWithUserAndLoadout(userID int64, l classes.Loadout, legacy bo
 }
 
 func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, error) {
-	slot := uint32(1)
-	for r.slots[slot] {
-		slot++
-		if slot == 0 {
-			return 0, errors.New("room: entity slots exhausted")
+	return r.joinPlayerLocked(resolved, userID, 0, false)
+}
+
+// slotTeam returns the legacy slot-parity team (odd=blue, even=red).
+func slotTeam(slot uint32) uint8 {
+	if slot%2 == 0 {
+		return TeamRed
+	}
+	return TeamBlue
+}
+
+// balancedHumanTeamLocked picks the team with fewer human players (tie blue)
+// while auto-fill is enabled so humans are spread evenly across teams.
+func (r *Room) balancedHumanTeamLocked() uint8 {
+	var blue, red int
+	for _, other := range r.players {
+		if other.placeholder || other.bot {
+			continue
+		}
+		if other.Team == TeamBlue {
+			blue++
+		} else if other.Team == TeamRed {
+			red++
 		}
 	}
-	team := TeamBlue
-	if slot%2 == 0 {
-		team = TeamRed
+	if red < blue {
+		return TeamRed
+	}
+	return TeamBlue
+}
+
+// joinPlayerLocked allocates a slot and spawns a player. teamOverride 0 uses
+// the legacy slot-parity team (or balanced human placement when auto-fill is
+// active); bot marks the player as a locally simulated AI.
+func (r *Room) joinPlayerLocked(resolved *classes.Resolved, userID int64, teamOverride uint8, bot bool) (uint32, error) {
+	team := teamOverride
+	if !bot && team == 0 && r.botFillPerTeam > 0 {
+		team = r.balancedHumanTeamLocked()
+	}
+	slot := uint32(1)
+	if team == 0 {
+		for r.slots[slot] {
+			slot++
+			if slot == 0 {
+				return 0, errors.New("room: entity slots exhausted")
+			}
+		}
+		team = slotTeam(slot)
+	} else {
+		for r.slots[slot] || slotTeam(slot) != team {
+			slot++
+			if slot == 0 {
+				return 0, errors.New("room: entity slots exhausted")
+			}
+		}
 	}
 	pos := r.spawnPositionLocked(team, slot)
 	p := &Player{
@@ -71,6 +116,7 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 		},
 		tokens: r.cfg.Input.Burst,
 		UserID: userID,
+		bot:    bot,
 	}
 	for i := 0; i < 3; i++ {
 		p.chatTokens[i] = r.cfg.Chat.RateBurst
@@ -90,31 +136,38 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 	r.initPlayerToolLocked(p)
 	r.initPlayerSpecialLocked(p)
 	// Assign a captain per team deterministically (any class may be captain).
-	if !r.hasCaptainLocked(team) {
+	// Bots never hold the captain identity so a human joining always gets it.
+	if !bot && !r.hasCaptainLocked(team) {
 		p.IsCaptain = true
 	}
 
-	if w := p.Weapon.ActiveWeapon(r.combatCfg.Registry); w != nil {
-		ammo, _, _ := p.Weapon.ActiveAmmo(r.combatCfg.Registry)
-		r.pendingEvents = append(r.pendingEvents, protocol.Event{
-			Kind:    protocol.EventWeaponSwitched,
-			Tick:    r.tick,
-			ActorID: slot,
-			Param1:  w.NumericID,
-			Param2:  uint32(ammo),
-		})
+	if !bot {
+		if w := p.Weapon.ActiveWeapon(r.combatCfg.Registry); w != nil {
+			ammo, _, _ := p.Weapon.ActiveAmmo(r.combatCfg.Registry)
+			r.pendingEvents = append(r.pendingEvents, protocol.Event{
+				Kind:    protocol.EventWeaponSwitched,
+				Tick:    r.tick,
+				ActorID: slot,
+				Param1:  w.NumericID,
+				Param2:  uint32(ammo),
+			})
+		}
+		r.emitLoadoutChangedLocked(p)
 	}
-	r.emitLoadoutChangedLocked(p)
 	r.slots[slot] = true
 	r.players[slot] = p
 	r.invalidateRosterCacheLocked()
-	r.destructionPending[slot] = true
 	r.initPlaceablesLocked()
-	r.placeablesPending[slot] = true
-	r.specialDirty[slot] = true
-	r.reconDirty[slot] = true
-	r.loadoutDirty[slot] = true
-	r.forceVehiclesState = true
+	if !bot {
+		r.destructionPending[slot] = true
+		r.placeablesPending[slot] = true
+		r.specialDirty[slot] = true
+		r.reconDirty[slot] = true
+		r.loadoutDirty[slot] = true
+		r.forceVehiclesState = true
+		r.markerForceByPlayer[slot] = true
+		r.beaconForceByPlayer[slot] = true
+	}
 	if userID > 0 {
 		if entry := r.matchParticipants[userID]; entry == nil {
 			classID := p.ClassID
@@ -124,8 +177,14 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 			r.matchParticipants[userID] = &MatchParticipant{UserID: userID, Team: team, Class: classID}
 		}
 	}
-	r.markerForceByPlayer[slot] = true
-	r.beaconForceByPlayer[slot] = true
+	if bot {
+		if r.botBrains == nil {
+			r.botBrains = make(map[uint32]*botBrain)
+		}
+		r.botBrains[slot] = &botBrain{}
+	} else if r.botFillPerTeam > 0 {
+		r.rebalanceBotsLocked()
+	}
 	return slot, nil
 }
 
@@ -416,7 +475,7 @@ func (r *Room) LoadoutRejectLog() []LoadoutRejectRecord {
 
 func (r *Room) hasCaptainLocked(team uint8) bool {
 	for _, p := range r.players {
-		if p.placeholder || p.Team != team {
+		if p.placeholder || p.bot || p.Team != team {
 			continue
 		}
 		if p.IsCaptain {
@@ -431,7 +490,7 @@ func (r *Room) hasCaptainLocked(team uint8) bool {
 func (r *Room) promoteCaptainLocked(team uint8) {
 	var candidate *Player
 	for _, p := range r.sortedRealPlayersLocked() {
-		if p.Team != team {
+		if p.bot || p.Team != team {
 			continue
 		}
 		if candidate == nil {
@@ -439,7 +498,7 @@ func (r *Room) promoteCaptainLocked(team uint8) {
 		}
 	}
 	for _, p := range r.sortedRealPlayersLocked() {
-		if p.Team != team {
+		if p.bot || p.Team != team {
 			continue
 		}
 		next := p == candidate

@@ -502,7 +502,7 @@ func (r *Room) flushEventFramesLocked() []Outbound {
 	if len(r.pendingEvents) == 0 {
 		return nil
 	}
-	players := r.sortedPlayersLocked()
+	players := r.sortedOutboundPlayersLocked()
 	if len(players) == 0 {
 		r.pendingEvents = r.pendingEvents[:0]
 		return nil

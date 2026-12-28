@@ -414,6 +414,10 @@ func (r *Room) recordRespawnRejectLocked(playerID uint32, spawnID, reason string
 func (r *Room) RequestRespawn(playerID uint32, spawnID string) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
+	return r.requestRespawnLocked(playerID, spawnID)
+}
+
+func (r *Room) requestRespawnLocked(playerID uint32, spawnID string) error {
 	p, ok := r.players[playerID]
 	if !ok || p.placeholder {
 		return ErrUnknownPlayer
@@ -536,25 +540,27 @@ func (r *Room) respawnPlayerLocked(p *Player, opt SpawnOption) {
 		Text:    opt.ID,
 		Param1:  uint32(opt.Kind),
 	})
-	r.emitLoadoutChangedLocked(p)
-	if r.loadoutDirty == nil {
-		r.loadoutDirty = make(map[uint32]bool)
+	if !p.bot {
+		r.emitLoadoutChangedLocked(p)
+		if r.loadoutDirty == nil {
+			r.loadoutDirty = make(map[uint32]bool)
+		}
+		r.loadoutDirty[p.ID] = true
+		if w := p.Weapon.ActiveWeapon(r.combatCfg.Registry); w != nil {
+			ammo, _, _ := p.Weapon.ActiveAmmo(r.combatCfg.Registry)
+			r.pendingEvents = append(r.pendingEvents, protocol.Event{
+				Kind:    protocol.EventWeaponSwitched,
+				Tick:    r.tick,
+				ActorID: p.ID,
+				Param1:  w.NumericID,
+				Param2:  uint32(ammo),
+			})
+		}
+		if r.forceMatchStateByPlayer == nil {
+			r.forceMatchStateByPlayer = make(map[uint32]bool)
+		}
+		r.forceMatchStateByPlayer[p.ID] = true
 	}
-	r.loadoutDirty[p.ID] = true
-	if w := p.Weapon.ActiveWeapon(r.combatCfg.Registry); w != nil {
-		ammo, _, _ := p.Weapon.ActiveAmmo(r.combatCfg.Registry)
-		r.pendingEvents = append(r.pendingEvents, protocol.Event{
-			Kind:    protocol.EventWeaponSwitched,
-			Tick:    r.tick,
-			ActorID: p.ID,
-			Param1:  w.NumericID,
-			Param2:  uint32(ammo),
-		})
-	}
-	if r.forceMatchStateByPlayer == nil {
-		r.forceMatchStateByPlayer = make(map[uint32]bool)
-	}
-	r.forceMatchStateByPlayer[p.ID] = true
 }
 
 // RespawnRejectCounts returns audited respawn rejection counters by reason.

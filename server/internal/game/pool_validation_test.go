@@ -42,7 +42,7 @@ func TestRoomPoolConfigPresetsAreIndependent(t *testing.T) {
 	if err != nil {
 		t.Fatalf("conquest preset: %v", err)
 	}
-	if conquest.Template.Map != officialConquestMap || conquest.Template.MaxPlayers != 256 {
+	if conquest.Template.Map != officialConquestMap || conquest.Template.MaxPlayers != 256 || conquest.Template.BotsPerTeam != 6 {
 		t.Fatalf("unexpected 256 preset: %+v", conquest.Template)
 	}
 	cfg := conquest
@@ -50,5 +50,21 @@ func TestRoomPoolConfigPresetsAreIndependent(t *testing.T) {
 	again, _ := RoomPoolConfigForPreset(RoomPresetConquest256)
 	if again.Template.Map != officialConquestMap {
 		t.Fatalf("conquest preset mutated: %+v", again.Template)
+	}
+}
+
+func TestRoomPoolConfigBotsPerTeamValidationAndDisable(t *testing.T) {
+	debug := DefaultRoomPoolConfig()
+	if debug.Template.BotsPerTeam != 0 {
+		t.Fatalf("debug preset BotsPerTeam = %d, want 0 (opt-in)", debug.Template.BotsPerTeam)
+	}
+	cfg := DefaultConquest256RoomPoolConfig()
+	cfg.Template.BotsPerTeam = 0
+	if normalized, err := cfg.normalize(); err != nil || normalized.Template.BotsPerTeam != 0 {
+		t.Fatalf("BotsPerTeam=0 disable rejected: %+v err=%v", normalized.Template, err)
+	}
+	cfg.Template.BotsPerTeam = 65
+	if _, err := cfg.normalize(); err == nil || !strings.Contains(err.Error(), "per team") {
+		t.Fatalf("expected per-team bound error, got %v", err)
 	}
 }
