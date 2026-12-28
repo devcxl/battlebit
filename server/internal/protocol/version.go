@@ -39,6 +39,9 @@ const (
 	// T27 append-only squad state/request messages (after T17 numbering).
 	MessageSquadState   MessageType = 15
 	MessageSquadRequest MessageType = 16
+	// T20 append-only medical/downed request/state messages.
+	MessageMedicalRequest MessageType = 17
+	MessageMedicalState   MessageType = 18
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

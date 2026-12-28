@@ -16,6 +16,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/destruction"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
+	"github.com/devcxl/battlebit/server/internal/medical"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/squad"
@@ -125,6 +126,32 @@ type Player struct {
 	RespawnReadyTick uint32
 	RespawnCount     uint32
 
+	// T20 medical/downed state.
+	Downed                    bool
+	BleedEndTick              uint32
+	DownedBy                  uint32
+	DownedWeapon              uint32
+	DownedHeadshot            bool
+	DownedAtTick              uint32
+	LastCombatTick            uint32
+	BandageUseSpeedMultiplier float64
+	ReviveSpeedMultiplier     float64
+	bandageCooldown           float64
+	medAction                 uint32
+	medActionTarget           uint32
+	medActionElapsed          float64
+	medActionDuration         float64
+	dragging                  uint32
+	draggedBy                 uint32
+	medicKitActive            bool
+	medicKitRemain            float64
+	medicKitCooldown          float64
+	medicKitPlaceCooldown     float64
+	medicKitHealAccum         float64
+	pendingHeal               float64
+	pendingHealSource         uint32
+	pendingHealKind           uint32
+
 	pending []protocol.ClientInput
 	// currentInput is the input selected for the current/next movement stage.
 	currentInput     protocol.ClientInput
@@ -197,6 +224,16 @@ type Room struct {
 	squadForceByPlayer       map[uint32]bool
 	squadRejectCounts        map[string]uint64
 	squadRejectLog           []SquadRejectRecord
+	medicalCfg               medical.Config
+	placedKits               []PlacedKit
+	nextKitID                uint32
+	medicalRejectCounts      map[string]uint64
+	medicalRejectLog         []MedicalRejectRecord
+	medicalDirty             map[uint32]bool
+	medicalForceAll          bool
+	spawnProviders           []SpawnProvider
+	beacons                  []SpawnBeacon
+	vehicleSpawns            []VehicleSpawnPoint
 	projectiles              []*combat.Projectile
 	nextProjectileID         uint64
 	pendingEvents            []protocol.Event
@@ -258,6 +295,10 @@ func New(cfg Config) (*Room, error) {
 		squad:                   squad.NewManager(normalized.SquadMaxMembers),
 		squadForceByPlayer:      make(map[uint32]bool),
 		squadRejectCounts:       make(map[string]uint64),
+		medicalCfg:              normalized.Medical,
+		medicalRejectCounts:     make(map[string]uint64),
+		medicalDirty:            make(map[uint32]bool),
+		spawnProviders:          []SpawnProvider{squadSpawnProvider(), beaconSpawnProvider(), vehicleSpawnProvider()},
 		destructionPending:      make(map[uint32]bool),
 	}
 	classesPath := normalized.ClassesPath
@@ -525,6 +566,7 @@ func (r *Room) Leave(playerID uint32) {
 	}
 	team := p.Team
 	wasCaptain := p.IsCaptain
+	r.cleanupMedicalOnLeaveLocked(p)
 	r.cleanupSquadOnRemovalLocked(playerID)
 	delete(r.players, playerID)
 	delete(r.slots, playerID)
@@ -532,6 +574,7 @@ func (r *Room) Leave(playerID uint32) {
 	delete(r.destructionPending, playerID)
 	delete(r.loadoutDirty, playerID)
 	delete(r.loadoutRejected, playerID)
+	delete(r.medicalDirty, playerID)
 	r.interest.RemoveListener(playerID)
 	r.promoteCaptainAfterLeaveLocked(team, wasCaptain)
 }
@@ -741,22 +784,35 @@ func (r *Room) Step() []Outbound {
 	})
 	r.runStageLocked(StageMovement, func() {
 		r.stepPlaceholdersLocked()
+		r.validateDragsLocked()
 		for _, p := range r.sortedPlayersLocked() {
 			if p.placeholder {
 				continue
 			}
-			if !p.Dead {
+			if !p.Dead && !p.Downed {
 				moveCfg := r.cfg.Move
 				mult := p.MoveSpeedMultiplier
 				if mult <= 0 {
 					mult = 1
 				}
+				if p.dragging != 0 {
+					mult *= r.medicalCfg.DragSpeedMultiplier
+				}
 				moveCfg.WalkSpeed *= mult
 				moveCfg.SprintSpeed *= mult
 				StepMovement(r.world, moveCfg, &p.Move, p.currentInput, r.dt)
 			} else {
+				// Downed/dead players cannot self-move; only look direction updates.
 				p.Move.Yaw = p.currentInput.Yaw
 				p.Move.Pitch = p.currentInput.Pitch
+				p.Move.Vel = mapbake.Vec3{}
+				p.Move.Sprinting = false
+			}
+		}
+		r.syncDraggedTargetsLocked()
+		for _, p := range r.sortedPlayersLocked() {
+			if p.placeholder {
+				continue
 			}
 			p.history.Record(r.tick, p.Move.Pos)
 		}
@@ -831,6 +887,7 @@ func (r *Room) buildOutboundLocked() []Outbound {
 	}
 	frames = r.appendDestructionFramesLocked(frames, real)
 	frames = r.appendSquadFramesLocked(frames, real)
+	frames = r.appendMedicalFramesLocked(frames, real)
 	if r.rules != nil {
 		dueAll := r.forceMatchState || r.tick%r.cfg.MatchStateInterval == 0
 		for _, p := range real {
@@ -1229,6 +1286,64 @@ func (r *Room) Digest() string {
 	writeU64(r.totalCombatRejects)
 	writeU64(r.totalShots)
 	writeU64(r.totalKills)
+	// T20 medical state.
+	for _, p := range players {
+		writeU32(p.ID)
+		writeU32(p.BleedEndTick)
+		writeU32(p.DownedBy)
+		writeU32(p.DownedWeapon)
+		if p.DownedHeadshot {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		writeU32(p.DownedAtTick)
+		writeU32(p.LastCombatTick)
+		writeU32(p.medAction)
+		writeU32(p.medActionTarget)
+		writeF64(p.medActionElapsed)
+		writeF64(p.medActionDuration)
+		writeF64(p.bandageCooldown)
+		writeU32(p.dragging)
+		writeU32(p.draggedBy)
+		if p.medicKitActive {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		writeF64(p.medicKitRemain)
+		writeF64(p.medicKitCooldown)
+		writeF64(p.medicKitPlaceCooldown)
+		writeF64(p.medicKitHealAccum)
+		writeF64(p.pendingHeal)
+		writeU32(p.pendingHealSource)
+		writeU32(p.pendingHealKind)
+		writeF64(p.BandageUseSpeedMultiplier)
+		writeF64(p.ReviveSpeedMultiplier)
+		for _, flag := range []bool{p.Downed} {
+			if flag {
+				h.Write([]byte{1})
+			} else {
+				h.Write([]byte{0})
+			}
+		}
+	}
+	writeU32(uint32(len(r.placedKits)))
+	for _, kit := range r.placedKits {
+		writeU32(kit.ID)
+		writeU32(kit.OwnerID)
+		h.Write([]byte{kit.Team})
+		for k := 0; k < 3; k++ {
+			writeF64(kit.Pos[k])
+		}
+		writeU32(uint32(kit.Health))
+		writeU32(uint32(kit.MaxHealth))
+		writeF64(kit.Radius)
+		writeF64(kit.HealPerSec)
+		writeU32(kit.ExpireTick)
+		writeF64(kit.HealAccum)
+		writeU32(kit.CreatedTick)
+	}
 	reasons := make([]string, 0, len(r.combatRejectCounts))
 	for reason := range r.combatRejectCounts {
 		reasons = append(reasons, reason)

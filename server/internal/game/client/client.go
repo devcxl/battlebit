@@ -122,6 +122,11 @@ func (c *Client) SendSquadRequest(ctx context.Context, req protocol.SquadRequest
 	return c.tr.SendReliable(ctx, protocol.EncodeSquadRequest(req))
 }
 
+// SendMedicalRequest sends a T20 medical/downed/revive action request.
+func (c *Client) SendMedicalRequest(ctx context.Context, req protocol.MedicalRequest) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeMedicalRequest(req))
+}
+
 // SendReliable sends a raw protocol frame on the reliable channel.
 func (c *Client) SendReliable(ctx context.Context, frame []byte) error {
 	return c.tr.SendReliable(ctx, frame)

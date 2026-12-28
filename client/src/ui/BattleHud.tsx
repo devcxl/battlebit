@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { GameSessionDebug } from '../net/game-client';
 import { buildHudModel } from './hud-model';
 import { MatchHud } from './MatchHud';
+import { MedicalHud } from './MedicalHud';
 import { SquadHud } from './SquadHud';
 
 export interface BattleHudProps {
@@ -10,6 +11,7 @@ export interface BattleHudProps {
   visible?: boolean;
   onRespawn?: (spawnId: string) => void;
   onSquadAction?: (action: number, squadId?: string) => void;
+  onMedicalAction?: (action: number, targetId?: number) => void;
 }
 
 function Crosshair({ model }: { model: NonNullable<ReturnType<typeof buildHudModel>> }) {
@@ -47,7 +49,7 @@ function Crosshair({ model }: { model: NonNullable<ReturnType<typeof buildHudMod
  * 基础战斗 HUD（DOM/DOM overlay，数据全部来自 10Hz 节流的服务器快照/事件）。
  * 世界空间标记/名牌由 Three.js 层渲染（见 render/world-markers.ts）。
  */
-export function BattleHud({ debug, visible = true, onRespawn, onSquadAction }: BattleHudProps) {
+export function BattleHud({ debug, visible = true, onRespawn, onSquadAction, onMedicalAction }: BattleHudProps) {
   if (!visible) return null;
   const model = buildHudModel(debug);
   if (!model) return null;
@@ -80,6 +82,7 @@ export function BattleHud({ debug, visible = true, onRespawn, onSquadAction }: B
         )}
         <div className="hud-match-panel">
           <MatchHud match={match?.raw ?? null} onRespawn={onRespawn} />
+          <MedicalHud debug={debug} onMedicalAction={onMedicalAction} />
           <SquadHud debug={debug} onSquadAction={onSquadAction} />
         </div>
       </div>
@@ -110,7 +113,9 @@ export function BattleHud({ debug, visible = true, onRespawn, onSquadAction }: B
             </div>
             <strong data-testid="hud-armor">{vitals.armor}</strong>
           </div>
-          <p className="hint" data-testid="hud-alive">{vitals.dead ? '已阵亡' : '存活'}</p>
+          <p className="hint" data-testid="hud-alive">
+            {vitals.dead ? '已阵亡' : debug?.medical?.downed ? '倒地' : '存活'}
+          </p>
         </div>
 
         <div className="hud-weapon" data-testid="hud-weapon">
@@ -130,7 +135,9 @@ export function BattleHud({ debug, visible = true, onRespawn, onSquadAction }: B
                 </span>
               )}
               <span className="hud-bandages" data-testid="hud-bandages">
-                绷带 {classInfo.bandages}
+                {debug?.medical
+                  ? `绷带 ${debug.medical.bandages}/${debug.medical.maxBandages}`
+                  : `绷带 ${classInfo.bandages}`}
               </span>
               {!classInfo.applied && (
                 <span className="hud-loadout-pending" data-testid="hud-loadout-pending">

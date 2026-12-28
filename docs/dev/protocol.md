@@ -80,6 +80,8 @@
 | 14 | `LoadoutState` | Protobuf | S → C（按玩家个性化） | 可靠流（加入/请求/重生时） |
 | 15 | `SquadState` | Protobuf | S → C（按玩家个性化） | 可靠流（默认 10Hz + 成员变化强制） |
 | 16 | `SquadRequest` | Protobuf | C → S | 可靠流 |
+| 17 | `MedicalRequest` | Protobuf | C → S | 可靠流（T20 医疗/拖拽/放弃/Medic Kit） |
+| 18 | `MedicalState` | Protobuf | S → C（按玩家个性化） | 可靠流（默认 10Hz + 状态变化强制） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -156,6 +158,7 @@ per entity (232 bit):
 | 3 | `ADS` | 服务器权威开镜状态 |
 | 4 | `Reloading` | 正在换弹 |
 | 5 | `Switching` | 正在切枪 |
+| 6 | `Downed`（T20） | 倒地/流血中（Health=0，不可移动/开火，可被救起） |
 
 ### 4.3 `AuthorityState`（类型 7，仅本地玩家，35 字节 = 280 bit）
 
@@ -293,6 +296,14 @@ per updated entity:
 | 23 | SquadLeft（T27） |
 | 24 | SquadLeaderChanged（T27） |
 | 25 | SquadRequestDenied（T27） |
+| 26 | PlayerDowned（T20） |
+| 27 | PlayerRevived（T20） |
+| 28 | BandageUsed（T20） |
+| 29 | DragChanged（T20） |
+| 30 | MedicalHeal（T20） |
+| 31 | MedicKitPlaced（T20） |
+| 32 | MedicKitRemoved（T20） |
+| 33 | MedicalDenied（T20） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
@@ -342,7 +353,7 @@ T14 Conquest 事件语义（均为可靠广播，append-only）：
 
 嵌套 `CapturePointState`：`1 id string`、`2 owner uint32`（0 中立/1 蓝/2 红）、`3 progress double`、`4 progressTeam uint32`、`5 spawnLocked bool`、`6 posX double`、`7 posY double`、`8 posZ double`、`9 radius double`、`10 name string`。
 
-嵌套 `SpawnOption`：`1 id string`（`base` / `cp:<id>`）、`2 kind uint32`（0 基地/1 据点）、`3 available bool`、`4 locked bool`。
+嵌套 `SpawnOption`：`1 id string`（`base` / `cp:<id>` / `squad:<playerId>` / `beacon:<id>` / `vehicle:<id>`）、`2 kind uint32`（0 基地/1 据点/2 小队成员/3 队长信标/4 载具）、`3 available bool`、`4 locked bool`、`5 reason string`（T20：不可用/锁定原因，如 `spawn_locked`/`member_downed`/`beacon_destroyed`/`vehicle_unavailable`）、`6 name string`（T20：显示名称）。`MatchState` 追加字段 `16 downed bool`、`17 bleed_remaining_ms uint32`。
 
 ### 5.4 `RespawnRequest`（类型 11，Protobuf，C → S）
 
@@ -438,9 +449,46 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 | `SquadLeaderChanged`（24） | `actorId`=新队长；`targetId`=原队长；`text`=小队 id |
 | `SquadRequestDenied`（25） | `actorId`=玩家；`text`=原因（`already_in_squad`/`squad_not_found`/`squad_full`/`cross_team`/`not_in_squad`/`invalid_action`）；`param1`=action |
 
+### 5.9 医疗/倒地系统（T20）：`MedicalRequest`（类型 17）、`MedicalState`（类型 18）与事件
+
+`MedicalRequest`（C→S 可靠）：`1 action uint32`（0 拖拽切换/1 释放拖拽/2 绷带自疗/3 救起/4 放弃/5 Medic Kit 持续治疗开关/6 放置治疗包/7 取消）、`2 target_id uint32`。
+
+`MedicalState`（S→C 可靠，按玩家个性化，默认 10Hz `MedicalStateInterval=6` + 状态变化强制）字段按编号升序、默认值省略：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `tick` / `player_id` | 1 / 2 | uint32 | 状态对应 tick / 接收者玩家 id |
+| `downed` / `dead` | 3 / 4 | bool | 是否倒地流血中 / 是否最终死亡 |
+| `health` / `max_health` | 5 / 6 | uint32 | 当前/最大生命 |
+| `bleeding_remaining_ms` | 7 | uint32 | 倒地流血剩余毫秒 |
+| `bandages` / `max_bandages` | 8 / 9 | uint32 | 当前/最大绷带数量 |
+| `bandage_cooldown_ms` | 10 | uint32 | 绷带冷却剩余毫秒 |
+| `action` / `action_target_id` / `action_progress` | 11 / 12 / 13 | uint32/uint32/double | 当前动作（0 无/1 自疗/2 救起）、目标与进度 0..1 |
+| `being_revived_by` / `revive_progress` | 14 / 15 | uint32/double | 正在救起自己的队友 id（取进度最高、平手取最小 id）与最高进度 |
+| `dragged_by` / `dragging_target_id` | 16 / 17 | uint32 | 被谁拖拽 / 正在拖拽谁 |
+| `medic_kit_active` | 18 | bool | Medic Kit 持续治疗是否激活 |
+| `medic_kit_remaining_ms` / `medic_kit_cooldown_ms` / `medic_kit_place_cooldown_ms` | 19 / 20 / 21 | uint32 | 持续治疗剩余/冷却/放置冷却毫秒 |
+| `kits` | 22 | repeated `MedicalKitState` | 当前存活治疗包：`1 id`、`2 owner_id`、`3 team`、`4..6 pos_x/y/z double`、`7 health`、`8 max_health`、`9 remaining_ms`、`10 radius double` |
+| `can_give_up` | 23 | bool | 当前是否可放弃 |
+
+T20 医疗事件语义（均为可靠广播，append-only）：
+
+| 事件 | 字段 |
+| --- | --- |
+| `PlayerDowned`（26） | `actorId`=击倒者；`targetId`=倒地者；`param1`=武器数字 id；`param2` bit0=爆头；`value`=伤害 |
+| `PlayerRevived`（27） | `actorId`=施救者；`targetId`=被救起者；`param1`=施救者剩余绷带；`value`=救起后 HP |
+| `BandageUsed`（28） | `actorId`=`targetId`=使用者；`param1`=剩余绷带；`value`=实际恢复 HP |
+| `DragChanged`（29） | `actorId`=拖拽者；`targetId`=被拖拽者；`param1`=1 开始/0 结束；`text`=原因 |
+| `MedicalHeal`（30） | `actorId`=治疗来源；`targetId`=受治疗者；`param1`=1 持续治疗/2 放置治疗包；`value`=本次回血 |
+| `MedicKitPlaced`（31） | `actorId`=放置者；`targetId`=`param1`=治疗包 id；`pos*`=位置 |
+| `MedicKitRemoved`（32） | `actorId`=操作者/原因来源；`targetId`=治疗包 id；`text`=`expired`/`destroyed`/`respawn`/`owner_left` |
+| `MedicalDenied`（33） | `actorId`=请求者；`targetId`=目标；`text`=拒绝原因；`param1`=请求 action |
+
+`PlayerDied`（3）在最终死亡（流血/放弃）时广播并追加 `text`=`bled_out`/`give_up`、`actorId`=击倒者、`param1`=武器、`param2` bit0=爆头；倒地本身不再触发 `PlayerDied`。详见 `docs/dev/medical.md`。
+
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T20 `MedicalRequest` / `MedicalState` / 倒地救起事件 / 含新出生点类型的 `MatchState`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。

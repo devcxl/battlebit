@@ -97,6 +97,15 @@ const (
 	EventSquadLeft          EventKind = 23
 	EventSquadLeaderChanged EventKind = 24
 	EventSquadRequestDenied EventKind = 25
+	// T20 medical/downed events (append-only numbering, after T27).
+	EventPlayerDowned    EventKind = 26
+	EventPlayerRevived   EventKind = 27
+	EventBandageUsed     EventKind = 28
+	EventDragChanged     EventKind = 29
+	EventMedicalHeal     EventKind = 30
+	EventMedicKitPlaced  EventKind = 31
+	EventMedicKitRemoved EventKind = 32
+	EventMedicalDenied   EventKind = 33
 )
 
 // Event is a reliable event/control message.

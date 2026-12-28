@@ -234,6 +234,9 @@ export function buildHudModel(debug: GameSessionDebug | null): HudModel | null {
       }
     : null;
   const crosshair = buildCrosshair(combat, weaponConfig);
+  if (debug.medical?.downed) {
+    crosshair.visible = false;
+  }
   const match = buildMatchModel(debug.match);
   const feed = debug.feed ?? [];
   const important = [...feed].reverse().find((e) => e.important) ?? null;

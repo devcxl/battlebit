@@ -1,6 +1,6 @@
 import { EventKind, type Event } from '../protocol';
 
-export type FeedKind = 'kill' | 'capture' | 'match' | 'spawn' | 'denied' | 'squad' | 'system';
+export type FeedKind = 'kill' | 'capture' | 'match' | 'spawn' | 'denied' | 'squad' | 'medical' | 'system';
 
 export interface FeedEntry {
   id: number;
@@ -57,6 +57,50 @@ function reasonLabel(reason: string): string {
       return '未阵亡';
     case 'match_finished':
       return '对局已结束';
+    case 'dead':
+      return '已阵亡';
+    case 'downed':
+      return '倒地中';
+    case 'not_downed':
+      return '未倒地';
+    case 'busy':
+      return '正在执行其他医疗动作';
+    case 'no_bandages':
+      return '绷带耗尽';
+    case 'full_health':
+      return '生命已满';
+    case 'invalid_action':
+      return '无效医疗操作';
+    case 'invalid_target':
+      return '无效目标';
+    case 'target_dead':
+      return '目标已阵亡';
+    case 'target_not_downed':
+      return '目标未倒地';
+    case 'out_of_range':
+      return '距离过远';
+    case 'no_target':
+      return '附近没有可拖拽的倒地队友';
+    case 'target_occupied':
+      return '目标已被其他队友拖拽';
+    case 'not_medic':
+      return '仅医疗兵可使用医疗包';
+    case 'kit_limit':
+      return '治疗包数量已达上限';
+    case 'member_dead':
+      return '小队成员已阵亡';
+    case 'member_downed':
+      return '小队成员已倒地';
+    case 'member_busy':
+      return '小队成员正忙';
+    case 'member_in_combat':
+      return '小队成员正在交战';
+    case 'beacon_destroyed':
+      return '信标已被摧毁';
+    case 'beacon_expired':
+      return '信标已过期';
+    case 'vehicle_unavailable':
+      return '载具不可用';
     default:
       return reason || '未知原因';
   }
@@ -126,6 +170,107 @@ export function eventToFeedEntry(event: Event, localPlayerId: number): Omit<Feed
         headshot: false,
         team: winner,
         important: true,
+      };
+    }
+    case EventKind.PlayerDowned: {
+      const headshot = (event.param2 & 1) !== 0;
+      const attacker = event.actorId === localPlayerId ? '你' : playerLabel(event.actorId);
+      const victim = event.targetId === localPlayerId ? '你' : playerLabel(event.targetId);
+      return {
+        kind: 'medical',
+        text: `${attacker} 击倒了 ${victim}${headshot ? '（爆头）' : ''}，等待救援`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: event.targetId,
+        weaponNumericId: event.param1,
+        headshot,
+        team: 0,
+        important: event.actorId === localPlayerId || event.targetId === localPlayerId,
+      };
+    }
+    case EventKind.PlayerRevived: {
+      const reviver = event.actorId === localPlayerId ? '你' : playerLabel(event.actorId);
+      const target = event.targetId === localPlayerId ? '你' : playerLabel(event.targetId);
+      return {
+        kind: 'medical',
+        text: `${reviver} 救起了 ${target}（HP ${Math.round(event.value)}）`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: event.targetId,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: event.actorId === localPlayerId || event.targetId === localPlayerId,
+      };
+    }
+    case EventKind.BandageUsed: {
+      const user = event.actorId === localPlayerId ? '你' : playerLabel(event.actorId);
+      const target = event.targetId === localPlayerId ? '你' : playerLabel(event.targetId);
+      return {
+        kind: 'medical',
+        text: event.actorId === event.targetId ? `${user} 使用绷带自疗 +${Math.round(event.value)}` : `${user} 为 ${target} 使用绷带`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: event.targetId,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: event.actorId === localPlayerId || event.targetId === localPlayerId,
+      };
+    }
+    case EventKind.DragChanged: {
+      const actor = event.actorId === localPlayerId ? '你' : playerLabel(event.actorId);
+      const target = event.targetId === localPlayerId ? '你' : playerLabel(event.targetId);
+      return {
+        kind: 'medical',
+        text: event.param1 === 1 ? `${actor} 开始拖拽 ${target}` : `${actor} 停止了拖拽 ${target}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: event.targetId,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: event.actorId === localPlayerId || event.targetId === localPlayerId,
+      };
+    }
+    case EventKind.MedicKitPlaced: {
+      const actor = event.actorId === localPlayerId ? '你' : playerLabel(event.actorId);
+      return {
+        kind: 'medical',
+        text: `${actor} 放置了治疗包 #${event.param1}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: event.targetId,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: event.actorId === localPlayerId,
+      };
+    }
+    case EventKind.MedicKitRemoved: {
+      return {
+        kind: 'medical',
+        text: `治疗包 #${event.targetId} 已移除（${event.text}）`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: event.targetId,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: false,
+      };
+    }
+    case EventKind.MedicalDenied: {
+      return {
+        kind: 'denied',
+        text: `医疗操作被拒绝：${reasonLabel(event.text)}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: event.targetId,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: event.actorId === localPlayerId,
       };
     }
     case EventKind.RespawnDenied: {

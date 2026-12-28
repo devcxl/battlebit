@@ -67,6 +67,14 @@ export enum EventKind {
   SquadLeft = 23,
   SquadLeaderChanged = 24,
   SquadRequestDenied = 25,
+  PlayerDowned = 26,
+  PlayerRevived = 27,
+  BandageUsed = 28,
+  DragChanged = 29,
+  MedicalHeal = 30,
+  MedicKitPlaced = 31,
+  MedicKitRemoved = 32,
+  MedicalDenied = 33,
 }
 
 export interface Event {

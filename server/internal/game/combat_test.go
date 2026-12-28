@@ -161,8 +161,9 @@ func TestGatewayTwoClientCombatBothTransports(t *testing.T) {
 
 			waitFor(t, 3*time.Second, func() bool {
 				st, ok := sim.CombatPlayerState(targetID)
-				return ok && st.Dead && st.Health == 0
-			}, "target killed")
+				ms, mok := sim.MedicalStateForPlayer(targetID)
+				return ok && mok && st.Health == 0 && ms.Downed
+			}, "target downed")
 
 			// Both clients receive authoritative combat events.
 			for idx, col := range []*clientEventCollector{col1, col2} {
@@ -172,7 +173,7 @@ func TestGatewayTwoClientCombatBothTransports(t *testing.T) {
 					}) && col.hasEvent(func(ev protocol.Event) bool {
 						return ev.Kind == protocol.EventCombatDamage && ev.TargetID == targetID && ev.ActorID == shooterID && ev.Value == 34
 					}) && col.hasEvent(func(ev protocol.Event) bool {
-						return ev.Kind == protocol.EventPlayerDied && ev.TargetID == targetID && ev.ActorID == shooterID
+						return ev.Kind == protocol.EventPlayerDowned && ev.TargetID == targetID && ev.ActorID == shooterID
 					})
 				}, fmt.Sprintf("combat events on client %d", idx))
 			}

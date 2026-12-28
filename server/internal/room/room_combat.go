@@ -63,6 +63,9 @@ func combatFlagsLocked(p *Player) uint16 {
 	if p.Dead {
 		flags |= protocol.AuthorityFlagDead
 	}
+	if p.Downed {
+		flags |= protocol.AuthorityFlagDowned
+	}
 	if p.Weapon.ADS {
 		flags |= protocol.AuthorityFlagADS
 	}
@@ -98,9 +101,12 @@ func (r *Room) stageCombatLocked() {
 		if p.placeholder {
 			continue
 		}
-		alive := !p.Dead
+		alive := !p.Dead && !p.Downed
 		actions, rejects := combat.StepWeapon(reg, r.combatCfg, &p.Weapon, p.currentInput.Buttons, r.dt, alive)
 		for _, rej := range rejects {
+			if p.Downed && rej.Reason == combat.RejectDead {
+				rej.Reason = combat.RejectDowned
+			}
 			r.recordCombatRejectLocked(p.ID, rej)
 		}
 		for _, act := range actions {
@@ -173,7 +179,7 @@ func (r *Room) spawnProjectileLocked(p *Player, act combat.Action) {
 	}
 	players := r.sortedPlayersLocked()
 	for _, other := range players {
-		if other.placeholder || other.ID == p.ID || other.Team == p.Team || other.Dead {
+		if other.placeholder || other.ID == p.ID || other.Team == p.Team || other.Dead || other.Downed {
 			continue
 		}
 		pos := other.Move.Pos
@@ -256,13 +262,17 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 	}
 	if hit.Kind == "player" {
 		victim, ok := r.players[hit.TargetID]
-		if !ok || victim.Dead {
+		if !ok || victim.Dead || victim.Downed {
 			return
 		}
 		weapon, _ := r.combatCfg.Registry.WeaponByID(proj.WeaponID)
 		res := combat.ApplyDamageWithReduction(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor, victim.ArmorReduction)
 		victim.Health = res.NewHealth
 		victim.Armor = res.NewArmor
+		if attacker, ok := r.players[proj.OwnerID]; ok && attacker != nil {
+			attacker.LastCombatTick = r.tick
+		}
+		victim.LastCombatTick = r.tick
 		r.pendingEvents = append(r.pendingEvents, protocol.Event{
 			Kind:     protocol.EventCombatDamage,
 			Tick:     r.tick,
@@ -288,22 +298,8 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 			PosY:     hit.Point[1],
 			PosZ:     hit.Point[2],
 		})
-		if res.NewHealth == 0 && !victim.Dead {
-			victim.Dead = true
-			victim.Weapon.Reloading = false
-			victim.Weapon.Switching = false
-			victim.Weapon.ADS = false
-			victim.Weapon.FireTimer = 0
-			r.totalKills++
-			r.pendingEvents = append(r.pendingEvents, protocol.Event{
-				Kind:     protocol.EventPlayerDied,
-				Tick:     r.tick,
-				ActorID:  proj.OwnerID,
-				TargetID: victim.ID,
-				Param1:   proj.WeaponNumeric,
-				Param2:   impactFlags,
-				Value:    float64(res.Damage),
-			})
+		if res.NewHealth == 0 && !victim.Dead && !victim.Downed {
+			r.enterDownedLocked(victim, proj.OwnerID, proj.WeaponNumeric, hit.Headshot, float64(res.Damage))
 		}
 		return
 	}
@@ -365,8 +361,9 @@ func (r *Room) SetPlayerRTT(playerID uint32, rttMs float64) bool {
 	return true
 }
 
-// SetPlayerVitals overrides health/armor for tests/debug or future respawn
-// rules. Setting health to 0 marks the player dead.
+// SetPlayerVitals overrides health/armor for tests/debug or respawn rules.
+// Setting health to 0 enters the downed/bleeding state (not final death);
+// use RequestMedicalAction(GiveUp) or let the bleed timer expire to die.
 func (r *Room) SetPlayerVitals(playerID uint32, health, armor uint8) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -376,14 +373,17 @@ func (r *Room) SetPlayerVitals(playerID uint32, health, armor uint8) bool {
 	}
 	p.Health = health
 	p.Armor = armor
-	p.Dead = health == 0
-	if p.Dead {
-		p.Weapon.Reloading = false
-		p.Weapon.Switching = false
-		p.Weapon.ADS = false
+	if health == 0 {
+		if !p.Downed && !p.Dead {
+			r.enterDownedLocked(p, 0, 0, false, 0)
+		}
 	} else {
+		p.Downed = false
+		p.BleedEndTick = 0
+		p.Dead = false
 		p.DeathProcessed = false
 		p.RespawnReadyTick = 0
+		r.markMedicalDirtyLocked(p.ID)
 	}
 	return true
 }

@@ -65,18 +65,18 @@
 
 结算广播：`MatchEnded` 事件（`ActorID`=胜方队伍 0/1/2，`Text`=原因，`Param1/Param2`=四舍五入后的蓝/红票数，`Value`=已进行秒数）；同时下发最终 `MatchState`。
 
-## 6. 基础死亡与重生（不含完整医疗/小队重生）
+## 6. 死亡与重生（T20 起接入完整医疗与多类重生点）
 
-- **死亡**：沿用 T13 `PlayerDied`/`Health=0`/`Dead` 标志位；下一次 `capture_rules` 检测到死亡转移时记录 `RespawnReadyTick = 当前 tick + ceil(respawnDelaySeconds × tickRate)` 并扣 1 票。
-- **重生请求**：客户端发送 `RespawnRequest{spawnId}`（合法 id：`"base"` 或 `"cp:<据点 id>"`；空串视为 `"base"`）。服务端 `Room.RequestRespawn` 在房间锁内裁决：
-  - 非法情况全部拒绝并记录审计（`RespawnRejectCounts()` 按原因计数、`RespawnRejectLog()` 最近 256 条、服务端日志 `respawn: rejected ...`、`EventRespawnDenied` 事件 `Text`=原因 `Param1`=剩余冷却毫秒）：`match_finished`、`not_dead`、`cooldown`、`invalid_spawn`、`spawn_locked`。拒绝不改变玩家状态、不断开连接。
-  - 成功：恢复满血 100/护甲 0、重置武器弹药（`NewWeaponState`）、选中出生点位置与朝向、清空移动/速度/历史、`RespawnCount++`、清除死亡标记；广播 `PlayerSpawned`（`ActorID`=玩家，`Text`=出生点 id，`Param1`=kind 0/1）与 `WeaponSwitched`。
+- **死亡与倒地**：T14 的“HP 归零即 Dead”已由 T20 完整医疗迁移：HP 归零进入 `Downed/Bleeding`（不扣票、可被 Bandage 救起）；流血倒计时结束或放弃（GiveUp）才进入 `Dead` 并扣 `deathTicketCost`（默认 1），被救起不扣票。`capture_rules` 阶段先运行医疗计时/动作/流血/治疗，再检测 `Dead && !DeathProcessed` 记录 `RespawnReadyTick = tick + ceil(respawnDelaySeconds × tickRate)` 并扣票（最终死亡时也立即设置冷却起点，防止同 tick 放弃+重生绕过延迟）。详见 `docs/dev/medical.md`。
+- **重生请求**：客户端发送 `RespawnRequest{spawnId}`。合法 id 由 `Room.spawnOptionsLocked(player)` 统一生成：`base`、`cp:<据点 id>`、`squad:<玩家 id>`（T27 小队成员）、`beacon:<信标 id>`（T28 接口/占位 demo）、`vehicle:<载具 id>`（T30 接口/占位 demo）及 `Room.RegisterSpawnProvider` 注册的自定义提供器；空串视为 `base`。服务端 `Room.RequestRespawn` 在房间锁内裁决：
+  - 非法情况全部拒绝并记录审计（`RespawnRejectCounts()` 按原因计数、`RespawnRejectLog()` 最近 256 条、服务端日志 `respawn: rejected ...`、`EventRespawnDenied` 事件 `Text`=原因 `Param1`=剩余冷却毫秒）：`match_finished`、`not_dead`、`cooldown`、`invalid_spawn`、`spawn_locked`，以及提供器不可用原因（`member_dead`/`member_downed`/`member_busy`/`member_in_combat`/`beacon_destroyed`/`beacon_expired`/`vehicle_unavailable` 等，`errors.Is(err, ErrSpawnUnavailable)`）。拒绝不改变玩家状态、不断开连接。
+  - 成功：应用待生效配装、恢复满血/护甲/绷带、重置武器弹药与医疗/倒地/拖拽/冷却/治疗包状态、选中出生点位置与朝向、清空移动/速度/历史、`RespawnCount++`、清除死亡标记；广播 `PlayerSpawned`（`ActorID`=玩家，`Text`=出生点 id，`Param1`=kind 0 基地/1 据点/2 小队成员/3 信标/4 载具）、`WeaponSwitched`、`PlayerLoadoutChanged` 并刷新 `MatchState`/`MedicalState`/`SquadState`。
 - `Room.RespawnPlayer(id)` 保留为兼容入口，等价于 `RequestRespawn(id, "base")`（同样受冷却/对局状态约束）。
-- 预留接口：T20 完整医疗只需在流血死亡/放弃路径调用死亡转移（扣 1 票）并在被救起时避免进入死亡状态，不扣票；本票不实现拖拽/救起/小队成员/信标/载具重生。
+- 倒地/流血/救起/绷带/Medic Kit/拖拽/重生点配置与审计详见 `docs/dev/medical.md`；`SetPlayerVitals(id, 0, 0)` 现在进入倒地状态，最终死亡用 `RequestMedicalAction(id, MedicalActionGiveUp, 0)` 或等待流血。
 
 ## 7. 协议与同步（append-only，协议版本仍为 1）
 
-- `MessageType.MatchState = 10`（S→C 可靠，按玩家个性化）：`status(1 进行中/2 已结束)`、`blueTickets/redTickets`、`timeRemainingMs/elapsedMs/durationMs`、`winner/reason`、`points[]`（id/name/owner/progress/progressTeam/spawnLocked/posXYZ/radius）、`spawns[]`（id/kind/available/locked，接收者队伍可用出生点）、`dead/respawnRemainingMs/canRespawn/team/tick`。默认每 6 tick（60Hz 下 10Hz）下发一次；结算、重生成功/拒绝等状态变化强制下一次快照阶段立即下发。
+- `MessageType.MatchState = 10`（S→C 可靠，按玩家个性化；T20 追加字段 16 `downed`/17 `bleedRemainingMs`，`SpawnOption` 追加 5 `reason`/6 `name`）：`status(1 进行中/2 已结束)`、`blueTickets/redTickets`、`timeRemainingMs/elapsedMs/durationMs`、`winner/reason`、`points[]`（id/name/owner/progress/progressTeam/spawnLocked/posXYZ/radius）、`spawns[]`（id/kind/available/locked，接收者队伍可用出生点）、`dead/respawnRemainingMs/canRespawn/team/tick`。默认每 6 tick（60Hz 下 10Hz）下发一次；结算、重生成功/拒绝等状态变化强制下一次快照阶段立即下发。
 - `MessageType.RespawnRequest = 11`（C→S 可靠）：`spawnId`；网关解码后调用 `room.RequestRespawn`，非法请求不触发连接错误码。
 - `EventKind.MatchEnded = 17`、`EventKind.RespawnDenied = 18`（追加编号）；既有 `EventCaptureProgress = 10` 用于据点归属切换通知。
 - `shared/protocol/golden.json` 追加 `match_state`、`respawn_request` 向量；Go/TS 双端编解码与 golden 测试同步。

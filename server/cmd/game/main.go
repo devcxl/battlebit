@@ -15,6 +15,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/game"
+	"github.com/devcxl/battlebit/server/internal/medical"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
@@ -75,10 +76,15 @@ func main() {
 		Rules:             rulesCfg,
 		DestructionPath:   os.Getenv("GAME_DESTRUCTION_PATH"),
 		ClassesPath:       os.Getenv("GAME_CLASSES_PATH"),
-		SimSeed:           int64Env("GAME_SIM_SEED", 1),
-		Placeholders:      nonNegativeIntEnv("GAME_PLACEHOLDERS", 0),
-		RoomPool:          roomPool,
-		ServiceToken:      getenv("SERVICE_TOKEN", servicetoken.DefaultDevToken),
+		MedicalPath:       os.Getenv("GAME_MEDICAL_PATH"),
+		Medical: medical.Config{
+			BeaconDemo:  envBool("GAME_MEDICAL_BEACON_DEMO"),
+			VehicleDemo: envBool("GAME_MEDICAL_VEHICLE_DEMO"),
+		},
+		SimSeed:      int64Env("GAME_SIM_SEED", 1),
+		Placeholders: nonNegativeIntEnv("GAME_PLACEHOLDERS", 0),
+		RoomPool:     roomPool,
+		ServiceToken: getenv("SERVICE_TOKEN", servicetoken.DefaultDevToken),
 	})
 	if err != nil {
 		log.Fatalf("init game server: %v", err)
@@ -140,6 +146,11 @@ func loadTLSCert() (tls.Certificate, error) {
 	}
 	log.Printf("WT_CERT_FILE/WT_KEY_FILE not set, using self-signed development certificate")
 	return game.GenerateSelfSignedTLSCert()
+}
+
+func envBool(key string) bool {
+	v := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
+	return v == "1" || v == "true" || v == "yes" || v == "on"
 }
 
 func getenv(key, fallback string) string {

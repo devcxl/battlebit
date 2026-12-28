@@ -182,6 +182,9 @@ func TestRoomRequestLoadoutValidatesAndAppliesOnRespawn(t *testing.T) {
 
 	// Kill and respawn: pending medic loadout is applied on respawn.
 	r.SetPlayerVitals(id, 0, 0)
+	if err := r.RequestMedicalAction(id, protocol.MedicalActionGiveUp, 0); err != nil {
+		t.Fatalf("GiveUp: %v", err)
+	}
 	r.Step() // death processed, 1 tick cooldown
 	r.Step() // cooldown elapsed
 	if err := r.RequestRespawn(id, "base"); err != nil {

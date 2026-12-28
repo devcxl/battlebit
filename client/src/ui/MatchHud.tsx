@@ -8,10 +8,42 @@ import {
   teamLabel,
 } from './hud-model';
 
-function spawnLabel(id: string, kind: number): string {
+export function spawnLabel(id: string, kind: number, name?: string): string {
   if (kind === SpawnKind.Base || id === 'base') return '基地出生点';
-  if (id.startsWith('cp:')) return `据点 ${id.slice(3)} 出生点`;
-  return id;
+  if (kind === SpawnKind.ControlPoint || id.startsWith('cp:')) return `据点 ${id.slice(3)} 出生点`;
+  if (kind === SpawnKind.SquadMember || id.startsWith('squad:')) {
+    return name ? `${name} 出生点` : `队友 #${id.slice(6)} 出生点`;
+  }
+  if (kind === SpawnKind.Beacon || id.startsWith('beacon:')) {
+    return name ? `${name} 出生点` : `信标 ${id.slice(7)} 出生点`;
+  }
+  if (kind === SpawnKind.Vehicle || id.startsWith('vehicle:')) {
+    return name ? `${name} 出生点` : `载具 ${id.slice(8)} 出生点`;
+  }
+  return name || id;
+}
+
+function spawnUnavailableReason(reason?: string): string {
+  switch (reason) {
+    case 'spawn_locked':
+      return '重生锁定';
+    case 'member_dead':
+      return '队友已阵亡';
+    case 'member_downed':
+      return '队友已倒地';
+    case 'member_busy':
+      return '队友正忙';
+    case 'member_in_combat':
+      return '队友正在交战';
+    case 'beacon_destroyed':
+      return '信标已被摧毁';
+    case 'beacon_expired':
+      return '信标已过期';
+    case 'vehicle_unavailable':
+      return '载具不可用';
+    default:
+      return reason || '';
+  }
 }
 
 export interface MatchHudProps {
@@ -79,9 +111,12 @@ export function MatchHud({ match, onRespawn }: MatchHudProps) {
                 disabled={!sp.available}
                 onClick={() => onRespawn?.(sp.id)}
               >
-                {spawnLabel(sp.id, sp.kind)}
-                {sp.locked ? '（重生锁定）' : ''}
-                {!sp.available && !sp.locked ? '（不可用）' : ''}
+                {spawnLabel(sp.id, sp.kind, sp.name)}
+                {sp.locked
+                  ? '（重生锁定）'
+                  : !sp.available
+                    ? `（${spawnUnavailableReason(sp.reason) || '不可用'}）`
+                    : ''}
               </button>
             ))}
           </div>
