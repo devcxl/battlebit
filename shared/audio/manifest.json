@@ -753,6 +753,1946 @@
           }
         ]
       }
+    },
+    {
+      "id": "weapon_fire_carbine",
+      "category": "weapon",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 6,
+      "priority": 8,
+      "refDistance": 7,
+      "maxDistance": 140,
+      "rolloff": 1.5,
+      "volume": 0.85,
+      "description": "Carbine shot sound.",
+      "synth": "weapon_fire_carbine",
+      "asset": {
+        "file": "weapon_fire_carbine.wav",
+        "sha256": "019098f764cc211b5fb8763feb7e612e0f33b87e0af0c01c49b431d7ce7de770",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.26,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe weapon_fire_carbine: carbine noise burst + 110 Hz body thump); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "weapon_fire_pdw",
+      "category": "weapon",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 6,
+      "priority": 8,
+      "refDistance": 6,
+      "maxDistance": 110,
+      "rolloff": 1.6,
+      "volume": 0.8,
+      "description": "PDW shot sound.",
+      "synth": "weapon_fire_pdw",
+      "asset": {
+        "file": "weapon_fire_pdw.wav",
+        "sha256": "a218463088075e5174d6e6d267354d54cf6003fd9183219a2af55e87aba9a3bf",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.17,
+          "peak": 0.8773
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe weapon_fire_pdw: compact PDW high-frequency crack + 165 Hz body); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "weapon_fire_smg",
+      "category": "weapon",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 6,
+      "priority": 8,
+      "refDistance": 5,
+      "maxDistance": 100,
+      "rolloff": 1.6,
+      "volume": 0.8,
+      "description": "SMG shot sound.",
+      "synth": "weapon_fire_smg",
+      "asset": {
+        "file": "weapon_fire_smg.wav",
+        "sha256": "59313dc327707ace948421429cdfdd3f96b7215b49bc068952c8daa41a852307",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.18,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe weapon_fire_smg: SMG short crack + 155 Hz body); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "weapon_fire_lsg",
+      "category": "weapon",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 5,
+      "priority": 9,
+      "refDistance": 9,
+      "maxDistance": 190,
+      "rolloff": 1.3,
+      "volume": 0.9,
+      "description": "Large shotgun (LSG) shot sound.",
+      "synth": "weapon_fire_lsg",
+      "asset": {
+        "file": "weapon_fire_lsg.wav",
+        "sha256": "77a6860ecb188648676c1ddf9cf95da8edcd5f5d4373bbf982eb408be9aaef42",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.38,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe weapon_fire_lsg: heavy LSG shotgun boom with wide noise tail); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "weapon_fire_lmg",
+      "category": "weapon",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 5,
+      "priority": 9,
+      "refDistance": 10,
+      "maxDistance": 200,
+      "rolloff": 1.3,
+      "volume": 0.9,
+      "description": "LMG shot sound.",
+      "synth": "weapon_fire_lmg",
+      "asset": {
+        "file": "weapon_fire_lmg.wav",
+        "sha256": "3ce8ffb0b9728167b136595247eee96bd0a7b1aac65072361a79a377b655d15c",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.32,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe weapon_fire_lmg: LMG heavy shot with 88 Hz body and longer tail); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "weapon_fire_dmr",
+      "category": "weapon",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 4,
+      "priority": 9,
+      "refDistance": 12,
+      "maxDistance": 220,
+      "rolloff": 1.2,
+      "volume": 0.92,
+      "description": "DMR shot sound.",
+      "synth": "weapon_fire_dmr",
+      "asset": {
+        "file": "weapon_fire_dmr.wav",
+        "sha256": "2b95bf3f5121de01fa742356976e1ecde277a940898a528e371b90fa98f0e4a6",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.42,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe weapon_fire_dmr: DMR sharp crack with 80 Hz body); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "weapon_fire_sniper",
+      "category": "weapon",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 2,
+      "priority": 10,
+      "refDistance": 16,
+      "maxDistance": 300,
+      "rolloff": 1.1,
+      "volume": 0.96,
+      "description": "Sniper rifle shot sound.",
+      "synth": "weapon_fire_sniper",
+      "asset": {
+        "file": "weapon_fire_sniper.wav",
+        "sha256": "5eb67b51affa16b0233d683b35cffa437dfc4a8b94ac30e580450934d95e42e4",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.65,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe weapon_fire_sniper: sniper rifle crack with long decay and 62 Hz boom); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "weapon_switch",
+      "category": "weapon",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 2,
+      "priority": 5,
+      "refDistance": 2,
+      "maxDistance": 25,
+      "rolloff": 1.8,
+      "volume": 0.65,
+      "description": "Weapon switch mechanical sound.",
+      "synth": "weapon_switch",
+      "asset": {
+        "file": "weapon_switch.wav",
+        "sha256": "7909143fb7b3d677b17cd0f8390b53f62db469529cae3590283eb85eb735e028",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.22,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe weapon_switch: weapon switch two-stage mechanical clack); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "weapon_ads",
+      "category": "weapon",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 2,
+      "priority": 4,
+      "refDistance": 2,
+      "maxDistance": 20,
+      "rolloff": 1.8,
+      "volume": 0.5,
+      "description": "Aim-down-sights (ADS) transition sound.",
+      "synth": "weapon_ads",
+      "asset": {
+        "file": "weapon_ads.wav",
+        "sha256": "ec61df5f7a2e0704f8f5770e9b2e5acda9027ced35fc210d2e741a29c5508ef6",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.05,
+          "peak": 0.6435
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe weapon_ads: ADS sight click); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "player_footstep_alt",
+      "category": "movement",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 4,
+      "priority": 5,
+      "refDistance": 3,
+      "maxDistance": 28,
+      "rolloff": 1.8,
+      "volume": 0.5,
+      "description": "Alternate footstep variation.",
+      "synth": "player_footstep_alt",
+      "asset": {
+        "file": "player_footstep_alt.wav",
+        "sha256": "7464d36d52816b0da2c569102e6918fc0455c5d541ed74357f989dbd23214216",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.11,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe player_footstep_alt: alternate footfall low-passed noise with 66 Hz thump); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "player_sprint",
+      "category": "movement",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 3,
+      "priority": 5,
+      "refDistance": 4,
+      "maxDistance": 32,
+      "rolloff": 1.7,
+      "volume": 0.55,
+      "description": "Sprinting footstep sound.",
+      "synth": "player_sprint",
+      "asset": {
+        "file": "player_sprint.wav",
+        "sha256": "93049d517eae95daffcf0bc92d192795b6e5fa8fb95f9f17b432d99220e4f35b",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.13,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe player_sprint: heavier sprint footfall with 80 Hz thump); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "player_land",
+      "category": "movement",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 2,
+      "priority": 4,
+      "refDistance": 3,
+      "maxDistance": 25,
+      "rolloff": 1.6,
+      "volume": 0.6,
+      "description": "Landing thud after a jump or fall.",
+      "synth": "player_land",
+      "asset": {
+        "file": "player_land.wav",
+        "sha256": "25fa90f52613bc1adc116edd85c50105f17b47cedc23ea21d44efaf8369d3d6a",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.18,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe player_land: landing thump with 58 Hz body); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "headshot_marker",
+      "category": "combat",
+      "key": false,
+      "loop": false,
+      "spatial": false,
+      "maxConcurrent": 3,
+      "priority": 10,
+      "refDistance": 1,
+      "maxDistance": 2,
+      "rolloff": 0,
+      "volume": 0.85,
+      "description": "Headshot hit confirmation marker.",
+      "synth": "headshot_marker",
+      "asset": {
+        "file": "headshot_marker.wav",
+        "sha256": "0233ceaad8169e0fff7e0b2d54cbf71875ff128966698f56110093f3e5b9c3a8",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.1,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe headshot_marker: bright headshot confirmation chime (2200/3300 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "kill_confirm",
+      "category": "combat",
+      "key": false,
+      "loop": false,
+      "spatial": false,
+      "maxConcurrent": 2,
+      "priority": 10,
+      "refDistance": 1,
+      "maxDistance": 2,
+      "rolloff": 0,
+      "volume": 0.85,
+      "description": "Kill confirmation marker.",
+      "synth": "kill_confirm",
+      "asset": {
+        "file": "kill_confirm.wav",
+        "sha256": "644b910ff91376d72386486b5a4036d1002d4a526cedd7df7a79044879da286d",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.16,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe kill_confirm: kill confirmation two-tone chime (1320/1760 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "player_death",
+      "category": "combat",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 3,
+      "priority": 7,
+      "refDistance": 4,
+      "maxDistance": 40,
+      "rolloff": 1.5,
+      "volume": 0.75,
+      "description": "Player death collapse sound.",
+      "synth": "player_death",
+      "asset": {
+        "file": "player_death.wav",
+        "sha256": "b071635c5c4ace94a7e1305fcf8d6f700899b54d4568074b7dd1de15bff3b490",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.55,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe player_death: descending player death sweep (320 Hz -> 90 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bullet_impact_world",
+      "category": "combat",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 4,
+      "priority": 4,
+      "refDistance": 3,
+      "maxDistance": 40,
+      "rolloff": 1.8,
+      "volume": 0.5,
+      "description": "Bullet impact on world geometry.",
+      "synth": "bullet_impact_world",
+      "asset": {
+        "file": "bullet_impact_world.wav",
+        "sha256": "a0b24686b35666236a0c6d3baf1b73d879df6b8f529bf9d03ce547b4ba8af67d",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.09,
+          "peak": 0.7306
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe bullet_impact_world: hard surface bullet impact tick); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "bullet_impact_flesh",
+      "category": "combat",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 4,
+      "priority": 5,
+      "refDistance": 3,
+      "maxDistance": 35,
+      "rolloff": 1.8,
+      "volume": 0.6,
+      "description": "Bullet impact on a player body.",
+      "synth": "bullet_impact_flesh",
+      "asset": {
+        "file": "bullet_impact_flesh.wav",
+        "sha256": "f321e19a1ab5ad2e7d9f4d5f6e2f05ce2df235e3d1933848d4ce8d6c08808a81",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.08,
+          "peak": 0.8543
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe bullet_impact_flesh: soft body bullet impact thud); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "grenade_throw",
+      "category": "combat",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 2,
+      "priority": 5,
+      "refDistance": 3,
+      "maxDistance": 35,
+      "rolloff": 1.6,
+      "volume": 0.6,
+      "description": "Grenade throw whoosh.",
+      "synth": "grenade_throw",
+      "asset": {
+        "file": "grenade_throw.wav",
+        "sha256": "25e85d29554fc59d227a4c1f793eaeb62fa7b0702e94592909e23b52e88c48a4",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.22,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe grenade_throw: grenade throw whoosh sweep (500 Hz -> 900 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "grenade_bounce",
+      "category": "combat",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 2,
+      "priority": 4,
+      "refDistance": 2,
+      "maxDistance": 25,
+      "rolloff": 1.8,
+      "volume": 0.5,
+      "description": "Grenade bounce clink.",
+      "synth": "grenade_bounce",
+      "asset": {
+        "file": "grenade_bounce.wav",
+        "sha256": "f93b232bd53b9f915c06cc65eaf803d339b126a5f492cd134b71feac8a5f75b4",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.07,
+          "peak": 0.7627
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe grenade_bounce: grenade bounce metallic clink); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "medical_bandage_use",
+      "category": "medical",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 2,
+      "priority": 6,
+      "refDistance": 2,
+      "maxDistance": 20,
+      "rolloff": 1.7,
+      "volume": 0.7,
+      "description": "Bandage application sound.",
+      "synth": "medical_bandage_use",
+      "asset": {
+        "file": "medical_bandage_use.wav",
+        "sha256": "20f72278fed96b92fcee903e1ebd3912bf8ce646cce6f11431b4039c880321cf",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.28,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe medical_bandage_use: bandage wrap rising sweep (300 Hz -> 520 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "medical_revive",
+      "category": "medical",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 2,
+      "priority": 8,
+      "refDistance": 3,
+      "maxDistance": 30,
+      "rolloff": 1.5,
+      "volume": 0.8,
+      "description": "Revive interaction sound.",
+      "synth": "medical_revive",
+      "asset": {
+        "file": "medical_revive.wav",
+        "sha256": "07dfff331edf7cf032d14c0596d42be56922fcefaf5b3f1745d682aff5c2248f",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.4,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe medical_revive: revive ascending reassuring tones (440 Hz -> 660 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "medical_kit_place",
+      "category": "medical",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 2,
+      "priority": 6,
+      "refDistance": 3,
+      "maxDistance": 25,
+      "rolloff": 1.6,
+      "volume": 0.65,
+      "description": "Medic kit placement placeholder.",
+      "synth": "medical_kit_place",
+      "asset": {
+        "file": "medical_kit_place.wav",
+        "sha256": "f0685af8cc9ffe9de81945904d1f13aa1fd77f036c8def47882d527b88eb41fb",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.25,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe medical_kit_place: medic kit placement two-part click); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "player_downed",
+      "category": "medical",
+      "key": false,
+      "loop": false,
+      "spatial": false,
+      "maxConcurrent": 2,
+      "priority": 9,
+      "refDistance": 1,
+      "maxDistance": 2,
+      "rolloff": 0,
+      "volume": 0.8,
+      "description": "Local player downed warning placeholder.",
+      "synth": "player_downed",
+      "asset": {
+        "file": "player_downed.wav",
+        "sha256": "706e41a5571d1b5aac0ddf4b8ed6426a87acb8a006b8dc13197c5e52fe660b67",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.45,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe player_downed: downed warning descending tones (330 Hz -> 220 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "part_damaged",
+      "category": "destruction",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 4,
+      "priority": 5,
+      "refDistance": 4,
+      "maxDistance": 60,
+      "rolloff": 1.5,
+      "volume": 0.65,
+      "description": "Destructible part damaged impact.",
+      "synth": "part_damaged",
+      "asset": {
+        "file": "part_damaged.wav",
+        "sha256": "cd94005d81a0e84aa566f92a73c72b6753e98067160e5163cdf2316e3f9d9d7b",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.1,
+          "peak": 0.8732
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe part_damaged: destructible part damaged impact); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "part_destroyed",
+      "category": "destruction",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 4,
+      "priority": 7,
+      "refDistance": 5,
+      "maxDistance": 80,
+      "rolloff": 1.4,
+      "volume": 0.8,
+      "description": "Destructible part destroyed crack.",
+      "synth": "part_destroyed",
+      "asset": {
+        "file": "part_destroyed.wav",
+        "sha256": "6f30c042c811f4a205d55cbdda9f52550477964daa870dbddf1325694f616420",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.28,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe part_destroyed: destructible part destroyed crack and thud); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "structure_collapsed",
+      "category": "destruction",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 3,
+      "priority": 9,
+      "refDistance": 10,
+      "maxDistance": 200,
+      "rolloff": 1.2,
+      "volume": 0.95,
+      "description": "Building collapse rumble.",
+      "synth": "structure_collapsed",
+      "asset": {
+        "file": "structure_collapsed.wav",
+        "sha256": "c6b2bd154990b00ef7b05fbc646cebbda1ae69632565883647ad4b565c901395",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 1.4,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe structure_collapsed: building collapse low rumble with crackling debris); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "rubble_debris",
+      "category": "destruction",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 3,
+      "priority": 6,
+      "refDistance": 5,
+      "maxDistance": 70,
+      "rolloff": 1.5,
+      "volume": 0.7,
+      "description": "Rubble and debris scattering.",
+      "synth": "rubble_debris",
+      "asset": {
+        "file": "rubble_debris.wav",
+        "sha256": "8218da0652a67b2da553dc3b1afc5b0063f12d830eedc91c6b3b309cfba6c699",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 1,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe rubble_debris: scattering rubble granular noise); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vehicle_engine_heli",
+      "category": "vehicle",
+      "key": false,
+      "loop": true,
+      "spatial": true,
+      "maxConcurrent": 2,
+      "priority": 5,
+      "refDistance": 12,
+      "maxDistance": 220,
+      "rolloff": 1.3,
+      "volume": 0.65,
+      "description": "Looping helicopter rotor/engine bed.",
+      "synth": "vehicle_engine_heli",
+      "asset": {
+        "file": "vehicle_engine_heli.wav",
+        "sha256": "a68ce6ee8a02dc6834c2d89905df8827f89a4a8ee85cfa8902bb96b005ae8ba0",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 1,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe vehicle_engine_heli: seamless helicopter rotor loop with 18 Hz blade modulation); no external samples"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vehicle_horn",
+      "category": "vehicle",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 2,
+      "priority": 6,
+      "refDistance": 6,
+      "maxDistance": 100,
+      "rolloff": 1.4,
+      "volume": 0.75,
+      "description": "Vehicle horn.",
+      "synth": "vehicle_horn",
+      "asset": {
+        "file": "vehicle_horn.wav",
+        "sha256": "5e2ce9b0dcc92885876a5095d84fd9c62ced8f6e94afd951eb5838ef16828fd8",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.55,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe vehicle_horn: dual-tone vehicle horn (280/350 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vehicle_collision",
+      "category": "vehicle",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 3,
+      "priority": 6,
+      "refDistance": 5,
+      "maxDistance": 80,
+      "rolloff": 1.5,
+      "volume": 0.8,
+      "description": "Vehicle collision impact.",
+      "synth": "vehicle_collision",
+      "asset": {
+        "file": "vehicle_collision.wav",
+        "sha256": "1ba9bbb79587fe3108ce9f3f8612f9b0ccc10784dde0b211601cdc76e28859ee",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.3,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe vehicle_collision: vehicle collision crunch with 65 Hz thump); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "vehicle_weapon",
+      "category": "vehicle",
+      "key": false,
+      "loop": false,
+      "spatial": true,
+      "maxConcurrent": 4,
+      "priority": 8,
+      "refDistance": 10,
+      "maxDistance": 200,
+      "rolloff": 1.3,
+      "volume": 0.85,
+      "description": "Vehicle mounted weapon placeholder.",
+      "synth": "vehicle_weapon",
+      "asset": {
+        "file": "vehicle_weapon.wav",
+        "sha256": "93d4c38acb1c3f9d4290bd9ecf5373f6c7d50b0dcac24adf80a33036ea3bb1a0",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.22,
+          "peak": 0.8901
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe vehicle_weapon: vehicle mounted weapon shot); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ui_countdown",
+      "category": "ui",
+      "key": false,
+      "loop": false,
+      "spatial": false,
+      "maxConcurrent": 2,
+      "priority": 8,
+      "refDistance": 1,
+      "maxDistance": 2,
+      "rolloff": 0,
+      "volume": 0.75,
+      "description": "Countdown tick for respawn or match start.",
+      "synth": "ui_countdown",
+      "asset": {
+        "file": "ui_countdown.wav",
+        "sha256": "b2492144bd93bd1786ad0a8b00bae2f31a57e4b0d0269af171963bf8130662d1",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.12,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe ui_countdown: countdown tick tone (880 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ui_announce",
+      "category": "ui",
+      "key": false,
+      "loop": false,
+      "spatial": false,
+      "maxConcurrent": 2,
+      "priority": 8,
+      "refDistance": 1,
+      "maxDistance": 2,
+      "rolloff": 0,
+      "volume": 0.75,
+      "description": "Match broadcast / announcement tone.",
+      "synth": "ui_announce",
+      "asset": {
+        "file": "ui_announce.wav",
+        "sha256": "82cddf3c5498156209754d3d94ead6b679c74d53db530aa67effad8bcf79bca9",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.35,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe ui_announce: announcement chime (523/659 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ui_capture",
+      "category": "ui",
+      "key": false,
+      "loop": false,
+      "spatial": false,
+      "maxConcurrent": 2,
+      "priority": 8,
+      "refDistance": 1,
+      "maxDistance": 2,
+      "rolloff": 0,
+      "volume": 0.8,
+      "description": "Control point captured announcement.",
+      "synth": "ui_capture",
+      "asset": {
+        "file": "ui_capture.wav",
+        "sha256": "3887fef1d652f35f37b9340c9eef319a4ff1e3f72e425579e525f5039f0a6660",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.45,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe ui_capture: control point captured chime (440/660 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ui_score",
+      "category": "ui",
+      "key": false,
+      "loop": false,
+      "spatial": false,
+      "maxConcurrent": 2,
+      "priority": 8,
+      "refDistance": 1,
+      "maxDistance": 2,
+      "rolloff": 0,
+      "volume": 0.8,
+      "description": "Score / kill confirm chime.",
+      "synth": "ui_score",
+      "asset": {
+        "file": "ui_score.wav",
+        "sha256": "48aaa3840a15fe8d048847be1c5ff11f836c48e00d0183d567f410f98eb41df9",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.2,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe ui_score: score chime (988/1319 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ui_match_end",
+      "category": "ui",
+      "key": false,
+      "loop": false,
+      "spatial": false,
+      "maxConcurrent": 2,
+      "priority": 9,
+      "refDistance": 1,
+      "maxDistance": 2,
+      "rolloff": 0,
+      "volume": 0.85,
+      "description": "Match ended result sting.",
+      "synth": "ui_match_end",
+      "asset": {
+        "file": "ui_match_end.wav",
+        "sha256": "1619b34527778b68547edfdece74ad6e32887171127b6f8f304caecf920ddacf",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.6,
+          "peak": 0.8912
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic DSP synthesis (recipe ui_match_end: match ended result chime (392/523 Hz)); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "normalize_peak",
+            "summary": "peak normalized to -1.0 dBFS"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
     }
   ]
 }

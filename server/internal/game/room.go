@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
+	"github.com/devcxl/battlebit/server/internal/classes"
 	"github.com/devcxl/battlebit/server/internal/destruction"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
@@ -45,7 +46,7 @@ type botState struct {
 	seq      uint32
 }
 
-func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
+func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
 	sim, err := simroom.New(simroom.Config{
 		Name:            name,
 		Seed:            seed,
@@ -55,6 +56,7 @@ func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, ru
 		Rules:           rulesCfg,
 		DestructionPath: destructionPath,
 		Destruction:     destructionCfg,
+		ClassesPath:     classesPath,
 		Placeholders:    placeholders,
 		Input:           inputLimits,
 		AOI:             aoiCfg,
@@ -205,26 +207,40 @@ func (r *Room) dispatch(frames []simroom.Outbound) {
 	}
 }
 
-// reserve adds a session if capacity allows: it allocates a stable entity slot
-// from the simulation and reserves the room member without broadcasting
-// PlayerJoined. Callers must hold the pool lock so capacity and queue decisions
-// are atomic.
-func (r *Room) reserve(s *Session) bool {
+// reserve adds a session if capacity allows: it validates/allocates a stable
+// entity slot from the simulation and reserves the room member without
+// broadcasting PlayerJoined. Callers must hold the pool lock so capacity and
+// queue decisions are atomic. A loadout validation error is returned separately
+// from capacity failures (ok=false, err!=nil).
+func (r *Room) reserve(s *Session, loadout classes.Loadout, hasLoadout bool) (bool, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.closed || len(r.members) >= r.maxPlayers {
-		return false
+	if hasLoadout {
+		if err := r.sim.ValidateLoadout(loadout); err != nil {
+			return false, err
+		}
 	}
-	id, err := r.sim.Join()
+	if r.closed || len(r.members) >= r.maxPlayers {
+		return false, nil
+	}
+	var (
+		id  uint32
+		err error
+	)
+	if hasLoadout {
+		id, err = r.sim.JoinWithLoadout(loadout)
+	} else {
+		id, err = r.sim.Join()
+	}
 	if err != nil {
-		return false
+		return false, err
 	}
 	s.playerID.Store(id)
 	r.members[id] = s
 	r.joined[id] = false
 	r.emptySince = time.Time{}
 	r.ensureStartedLocked()
-	return true
+	return true, nil
 }
 
 func (r *Room) hasSpace() bool {
@@ -299,6 +315,10 @@ func (r *Room) ackSnapshot(playerID, tick uint32, keyframeRequest bool) {
 
 func (r *Room) requestRespawn(playerID uint32, spawnID string) error {
 	return r.sim.RequestRespawn(playerID, spawnID)
+}
+
+func (r *Room) requestLoadout(playerID uint32, req classes.Loadout) error {
+	return r.sim.RequestLoadout(playerID, req)
 }
 
 func (r *Room) requestVehicleCommand(playerID uint32, cmd protocol.VehicleCommand) error {

@@ -1,7 +1,10 @@
 {
   "formatVersion": 1,
-  "comment": "设计参数基线（T13 试作武器）；数值可调，供 T18 扩展到 47 把武器。",
-  "defaultLoadout": ["trial_rifle", "trial_pistol"],
+  "comment": "设计参数基线：保留 T13 试作武器（trial_rifle/trial_pistol）用于兼容，并补充 T36 47 把武器 id 的类别与可区分占位数值；T17 兵种池按类别划分，T18 可继续校准数值。",
+  "defaultLoadout": [
+    "trial_rifle",
+    "trial_pistol"
+  ],
   "weapons": [
     {
       "id": "trial_rifle",
@@ -21,15 +24,33 @@
       "lifetime": 1.5,
       "maxRange": 400,
       "gravity": 0,
-      "spread": { "hip": 0.01, "ads": 0.004 },
-      "recoil": { "pitch": 0.012, "yaw": 0.006 },
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
       "falloff": [
-        { "distance": 0, "multiplier": 1.0 },
-        { "distance": 40, "multiplier": 1.0 },
-        { "distance": 120, "multiplier": 0.6 },
-        { "distance": 250, "multiplier": 0.45 }
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 40,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 120,
+          "multiplier": 0.6
+        },
+        {
+          "distance": 250,
+          "multiplier": 0.45
+        }
       ]
     },
     {
@@ -50,14 +71,2210 @@
       "lifetime": 1.0,
       "maxRange": 200,
       "gravity": 0,
-      "spread": { "hip": 0.015, "ads": 0.006 },
-      "recoil": { "pitch": 0.02, "yaw": 0.008 },
+      "spread": {
+        "hip": 0.015,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
       "armorDamageMultiplier": 1.0,
       "headshotMultiplier": 1.5,
       "falloff": [
-        { "distance": 0, "multiplier": 1.0 },
-        { "distance": 20, "multiplier": 1.0 },
-        { "distance": 60, "multiplier": 0.65 }
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        }
+      ]
+    },
+    {
+      "id": "acr",
+      "numericId": 100,
+      "name": "ACR",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "ak15",
+      "numericId": 101,
+      "name": "AK15",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "ak5c",
+      "numericId": 102,
+      "name": "AK5C",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "ak74",
+      "numericId": 103,
+      "name": "AK74",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "aug_a3",
+      "numericId": 104,
+      "name": "AUG A3",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "f2000",
+      "numericId": 105,
+      "name": "F2000",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "fal",
+      "numericId": 106,
+      "name": "FAL",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "famas",
+      "numericId": 107,
+      "name": "FAMAS",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "g36c",
+      "numericId": 108,
+      "name": "G36C",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "hk419",
+      "numericId": 109,
+      "name": "HK419",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "m4a1",
+      "numericId": 110,
+      "name": "M4A1",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "scar_h",
+      "numericId": 111,
+      "name": "SCAR-H",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "sg550",
+      "numericId": 112,
+      "name": "SG550",
+      "category": "ar",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.2,
+      "adsTime": 0.24,
+      "switchTime": 0.35,
+      "muzzleVelocity": 750,
+      "lifetime": 1.5,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "as_val",
+      "numericId": 113,
+      "name": "AS Val",
+      "category": "carbine",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 27,
+      "fireRate": 11.5,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.0,
+      "adsTime": 0.21,
+      "switchTime": 0.32,
+      "muzzleVelocity": 720,
+      "lifetime": 1.4,
+      "maxRange": 350,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.011,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 40,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 120,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 250,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "scorpion_evo",
+      "numericId": 114,
+      "name": "Scorpion EVO",
+      "category": "carbine",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 27,
+      "fireRate": 11.5,
+      "magazineSize": 30,
+      "reserveAmmo": 120,
+      "reloadTime": 2.0,
+      "adsTime": 0.21,
+      "switchTime": 0.32,
+      "muzzleVelocity": 720,
+      "lifetime": 1.4,
+      "maxRange": 350,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.01,
+        "ads": 0.004
+      },
+      "recoil": {
+        "pitch": 0.011,
+        "yaw": 0.006
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 40,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 120,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 250,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "groza",
+      "numericId": 115,
+      "name": "Groza",
+      "category": "pdw",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 25,
+      "fireRate": 12.5,
+      "magazineSize": 30,
+      "reserveAmmo": 150,
+      "reloadTime": 1.9,
+      "adsTime": 0.18,
+      "switchTime": 0.28,
+      "muzzleVelocity": 500,
+      "lifetime": 1.0,
+      "maxRange": 220,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.013,
+        "ads": 0.005
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.007
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 25,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 80,
+          "multiplier": 0.6
+        },
+        {
+          "distance": 160,
+          "multiplier": 0.4
+        }
+      ]
+    },
+    {
+      "id": "honey_badger",
+      "numericId": 116,
+      "name": "Honey Badger",
+      "category": "pdw",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 25,
+      "fireRate": 12.5,
+      "magazineSize": 30,
+      "reserveAmmo": 150,
+      "reloadTime": 1.9,
+      "adsTime": 0.18,
+      "switchTime": 0.28,
+      "muzzleVelocity": 500,
+      "lifetime": 1.0,
+      "maxRange": 220,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.013,
+        "ads": 0.005
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.007
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 25,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 80,
+          "multiplier": 0.6
+        },
+        {
+          "distance": 160,
+          "multiplier": 0.4
+        }
+      ]
+    },
+    {
+      "id": "p90",
+      "numericId": 117,
+      "name": "P90",
+      "category": "pdw",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 25,
+      "fireRate": 12.5,
+      "magazineSize": 30,
+      "reserveAmmo": 150,
+      "reloadTime": 1.9,
+      "adsTime": 0.18,
+      "switchTime": 0.28,
+      "muzzleVelocity": 500,
+      "lifetime": 1.0,
+      "maxRange": 220,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.013,
+        "ads": 0.005
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.007
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 25,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 80,
+          "multiplier": 0.6
+        },
+        {
+          "distance": 160,
+          "multiplier": 0.4
+        }
+      ]
+    },
+    {
+      "id": "kriss_vector",
+      "numericId": 118,
+      "name": "Kriss Vector",
+      "category": "smg",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 25,
+      "fireRate": 13.0,
+      "magazineSize": 25,
+      "reserveAmmo": 125,
+      "reloadTime": 1.9,
+      "adsTime": 0.17,
+      "switchTime": 0.26,
+      "muzzleVelocity": 420,
+      "lifetime": 0.9,
+      "maxRange": 180,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.014,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.007
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.2,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 120,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "mp5",
+      "numericId": 119,
+      "name": "MP5",
+      "category": "smg",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 25,
+      "fireRate": 13.0,
+      "magazineSize": 25,
+      "reserveAmmo": 125,
+      "reloadTime": 1.9,
+      "adsTime": 0.17,
+      "switchTime": 0.26,
+      "muzzleVelocity": 420,
+      "lifetime": 0.9,
+      "maxRange": 180,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.014,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.007
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.2,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 120,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "mp7",
+      "numericId": 120,
+      "name": "MP7",
+      "category": "smg",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 25,
+      "fireRate": 13.0,
+      "magazineSize": 25,
+      "reserveAmmo": 125,
+      "reloadTime": 1.9,
+      "adsTime": 0.17,
+      "switchTime": 0.26,
+      "muzzleVelocity": 420,
+      "lifetime": 0.9,
+      "maxRange": 180,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.014,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.007
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.2,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 120,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "pp19",
+      "numericId": 121,
+      "name": "PP19",
+      "category": "smg",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 25,
+      "fireRate": 13.0,
+      "magazineSize": 25,
+      "reserveAmmo": 125,
+      "reloadTime": 1.9,
+      "adsTime": 0.17,
+      "switchTime": 0.26,
+      "muzzleVelocity": 420,
+      "lifetime": 0.9,
+      "maxRange": 180,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.014,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.007
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.2,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 120,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "pp2000",
+      "numericId": 122,
+      "name": "PP2000",
+      "category": "smg",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 25,
+      "fireRate": 13.0,
+      "magazineSize": 25,
+      "reserveAmmo": 125,
+      "reloadTime": 1.9,
+      "adsTime": 0.17,
+      "switchTime": 0.26,
+      "muzzleVelocity": 420,
+      "lifetime": 0.9,
+      "maxRange": 180,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.014,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.007
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.2,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 120,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "ump45",
+      "numericId": 123,
+      "name": "UMP-45",
+      "category": "smg",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 25,
+      "fireRate": 13.0,
+      "magazineSize": 25,
+      "reserveAmmo": 125,
+      "reloadTime": 1.9,
+      "adsTime": 0.17,
+      "switchTime": 0.26,
+      "muzzleVelocity": 420,
+      "lifetime": 0.9,
+      "maxRange": 180,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.014,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.012,
+        "yaw": 0.007
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.2,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 120,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "l86a1",
+      "numericId": 124,
+      "name": "L86A1",
+      "category": "lsg",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 45,
+      "reserveAmmo": 180,
+      "reloadTime": 2.8,
+      "adsTime": 0.3,
+      "switchTime": 0.45,
+      "muzzleVelocity": 760,
+      "lifetime": 1.6,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.018,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.016,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "mg36",
+      "numericId": 125,
+      "name": "MG36",
+      "category": "lsg",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 11.0,
+      "magazineSize": 45,
+      "reserveAmmo": 180,
+      "reloadTime": 2.8,
+      "adsTime": 0.3,
+      "switchTime": 0.45,
+      "muzzleVelocity": 760,
+      "lifetime": 1.6,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.018,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.016,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "m249",
+      "numericId": 126,
+      "name": "M249",
+      "category": "lmg",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 12.0,
+      "magazineSize": 100,
+      "reserveAmmo": 300,
+      "reloadTime": 4.2,
+      "adsTime": 0.36,
+      "switchTime": 0.55,
+      "muzzleVelocity": 800,
+      "lifetime": 1.6,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.022,
+        "ads": 0.007
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.01
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "ultimax_100",
+      "numericId": 127,
+      "name": "Ultimax 100",
+      "category": "lmg",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 30,
+      "fireRate": 12.0,
+      "magazineSize": 100,
+      "reserveAmmo": 300,
+      "reloadTime": 4.2,
+      "adsTime": 0.36,
+      "switchTime": 0.55,
+      "muzzleVelocity": 800,
+      "lifetime": 1.6,
+      "maxRange": 400,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.022,
+        "ads": 0.007
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.01
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 50,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 0.65
+        },
+        {
+          "distance": 300,
+          "multiplier": 0.45
+        }
+      ]
+    },
+    {
+      "id": "g3",
+      "numericId": 128,
+      "name": "G3",
+      "category": "dmr",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 48,
+      "fireRate": 4.5,
+      "magazineSize": 15,
+      "reserveAmmo": 90,
+      "reloadTime": 2.6,
+      "adsTime": 0.3,
+      "switchTime": 0.42,
+      "muzzleVelocity": 900,
+      "lifetime": 2.0,
+      "maxRange": 600,
+      "gravity": 0.25,
+      "spread": {
+        "hip": 0.02,
+        "ads": 0.003
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 400,
+          "multiplier": 0.9
+        },
+        {
+          "distance": 600,
+          "multiplier": 0.8
+        }
+      ]
+    },
+    {
+      "id": "m110",
+      "numericId": 129,
+      "name": "M110",
+      "category": "dmr",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 48,
+      "fireRate": 4.5,
+      "magazineSize": 15,
+      "reserveAmmo": 90,
+      "reloadTime": 2.6,
+      "adsTime": 0.3,
+      "switchTime": 0.42,
+      "muzzleVelocity": 900,
+      "lifetime": 2.0,
+      "maxRange": 600,
+      "gravity": 0.25,
+      "spread": {
+        "hip": 0.02,
+        "ads": 0.003
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 400,
+          "multiplier": 0.9
+        },
+        {
+          "distance": 600,
+          "multiplier": 0.8
+        }
+      ]
+    },
+    {
+      "id": "mk14_ebr",
+      "numericId": 130,
+      "name": "MK14 EBR",
+      "category": "dmr",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 48,
+      "fireRate": 4.5,
+      "magazineSize": 15,
+      "reserveAmmo": 90,
+      "reloadTime": 2.6,
+      "adsTime": 0.3,
+      "switchTime": 0.42,
+      "muzzleVelocity": 900,
+      "lifetime": 2.0,
+      "maxRange": 600,
+      "gravity": 0.25,
+      "spread": {
+        "hip": 0.02,
+        "ads": 0.003
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 400,
+          "multiplier": 0.9
+        },
+        {
+          "distance": 600,
+          "multiplier": 0.8
+        }
+      ]
+    },
+    {
+      "id": "mk20",
+      "numericId": 131,
+      "name": "MK20",
+      "category": "dmr",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 48,
+      "fireRate": 4.5,
+      "magazineSize": 15,
+      "reserveAmmo": 90,
+      "reloadTime": 2.6,
+      "adsTime": 0.3,
+      "switchTime": 0.42,
+      "muzzleVelocity": 900,
+      "lifetime": 2.0,
+      "maxRange": 600,
+      "gravity": 0.25,
+      "spread": {
+        "hip": 0.02,
+        "ads": 0.003
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 400,
+          "multiplier": 0.9
+        },
+        {
+          "distance": 600,
+          "multiplier": 0.8
+        }
+      ]
+    },
+    {
+      "id": "svd",
+      "numericId": 132,
+      "name": "SVD",
+      "category": "dmr",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 48,
+      "fireRate": 4.5,
+      "magazineSize": 15,
+      "reserveAmmo": 90,
+      "reloadTime": 2.6,
+      "adsTime": 0.3,
+      "switchTime": 0.42,
+      "muzzleVelocity": 900,
+      "lifetime": 2.0,
+      "maxRange": 600,
+      "gravity": 0.25,
+      "spread": {
+        "hip": 0.02,
+        "ads": 0.003
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 150,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 400,
+          "multiplier": 0.9
+        },
+        {
+          "distance": 600,
+          "multiplier": 0.8
+        }
+      ]
+    },
+    {
+      "id": "l96",
+      "numericId": 133,
+      "name": "L96",
+      "category": "sniper",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 70,
+      "fireRate": 0.8,
+      "magazineSize": 7,
+      "reserveAmmo": 42,
+      "reloadTime": 3.4,
+      "adsTime": 0.34,
+      "switchTime": 0.5,
+      "muzzleVelocity": 1400,
+      "lifetime": 2.5,
+      "maxRange": 900,
+      "gravity": 0.4,
+      "spread": {
+        "hip": 0.04,
+        "ads": 0.001
+      },
+      "recoil": {
+        "pitch": 0.03,
+        "yaw": 0.01
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.9,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 300,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 600,
+          "multiplier": 1.1
+        },
+        {
+          "distance": 900,
+          "multiplier": 1.2
+        }
+      ]
+    },
+    {
+      "id": "m200",
+      "numericId": 134,
+      "name": "M200",
+      "category": "sniper",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 70,
+      "fireRate": 0.8,
+      "magazineSize": 7,
+      "reserveAmmo": 42,
+      "reloadTime": 3.4,
+      "adsTime": 0.34,
+      "switchTime": 0.5,
+      "muzzleVelocity": 1400,
+      "lifetime": 2.5,
+      "maxRange": 900,
+      "gravity": 0.4,
+      "spread": {
+        "hip": 0.04,
+        "ads": 0.001
+      },
+      "recoil": {
+        "pitch": 0.03,
+        "yaw": 0.01
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.9,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 300,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 600,
+          "multiplier": 1.1
+        },
+        {
+          "distance": 900,
+          "multiplier": 1.2
+        }
+      ]
+    },
+    {
+      "id": "msr",
+      "numericId": 135,
+      "name": "MSR",
+      "category": "sniper",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 70,
+      "fireRate": 0.8,
+      "magazineSize": 7,
+      "reserveAmmo": 42,
+      "reloadTime": 3.4,
+      "adsTime": 0.34,
+      "switchTime": 0.5,
+      "muzzleVelocity": 1400,
+      "lifetime": 2.5,
+      "maxRange": 900,
+      "gravity": 0.4,
+      "spread": {
+        "hip": 0.04,
+        "ads": 0.001
+      },
+      "recoil": {
+        "pitch": 0.03,
+        "yaw": 0.01
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.9,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 300,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 600,
+          "multiplier": 1.1
+        },
+        {
+          "distance": 900,
+          "multiplier": 1.2
+        }
+      ]
+    },
+    {
+      "id": "r700",
+      "numericId": 136,
+      "name": "R700",
+      "category": "sniper",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 70,
+      "fireRate": 0.8,
+      "magazineSize": 7,
+      "reserveAmmo": 42,
+      "reloadTime": 3.4,
+      "adsTime": 0.34,
+      "switchTime": 0.5,
+      "muzzleVelocity": 1400,
+      "lifetime": 2.5,
+      "maxRange": 900,
+      "gravity": 0.4,
+      "spread": {
+        "hip": 0.04,
+        "ads": 0.001
+      },
+      "recoil": {
+        "pitch": 0.03,
+        "yaw": 0.01
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.9,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 300,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 600,
+          "multiplier": 1.1
+        },
+        {
+          "distance": 900,
+          "multiplier": 1.2
+        }
+      ]
+    },
+    {
+      "id": "rem700",
+      "numericId": 137,
+      "name": "REM700",
+      "category": "sniper",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 70,
+      "fireRate": 0.8,
+      "magazineSize": 7,
+      "reserveAmmo": 42,
+      "reloadTime": 3.4,
+      "adsTime": 0.34,
+      "switchTime": 0.5,
+      "muzzleVelocity": 1400,
+      "lifetime": 2.5,
+      "maxRange": 900,
+      "gravity": 0.4,
+      "spread": {
+        "hip": 0.04,
+        "ads": 0.001
+      },
+      "recoil": {
+        "pitch": 0.03,
+        "yaw": 0.01
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.9,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 300,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 600,
+          "multiplier": 1.1
+        },
+        {
+          "distance": 900,
+          "multiplier": 1.2
+        }
+      ]
+    },
+    {
+      "id": "ssg69",
+      "numericId": 138,
+      "name": "SSG 69",
+      "category": "sniper",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 70,
+      "fireRate": 0.8,
+      "magazineSize": 7,
+      "reserveAmmo": 42,
+      "reloadTime": 3.4,
+      "adsTime": 0.34,
+      "switchTime": 0.5,
+      "muzzleVelocity": 1400,
+      "lifetime": 2.5,
+      "maxRange": 900,
+      "gravity": 0.4,
+      "spread": {
+        "hip": 0.04,
+        "ads": 0.001
+      },
+      "recoil": {
+        "pitch": 0.03,
+        "yaw": 0.01
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.9,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 300,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 600,
+          "multiplier": 1.1
+        },
+        {
+          "distance": 900,
+          "multiplier": 1.2
+        }
+      ]
+    },
+    {
+      "id": "sv98",
+      "numericId": 139,
+      "name": "SV-98",
+      "category": "sniper",
+      "slot": "primary",
+      "audioSlot": "weapon_fire_rifle",
+      "damage": 70,
+      "fireRate": 0.8,
+      "magazineSize": 7,
+      "reserveAmmo": 42,
+      "reloadTime": 3.4,
+      "adsTime": 0.34,
+      "switchTime": 0.5,
+      "muzzleVelocity": 1400,
+      "lifetime": 2.5,
+      "maxRange": 900,
+      "gravity": 0.4,
+      "spread": {
+        "hip": 0.04,
+        "ads": 0.001
+      },
+      "recoil": {
+        "pitch": 0.03,
+        "yaw": 0.01
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.9,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 300,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 600,
+          "multiplier": 1.1
+        },
+        {
+          "distance": 900,
+          "multiplier": 1.2
+        }
+      ]
+    },
+    {
+      "id": "desert_eagle",
+      "numericId": 140,
+      "name": "Desert Eagle",
+      "category": "pistol",
+      "slot": "secondary",
+      "audioSlot": "weapon_fire_pistol",
+      "damage": 28,
+      "fireRate": 6.0,
+      "magazineSize": 15,
+      "reserveAmmo": 60,
+      "reloadTime": 1.2,
+      "adsTime": 0.12,
+      "switchTime": 0.25,
+      "muzzleVelocity": 420,
+      "lifetime": 1.0,
+      "maxRange": 200,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.015,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        }
+      ]
+    },
+    {
+      "id": "glock18",
+      "numericId": 141,
+      "name": "Glock 18",
+      "category": "pistol",
+      "slot": "secondary",
+      "audioSlot": "weapon_fire_pistol",
+      "damage": 28,
+      "fireRate": 6.0,
+      "magazineSize": 15,
+      "reserveAmmo": 60,
+      "reloadTime": 1.2,
+      "adsTime": 0.12,
+      "switchTime": 0.25,
+      "muzzleVelocity": 420,
+      "lifetime": 1.0,
+      "maxRange": 200,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.015,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        }
+      ]
+    },
+    {
+      "id": "m9",
+      "numericId": 142,
+      "name": "M9",
+      "category": "pistol",
+      "slot": "secondary",
+      "audioSlot": "weapon_fire_pistol",
+      "damage": 28,
+      "fireRate": 6.0,
+      "magazineSize": 15,
+      "reserveAmmo": 60,
+      "reloadTime": 1.2,
+      "adsTime": 0.12,
+      "switchTime": 0.25,
+      "muzzleVelocity": 420,
+      "lifetime": 1.0,
+      "maxRange": 200,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.015,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        }
+      ]
+    },
+    {
+      "id": "mp443",
+      "numericId": 143,
+      "name": "MP 443",
+      "category": "pistol",
+      "slot": "secondary",
+      "audioSlot": "weapon_fire_pistol",
+      "damage": 28,
+      "fireRate": 6.0,
+      "magazineSize": 15,
+      "reserveAmmo": 60,
+      "reloadTime": 1.2,
+      "adsTime": 0.12,
+      "switchTime": 0.25,
+      "muzzleVelocity": 420,
+      "lifetime": 1.0,
+      "maxRange": 200,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.015,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        }
+      ]
+    },
+    {
+      "id": "rsh12",
+      "numericId": 144,
+      "name": "Rsh12",
+      "category": "pistol",
+      "slot": "secondary",
+      "audioSlot": "weapon_fire_pistol",
+      "damage": 28,
+      "fireRate": 6.0,
+      "magazineSize": 15,
+      "reserveAmmo": 60,
+      "reloadTime": 1.2,
+      "adsTime": 0.12,
+      "switchTime": 0.25,
+      "muzzleVelocity": 420,
+      "lifetime": 1.0,
+      "maxRange": 200,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.015,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        }
+      ]
+    },
+    {
+      "id": "unica",
+      "numericId": 145,
+      "name": "Unica",
+      "category": "pistol",
+      "slot": "secondary",
+      "audioSlot": "weapon_fire_pistol",
+      "damage": 28,
+      "fireRate": 6.0,
+      "magazineSize": 15,
+      "reserveAmmo": 60,
+      "reloadTime": 1.2,
+      "adsTime": 0.12,
+      "switchTime": 0.25,
+      "muzzleVelocity": 420,
+      "lifetime": 1.0,
+      "maxRange": 200,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.015,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        }
+      ]
+    },
+    {
+      "id": "usp",
+      "numericId": 146,
+      "name": "USP",
+      "category": "pistol",
+      "slot": "secondary",
+      "audioSlot": "weapon_fire_pistol",
+      "damage": 28,
+      "fireRate": 6.0,
+      "magazineSize": 15,
+      "reserveAmmo": 60,
+      "reloadTime": 1.2,
+      "adsTime": 0.12,
+      "switchTime": 0.25,
+      "muzzleVelocity": 420,
+      "lifetime": 1.0,
+      "maxRange": 200,
+      "gravity": 0,
+      "spread": {
+        "hip": 0.015,
+        "ads": 0.006
+      },
+      "recoil": {
+        "pitch": 0.02,
+        "yaw": 0.008
+      },
+      "armorDamageMultiplier": 1.0,
+      "headshotMultiplier": 1.5,
+      "falloff": [
+        {
+          "distance": 0,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 20,
+          "multiplier": 1.0
+        },
+        {
+          "distance": 60,
+          "multiplier": 0.65
+        }
       ]
     }
   ]

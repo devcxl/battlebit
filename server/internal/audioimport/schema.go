@@ -28,12 +28,14 @@ const (
 )
 
 const (
-	CategoryUI       = "ui"
-	CategoryWeapon   = "weapon"
-	CategoryMovement = "movement"
-	CategoryCombat   = "combat"
-	CategoryVehicle  = "vehicle"
-	CategoryAmbient  = "ambient"
+	CategoryUI          = "ui"
+	CategoryWeapon      = "weapon"
+	CategoryMovement    = "movement"
+	CategoryCombat      = "combat"
+	CategoryVehicle     = "vehicle"
+	CategoryAmbient     = "ambient"
+	CategoryDestruction = "destruction"
+	CategoryMedical     = "medical"
 )
 
 const riskNotice = "Converted-original audio reduces similarity but does not guarantee non-infringement; raw game audio and extraction tools are never committed or distributed. Legal review is required before public release or commercialization (ADR-9)."

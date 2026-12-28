@@ -4,7 +4,14 @@ import { GameSession } from '../net/game-client';
 import { getWeaponByNumericId } from '../combat/weapons';
 import { BattleHud } from './BattleHud';
 import { VehicleHud } from './VehicleHud';
+import { LoadoutPanel } from './LoadoutPanel';
 import { useThrottledSessionDebug } from './use-throttled-debug';
+import {
+  classShortLabel,
+  defaultLoadoutForClass,
+  loadoutReasonLabel,
+  loadSavedLoadout,
+} from '../classes/loadout';
 
 function fmt(v: number | undefined | null): string {
   if (v === undefined || v === null || !Number.isFinite(v)) return '—';
@@ -58,7 +65,8 @@ export function NetPanel({
       return;
     }
     setBusy(true);
-    const nextSession = new GameSession({ token });
+    const loadout = loadSavedLoadout() ?? defaultLoadoutForClass('assault');
+    const nextSession = new GameSession({ token, loadout });
     sessionRef.current = nextSession;
     setSession(nextSession);
     onSessionChangeRef.current?.(nextSession);
@@ -104,6 +112,13 @@ export function NetPanel({
         <p className="muted">登录后可加入房间，WASD 移动 · Shift 冲刺 · Space 跳跃。</p>
       ) : (
         <>
+          <LoadoutPanel
+            compact
+            heading={joined ? '兵种与配装（重生前可更改）' : '兵种与配装（进入服务器前选择）'}
+            onChange={(loadout) => {
+              if (joined) sessionRef.current?.sendLoadout(loadout);
+            }}
+          />
           <div className="net-actions">
             {!joined ? (
               <button
@@ -196,6 +211,19 @@ export function NetPanel({
               {debug?.corrections ?? 0} 次（最近 {fmt(debug?.lastCorrection)} m） ·{' '}
               {debug?.entities ?? 0} 个实体
             </dd>
+            <dt>兵种 / 配装</dt>
+            <dd data-testid="net-loadout">
+              {debug?.loadout
+                ? `${classShortLabel(debug.loadout.classId)} · 绷带 ${debug.loadout.bandages} · 护甲 ${debug.loadout.maxArmor} · ${
+                    debug.loadout.isCaptain ? '队长' : '队员'
+                  } · ${debug.loadout.applied ? '已生效' : '下次重生生效'}`
+                : '—'}
+            </dd>
+            {debug?.loadout && !debug.loadout.accepted && (
+              <dd className="error" role="alert" data-testid="loadout-rejection">
+                配装被拒绝：{loadoutReasonLabel(debug.loadout.reason)}
+              </dd>
+            )}
             <dt>武器 / 弹药</dt>
             <dd data-testid="combat-weapon">
               {hud

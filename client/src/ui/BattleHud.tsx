@@ -49,7 +49,7 @@ export function BattleHud({ debug, visible = true, onRespawn }: BattleHudProps) 
   if (!visible) return null;
   const model = buildHudModel(debug);
   if (!model) return null;
-  const { vitals, weapon, match, crosshair } = model;
+  const { vitals, weapon, classInfo, match, crosshair } = model;
   const content = (
     <div className="battle-hud" data-testid="battle-hud">
       <div className="hud-top">
@@ -111,6 +111,31 @@ export function BattleHud({ debug, visible = true, onRespawn }: BattleHudProps) 
         </div>
 
         <div className="hud-weapon" data-testid="hud-weapon">
+          {classInfo && (
+            <div
+              className="hud-class"
+              data-testid="hud-class"
+              data-class-id={classInfo.id}
+              data-captain={classInfo.isCaptain ? 'true' : 'false'}
+              style={{ borderColor: classInfo.color }}
+            >
+              <span className="hud-class-swatch" style={{ background: classInfo.color }} />
+              <strong data-testid="hud-class-label">{classInfo.label}</strong>
+              {classInfo.isCaptain && (
+                <span className="hud-captain" data-testid="hud-captain">
+                  队长
+                </span>
+              )}
+              <span className="hud-bandages" data-testid="hud-bandages">
+                绷带 {classInfo.bandages}
+              </span>
+              {!classInfo.applied && (
+                <span className="hud-loadout-pending" data-testid="hud-loadout-pending">
+                  下次重生生效
+                </span>
+              )}
+            </div>
+          )}
           <div className="hud-weapon-name" data-testid="hud-weapon-name">{weapon.name}</div>
           <div className="hud-ammo" data-testid="hud-ammo">
             <strong>{weapon.ammo}</strong> / {weapon.reserve}

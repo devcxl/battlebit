@@ -10,7 +10,12 @@
         "clientVersion": "0.2.0",
         "capabilities": 7,
         "nonce": 42,
-        "roomId": ""
+        "roomId": "",
+        "classId": "",
+        "primary": "",
+        "secondary": "",
+        "gadget": "",
+        "armor": ""
       },
       "encodedHex": "0108011211746573742d6163636573732d746f6b656e1a05302e322e302007282a"
     },
@@ -23,9 +28,87 @@
         "clientVersion": "0.2.0",
         "capabilities": 7,
         "nonce": 42,
-        "roomId": "room-1"
+        "roomId": "room-1",
+        "classId": "",
+        "primary": "",
+        "secondary": "",
+        "gadget": "",
+        "armor": ""
       },
       "encodedHex": "0108011211746573742d6163636573732d746f6b656e1a05302e322e302007282a3206726f6f6d2d31"
+    },
+    {
+      "name": "handshake_loadout",
+      "kind": "handshake",
+      "value": {
+        "version": 1,
+        "accessToken": "test-access-token",
+        "clientVersion": "0.2.0",
+        "capabilities": 7,
+        "nonce": 42,
+        "roomId": "room-1",
+        "classId": "medic",
+        "primary": "mp7",
+        "secondary": "m9",
+        "gadget": "medic_kit",
+        "armor": "standard"
+      },
+      "encodedHex": "0108011211746573742d6163636573732d746f6b656e1a05302e322e302007282a3206726f6f6d2d313a056d6564696342036d70374a026d3952096d656469635f6b69745a087374616e64617264"
+    },
+    {
+      "name": "loadout_request",
+      "kind": "loadout_request",
+      "value": {
+        "classId": "engineer",
+        "primary": "scorpion_evo",
+        "secondary": "m9",
+        "gadget": "repair_tool",
+        "armor": "standard"
+      },
+      "encodedHex": "0d0a08656e67696e656572120c73636f7270696f6e5f65766f1a026d39220b7265706169725f746f6f6c2a087374616e64617264"
+    },
+    {
+      "name": "loadout_state",
+      "kind": "loadout_state",
+      "value": {
+        "accepted": true,
+        "reason": "",
+        "classId": "medic",
+        "primary": "mp7",
+        "secondary": "m9",
+        "gadget": "medic_kit",
+        "armor": "standard",
+        "bandages": 20,
+        "maxArmor": 30,
+        "maxHealth": 100,
+        "moveSpeedMultiplier": 1,
+        "damageReduction": 0.07,
+        "isCaptain": true,
+        "playerId": 7,
+        "applied": true
+      },
+      "encodedHex": "0e08011a056d6564696322036d70372a026d3932096d656469635f6b69743a087374616e646172644014481e506459000000000000f03f61ec51b81e85ebb13f680170077801"
+    },
+    {
+      "name": "event_player_loadout_changed",
+      "kind": "event",
+      "value": {
+        "kind": 21,
+        "tick": 12348,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "medic",
+        "param1": 121,
+        "param2": 143,
+        "value": 30,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04081510bc6018072a056d656469633079388f01410000000000003e40"
     },
     {
       "name": "handshake_ack_ok",
@@ -684,7 +767,7 @@
           }
         ]
       },
-      "encodedHex": "0d088407124c08011205747275636b18012100000000008061c029000000000000e03f3100000000008061c039182d4454fb21f93f410000000000001a4048980250ac0258016202100762040802102a6806122b08021205747275636b180221000000000080614031000000000080614039182d4454fb21f9bf50ac026806"
+      "encodedHex": "0f088407124c08011205747275636b18012100000000008061c029000000000000e03f3100000000008061c039182d4454fb21f93f410000000000001a4048980250ac0258016202100762040802102a6806122b08021205747275636b180221000000000080614031000000000080614039182d4454fb21f9bf50ac026806"
     },
     {
       "name": "vehicle_command",
@@ -694,13 +777,13 @@
         "vehicleId": 1,
         "seat": 4294967295
       },
-      "encodedHex": "0e100118ffffffff0f"
+      "encodedHex": "10100118ffffffff0f"
     },
     {
       "name": "event_vehicle_entered",
       "kind": "event",
       "value": {
-        "kind": 21,
+        "kind": 22,
         "tick": 901,
         "actorId": 7,
         "targetId": 1,
@@ -715,7 +798,7 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "040815108507180720012a05747275636b"
+      "encodedHex": "040816108507180720012a05747275636b"
     }
   ]
 }

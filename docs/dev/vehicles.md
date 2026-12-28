@@ -3,7 +3,7 @@
 - 关联规格：`docs/specs/battlebit-multiplayer-256.md` §7.4（载具）、§3.3（tick 阶段）、§3.5（权威边界）、§6.3（服务端碰撞）、§5.2（GPU instancing 渲染）、§9.1（M3）
 - 服务端实现：`server/internal/vehicles`（类型定义/简化地面物理/护甲伤害接口）、`server/internal/room`（`room_vehicles.go`：刷新点生成、上下车/座位裁决、乘员跟随、同步/事件/审计/Digest、伤害接口）、`server/internal/game`（会话处理 `VehicleCommand`）、`server/internal/game/client`（`SendVehicleCommand`）
 - 客户端实现：`client/src/protocol/vehicles.ts`、`client/src/net/vehicle-state.ts`、`client/src/net/game-client.ts`、`client/src/net/predictor.ts`、`client/src/render/vehicle-interpolation.ts`、`client/src/render/world-renderer.ts`、`client/src/ui/VehicleHud.tsx`（嵌入 `NetPanel`）
-- 协议：`docs/dev/protocol.md`（消息类型 13/14、事件 21–27、标志位 bit6 `Riding`、golden 向量）
+- 协议：`docs/dev/protocol.md`（消息类型 15/16、事件 22–28、标志位 bit6 `Riding`、golden 向量）
 - 数据：`shared/maps/*/source.json` 的 `vehicleSpawns`（本票为 `training-400m` 增加 2 个蓝/红卡车点并重烘焙；`saltline-2km` 原有 8 个载具点保持不变）；`shared/models/vehicles/truck.json`（T35/T36 数据驱动模型）
 
 ## 1. 载具类型与座位（设计参数）

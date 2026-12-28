@@ -417,15 +417,13 @@ func (r *Room) respawnPlayerLocked(p *Player, opt SpawnOption) {
 	} else {
 		pos, yaw = r.baseSpawnPoseLocked(p.Team, p.ID, p.RespawnCount)
 	}
-	p.Health = 100
-	p.Armor = 0
+	r.resetLoadoutStatsForRespawnLocked(p)
 	p.Dead = false
 	p.RidingVehicle = 0
 	p.VehicleSeat = 0
 	p.DeathProcessed = false
 	p.RespawnReadyTick = 0
 	p.RespawnCount++
-	p.Weapon = combat.NewWeaponState(r.combatCfg.Registry, nil)
 	p.Move = MoveState{
 		Pos:      pos,
 		Vel:      mapbake.Vec3{},
@@ -447,6 +445,11 @@ func (r *Room) respawnPlayerLocked(p *Player, opt SpawnOption) {
 		Text:    opt.ID,
 		Param1:  uint32(opt.Kind),
 	})
+	r.emitLoadoutChangedLocked(p)
+	if r.loadoutDirty == nil {
+		r.loadoutDirty = make(map[uint32]bool)
+	}
+	r.loadoutDirty[p.ID] = true
 	if w := p.Weapon.ActiveWeapon(r.combatCfg.Registry); w != nil {
 		ammo, _, _ := p.Weapon.ActiveAmmo(r.combatCfg.Registry)
 		r.pendingEvents = append(r.pendingEvents, protocol.Event{

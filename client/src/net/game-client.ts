@@ -5,15 +5,18 @@ import {
   MessageType,
   PROTOCOL_VERSION,
   decodeAuthorityState,
+  decodeDestructionState,
   decodeErrorMessage,
   decodeEvent,
   decodeHandshakeAck,
+  decodeLoadoutState,
   decodeMatchState,
   decodeSnapshot,
   decodeSnapshotHeader,
   decodeVehiclesState,
   encodeHandshake,
   encodeInput,
+  encodeLoadoutRequest,
   encodeRespawnRequest,
   encodeSnapshotAck,
   encodeVehicleCommand,
@@ -22,13 +25,28 @@ import {
   VehicleAction,
   type AuthorityState,
   type ClientInput,
+  type DestructionState,
+  type Event,
+  type LoadoutState,
   type MatchState,
   type Snapshot,
   type VehicleCommand,
   type VehiclesState,
 } from '../protocol';
 import { CombatEffects, type CombatEffectsState } from '../combat/effects';
-import { defaultPrimaryWeapon, getWeaponByNumericId, weaponAudioSlot } from '../combat/weapons';
+import {
+  SoundEventRouter,
+  createWindowAudioSink,
+  type SoundEventRouterDebug,
+} from '../audio/event-mapping';
+import type { Vec3Position } from '../audio/types';
+import {
+  defaultPrimaryWeapon,
+  getWeaponById,
+  getWeaponByNumericId,
+  weaponAudioSlot,
+} from '../combat/weapons';
+import type { PlayerLoadout } from '../classes/loadout';
 import type { CollisionWorld, Vec3 } from './collision';
 import { loadDefaultCollisionWorld } from './default-world';
 import { FIXED_DT, type MoveConfig, type PlayerMoveState } from './movement';
@@ -66,7 +84,9 @@ export interface GameSessionDebug {
   lastCorrection: number;
   combat: CombatEffectsState;
   match: MatchState | null;
+  loadout?: LoadoutState | null;
   feed: FeedEntry[];
+  audio?: SoundEventRouterDebug;
   roomId: string;
   vehicles?: VehiclesState | null;
   localVehicle?: LocalVehicleSummary | null;
@@ -91,6 +111,8 @@ export interface GameSessionOptions {
   attachKeyboard?: boolean;
   effects?: CombatEffects;
   roomId?: string;
+  audioRouter?: SoundEventRouter;
+  loadout?: PlayerLoadout;
 }
 
 function sendableBytes(data: Uint8Array): ArrayBuffer {
@@ -115,6 +137,7 @@ export class GameSession {
   readonly predictor: MovementPredictor;
   readonly combat: CombatEffects;
   readonly feed = new EventFeed(8);
+  readonly audioRouter: SoundEventRouter;
   readonly url: string;
 
   private readonly token: string;
@@ -129,6 +152,9 @@ export class GameSession {
   private lastAuthority: AuthorityState | null = null;
   private snapshot: Snapshot | null = null;
   private matchState: MatchState | null = null;
+  private loadoutState: LoadoutState | null = null;
+  private readonly initialLoadout: PlayerLoadout | null;
+  private playerClasses = new Map<number, string>();
   private snapshotHistory = new Map<number, Snapshot>();
   private sentAt = new Map<number, number>();
   private latencyMs = 0;
@@ -148,6 +174,13 @@ export class GameSession {
   private vehiclesState: VehiclesState | null = null;
   private vehicleListeners = new Set<(state: VehiclesState) => void>();
   private vehicleNotice: string | null = null;
+  private destructionKeyframe: DestructionState | null = null;
+  private destructionStateListeners = new Set<(state: DestructionState) => void>();
+  private destructionEventListeners = new Set<(ev: Event) => void>();
+  private entityPositions = new Map<number, Vec3Position>();
+  private suppressServerSound = false;
+  private wasGrounded = true;
+  private stepAccum = 0;
 
   constructor(options: GameSessionOptions) {
     this.token = options.token;
@@ -156,23 +189,19 @@ export class GameSession {
     this.predictor = new MovementPredictor(this.world, { config: options.config });
     this.clientVersion = options.clientVersion ?? 'battlebit-client-t8';
     this.roomId = options.roomId ?? '';
+    this.initialLoadout = options.loadout ?? null;
     this.attachKeyboardEnabled = options.attachKeyboard ?? true;
+    this.audioRouter =
+      options.audioRouter ??
+      new SoundEventRouter({
+        sink: createWindowAudioSink(),
+      });
     this.combat =
       options.effects ??
       new CombatEffects({
         sound: (slotId, opts) => {
-          const audio = (
-            globalThis as unknown as {
-              __battlebitAudio?: {
-                play?: (slot: string, options?: { position?: { x: number; y: number; z: number }; volume?: number }) => unknown;
-              };
-            }
-          ).__battlebitAudio;
-          try {
-            audio?.play?.(slotId, opts);
-          } catch {
-            // Audio failures must not impact gameplay.
-          }
+          if (this.suppressServerSound) return;
+          this.audioRouter.triggerSlot(slotId, opts);
         },
         weaponAudioSlot,
       });
@@ -214,6 +243,11 @@ export class GameSession {
                 capabilities: 0,
                 nonce: 0,
                 roomId: this.roomId,
+                classId: this.initialLoadout?.classId ?? '',
+                primary: this.initialLoadout?.primary ?? '',
+                secondary: this.initialLoadout?.secondary ?? '',
+                gadget: this.initialLoadout?.gadget ?? '',
+                armor: this.initialLoadout?.armor ?? '',
               }),
             ),
           );
@@ -298,6 +332,27 @@ export class GameSession {
     return this.snapshot;
   }
 
+  /** 订阅服务器下发的破坏全量关键帧（新加入/重连/周期/坍塌）。 */
+  onDestructionState(listener: (state: DestructionState) => void): () => void {
+    this.destructionStateListeners.add(listener);
+    return () => {
+      this.destructionStateListeners.delete(listener);
+    };
+  }
+
+  /** 最近一次收到的破坏关键帧（无则为 null）。 */
+  getLatestDestructionState(): DestructionState | null {
+    return this.destructionKeyframe;
+  }
+
+  /** 订阅破坏增量事件（PartDamaged/PartDestroyed/StructureCollapsed）。 */
+  onDestructionEvent(listener: (ev: Event) => void): () => void {
+    this.destructionEventListeners.add(listener);
+    return () => {
+      this.destructionEventListeners.delete(listener);
+    };
+  }
+
   /** 最近一次服务器下发的 Conquest 状态（无则为 null）。 */
   getMatchState(): MatchState | null {
     return this.matchState;
@@ -373,11 +428,42 @@ export class GameSession {
     return this.requestVehicleSwitchSeat(found.vehicle.id, seat);
   }
 
+  /** 最近一次服务器下发的个性化配装状态（无则为 null）。 */
+  getLoadoutState(): LoadoutState | null {
+    return this.loadoutState;
+  }
+
+  /** 按玩家 id 查询已知兵种（来自 LoadoutState/PlayerLoadoutChanged 事件）。 */
+  getPlayerClass(playerId: number): string | undefined {
+    return this.playerClasses.get(playerId);
+  }
+
   /** 发送重生请求（服务器裁决冷却/出生点锁定；拒绝通过事件/状态返回）。 */
   requestRespawn(spawnId: string): boolean {
     if (!this.ws || this.ws.readyState !== 1) return false;
     try {
       this.ws.send(sendableBytes(encodeRespawnRequest({ spawnId })));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** 发送兵种/配装选择请求（非法组合由服务器拒绝并返回 LoadoutState）。 */
+  sendLoadout(loadout: PlayerLoadout): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try {
+      this.ws.send(
+        sendableBytes(
+          encodeLoadoutRequest({
+            classId: loadout.classId,
+            primary: loadout.primary,
+            secondary: loadout.secondary,
+            gadget: loadout.gadget,
+            armor: loadout.armor,
+          }),
+        ),
+      );
       return true;
     } catch {
       return false;
@@ -433,7 +519,9 @@ export class GameSession {
       lastCorrection: this.predictor.lastCorrection,
       combat: this.combat.getState(),
       match: this.matchState,
+      loadout: this.loadoutState,
       feed: this.feed.getEntries(),
+      audio: this.audioRouter.getDebugState(),
       roomId: this.roomId,
       vehicles: this.vehiclesState,
       localVehicle: summarizeLocalVehicle(this.vehiclesState, this.predictor.playerId),
@@ -480,7 +568,10 @@ export class GameSession {
         this.combat.setLocalPlayerId(auth.playerId);
         if (!this.combatInitialized) {
           this.combatInitialized = true;
-          this.combat.initializeLocalWeapon(defaultPrimaryWeapon());
+          const primary = this.loadoutState?.primary
+            ? getWeaponById(this.loadoutState.primary)
+            : undefined;
+          this.combat.initializeLocalWeapon(primary ?? defaultPrimaryWeapon());
         }
         this.predictor.applyAuthority(auth);
         const t = this.sentAt.get(auth.lastProcessedSeq);
@@ -515,14 +606,61 @@ export class GameSession {
         }
         break;
       }
+      case MessageType.LoadoutState: {
+        const state = decodeLoadoutState(data);
+        this.loadoutState = state;
+        if (state.classId && state.playerId) {
+          this.playerClasses.set(state.playerId, state.classId);
+        }
+        break;
+      }
       case MessageType.Event: {
         const ev = decodeEvent(data);
         if (ev.kind === EventKind.PlayerJoined && this.combat.getLocalPlayerId() === 0) {
           this.combat.setLocalPlayerId(ev.actorId);
         }
-        this.combat.onServerEvent(ev);
+        if (ev.kind === EventKind.PlayerLoadoutChanged && ev.actorId && ev.text) {
+          this.playerClasses.set(ev.actorId, ev.text);
+        }
+        if (
+          ev.kind === EventKind.PartDamaged ||
+          ev.kind === EventKind.PartDestroyed ||
+          ev.kind === EventKind.StructureCollapsed
+        ) {
+          for (const listener of Array.from(this.destructionEventListeners)) {
+            try {
+              listener(ev);
+            } catch {
+              // 破坏表现订阅者异常不应中断网络循环。
+            }
+          }
+        }
+        const localPosition = this.getLocalPose()?.pos;
+        this.audioRouter.handleServerEvent(ev, {
+          localPlayerId: this.combat.getLocalPlayerId(),
+          localPosition,
+          lookupPosition: (id) => this.entityPositions.get(id),
+        });
+        this.suppressServerSound = true;
+        try {
+          this.combat.onServerEvent(ev);
+        } finally {
+          this.suppressServerSound = false;
+        }
         this.feed.apply(ev, this.combat.getLocalPlayerId());
         this.applyVehicleEventNotice(ev);
+        break;
+      }
+      case MessageType.DestructionState: {
+        const state = decodeDestructionState(data);
+        this.destructionKeyframe = state;
+        for (const listener of Array.from(this.destructionStateListeners)) {
+          try {
+            listener(state);
+          } catch {
+            // 破坏表现订阅者异常不应中断网络循环。
+          }
+        }
         break;
       }
       case MessageType.Error: {
@@ -597,6 +735,9 @@ export class GameSession {
       }
     }
     this.snapshot = snap;
+    this.entityPositions = new Map(
+      snap.entities.map((entity) => [entity.id, { x: entity.pos.x, y: entity.pos.y, z: entity.pos.z }]),
+    );
     this.combat.syncSnapshot(snap);
     this.snapshotHistory.set(snap.tick, snap);
     while (this.snapshotHistory.size > 16) {
@@ -655,6 +796,7 @@ export class GameSession {
       this.updateInputFromKeys();
       this.predictor.update(FIXED_DT);
       if (this.predictor.hasAuthority) {
+        this.emitMovementAudio();
         this.seq += 1;
         this.clientTick += 1;
         const input: ClientInput = {
@@ -717,6 +859,29 @@ export class GameSession {
       this.tickTimer = setTimeout(loop, 1000 / 60);
     };
     loop();
+  }
+
+  private emitMovementAudio(): void {
+    if (!this.predictor.hasAuthority) return;
+    const st = this.predictor.getDisplayState();
+    const pos = { x: st.pos.x, y: st.pos.y, z: st.pos.z };
+    if (st.grounded && !this.wasGrounded) {
+      this.audioRouter.handleLocalAction('land', { position: pos });
+    } else if (!st.grounded && this.wasGrounded) {
+      this.audioRouter.handleLocalAction('jump', { position: pos });
+    }
+    this.wasGrounded = st.grounded;
+    const speed = Math.hypot(st.vel.x, st.vel.z);
+    if (st.grounded && speed > 0.8) {
+      this.stepAccum += FIXED_DT;
+      const interval = st.sprinting ? 0.3 : 0.42;
+      if (this.stepAccum >= interval) {
+        this.stepAccum = 0;
+        this.audioRouter.handleLocalAction(st.sprinting ? 'sprint' : 'footstep', { position: pos });
+      }
+    } else if (st.grounded) {
+      this.stepAccum = 0;
+    }
   }
 
   private stopLoop(): void {

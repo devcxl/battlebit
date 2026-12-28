@@ -12,7 +12,11 @@ import {
   decodeErrorMessage,
   decodeHandshake,
   decodeHandshakeAck,
+  decodeLoadoutRequest,
+  decodeLoadoutState,
   decodeInput,
+  encodeLoadoutRequest,
+  encodeLoadoutState,
   decodeMatchState,
   decodeRespawnRequest,
   encodeMatchState,
@@ -195,6 +199,11 @@ describe('room join handshake extensions', () => {
       capabilities: 0,
       nonce: 0,
       roomId: 'room-1',
+      classId: '',
+      primary: '',
+      secondary: '',
+      gadget: '',
+      armor: '',
     };
     expect(decodeHandshake(encodeHandshake(req))).toEqual(req);
 
@@ -263,5 +272,62 @@ describe('conquest match state and respawn protocol', () => {
     expect(MessageType.RespawnRequest).toBe(11);
     expect(EventKind.MatchEnded).toBe(17);
     expect(EventKind.RespawnDenied).toBe(18);
+  });
+});
+
+describe('T17 five-class loadout protocol', () => {
+  it('round-trips handshake loadout, LoadoutRequest and LoadoutState', () => {
+    const req: Handshake = {
+      version: PROTOCOL_VERSION,
+      accessToken: 'test-access-token',
+      clientVersion: '0.2.0',
+      capabilities: 0,
+      nonce: 0,
+      roomId: 'room-1',
+      classId: 'medic',
+      primary: 'mp7',
+      secondary: 'm9',
+      gadget: 'medic_kit',
+      armor: 'standard',
+    };
+    expect(decodeHandshake(encodeHandshake(req))).toEqual(req);
+
+    const loadoutReq = {
+      classId: 'support',
+      primary: 'm249',
+      secondary: 'm9',
+      gadget: 'heavy_ammo_kit',
+      armor: 'heavy',
+    };
+    const reqWire = encodeLoadoutRequest(loadoutReq);
+    expect(reqWire[0]).toBe(MessageType.LoadoutRequest);
+    expect(decodeLoadoutRequest(reqWire)).toEqual(loadoutReq);
+
+    const state = {
+      accepted: true,
+      reason: '',
+      classId: 'support',
+      primary: 'm249',
+      secondary: 'm9',
+      gadget: 'heavy_ammo_kit',
+      armor: 'heavy',
+      bandages: 6,
+      maxArmor: 50,
+      maxHealth: 125,
+      moveSpeedMultiplier: 0.92,
+      damageReduction: 0.14,
+      isCaptain: true,
+      playerId: 7,
+      applied: false,
+    };
+    const stateWire = encodeLoadoutState(state);
+    expect(stateWire[0]).toBe(MessageType.LoadoutState);
+    expect(decodeLoadoutState(stateWire)).toEqual(state);
+    expect(() => decodeLoadoutState(reqWire)).toThrow();
+
+    expect(MessageType.LoadoutRequest).toBe(13);
+    expect(MessageType.LoadoutState).toBe(14);
+    expect(ErrorCode.InvalidLoadout).toBe(9);
+    expect(EventKind.PlayerLoadoutChanged).toBe(21);
   });
 });

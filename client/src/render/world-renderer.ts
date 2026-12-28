@@ -58,6 +58,14 @@ import {
   type BenchmarkReport,
 } from './benchmark';
 import type { GameSession } from '../net/game-client';
+import type { DestructionState, Event } from '../protocol';
+import {
+  DestructionView,
+  type DestructionDebugSummary,
+  type DestructionPartStatus,
+} from '../destruction/destruction-view';
+import type { MapSourceOrder, SourceInstanceOrder } from '../destruction/map-data';
+import type { RubbleBoxState } from '../protocol';
 import {
   DEFAULT_CHARACTER_CLASS,
   DEFAULT_WEAPON_ID,
@@ -82,6 +90,7 @@ export interface WorldUiState {
   } | null;
   benchmark: BenchmarkReport | null;
   firstPerson: boolean;
+  destruction: DestructionDebugSummary | null;
 }
 
 export function createInitialWorldUiState(): WorldUiState {
@@ -96,6 +105,7 @@ export function createInitialWorldUiState(): WorldUiState {
     quality: null,
     benchmark: null,
     firstPerson: false,
+    destruction: null,
   };
 }
 
@@ -111,6 +121,8 @@ export interface WorldRendererOptions {
   detection?: QualityDetectionInfo;
   qualityPreference?: QualityPreference;
   disableAutoBenchmark?: boolean;
+  /** 地图源实例顺序：用于与服务端破坏位图索引精确对齐。 */
+  sourceOrder?: MapSourceOrder | SourceInstanceOrder[] | null;
 }
 
 export interface WorldDebugApi {
@@ -169,6 +181,19 @@ export interface WorldDebugApi {
     active: number;
   }>;
   getMarkerDebug(): WorldMarkersDebug;
+  /** 破坏表现调试/状态查询（T22）。 */
+  getDestruction(): DestructionDebugSummary;
+  getDestructionPart(partId: string): DestructionPartStatus | null;
+  getDestructionRubbleBoxes(): RubbleBoxState[];
+  getDestructionState(): DestructionState;
+  applyDestructionKeyframe(state: DestructionState): boolean;
+  applyDestructionEvent(event: Event): boolean;
+  debugDestroyPart(partId: string): boolean;
+  debugDamagePart(partId: string, remainingHP: number, damage?: number): boolean;
+  debugCollapseInstance(instanceId: string, reason?: number, ratio?: number): boolean;
+  resetDestruction(): void;
+  /** 调试/视觉检查：直接设置相机位置与目标点。 */
+  setCamera(position: [number, number, number], target: [number, number, number]): boolean;
 }
 
 interface OrbitControllerOptions {
@@ -352,8 +377,11 @@ export class WorldRenderer {
   private unsubscribeVehicles: (() => void) | null = null;
   private readonly markersView!: WorldMarkersView;
   private readonly weaponLayer!: WeaponLayer;
+  private readonly destructionView!: DestructionView;
   private session: GameSession | null = null;
   private unsubscribeSession: (() => void) | null = null;
+  private unsubscribeDestructionState: (() => void) | null = null;
+  private unsubscribeDestructionEvent: (() => void) | null = null;
   private firstPersonEnabled = false;
   private fallbackLocalPose: LocalPlayerPose | null = null;
   private localWeaponId: string = DEFAULT_WEAPON_ID;
@@ -472,6 +500,13 @@ export class WorldRenderer {
         aspect: width / height,
         weaponId: this.localWeaponId,
       });
+      this.destructionView = new DestructionView({
+        pkg,
+        world: this.built,
+        scene: this.scene,
+        sourceOrder: options.sourceOrder ?? null,
+        groundHeight: (x, z) => this.sampleTerrainHeight(x, z),
+      });
 
       const search =
         options.urlSearch ?? (typeof window !== 'undefined' ? window.location.search : '');
@@ -508,6 +543,7 @@ export class WorldRenderer {
           quality: this.qualitySnapshot(),
           benchmark: null,
           firstPerson: false,
+          destruction: this.destructionView.getSummary(),
         });
         this.store.flushNow();
       }
@@ -587,7 +623,7 @@ export class WorldRenderer {
     return visible;
   }
 
-  /** 挂载真实 GameSession：快照流进入插值器，增加第一人称/实体渲染。 */
+  /** 挂载真实 GameSession：快照流进入插值器，破坏关键帧/事件进入破坏表现层。 */
   attachSession(session: GameSession | null): void {
     if (this.unsubscribeSession) {
       this.unsubscribeSession();
@@ -597,8 +633,20 @@ export class WorldRenderer {
       this.unsubscribeVehicles();
       this.unsubscribeVehicles = null;
     }
+    if (this.unsubscribeDestructionState) {
+      this.unsubscribeDestructionState();
+      this.unsubscribeDestructionState = null;
+    }
+    if (this.unsubscribeDestructionEvent) {
+      this.unsubscribeDestructionEvent();
+      this.unsubscribeDestructionEvent = null;
+    }
     this.session = session;
-    if (!session) return;
+    this.destructionView.reset();
+    if (!session) {
+      this.publishState();
+      return;
+    }
     this.interpolator.clear();
     this.vehicleInterpolator.clear();
     const latest = session.getLatestSnapshot();
@@ -617,6 +665,15 @@ export class WorldRenderer {
     this.unsubscribeVehicles = session.onVehicles((state) => {
       this.vehicleInterpolator.pushVehicles(state.tick, state.vehicles, performance.now());
     });
+    this.unsubscribeDestructionState = session.onDestructionState((state) => {
+      this.destructionView.applyKeyframe(state);
+    });
+    this.unsubscribeDestructionEvent = session.onDestructionEvent((event) => {
+      this.destructionView.applyEvent(event);
+    });
+    const latestDestruction = session.getLatestDestructionState();
+    if (latestDestruction) this.destructionView.applyKeyframe(latestDestruction);
+    this.publishState();
   }
 
   setQualityPreference(preference: QualityPreference, persist = true): void {
@@ -993,6 +1050,31 @@ export class WorldRenderer {
       },
       getModelLayerInfo: () => this.entitiesRenderer.getLayerInfo(),
       getMarkerDebug: () => this.markersView.getDebug(),
+      getDestruction: () => this.destructionView.getSummary(),
+      getDestructionPart: (partId) => this.destructionView.getPartStatus(partId),
+      getDestructionRubbleBoxes: () => this.destructionView.getRubbleBoxes(),
+      getDestructionState: () => this.destructionView.getKeyframeState(),
+      applyDestructionKeyframe: (state) => this.destructionView.applyKeyframe(state),
+      applyDestructionEvent: (event) => this.destructionView.applyEvent(event),
+      debugDestroyPart: (partId) => this.destructionView.debugDestroyPart(partId),
+      debugDamagePart: (partId, remainingHP, damage) =>
+        this.destructionView.debugDamagePart(partId, remainingHP, damage),
+      debugCollapseInstance: (instanceId, reason, ratio) =>
+        this.destructionView.debugCollapseInstance(instanceId, reason, ratio),
+      resetDestruction: () => this.destructionView.reset(),
+      setCamera: (position, target) => {
+        if (this.firstPersonEnabled) this.setFirstPerson(false);
+        this.controls.applyPreset({
+          id: 'debug',
+          label: 'debug',
+          position,
+          target,
+        });
+        this.controls.presetId = 'debug';
+        this.currentPresetId = 'debug';
+        this.publishState();
+        return true;
+      },
     };
     (window as unknown as { __worldDebug?: WorldDebugApi }).__worldDebug = debug;
   }
@@ -1017,6 +1099,7 @@ export class WorldRenderer {
       quality: this.qualitySnapshot(),
       benchmark: this.benchmarkReport,
       firstPerson: this.firstPersonEnabled,
+      destruction: this.destructionView.getSummary(),
     });
   }
 
@@ -1100,13 +1183,25 @@ export class WorldRenderer {
       this.benchmarkElapsedMs += Math.max(rawFrameMs, 0);
     } else {
       const sampledVehicles = this.vehicleInterpolator.sampleAt(now);
-      const renderEntities = sampled.concat(sampledVehicles.map(vehicleRenderEntity));
+      const localClass = normalizeClassId(this.session?.getLoadoutState()?.classId);
+      if (localClass && localClass !== this.localCharacterClass) {
+        this.localCharacterClass = localClass;
+      }
+      const withClasses =
+        this.session === null
+          ? sampled
+          : sampled.map((entity) => {
+              const classId = this.session?.getPlayerClass(entity.id);
+              return classId ? { ...entity, classId } : entity;
+            });
+      const renderEntities = withClasses.concat(sampledVehicles.map(vehicleRenderEntity));
       this.entitiesRenderer.update(renderEntities, {
         hideLocalId: this.firstPersonEnabled ? localId : null,
         elapsedSeconds: now / 1000,
       });
-      this.syncWorldMarkers(sampled, localId, now);
+      this.syncWorldMarkers(withClasses, localId, now);
     }
+    this.destructionView.update(dt);
     this.frameIndex += 1;
 
     this.renderer.info.reset();
@@ -1171,6 +1266,16 @@ export class WorldRenderer {
           pixelRatio: this.pixelRatio,
           degradationLevel: this.degradationLevel,
         },
+        destruction: (() => {
+          const render = this.destructionView.getRenderStats();
+          return {
+            drawCalls: render.drawCalls,
+            triangles: render.triangles,
+            debrisActive: render.debrisActive,
+            debrisCapacity: render.debrisCapacity,
+            rubbleBoxes: render.rubbleBoxes,
+          };
+        })(),
       },
     );
 
@@ -1212,6 +1317,14 @@ export class WorldRenderer {
       this.unsubscribeVehicles();
       this.unsubscribeVehicles = null;
     }
+    if (this.unsubscribeDestructionState) {
+      this.unsubscribeDestructionState();
+      this.unsubscribeDestructionState = null;
+    }
+    if (this.unsubscribeDestructionEvent) {
+      this.unsubscribeDestructionEvent();
+      this.unsubscribeDestructionEvent = null;
+    }
     this.resizeObserver?.disconnect();
     window.removeEventListener('keydown', this.onDebugKeyDown);
     this.controls.dispose();
@@ -1220,6 +1333,7 @@ export class WorldRenderer {
     this.postProcess = null;
     this.weaponLayer.dispose();
     this.entitiesRenderer.dispose();
+    this.destructionView.dispose();
     this.markersView.dispose();
     disposeBuiltWorld(this.built);
     this.renderer.dispose();
