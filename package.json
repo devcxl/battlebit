@@ -12,6 +12,7 @@
     "typecheck": "npm run typecheck --workspace client",
     "test": "npm test --workspace client --",
     "test:legacy": "npm --prefix legacy test -- run",
-    "test:e2e": "npm run test:e2e --workspace client"
+    "test:e2e": "npm run test:e2e --workspace client",
+    "test:e2e:audio": "npm run test:e2e:audio --workspace client"
   }
 }
