@@ -15,6 +15,8 @@ export const MATERIAL_PALETTE: Record<string, MaterialPaletteEntry> = {
   concrete: { color: 0x9a9c98, roughness: 0.85, metalness: 0 },
   wood: { color: 0x9c6b3c, roughness: 0.8, metalness: 0 },
   metal: { color: 0x7c8894, roughness: 0.55, metalness: 0.4 },
+  foliage: { color: 0x2f6b3a, roughness: 0.9, metalness: 0 },
+  sand: { color: 0xb8a16a, roughness: 0.95, metalness: 0 },
   default: { color: 0x8d9299, roughness: 0.85, metalness: 0 },
 };
 
@@ -106,7 +108,13 @@ export function mergeBoxGeometries(
 
 /** 为 chunk 高度场切片构建带法线的地形网格几何（世界坐标）。 */
 export function buildTerrainSliceGeometry(
-  terrain: { size: number; resolution: number; samplesPerSide: number; heights: number[] },
+  terrain: {
+    size: number;
+    resolution: number;
+    samplesPerSide: number;
+    heights: number[];
+    renderResolution?: number;
+  },
   worldBounds: { minX: number; maxX: number; minZ: number; maxZ: number },
 ): THREE.BufferGeometry | null {
   const half = terrain.size / 2;
@@ -116,28 +124,34 @@ export function buildTerrainSliceGeometry(
   const zEnd = Math.min(worldBounds.maxZ, half);
   if (xEnd <= xStart || zEnd <= zStart) return null;
 
+  const renderResolution = terrain.renderResolution ?? terrain.resolution;
+  const step = Math.max(1, Math.round(renderResolution / terrain.resolution));
   const eps = 1e-6;
-  const ix0 = Math.max(0, Math.ceil((xStart + half) / terrain.resolution - eps));
-  const ix1 = Math.min(
+  const rawIx0 = Math.max(0, Math.ceil((xStart + half) / terrain.resolution - eps));
+  const rawIx1 = Math.min(
     terrain.samplesPerSide - 1,
     Math.floor((xEnd + half) / terrain.resolution + eps),
   );
-  const iz0 = Math.max(0, Math.ceil((zStart + half) / terrain.resolution - eps));
-  const iz1 = Math.min(
+  const rawIz0 = Math.max(0, Math.ceil((zStart + half) / terrain.resolution - eps));
+  const rawIz1 = Math.min(
     terrain.samplesPerSide - 1,
     Math.floor((zEnd + half) / terrain.resolution + eps),
   );
+  const ix0 = Math.ceil(rawIx0 / step) * step;
+  const ix1 = Math.floor(rawIx1 / step) * step;
+  const iz0 = Math.ceil(rawIz0 / step) * step;
+  const iz1 = Math.floor(rawIz1 / step) * step;
   if (ix1 <= ix0 || iz1 <= iz0) return null;
 
-  const cols = ix1 - ix0 + 1;
-  const rows = iz1 - iz0 + 1;
+  const cols = (ix1 - ix0) / step + 1;
+  const rows = (iz1 - iz0) / step + 1;
   const positions = new Float32Array(cols * rows * 3);
   const uvs = new Float32Array(cols * rows * 2);
   let ptr = 0;
   let uvPtr = 0;
-  for (let iz = iz0; iz <= iz1; iz += 1) {
+  for (let iz = iz0; iz <= iz1; iz += step) {
     const z = -half + iz * terrain.resolution;
-    for (let ix = ix0; ix <= ix1; ix += 1) {
+    for (let ix = ix0; ix <= ix1; ix += step) {
       const x = -half + ix * terrain.resolution;
       const y = terrain.heights[iz * terrain.samplesPerSide + ix] ?? 0;
       positions[ptr] = x;

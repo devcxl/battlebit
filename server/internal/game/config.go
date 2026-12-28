@@ -96,8 +96,9 @@ type Config struct {
 	WebTransportPath string
 	// WriteTimeout bounds reliable writes to a peer. Default 5s.
 	WriteTimeout time.Duration
-	// MapPath overrides the baked collision package used by the room. Defaults
-	// to the repository's training-400m collision package.
+	// MapPath overrides the baked collision package used by every pool room.
+	// When empty, each room template resolves its own Map -> MapPath (or
+	// RoomTemplate.MapPath), e.g. shared/maps/<map>/baked/collision.json.
 	MapPath string
 	// WeaponsPath overrides shared/data/weapons.json used by the room combat
 	// subsystem. Empty uses the repository default.
@@ -148,12 +149,6 @@ func (c Config) normalize() (Config, error) {
 	}
 	if c.WriteTimeout <= 0 {
 		c.WriteTimeout = 5 * time.Second
-	}
-	if c.MapPath == "" {
-		c.MapPath = simroom.DefaultMapPath()
-	}
-	if c.MapPath == "" {
-		return c, errors.New("game.Config.MapPath: default collision map not found")
 	}
 	if c.SimSeed == 0 {
 		c.SimSeed = 1

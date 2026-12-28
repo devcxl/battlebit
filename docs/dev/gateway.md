@@ -56,7 +56,7 @@
 - 移动/碰撞消费 `shared/maps/<map>/baked/collision.json`（`mapcollision` 高度场 + 静态盒体空间哈希）。参数来自 `room.MoveConfig`（默认步行 4.5m/s、冲刺 7m/s、跳跃初速 6m/s、重力 18m/s²、胶囊半径 0.35m、高 1.7m、最大上步 0.4m、耐力）；地图尺寸/出生区由碰撞包读取（`terrain.size` / `playableSize` / `spawnZones`），不硬编码 400m。
 - 实体使用 Room 内稳定 `uint32` 槽位（最低空闲槽位复用，按 id 升序模拟）；确定性 RNG 使用房间种子（`GAME_SIM_SEED`，默认 1），同种子 + 同输入序列得到完全一致状态（可回放）。
 - 输入校验：协议输入不含位置/速度；拒绝 seq=0、重复/倒退 seq（`ErrStaleInput`，网关静默忽略）、非法移动轴向/NaN/Inf/未知按键位/俯仰超限/clientTick 异常跳变；每玩家输入令牌桶按 tick 时间补充（默认 burst 90、75/s），超速返回 `Error{RateLimited}` 并断开；服务端速度始终由物理参数裁剪，客户端无法超速或改位置。
-- 服务端默认配置：`GAME_MAP_PATH`（缺省自动定位 `shared/maps/training-400m/baked/collision.json`，容器镜像位于 `/app/shared/maps/...`）、`GAME_SIM_SEED`。断线/超时/超限路径会释放槽位并广播 `PlayerLeft`。
+- 服务端默认配置：`GAME_MAP_PATH`（可显式覆盖；缺省按房间模板的 `Map` 定位 `shared/maps/<map>/baked/collision.json`，容器镜像位于 `/app/shared/maps/...`）、`GAME_SIM_SEED`。断线/超时/超限路径会释放槽位并广播 `PlayerLeft`。
 - 战斗系统（T13）：`server/internal/combat` 与 `room` 的 `weapons_damage`/`projectiles_vehicles` 阶段实现权威武器状态机、投射物弹道、伤害/护甲/爆头/距离衰减、200ms 位姿历史延迟补偿与拒绝审计；战斗事件（`ShotFired`/`CombatDamage`/`BulletImpact`/`PlayerDied`/`Reload*`/`WeaponSwitched`）可靠广播。`game.Config.WeaponsPath` / `GAME_WEAPONS_PATH` 可覆盖 `shared/data/weapons.json`。详见 `docs/dev/combat.md`。
 - 占位实体（T12）：`GAME_PLACEHOLDERS`（默认 0，范围 0–1024）让 Room 生成确定性非会话占位实体（用于 256 渲染风洞/基准）；占位实体参与 AOI/快照但不接受输入、不发 `AuthorityState`，`Placeholders>0` 时网关自动抬高 outbound 可靠帧上限（`128+32*placeholders`）以容纳 256 实体关键帧/delta，详见 `docs/dev/render-benchmark.md`。
 - 兴趣管理与快照（T9）：`server/internal/aoi` 维护 64m 空间网格、AOI 128m（16m 滞回，144m 离开）、近距 ≤64m 20Hz / 远距 10Hz（`room.Config.AOI` 可配 `NearHz`/`FarHz`/`NearRadius`/`KeyframeInterval`）；自己、小队、据点、事件等常发实体通过 `room.Room.SetAlwaysSend` 占位接口注入，不因距离被裁剪。`server/internal/room` 在 `aoi_snapshot` 阶段按连接生成 keyframe/delta，`SnapshotAck`（类型 8）由网关可靠通道交给 `Room.ackSnapshot` 推进已确认基线/请求关键帧；无 ack 时退回关键帧以兼容旧客户端。带宽报告见 `docs/dev/aoi-report.md`。
@@ -141,7 +141,7 @@ go build ./...
 
 ## 8. 官方房间池与服务器发现（T7）
 
-- 配置化官方房间池：`game.Config.RoomPool`（环境变量 `GAME_ROOM_*`）定义单个官方房间模板：`Map`（默认 `training-400m`）、`Mode`（默认 `conquest`）、`MaxPlayers`（默认 32）、`FullPolicy`（`queue` 排队或 `new_room` 满员自动开新房，默认 `queue`）、`MaxRooms`、`InitialRooms`（默认 1）、`EmptyReclaimDelay`（默认 30s 空房延迟回收）。
+- 配置化官方房间池：`game.Config.RoomPool`（环境变量 `GAME_ROOM_*`）定义单个官方房间模板。预设 `GAME_ROOM_PRESET=debug-400m`（默认：`training-400m` / `conquest` / 32 人 / `queue` / `MaxRooms=8`）或 `conquest-256`（`saltline-2km` / `conquest-256` / 256 人 / `new_room` / `MaxRooms=4`）；`GAME_ROOM_MAP`、`GAME_ROOM_MAP_PATH`、`GAME_ROOM_MODE`、`GAME_ROOM_MAX_PLAYERS`、`GAME_ROOM_FULL_POLICY`（`queue` 排队或 `new_room` 满员自动开新房）、`GAME_ROOM_MAX_ROOMS`、`GAME_ROOM_INITIAL_ROOMS`（默认 1）、`GAME_ROOM_EMPTY_RECLAIM_DELAY`（默认 30s 空房延迟回收）可逐项覆盖预设。`RoomTemplate.MapPath` 未设置时按 `Map` 自动定位碰撞包。
 - 生命周期：启动时创建 `InitialRooms` 个房间；玩家握手携带 `Handshake.roomId` 时只能加入指定房间（不存在/已回收返回 `HandshakeAck{errorCode=RoomNotFound}`）；未指定时按顺序选择有容量的房间，满员按策略进入 FIFO 排队或新建房间（达到 `MaxRooms` 后排队）。空房在后台 janitor goroutine 中超过 `EmptyReclaimDelay` 后从池中移除，之后的新玩家按需创建新房间（id 递增如 `room-2`）。
 - 排队：满员时 `HandshakeAck{accepted=true, queued=true, queuePosition=N}`；有玩家离开/房间腾出容量时按 FIFO 自动分配，并向该会话发送 `Event{RoomAssigned, text=roomId}`，随后广播 `PlayerJoined`。所有容量判断在 RoomPool 互斥锁 + Room 保留成员下串行，避免并发超员。
 - `GET /internal/rooms` 返回实时 `{rooms:[{id,map,mode,players,maxPlayers,status,queue}]}`（`status`: `empty` / `open` / `full`）；`/internal/rooms` 与 `/internal/session` 均要求 `X-Service-Token` 头，值来自 `SERVICE_TOKEN`（未配置时使用开发默认 `battlebit-dev-service-token`，生产必须显式设置，api 与 game 使用同一值）。

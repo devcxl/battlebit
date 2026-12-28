@@ -124,6 +124,11 @@ func (w *World) SpawnZones() []mapbake.SpawnZone {
 	return append([]mapbake.SpawnZone(nil), w.pkg.SpawnZones...)
 }
 
+// VehicleSpawns returns the baked vehicle spawn points.
+func (w *World) VehicleSpawns() []mapbake.VehicleSpawn {
+	return append([]mapbake.VehicleSpawn(nil), w.pkg.VehicleSpawns...)
+}
+
 // ControlPoints returns the baked control points.
 func (w *World) ControlPoints() []mapbake.ControlPoint {
 	return append([]mapbake.ControlPoint(nil), w.pkg.ControlPoints...)

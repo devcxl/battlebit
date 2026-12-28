@@ -150,6 +150,20 @@ func validateSource(src *Source, prefabs map[string]PrefabDef) error {
 	if math.Abs(samples-math.Round(samples)) > 1e-9 || math.Round(samples) < 1 {
 		return fmt.Errorf("source %q: terrain.size/resolution must be a positive integer (got %v)", src.ID, samples)
 	}
+	if src.Terrain.RenderResolution != 0 {
+		rr := src.Terrain.RenderResolution
+		if !isFinite(rr) || rr < src.Terrain.Resolution {
+			return fmt.Errorf("source %q: terrain.renderResolution must be >= resolution", src.ID)
+		}
+		stride := rr / src.Terrain.Resolution
+		if math.Abs(stride-math.Round(stride)) > 1e-9 || math.Round(stride) < 1 {
+			return fmt.Errorf("source %q: terrain.renderResolution must be a positive integer multiple of resolution", src.ID)
+		}
+		cells := src.Terrain.Size / rr
+		if math.Abs(cells-math.Round(cells)) > 1e-9 || math.Round(cells) < 1 {
+			return fmt.Errorf("source %q: terrain.size/renderResolution must be a positive integer", src.ID)
+		}
+	}
 	if !isFinite(src.Terrain.PlayableSize) || src.Terrain.PlayableSize <= 0 || src.Terrain.PlayableSize > src.Terrain.Size {
 		return fmt.Errorf("source %q: playableSize must be in (0, size]", src.ID)
 	}
@@ -214,6 +228,11 @@ func validateSource(src *Source, prefabs map[string]PrefabDef) error {
 		if !isFinite(cp.Radius) || cp.Radius <= 0 {
 			return fmt.Errorf("source %q control point %q: radius must be > 0", src.ID, cp.ID)
 		}
+		switch cp.InitialOwner {
+		case "", "neutral", "blue", "red":
+		default:
+			return fmt.Errorf("source %q control point %q: initialOwner must be neutral, blue or red", src.ID, cp.ID)
+		}
 	}
 
 	szSeen := map[string]bool{}
@@ -258,6 +277,9 @@ func validateSource(src *Source, prefabs map[string]PrefabDef) error {
 		}
 		if !isFinite(vs.YawDeg) {
 			return fmt.Errorf("source %q vehicle spawn %q: yawDeg must be finite", src.ID, vs.ID)
+		}
+		if vs.CooldownSeconds < 0 {
+			return fmt.Errorf("source %q vehicle spawn %q: cooldownSeconds must not be negative", src.ID, vs.ID)
 		}
 	}
 	return nil
