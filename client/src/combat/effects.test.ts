@@ -299,3 +299,26 @@ describe('combat effects (client visual echo)', () => {
     expect(effects.getState().tracers).toHaveLength(0);
   });
 });
+
+describe('T31 APC 25mm shell visual effects', () => {
+  it('renders VehicleShellExploded as an explosion visual without changing HUD ammo', () => {
+    const effects = new CombatEffects();
+    effects.setLocalPlayerId(7);
+    effects.onServerEvent(
+      baseEvent({
+        kind: EventKind.VehicleShellExploded,
+        actorId: 7,
+        targetId: 5,
+        text: '25mm_autocannon',
+        value: 5,
+        posX: 12,
+        posY: 0.5,
+        posZ: -25,
+      }),
+    );
+    const state = effects.getState();
+    expect(state.explosions ?? []).toHaveLength(1);
+    expect(state.explosions?.[0]).toMatchObject({ x: 12, y: 0.5, z: -25, radius: 5, variant: '25mm_autocannon' });
+    expect(state.hud.ammo).toBe(0);
+  });
+});

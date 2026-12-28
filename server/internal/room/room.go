@@ -285,6 +285,7 @@ type Room struct {
 	vehicleByID              map[uint32]*vehicleEntry
 	vehicleRejectCounts      map[string]uint64
 	vehicleRejectLog         []VehicleRejectRecord
+	crushCooldowns           map[uint32]uint32
 	forceVehiclesState       bool
 	engineerCfg              *engineer.Config
 	vehicleDamage            *vehicles.DamageTable
@@ -385,6 +386,7 @@ func New(cfg Config) (*Room, error) {
 		loadoutRejected:         make(map[uint32]string),
 		respawnRejectCounts:     make(map[string]uint64),
 		vehicleRejectCounts:     make(map[string]uint64),
+		crushCooldowns:          make(map[uint32]uint32),
 		engineerCfg:             normalized.Engineer,
 		vehicleDamage:           normalized.VehicleDamage,
 		toolDirty:               make(map[uint32]bool),
@@ -1690,6 +1692,8 @@ func (r *Room) Digest() string {
 			}
 			writeF64(gun.ReloadRemaining)
 			writeF64(gun.Cooldown)
+			writeF64(gun.AimYaw)
+			writeF64(gun.AimPitch)
 		}
 		writeU32(uint32(v.Health))
 		writeU32(v.RespawnTick)

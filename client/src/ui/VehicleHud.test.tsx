@@ -167,6 +167,44 @@ describe('VehicleHud', () => {
     expect(hot).toContain('换弹中');
   });
 
+  it('renders APC 9-seat HUD with 25mm ammo/cooldown/turret aim and seat labels', () => {
+    const apcLocal = {
+      ...truckLocal,
+      vehicleId: 5,
+      type: 'apc',
+      seat: 0,
+      seatCount: 9,
+      health: 600,
+      maxHealth: 600,
+      driver: true,
+      weapons: [
+        {
+          seat: 0,
+          slot: '25mm_autocannon',
+          ammo: 49,
+          reserve: 150,
+          heat: 0.25,
+          overheated: false,
+          reloading: false,
+          cooldown: 0.35,
+          aimYaw: Math.PI / 2,
+          aimPitch: -0.1,
+        },
+      ],
+    };
+    render(<VehicleHud debug={baseDebug({ localVehicle: apcLocal })} />);
+    const status = screen.getByTestId('vehicle-status').textContent ?? '';
+    expect(status).toContain('座位 1/9');
+    expect(status).toContain('血量 600/600');
+    const gun = screen.getByTestId('vehicle-gun').textContent ?? '';
+    expect(gun).toContain('25mm 自动炮 弹药 49');
+    expect(gun).toContain('备弹 150');
+    expect(gun).toContain('冷却 0.35s');
+    expect(gun).toContain('炮塔 90°');
+    expect(screen.getByTestId('vehicle-seat-0').textContent).toContain('25mm');
+    expect(screen.getByTestId('vehicle-gun-hints').textContent).toContain('服务器权威');
+  });
+
   it('shows denial notices and renders nothing when no vehicle context exists', () => {
     const { rerender } = render(<VehicleHud debug={baseDebug()} />);
     expect(screen.queryByTestId('vehicle-hud')).toBeNull();

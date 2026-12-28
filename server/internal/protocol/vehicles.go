@@ -40,6 +40,9 @@ type VehicleSeat struct {
 //	5 heat double (0..1)
 //	6 overheated bool
 //	7 reloading bool
+//	8 cooldown double (T31 remaining fire-rate cooldown seconds)
+//	9 aim_yaw double (T31 turret yaw relative to vehicle yaw radians)
+//	10 aim_pitch double (T31 turret pitch radians)
 type VehicleWeaponState struct {
 	Seat       uint32  `json:"seat"`
 	Slot       string  `json:"slot"`
@@ -48,6 +51,9 @@ type VehicleWeaponState struct {
 	Heat       float64 `json:"heat"`
 	Overheated bool    `json:"overheated"`
 	Reloading  bool    `json:"reloading"`
+	Cooldown   float64 `json:"cooldown,omitempty"`
+	AimYaw     float64 `json:"aimYaw,omitempty"`
+	AimPitch   float64 `json:"aimPitch,omitempty"`
 }
 
 // VehicleState is the replicated authoritative state of one vehicle.
@@ -170,6 +176,9 @@ func encodeVehicleWeaponState(w VehicleWeaponState) []byte {
 	payload = appendDoubleField(payload, 5, w.Heat)
 	payload = appendBoolField(payload, 6, w.Overheated)
 	payload = appendBoolField(payload, 7, w.Reloading)
+	payload = appendDoubleField(payload, 8, w.Cooldown)
+	payload = appendDoubleField(payload, 9, w.AimYaw)
+	payload = appendDoubleField(payload, 10, w.AimPitch)
 	return payload
 }
 
@@ -228,6 +237,23 @@ func decodeVehicleWeaponState(data []byte) (VehicleWeaponState, error) {
 				w.Overheated = n != 0
 			} else {
 				w.Reloading = n != 0
+			}
+		case 8, 9, 10:
+			if err := expectWire(field, wire, wireFixed64); err != nil {
+				return w, err
+			}
+			bits, err := r.readFixed64()
+			if err != nil {
+				return w, err
+			}
+			f := math.Float64frombits(bits)
+			switch field {
+			case 8:
+				w.Cooldown = f
+			case 9:
+				w.AimYaw = f
+			case 10:
+				w.AimPitch = f
 			}
 		default:
 			if err := r.skip(wire); err != nil {

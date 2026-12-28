@@ -21,7 +21,7 @@
 - 载具点 8 个（双方各 2 装甲车 `apc`、1 卡车 `truck`、1 直升机 `helicopter`），`cooldownSeconds` 为新增可选字段（120/180/240）。
 - 155 个 prefab 实例：双方基地与 5 个据点周边的仓库/民居/掩体/瞭望塔/集装箱/屏障/木箱/树木。新增 prefab 定义在 `prefabs-2km.json`：`tree-pine`、`house-12x5x10`、`warehouse-24x8x16`、`bunker-10x3.5x8`、`barrier-4x1.2x1`、`container-6x2.6x2.5`、`watchtower-4x9x4`（另复用 crate/pillar）。
 - 烘焙产物：`baked/collision.json`（261 个静态盒体，其中 202 个可破坏部件）与 `baked/render.json`（256 个 128m chunk、8 个实际使用 prefab）。重复烘焙字节与哈希一致，固定期望哈希在 `server/internal/mapbake/bake_test.go`。
-- 旧 `training-400m` 调试图在 T30 增加 2 个运输卡车刷点（`blue-truck-1`/`red-truck-1`）、T32 再增加 2 个直升机刷点（`blue-heli-1`/`red-heli-1`，冷却 240s）并同步重烘焙，固定哈希已更新；其余内容不变。
+- 旧 `training-400m` 调试图在 T30 增加 2 个运输卡车刷点（`blue-truck-1`/`red-truck-1`）、T32 再增加 2 个直升机刷点（`blue-heli-1`/`red-heli-1`，冷却 240s）、T31 再增加 2 个装甲车刷点（`blue-apc-1`/`red-apc-1`，冷却 120s，朝向地图中心）并同步重烘焙，固定哈希已更新；其余内容不变。
 
 ### 新增可选 Source/Baked 字段（旧格式兼容）
 

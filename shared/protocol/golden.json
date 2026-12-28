@@ -1557,6 +1557,79 @@
       "encodedHex": "040827108707180720032a096d3133345f6c6566743002388f03410000000000908a40490000000000002140516666666666662a405900000000008034c061000000000000f0bf699a9999999999a93f"
     },
     {
+      "name": "vehicles_state_apc",
+      "kind": "vehicles_state",
+      "value": {
+        "tick": 904,
+        "vehicles": [
+          {
+            "id": 5,
+            "type": "apc",
+            "team": 1,
+            "posX": -145,
+            "posY": 0,
+            "posZ": -180,
+            "yaw": 1.5707963267948966,
+            "speed": 0,
+            "health": 600,
+            "maxHealth": 600,
+            "alive": true,
+            "seats": [
+              {
+                "seat": 0,
+                "playerId": 7
+              },
+              {
+                "seat": 1,
+                "playerId": 42
+              },
+              {
+                "seat": 5,
+                "playerId": 43
+              }
+            ],
+            "seatCount": 9,
+            "weapons": [
+              {
+                "seat": 0,
+                "slot": "25mm_autocannon",
+                "ammo": 49,
+                "reserve": 150,
+                "heat": 0.025,
+                "overheated": false,
+                "reloading": false,
+                "cooldown": 0.4,
+                "aimYaw": 0.5,
+                "aimPitch": -0.1
+              }
+            ]
+          }
+        ]
+      },
+      "encodedHex": "11088807127b0805120361706318012100000000002062c03100000000008066c039182d4454fb21f93f48d80450d80458016202100762040801102a62040805102b68098a013a120f32356d6d5f6175746f63616e6e6f6e1831209601299a9999999999993f419a9999999999d93f49000000000000e03f519a9999999999b9bf"
+    },
+    {
+      "name": "event_vehicle_shell_exploded",
+      "kind": "event",
+      "value": {
+        "kind": 75,
+        "tick": 905,
+        "actorId": 7,
+        "targetId": 5,
+        "text": "25mm_autocannon",
+        "param1": 0,
+        "param2": 0,
+        "value": 5,
+        "posX": 10.5,
+        "posY": 1.2,
+        "posZ": -30.25,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04084b108907180720052a0f32356d6d5f6175746f63616e6e6f6e41000000000000144049000000000000254051333333333333f33f590000000000403ec0"
+    },
+    {
       "name": "placeables_state",
       "kind": "placeables_state",
       "value": {

@@ -118,6 +118,7 @@ export enum EventKind {
   AmmoKitResupplied = 72,
   AmmoKitRemoved = 73,
   SpecialDenied = 74,
+  VehicleShellExploded = 75,
 }
 
 export interface Event {

@@ -156,6 +156,10 @@ const (
 	EventAmmoKitResupplied EventKind = 72
 	EventAmmoKitRemoved    EventKind = 73
 	EventSpecialDenied     EventKind = 74
+	// T31 append-only APC 25mm shell explosion event (after T28/T25 numbering).
+	// actor=gunner, target=vehicle, text=slot, param1=seat, value=blast radius,
+	// pos=impact point.
+	EventVehicleShellExploded EventKind = 75
 )
 
 // Event is a reliable event/control message.

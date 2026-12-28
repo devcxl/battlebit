@@ -234,6 +234,9 @@ export function mapServerEventToSounds(ev: Event, ctx: SoundEventContext = {}): 
     case EventKind.RPGExploded: {
       return [{ key: 'explosion', position: eventPos(ev), actorId: ev.actorId, volume: 0.95 }];
     }
+    case EventKind.VehicleShellExploded: {
+      return [{ key: 'explosion', position: eventPos(ev), actorId: ev.actorId, volume: 0.9 }];
+    }
     case EventKind.AmmoVariantChanged: {
       if (isLocalActor) return [{ key: 'weapon_switch', volume: 0.7 }];
       return [];

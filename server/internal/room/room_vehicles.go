@@ -239,7 +239,17 @@ func (r *Room) stageVehiclesLocked() {
 				in.Brake = true
 			}
 		}
+		prevPos := v.State.Pos
+		prevYaw := v.State.Yaw
 		vehicles.Step(r.world, &v.Def, &v.State, in, r.dt)
+		if r.waterBlockedLocked(v) {
+			v.State.Pos = prevPos
+			v.State.Yaw = prevYaw
+			v.State.Speed = 0
+			v.State.Pitch = 0
+			v.State.Roll = 0
+		}
+		r.stageVehicleCrushLocked(v)
 		// Keep occupants glued to their authoritative seats.
 		for seat, id := range v.Seats {
 			if id == 0 {

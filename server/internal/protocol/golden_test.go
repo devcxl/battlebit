@@ -446,6 +446,26 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		PosX: 8.5, PosY: 13.2, PosZ: -20.5,
 		DirX: -1, DirY: 0.05, DirZ: 0,
 	}
+	vehiclesStateAPC := VehiclesState{
+		Tick: 904,
+		Vehicles: []VehicleState{
+			{
+				ID: 5, Type: "apc", Team: 1,
+				PosX: -145, PosY: 0, PosZ: -180,
+				Yaw: 1.5707963267948966, Speed: 0,
+				Health: 600, MaxHealth: 600, Alive: true,
+				Seats: []VehicleSeat{{Seat: 0, PlayerID: 7}, {Seat: 1, PlayerID: 42}, {Seat: 5, PlayerID: 43}}, SeatCount: 9,
+				Weapons: []VehicleWeaponState{
+					{Seat: 0, Slot: "25mm_autocannon", Ammo: 49, Reserve: 150, Heat: 0.025, Cooldown: 0.4, AimYaw: 0.5, AimPitch: -0.1},
+				},
+			},
+		},
+	}
+	eventVehicleShellExploded := Event{
+		Kind: EventVehicleShellExploded, Tick: 905, ActorID: 7, TargetID: 5,
+		Text: "25mm_autocannon", Param1: 0, Value: 5,
+		PosX: 10.5, PosY: 1.2, PosZ: -30.25,
+	}
 	placeablesState := PlaceablesState{
 		Tick: 950,
 		Placeables: []PlaceableState{
@@ -601,6 +621,8 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "vehicles_state_helicopter", Kind: "vehicles_state", Value: mustRaw(t, vehiclesStateHeli), EncodedHex: hex.EncodeToString(EncodeVehiclesState(vehiclesStateHeli))},
 		{Name: "vehicle_command_gun_fire", Kind: "vehicle_command", Value: mustRaw(t, vehicleCommandGunFire), EncodedHex: hex.EncodeToString(EncodeVehicleCommand(vehicleCommandGunFire))},
 		{Name: "event_vehicle_gun_fired", Kind: "event", Value: mustRaw(t, eventVehicleGunFired), EncodedHex: hex.EncodeToString(EncodeEvent(eventVehicleGunFired))},
+		{Name: "vehicles_state_apc", Kind: "vehicles_state", Value: mustRaw(t, vehiclesStateAPC), EncodedHex: hex.EncodeToString(EncodeVehiclesState(vehiclesStateAPC))},
+		{Name: "event_vehicle_shell_exploded", Kind: "event", Value: mustRaw(t, eventVehicleShellExploded), EncodedHex: hex.EncodeToString(EncodeEvent(eventVehicleShellExploded))},
 		{Name: "placeables_state", Kind: "placeables_state", Value: mustRaw(t, placeablesState), EncodedHex: hex.EncodeToString(EncodePlaceablesState(placeablesState))},
 		{Name: "placeables_command", Kind: "placeables_command", Value: mustRaw(t, placeablesCommand), EncodedHex: hex.EncodeToString(EncodePlaceablesCommand(placeablesCommand))},
 		{Name: "event_placeable_placed", Kind: "event", Value: mustRaw(t, eventPlaceablePlaced), EncodedHex: hex.EncodeToString(EncodeEvent(eventPlaceablePlaced))},

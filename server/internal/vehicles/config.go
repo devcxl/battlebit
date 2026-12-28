@@ -32,6 +32,17 @@ type Config struct {
 	RepairDelaySeconds  float64 // delay after damage before repair resumes
 	FallDamageThreshold float64 // airborne destruction fall height with no damage (m)
 	FallDamagePerMeter  float64 // fall damage per meter beyond threshold
+
+	// T31 APC/non-amphibious water line (0 = maps have no water volumes).
+	WaterLevel float64
+	// T31 infantry crush parameters (server-authoritative, deterministic).
+	CrushMinSpeed        float64 // minimum |speed| m/s to crush infantry
+	CrushPadding         float64 // extra radius beyond CollisionHalfWidth (m)
+	CrushHalfLength      float64 // crush footprint half length along forward axis (m)
+	CrushBaseDamage      float64 // base damage at CrushMinSpeed
+	CrushSpeedDamage     float64 // extra damage per m/s above CrushMinSpeed
+	CrushCooldownSeconds float64
+	CrushFriendlyFire    bool
 }
 
 // DefaultConfig returns the baseline vehicle config.
@@ -50,6 +61,14 @@ func DefaultConfig() Config {
 		RepairDelaySeconds:     3.0,
 		FallDamageThreshold:    3.0,
 		FallDamagePerMeter:     10.0,
+		WaterLevel:             0,
+		CrushMinSpeed:          3.0,
+		CrushPadding:           0.6,
+		CrushHalfLength:        2.8,
+		CrushBaseDamage:        80,
+		CrushSpeedDamage:       15,
+		CrushCooldownSeconds:   1.0,
+		CrushFriendlyFire:      false,
 	}
 }
 
@@ -94,6 +113,24 @@ func (c Config) Normalize() (Config, error) {
 	}
 	if c.FallDamagePerMeter == 0 {
 		c.FallDamagePerMeter = d.FallDamagePerMeter
+	}
+	if c.CrushMinSpeed == 0 {
+		c.CrushMinSpeed = d.CrushMinSpeed
+	}
+	if c.CrushPadding == 0 {
+		c.CrushPadding = d.CrushPadding
+	}
+	if c.CrushHalfLength == 0 {
+		c.CrushHalfLength = d.CrushHalfLength
+	}
+	if c.CrushBaseDamage == 0 {
+		c.CrushBaseDamage = d.CrushBaseDamage
+	}
+	if c.CrushSpeedDamage == 0 {
+		c.CrushSpeedDamage = d.CrushSpeedDamage
+	}
+	if c.CrushCooldownSeconds == 0 {
+		c.CrushCooldownSeconds = d.CrushCooldownSeconds
 	}
 	if c.EnterRange < 0 {
 		return c, errors.New("vehicles: enter range must not be negative")
