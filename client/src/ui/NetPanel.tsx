@@ -1,0 +1,147 @@
+import { useEffect, useRef, useState } from 'react';
+import { getAccessToken } from '../auth/api';
+import { GameSession, type GameSessionDebug } from '../net/game-client';
+
+function fmt(v: number | undefined | null): string {
+  if (v === undefined || v === null || !Number.isFinite(v)) return '—';
+  return v.toFixed(2);
+}
+
+export function NetPanel({ authenticated }: { authenticated: boolean }) {
+  const sessionRef = useRef<GameSession | null>(null);
+  const [debug, setDebug] = useState<GameSessionDebug | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [joined, setJoined] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      sessionRef.current?.disconnect();
+      sessionRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!joined) return;
+    const timer = setInterval(() => {
+      const session = sessionRef.current;
+      if (session) {
+        const next = session.getDebug();
+        setDebug(next);
+        if (next.status === 'closed' || next.status === 'error') {
+          setJoined(false);
+          if (next.error) setError(next.error);
+        }
+      }
+    }, 100);
+    return () => clearInterval(timer);
+  }, [joined]);
+
+  const handleConnect = async () => {
+    setError(null);
+    const token = getAccessToken();
+    if (!token) {
+      setError('缺少登录令牌，请先登录');
+      return;
+    }
+    setBusy(true);
+    const session = new GameSession({ token });
+    sessionRef.current = session;
+    try {
+      await session.connect();
+      setJoined(true);
+      setDebug(session.getDebug());
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err));
+      setDebug(session.getDebug());
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleDisconnect = () => {
+    sessionRef.current?.disconnect();
+    sessionRef.current = null;
+    setDebug(null);
+    setJoined(false);
+  };
+
+  const pos = debug?.displayedPos ?? null;
+  const authPos = debug?.authoritativePos ?? null;
+  const predPos = debug?.predictedPos ?? null;
+
+  return (
+    <div className="net-panel" data-testid="net-panel">
+      <h2>联机移动（T8 权威仿真 / 预测和解）</h2>
+      {!authenticated && !joined ? (
+        <p className="muted">登录后可加入房间，WASD 移动 · Shift 冲刺 · Space 跳跃。</p>
+      ) : (
+        <>
+          <div className="net-actions">
+            {!joined ? (
+              <button
+                type="button"
+                className="btn"
+                data-testid="net-connect"
+                onClick={handleConnect}
+                disabled={busy}
+              >
+                {busy ? '连接中…' : '加入房间'}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="btn secondary"
+                data-testid="net-disconnect"
+                onClick={handleDisconnect}
+              >
+                离开房间
+              </button>
+            )}
+          </div>
+          <p className="hint">WASD 移动 · Shift 冲刺 · Space 跳跃</p>
+          {error && (
+            <p className="error" role="alert" data-testid="net-error">
+              {error}
+            </p>
+          )}
+          <dl data-testid="net-debug">
+            <dt>状态</dt>
+            <dd data-testid="net-status">{debug?.status ?? 'idle'}</dd>
+            <dt>玩家 / Tick</dt>
+            <dd data-testid="net-tick">
+              #{debug?.playerId ?? 0} · tick {debug?.serverTick ?? 0}
+            </dd>
+            <dt>本地预测位置</dt>
+            <dd data-testid="net-local-pos">
+              {pos ? `${fmt(pos.x)}, ${fmt(pos.y)}, ${fmt(pos.z)}` : '—'}
+            </dd>
+            <dt>预测/显示误差</dt>
+            <dd data-testid="net-pred-pos">
+              {predPos && pos
+                ? `${fmt(pos.x - predPos.x)}, ${fmt(pos.y - predPos.y)}, ${fmt(pos.z - predPos.z)}`
+                : '—'}
+            </dd>
+            <dt>服务器权威位置</dt>
+            <dd data-testid="net-authority-pos">
+              {authPos ? `${fmt(authPos.x)}, ${fmt(authPos.y)}, ${fmt(authPos.z)}` : '—'}
+            </dd>
+            <dt>延迟 / 未确认</dt>
+            <dd data-testid="net-latency">
+              {debug?.latencyMs ?? 0} ms · {debug?.pendingInputs ?? 0} 输入
+            </dd>
+            <dt>Ack / 已发送</dt>
+            <dd data-testid="net-ack">
+              {debug?.lastProcessedSeq ?? 0} / {debug?.nextSeq ?? 0}
+            </dd>
+            <dt>纠偏 / 实体</dt>
+            <dd data-testid="net-corrections">
+              {debug?.corrections ?? 0} 次（最近 {fmt(debug?.lastCorrection)} m） ·{' '}
+              {debug?.entities ?? 0} 个实体
+            </dd>
+          </dl>
+        </>
+      )}
+    </div>
+  );
+}

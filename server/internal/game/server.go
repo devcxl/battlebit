@@ -16,6 +16,8 @@ import (
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
 	"github.com/quic-go/webtransport-go"
+
+	simroom "github.com/devcxl/battlebit/server/internal/room"
 )
 
 // Stats is a point-in-time snapshot of gateway counters.
@@ -40,7 +42,6 @@ type Server struct {
 	sessions      map[string]*Session
 	closed        bool
 	nextSessionID atomic.Uint64
-	nextPlayerID  atomic.Uint32
 
 	totalAccepted atomic.Uint64
 	totalRejected atomic.Uint64
@@ -57,10 +58,14 @@ func NewServer(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	rm, err := newRoom(normalized.RoomName, normalized.MapPath, normalized.SimSeed, normalized.RoomInputLimits)
+	if err != nil {
+		return nil, err
+	}
 	return &Server{
 		cfg:      normalized,
 		verifier: normalized.Verifier,
-		room:     newRoom(normalized.RoomName),
+		room:     rm,
 		sessions: make(map[string]*Session),
 	}, nil
 }
@@ -95,6 +100,9 @@ func (s *Server) Router() *gin.Engine {
 
 	return router
 }
+
+// RoomSimulation returns the underlying authoritative simulation (tests/debug).
+func (s *Server) RoomSimulation() *simroom.Room { return s.room.sim }
 
 // ActiveSessions returns the number of authenticated sessions currently open.
 func (s *Server) ActiveSessions() int {
@@ -221,6 +229,8 @@ func (s *Server) Close() error {
 		sessions = append(sessions, sess)
 	}
 	s.mu.Unlock()
+
+	s.room.close()
 
 	s.wtMu.Lock()
 	wt := s.wtServer

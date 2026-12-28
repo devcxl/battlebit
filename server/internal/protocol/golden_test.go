@@ -106,6 +106,13 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 	}
 	eventChat := Event{Kind: EventChat, Tick: 12346, ActorID: 42, Text: "hello 世界"}
 	errMsg := ErrorMessage{Code: ErrorProtocolVersionMismatch, Message: "protocol version mismatch"}
+	authority := AuthorityState{
+		Tick: 1234, PlayerID: 7, LastProcessedSeq: 4321,
+		Pos: Vec3{X: 12.5, Y: 0.4, Z: -33.25},
+		Vel: Vec3{X: 0, Y: 0, Z: -4.5},
+		Yaw: 0, Pitch: 10 * math.Pi / 180,
+		Flags: AuthorityFlagGrounded | AuthorityFlagSprinting, Stamina: 77,
+	}
 
 	deltaBytes, err := EncodeSnapshotDelta(keyframe, delta)
 	if err != nil {
@@ -121,6 +128,7 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "input_move_forward", Kind: "input", Value: mustRaw(t, inputForward), EncodedHex: hex.EncodeToString(EncodeInput(inputForward))},
 		{Name: "input_look_around", Kind: "input", Value: mustRaw(t, inputLook), EncodedHex: hex.EncodeToString(EncodeInput(inputLook))},
 		{Name: "snapshot_keyframe", Kind: "snapshot_keyframe", Value: mustRaw(t, keyframe), EncodedHex: hex.EncodeToString(EncodeSnapshot(keyframe))},
+		{Name: "authority_state", Kind: "authority_state", Value: mustRaw(t, authority), EncodedHex: hex.EncodeToString(EncodeAuthorityState(authority))},
 		{
 			Name: "snapshot_delta", Kind: "snapshot_delta",
 			Value: mustRaw(t, delta), Baseline: mustRaw(t, keyframe),
@@ -272,6 +280,20 @@ func TestGoldenVectors(t *testing.T) {
 				if got := EncodeSnapshot(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
+			case "authority_state":
+				var v AuthorityState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeAuthorityState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeAuthorityState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertAuthorityStateApprox(t, dec, v)
+				if got := EncodeAuthorityState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
 			case "snapshot_delta":
 				var base, v Snapshot
 				mustUnmarshal(t, vec.Baseline, &base)
@@ -346,6 +368,20 @@ func assertVecApprox(t *testing.T, label string, got, want Vec3) {
 	t.Helper()
 	if !approx(got.X, want.X) || !approx(got.Y, want.Y) || !approx(got.Z, want.Z) {
 		t.Fatalf("%s = %+v, want %+v", label, got, want)
+	}
+}
+
+func assertAuthorityStateApprox(t *testing.T, got, want AuthorityState) {
+	t.Helper()
+	if got.Tick != want.Tick || got.PlayerID != want.PlayerID ||
+		got.LastProcessedSeq != want.LastProcessedSeq ||
+		got.Flags != want.Flags || got.Stamina != want.Stamina {
+		t.Fatalf("authority header = %+v, want %+v", got, want)
+	}
+	assertVecApprox(t, "authority.pos", got.Pos, want.Pos)
+	assertVecApprox(t, "authority.vel", got.Vel, want.Vel)
+	if !approx(got.Yaw, want.Yaw) || !approx(got.Pitch, want.Pitch) {
+		t.Fatalf("authority angles = (%f,%f), want (%f,%f)", got.Yaw, got.Pitch, want.Yaw, want.Pitch)
 	}
 }
 

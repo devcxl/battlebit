@@ -12,6 +12,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/protocol"
+	simroom "github.com/devcxl/battlebit/server/internal/room"
 )
 
 // Session is one authenticated game connection.
@@ -21,7 +22,7 @@ type Session struct {
 	room      *Room
 
 	id       string
-	playerID uint32
+	playerID atomic.Uint32
 	userID   string
 	tokenSID string
 
@@ -43,7 +44,6 @@ func newSession(parent context.Context, srv *Server, tr transport, claims *auth.
 		transport: tr,
 		room:      srv.room,
 		id:        fmt.Sprintf("s%d", srv.nextSessionID.Add(1)),
-		playerID:  srv.nextPlayerID.Add(1),
 		userID:    claims.Subject,
 		tokenSID:  claims.SessionID,
 		limiter:   newTokenBucket(srv.cfg.Limits.RateBurst, srv.cfg.Limits.RatePerSecond, time.Now()),
@@ -56,7 +56,7 @@ func newSession(parent context.Context, srv *Server, tr transport, claims *auth.
 }
 
 // PlayerID returns the session's room entity id.
-func (s *Session) PlayerID() uint32 { return s.playerID }
+func (s *Session) PlayerID() uint32 { return s.playerID.Load() }
 
 // UserID returns the authenticated account id (JWT subject).
 func (s *Session) UserID() string { return s.userID }
@@ -82,7 +82,7 @@ func (s *Session) Close() {
 			_ = s.transport.Close()
 		}
 		s.server.unregister(s)
-		s.room.leave(s.playerID)
+		s.room.leave(s.playerID.Load())
 		close(s.done)
 	})
 }
@@ -91,6 +91,18 @@ func (s *Session) sendReliable(frame []byte) error {
 	ctx, cancel := context.WithTimeout(s.ctx, s.server.cfg.WriteTimeout)
 	defer cancel()
 	return s.transport.SendReliable(ctx, frame)
+}
+
+func (s *Session) sendReliableTimeout(frame []byte, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(s.ctx, timeout)
+	defer cancel()
+	return s.transport.SendReliable(ctx, frame)
+}
+
+func (s *Session) sendDatagramTimeout(frame []byte, timeout time.Duration) error {
+	ctx, cancel := context.WithTimeout(s.ctx, timeout)
+	defer cancel()
+	return s.transport.SendDatagram(ctx, frame)
 }
 
 func (s *Session) sendError(code protocol.ErrorCode, msg string) {
@@ -148,6 +160,28 @@ func (s *Session) loop() {
 	}
 }
 
+// handleRoomInput submits a decoded input to the authoritative room and maps
+// validation failures to protocol errors. Stale duplicates are ignored.
+func (s *Session) handleRoomInput(input protocol.ClientInput) bool {
+	err := s.room.recordInput(s.playerID.Load(), input)
+	if err == nil {
+		return true
+	}
+	switch {
+	case errors.Is(err, simroom.ErrStaleInput):
+		return true
+	case errors.Is(err, simroom.ErrInputRateLimited):
+		s.sendError(protocol.ErrorRateLimited, "input rate limit exceeded")
+		return false
+	case errors.Is(err, simroom.ErrInvalidInput):
+		s.sendError(protocol.ErrorInvalidMessage, "invalid client input")
+		return false
+	default:
+		s.sendError(protocol.ErrorInvalidMessage, "invalid client input")
+		return false
+	}
+}
+
 // handleInbound processes one message and reports whether the session should
 // stay alive.
 func (s *Session) handleInbound(in inbound) bool {
@@ -181,8 +215,7 @@ func (s *Session) handleInbound(in inbound) bool {
 			s.sendError(protocol.ErrorInvalidMessage, "invalid client input")
 			return false
 		}
-		s.room.recordInput(s.playerID, input)
-		return true
+		return s.handleRoomInput(input)
 	}
 
 	switch protocol.MessageTypeOf(in.data) {
@@ -192,7 +225,9 @@ func (s *Session) handleInbound(in inbound) bool {
 			s.sendError(protocol.ErrorInvalidMessage, "invalid client input")
 			return false
 		}
-		s.room.recordInput(s.playerID, input)
+		if !s.handleRoomInput(input) {
+			return false
+		}
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.
 	default:
@@ -292,7 +327,7 @@ func (s *Server) reserveSession(tr transport, claims *auth.Claims) (*Session, bo
 	s.sessions[sess.id] = sess
 	s.totalAccepted.Add(1)
 	s.wg.Add(1)
-	log.Printf("gateway: session %s accepted user=%s transport=%s player=%d", sess.id, sess.userID, tr.Name(), sess.playerID)
+	log.Printf("gateway: session %s accepted user=%s transport=%s", sess.id, sess.userID, tr.Name())
 	return sess, true
 }
 
