@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"sync"
+	"time"
 
 	"github.com/coder/websocket"
 )
@@ -106,11 +107,24 @@ func (t *wsTransport) SendVoice(ctx context.Context, frame []byte) error {
 	if len(frame) > t.limits.MaxReliableMessage {
 		return fmt.Errorf("%w: frame length %d exceeds max %d", errMessageTooLarge, len(frame), t.limits.MaxReliableMessage)
 	}
-	if !t.writeMu.TryLock() {
-		return errVoiceCongested
+	// A single game-state write holds writeMu only briefly; retry for a short
+	// bounded window so sporadic voice frames are not lost to a transient
+	// collision, while still yielding/dropping when game state keeps the
+	// connection busy (game state always has priority).
+	deadline := time.Now().Add(2 * time.Millisecond)
+	for {
+		if t.writeMu.TryLock() {
+			defer t.writeMu.Unlock()
+			return t.conn.Write(ctx, websocket.MessageBinary, frame)
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if time.Now().After(deadline) {
+			return errVoiceCongested
+		}
+		time.Sleep(100 * time.Microsecond)
 	}
-	defer t.writeMu.Unlock()
-	return t.conn.Write(ctx, websocket.MessageBinary, frame)
 }
 
 func (t *wsTransport) Close() error {

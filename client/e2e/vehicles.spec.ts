@@ -304,6 +304,7 @@ test.describe('T30 vehicles browser + headless E2E', () => {
 
       // Browser login and join room (reliable WS path through Caddy -> game).
       await page.goto('/?quality=low');
+      await page.addStyleTag({ content: '[data-testid="world-debug"]{display:none !important;}' });
       await expect(page.getByTestId('api-health')).toHaveText('正常');
       await page.getByLabel('用户名').fill(username);
       await page.getByLabel('密码').fill(password);

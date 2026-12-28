@@ -50,6 +50,9 @@ func (t *tracker) observe(v float64) {
 	if len(t.samples) < workerRingSize {
 		t.samples = append(t.samples, v)
 		t.idx = len(t.samples)
+		if t.idx >= workerRingSize {
+			t.idx = 0
+		}
 		return
 	}
 	t.samples[t.idx] = v

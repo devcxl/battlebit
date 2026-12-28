@@ -53,6 +53,10 @@ func run() error {
 	simBots := flag.Int("sim-bots", 0, "in-room bot count for room-sim mode (0 uses -clients)")
 	simSeed := flag.Int64("sim-seed", 1, "simulation seed for room-sim mode")
 	mapPath := flag.String("map-path", "", "collision map path override for room-sim mode")
+	preset := flag.String("preset", "", "official room preset label for reports (debug-400m | conquest-256); room-sim selects it")
+	autoRespawn := flag.Bool("auto-respawn", false, "headless clients automatically request an available respawn after death")
+	mapID := flag.String("map", "", "map id used to load control points for steering (e.g. saltline-2km)")
+	steerObjectives := flag.Bool("steer-objectives", false, "headless clients steer toward map control points instead of circling near spawn")
 
 	reportJSON := flag.String("report-json", "", "write JSON report to this path")
 	reportMD := flag.String("report-md", "", "write Markdown report to this path")
@@ -131,6 +135,10 @@ func run() error {
 			DisableReconnect:   *disableReconnect,
 			BudgetLimits:       limits,
 			AuthMode:           authMode,
+			Preset:             *preset,
+			AutoRespawn:        *autoRespawn,
+			MapID:              *mapID,
+			SteerObjectives:    *steerObjectives,
 		})
 		if err != nil {
 			return err
@@ -158,8 +166,23 @@ func run() error {
 		if err != nil {
 			return err
 		}
-		poolCfg := game.DefaultRoomPoolConfig()
-		poolCfg.Template.MaxPlayers = 256
+		simPreset := *preset
+		if simPreset == "" {
+			// Legacy debug map is limited to 32 players; larger in-room
+			// simulations use the official 2km conquest-256 template.
+			if bots > 32 {
+				simPreset = game.RoomPresetConquest256
+			} else {
+				simPreset = game.RoomPresetDebug400m
+			}
+		}
+		poolCfg, err := game.RoomPoolConfigForPreset(simPreset)
+		if err != nil {
+			return err
+		}
+		if bots > poolCfg.Template.MaxPlayers {
+			poolCfg.Template.MaxPlayers = bots
+		}
 		poolCfg.Template.InitialRooms = 1
 		poolCfg.Template.MaxRooms = 1
 		poolCfg.Template.Bots = bots
@@ -189,6 +212,7 @@ func run() error {
 			SampleInterval: *sampleInterval,
 			BudgetLimits:   limits,
 			AuthMode:       "none",
+			Preset:         simPreset,
 		})
 		if err != nil {
 			return err

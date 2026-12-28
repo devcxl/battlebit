@@ -366,6 +366,13 @@ type Room struct {
 	hooks      map[Stage][]*stageHook
 	nextHook   uint64
 	lastStages []Stage
+	// Per-roster sorted player views are cached until membership changes so
+	// 256-player rooms avoid re-sorting on every stage/snapshot call.
+	rosterVersion         uint64
+	sortedPlayersCacheVer uint64
+	sortedPlayersCache    []*Player
+	sortedRealCacheVer    uint64
+	sortedRealCache       []*Player
 }
 
 type stageHook struct {
@@ -491,6 +498,7 @@ func (r *Room) spawnPlaceholdersLocked() {
 	playable := r.world.PlayableSize()
 	limit := playable/2 - r.cfg.Move.Radius
 	centerX, centerZ := -playable*0.35, -playable*0.35
+	maxSpawnDist := 0.0
 	if points := r.spawnPoints(TeamBlue); len(points) > 0 {
 		var sx, sz float64
 		for _, pt := range points {
@@ -499,15 +507,32 @@ func (r *Room) spawnPlaceholdersLocked() {
 		}
 		centerX = sx / float64(len(points))
 		centerZ = sz / float64(len(points))
+		for _, pt := range points {
+			if d := math.Hypot(pt[0]-centerX, pt[2]-centerZ); d > maxSpawnDist {
+				maxSpawnDist = d
+			}
+		}
 	}
-	// Shift toward the map center so spawn + placeholders stay inside AOI.
-	originX := centerX * 0.78
-	originZ := centerZ * 0.78
+	// Keep the whole placeholder cluster inside one AOI radius (128m) of
+	// every team spawn point, including the largest maps (2km spawn zone
+	// spans ~200m). Shrink the grid spacing instead of shifting off-spawn.
+	originX := centerX
+	originZ := centerZ
 	cols := 1
 	for cols*cols < count {
 		cols++
 	}
-	const spacing = 2.5
+	spacing := 2.5
+	const placeholderMotionRadius = 3.0
+	if allowed := 128 - maxSpawnDist - placeholderMotionRadius; cols > 1 && allowed > 2 {
+		limit := allowed * math.Sqrt2 / float64(cols-1)
+		if limit < spacing {
+			spacing = limit
+		}
+	}
+	if spacing < 0.5 {
+		spacing = 0.5
+	}
 	for i := 0; i < count; i++ {
 		col := i % cols
 		row := i / cols
@@ -526,6 +551,7 @@ func (r *Room) spawnPlaceholdersLocked() {
 			team = TeamRed
 		}
 		r.slots[slot] = true
+		r.invalidateRosterCacheLocked()
 		r.players[slot] = &Player{
 			ID:          slot,
 			Team:        team,
@@ -739,6 +765,7 @@ func (r *Room) Leave(playerID uint32) {
 	delete(r.players, playerID)
 	delete(r.slots, playerID)
 	delete(r.snapStates, playerID)
+	r.invalidateRosterCacheLocked()
 	delete(r.destructionPending, playerID)
 	delete(r.placeablesPending, playerID)
 	delete(r.loadoutDirty, playerID)
@@ -827,26 +854,44 @@ func (r *Room) SnapshotCounters(playerID uint32) (keyframes, deltas uint64) {
 	return st.keyframesSent, st.deltasSent
 }
 
+func (r *Room) invalidateRosterCacheLocked() {
+	r.rosterVersion++
+}
+
 func (r *Room) sortedPlayersLocked() []*Player {
-	out := make([]*Player, 0, len(r.players))
-	for _, p := range r.players {
-		out = append(out, p)
+	if r.sortedPlayersCacheVer != r.rosterVersion || r.sortedPlayersCache == nil {
+		out := make([]*Player, 0, len(r.players))
+		for _, p := range r.players {
+			out = append(out, p)
+		}
+		sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+		r.sortedPlayersCache = out
+		r.sortedPlayersCacheVer = r.rosterVersion
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	// Callers historically received a fresh slice; keep that contract with a
+	// cheap copy instead of re-sorting.
+	out := make([]*Player, len(r.sortedPlayersCache))
+	copy(out, r.sortedPlayersCache)
 	return out
 }
 
 // sortedRealPlayersLocked returns only session-backed players (excludes
 // deterministic placeholders) in stable ID order.
 func (r *Room) sortedRealPlayersLocked() []*Player {
-	out := make([]*Player, 0, len(r.players))
-	for _, p := range r.players {
-		if p.placeholder {
-			continue
+	if r.sortedRealCacheVer != r.rosterVersion || r.sortedRealCache == nil {
+		out := make([]*Player, 0, len(r.players))
+		for _, p := range r.players {
+			if p.placeholder {
+				continue
+			}
+			out = append(out, p)
 		}
-		out = append(out, p)
+		sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+		r.sortedRealCache = out
+		r.sortedRealCacheVer = r.rosterVersion
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	out := make([]*Player, len(r.sortedRealCache))
+	copy(out, r.sortedRealCache)
 	return out
 }
 
@@ -1102,11 +1147,16 @@ func (r *Room) buildOutboundLocked() []Outbound {
 	frames = append(frames, r.flushDirectFramesLocked()...)
 	if r.rules != nil {
 		dueAll := r.forceMatchState || r.tick%r.cfg.MatchStateInterval == 0
+		var spawnBase *SpawnContext
+		if dueAll || len(r.forceMatchStateByPlayer) > 0 {
+			base := r.buildSpawnContextBaseLocked()
+			spawnBase = &base
+		}
 		for _, p := range real {
 			if !dueAll && !r.forceMatchStateByPlayer[p.ID] {
 				continue
 			}
-			ms := r.matchStateLocked(p)
+			ms := r.matchStateWithBaseLocked(p, spawnBase)
 			frames = append(frames, Outbound{PlayerID: p.ID, Data: protocol.EncodeMatchState(ms), Reliable: true})
 		}
 		if dueAll || len(r.forceMatchStateByPlayer) > 0 {

@@ -210,19 +210,12 @@ func (r *Room) dispatch(frames []simroom.Outbound) {
 		}
 	}
 	r.mu.Unlock()
-	const sendTimeout = 100 * time.Millisecond
 	for _, f := range frames {
 		sess := targets[f.PlayerID]
 		if sess == nil {
 			continue
 		}
-		var err error
-		if f.Reliable {
-			err = sess.sendReliableTimeout(f.Data, sendTimeout)
-		} else {
-			err = sess.sendDatagramTimeout(f.Data, sendTimeout)
-		}
-		if err == nil {
+		if sess.enqueueOutbound(f.Data, f.Reliable) {
 			r.txBytes.Add(uint64(len(f.Data)))
 			r.txMessages.Add(1)
 		}

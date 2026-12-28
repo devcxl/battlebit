@@ -130,3 +130,46 @@ npm test -- run
 npm run build
 cd server && go test ./... && go build ./...
 ```
+
+## 8. M4 完整压力场景基准（T41：2km 新图 ∪ 256 模型实体 ∪ 破坏/废墟/碎块）
+
+- 日期：2026-12-29
+- 工具：`client/scripts/render-benchmark.mjs`（Playwright + headless Chromium 159 + SwiftShader 软件渲染；1280×720；DPR=1）
+- 场景：`entities=256`（240 角色覆盖 5 兵种 + 16 载具覆盖 3 类型 + 240 第三人称武器覆盖 47 武器层）；加破坏压力：每张图先触发 80 个可破坏部件 `PartDestroyed` 事件（碎块池峰值 256/256，2km `spawned=345`、峰值后动画 1.4s 结束）+ 坍塌事件生成废墟盒（2km 8 个废墟盒、400m 1 个废墟盒），破坏渲染统计并入帧 draw calls/三角形。
+- 原始汇总：`docs/dev/m4-render-benchmark.json`（12 组：2km/400m × high/medium/low × center/overview）
+- 复核命令：
+
+```bash
+npm run build
+npm run preview --workspace client -- --host 127.0.0.1 --port 4174
+PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node client/scripts/render-benchmark.mjs \
+  --base http://127.0.0.1:4174 --out /tmp/render-benchmark.json \
+  --maps saltline-2km,training-400m --qualities high,medium,low --presets center,overview \
+  --entities 256 --duration 4000 --warmup 500
+```
+
+### 8.1 实测结果（SwiftShader 软件渲染，帧率不代表硬件目标）
+
+| 地图 | 档位 | 机位 | 帧数 | fps | p50/p95/p99 (ms) | draw calls max | 三角形 max | 后处理 p50/p95 (ms) | 预算（draw/tri/post） |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| saltline-2km | high | center | 31 | 6.80 | 129.7 / 250.4 / 630.8 | 199 | 263,124 | 6.4 / 11.4 | draw ✅ tri ✅ post ❌（软件） |
+| saltline-2km | high | overview | 21 | 4.61 | 192.9 / 382.6 / 663.1 | 399 | 575,956 | 8.4 / 14.0 | draw ✅ tri ✅ post ❌（软件） |
+| saltline-2km | medium | center | 35 | 8.35 | 118.5 / 165.7 / 244.8 | 199 | 263,124 | 6.0 / 12.3 | draw ✅ tri ✅ post ❌（软件） |
+| saltline-2km | medium | overview | 22 | 4.87 | 185.8 / 342.1 / 528.2 | 399 | 575,956 | 7.4 / 16.8 | draw ✅ tri ✅ post ❌（软件） |
+| saltline-2km | low | center | 18 | 3.92 | 229.9 / 897.4 / 897.4 | 199 | 263,124 | —（关闭） | ✅ 达标 |
+| saltline-2km | low | overview | 11 | 2.42 | 389.6 / 1136.8 / 1136.8 | 399 | 575,956 | —（关闭） | ✅ 达标 |
+| training-400m | high | center | 33 | 7.97 | 121.2 / 150.5 / 263.6 | 70 | 102,352 | 4.1 / 10.4 | draw ✅ tri ✅ post ❌（软件） |
+| training-400m | high | overview | 34 | 8.32 | 120.8 / 131.7 / 132.9 | 78 | 126,016 | 4.4 / 9.7 | draw ✅ tri ✅ post ❌（软件） |
+| training-400m | medium | center | 37 | 8.76 | 110.2 / 239.9 / 254.5 | 70 | 102,352 | 4.1 / 9.0 | draw ✅ tri ✅ post ❌（软件） |
+| training-400m | medium | overview | 37 | 8.97 | 111.7 / 124.7 / 126.6 | 78 | 126,016 | 3.9 / 7.6 | draw ✅ tri ✅ post ❌（软件） |
+| training-400m | low | center | 26 | 6.19 | 163.7 / 170.5 / 253.5 | 70 | 102,352 | —（关闭） | ✅ 达标 |
+| training-400m | low | overview | 29 | 6.86 | 148.3 / 157.4 / 246.1 | 78 | 126,016 | —（关闭） | ✅ 达标 |
+
+全部 12 组：页面错误 0、5 兵种/3 载具/47 武器模型层齐全且 `fallback=false`、`errors=[]`；2km 场景 draw calls max 399（<400）、可见三角形 max 575,956（<600k），训练图 max 78 / 126,016。overview 为全图鸟瞰调试机位（256 个地形 chunk 全可见），游戏内 center/据点机位余量更大。
+
+### 8.2 结论与未验证项
+
+- **渲染预算**：两图三档的 draw calls <400、可见三角形 <600k 全部达标（含 256 实体 + 破坏/废墟压力）；low 档关闭后处理后预算全过。high/medium 后处理 p95 在 SwiftShader 软件光栅化下为 7.6–16.8ms，超过 ≤2ms 目标（p50 3.9–8.4ms），为软件渲染限制，需真实 GPU 复测；`low` 后处理关闭不计入。
+- **帧率目标（未验证）**：本机无独立 GPU/核显直通，SwiftShader 帧率（2km high center 6.8fps、overview 4.6fps）不能代表 RTX 3060 high ≥60 / GTX 1050 medium ≥60 / 核显 low ≥30 的硬件目标；需在对应真机用同一 `render-benchmark.mjs` 命令复测并归档。
+- **粒子压力**：基准复用破坏碎块池（峰值 256 active、无运行时对象分配），未包含持续粒子发射器（火焰/烟雾等独立系统尚未作为常驻场景负载）；破坏动画 1.4s 生命周期内峰值覆盖，4s 统计末尾已回收为 0。
+- 同一 2km overview 场景下 256 实体 + 世界 draw calls 达到 399/400、三角形 575,956/600k，已接近预算上限；后续新增模型批次/特效需优先合并或分层剔除。

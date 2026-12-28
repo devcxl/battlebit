@@ -36,6 +36,9 @@ type Session struct {
 	voiceLimiter *tokenBucket
 	voiceOut     chan []byte
 	voiceWg      sync.WaitGroup
+	outCh        chan outboundFrame
+	outWg        sync.WaitGroup
+	droppedOut   atomic.Uint64
 	lastSeen     atomic.Int64
 
 	ctx    context.Context
@@ -57,6 +60,7 @@ func newSession(parent context.Context, srv *Server, tr transport, claims *auth.
 		limiter:      newTokenBucket(srv.cfg.Limits.RateBurst, srv.cfg.Limits.RatePerSecond, time.Now()),
 		voiceLimiter: newTokenBucket(srv.cfg.Voice.RateBurst, srv.cfg.Voice.RatePerSecond, time.Now()),
 		voiceOut:     make(chan []byte, srv.cfg.Voice.QueueSize),
+		outCh:        make(chan outboundFrame, 1024),
 		ctx:          ctx,
 		cancel:       cancel,
 		done:         make(chan struct{}),
@@ -64,6 +68,8 @@ func newSession(parent context.Context, srv *Server, tr transport, claims *auth.
 	sess.lastSeen.Store(time.Now().UnixNano())
 	sess.voiceWg.Add(1)
 	go sess.voiceSender()
+	sess.outWg.Add(1)
+	go sess.outWriter()
 	return sess
 }
 
@@ -113,6 +119,7 @@ func (s *Session) Done() <-chan struct{} { return s.done }
 func (s *Session) Close() {
 	s.closeOnce.Do(func() {
 		s.cancel()
+		s.outWg.Wait()
 		s.voiceWg.Wait()
 		if s.graceful.Load() {
 			if gc, ok := s.transport.(interface{ CloseGraceful(time.Duration) error }); ok {
@@ -127,6 +134,49 @@ func (s *Session) Close() {
 		s.server.pool.release(s)
 		close(s.done)
 	})
+}
+
+type outboundFrame struct {
+	data     []byte
+	reliable bool
+}
+
+// enqueueReliable queues a room outbound frame for this session's dedicated
+// writer goroutine. The tick loop never blocks on socket writes; frames are
+// dropped only when the bounded queue is saturated (slow/congested client).
+func (s *Session) enqueueOutbound(data []byte, reliable bool) bool {
+	select {
+	case s.outCh <- outboundFrame{data: data, reliable: reliable}:
+		return true
+	default:
+		s.droppedOut.Add(1)
+		return false
+	}
+}
+
+// outWriter drains queued outbound frames in FIFO order. It uses the session
+// context (no per-frame timer allocation) so a slow socket only stalls its
+// own writer, never the authoritative tick loop; closing the session cancels
+// the context and unblocks writes.
+func (s *Session) outWriter() {
+	defer s.outWg.Done()
+	for {
+		select {
+		case <-s.ctx.Done():
+			return
+		case f := <-s.outCh:
+			var err error
+			if f.reliable {
+				err = s.transport.SendReliable(s.ctx, f.data)
+			} else {
+				err = s.transport.SendDatagram(s.ctx, f.data)
+			}
+			if err != nil {
+				continue
+			}
+			s.server.countTx(f.data)
+		}
+	}
 }
 
 func (s *Session) sendReliable(frame []byte) error {

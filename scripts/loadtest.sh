@@ -26,6 +26,8 @@ MAX_MEMORY_MB="256"
 MAX_EGRESS_MBPS="40"
 MAX_MEMORY_GROWTH_MB="64"
 SAMPLE_INTERVAL="1s"
+PRESET=""
+AUTO_RESPAWN=1
 EXTRA=()
 
 usage() {
@@ -34,6 +36,8 @@ Usage: scripts/loadtest.sh [options] [-- extra cmd/loadtest flags]
 
 Options:
   --profile smoke|30m|24h|sim   presets (default: explicit values; smoke=32c/5s, 30m=256c/30m, 24h=256c/24h, sim=256 bots room-sim)
+  --preset debug-400m|conquest-256  official room preset/map (default: conquest-256 when clients > 32 or 30m/24h/sim, else debug-400m)
+  --no-auto-respawn              headless clients do not auto-request respawns after death
   --mode headless|room-sim      default headless (sim starts an in-process game server with in-room bots)
   --clients N                   concurrent headless clients (default 32)
   --duration D                  e.g. 5s, 30m, 24h (default 30s)
@@ -64,6 +68,8 @@ USAGE
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --profile) PROFILE="$2"; shift 2 ;;
+    --preset) PRESET="$2"; shift 2 ;;
+    --no-auto-respawn) AUTO_RESPAWN=0; shift ;;
     --mode) MODE="$2"; shift 2 ;;
     --clients) CLIENTS="$2"; shift 2 ;;
     --duration) DURATION="$2"; shift 2 ;;
@@ -102,6 +108,22 @@ if [[ "$MODE" == "room-sim" && "$SIM_BOTS" == "0" ]]; then
   SIM_BOTS="$CLIENTS"
 fi
 
+if [[ -z "$PRESET" ]]; then
+  if [[ "$PROFILE" == "30m" || "$PROFILE" == "24h" || "$PROFILE" == "sim" || "$MODE" == "room-sim" || "$CLIENTS" -gt 32 ]]; then
+    PRESET="conquest-256"
+  else
+    PRESET="debug-400m"
+  fi
+fi
+if [[ "$PRESET" != "debug-400m" && "$PRESET" != "conquest-256" ]]; then
+  echo "unknown preset: $PRESET (use debug-400m or conquest-256)" >&2
+  exit 2
+fi
+if [[ "$PRESET" == "debug-400m" && "$CLIENTS" -gt 32 ]]; then
+  echo "preset debug-400m (training-400m) supports at most 32 clients; use --preset conquest-256 for 256-player runs" >&2
+  exit 2
+fi
+
 mkdir -p "$OUT_DIR"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 REPORT_JSON="$OUT_DIR/loadtest-${MODE}-${CLIENTS}c-${STAMP}.json"
@@ -115,6 +137,7 @@ COMMON_FLAGS=(
   -max-egress-mbps "$MAX_EGRESS_MBPS"
   -max-memory-growth-mb "$MAX_MEMORY_GROWTH_MB"
   -sample-interval "$SAMPLE_INTERVAL"
+  -preset "$PRESET"
 )
 if [[ "$ASSERTS" == "1" ]]; then
   COMMON_FLAGS+=(-assert-budget -assert-stability)
@@ -136,7 +159,7 @@ echo "building loadtest/game binaries..." >&2
 
 if [[ "$MODE" == "room-sim" ]]; then
   echo "running room-sim bots=$SIM_BOTS duration=$DURATION" >&2
-  "$TMP/loadtest" -mode room-sim -sim-bots "$SIM_BOTS" "${COMMON_FLAGS[@]}" "${EXTRA[@]}"
+  "$TMP/loadtest" -mode room-sim -sim-bots "$SIM_BOTS" -preset "$PRESET" "${COMMON_FLAGS[@]}" "${EXTRA[@]}"
   echo "reports: $REPORT_JSON $REPORT_MD" >&2
   exit $?
 fi
@@ -150,11 +173,12 @@ if [[ -z "$TARGET" ]]; then
   JWT_PUBLIC_KEY="$(sed -n 's/^JWT_PUBLIC_KEY=//p' "$TMP/keys.env")"
   export JWT_PRIVATE_KEY JWT_PUBLIC_KEY
   MAX_SESSIONS="$CLIENTS"
-  ROOM_MAX_PLAYERS="$CLIENTS"
-  if [[ "$MAX_SESSIONS" -lt 256 && "$CLIENTS" -lt 256 ]]; then
-    : # room sized exactly for the run; 30m/24h use 256
+  if [[ "$PRESET" == "conquest-256" ]]; then
+    ROOM_MAX_PLAYERS=256
+  else
+    ROOM_MAX_PLAYERS="$CLIENTS"
   fi
-  echo "starting local game gateway on :$GAME_HTTP_PORT (ws) / :$GAME_WT_PORT (wt)... " >&2
+  echo "starting local game gateway on :$GAME_HTTP_PORT (ws) / :$GAME_WT_PORT (wt) preset=$PRESET map=$PRESET max_players=$ROOM_MAX_PLAYERS... " >&2
   (
     cd server
     PORT="$GAME_HTTP_PORT" \
@@ -163,6 +187,7 @@ if [[ -z "$TARGET" ]]; then
     WT_ADDR="127.0.0.1:${GAME_WT_PORT}" \
     SERVICE_TOKEN="$SERVICE_TOKEN" \
     GAME_ROOM_PREFIX="room" \
+    GAME_ROOM_PRESET="$PRESET" \
     GAME_ROOM_INITIAL_ROOMS=1 \
     GAME_ROOM_MAX_ROOMS=1 \
     GAME_ROOM_FULL_POLICY="queue" \
@@ -203,7 +228,14 @@ if [[ -z "$TARGET" ]]; then
   STATS_URL="http://127.0.0.1:${GAME_HTTP_PORT}/internal/stats"
 fi
 
-echo "running headless loadtest: clients=$CLIENTS transport=$TRANSPORT url=$TARGET room=$ROOM duration=$DURATION ramp=$RAMP input_hz=$INPUT_HZ" >&2
+echo "running headless loadtest: clients=$CLIENTS transport=$TRANSPORT url=$TARGET room=$ROOM preset=$PRESET duration=$DURATION ramp=$RAMP input_hz=$INPUT_HZ" >&2
+HEADLESS_EXTRA=()
+if [[ "$AUTO_RESPAWN" == "1" ]]; then
+  HEADLESS_EXTRA+=(-auto-respawn)
+fi
+if [[ "$PRESET" == "conquest-256" ]]; then
+  HEADLESS_EXTRA+=(-map saltline-2km -steer-objectives)
+fi
 set +e
 "$TMP/loadtest" \
   -mode headless \
@@ -219,6 +251,7 @@ set +e
   -stats-url "$STATS_URL" \
   -service-token "$SERVICE_TOKEN" \
   "${COMMON_FLAGS[@]}" \
+  "${HEADLESS_EXTRA[@]}" \
   "${EXTRA[@]}"
 RC=$?
 set -e

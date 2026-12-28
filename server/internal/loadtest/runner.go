@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"os"
 	"sort"
 	"sync"
 	"sync/atomic"
@@ -13,7 +14,10 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/game"
 	"github.com/devcxl/battlebit/server/internal/game/client"
+	"github.com/devcxl/battlebit/server/internal/mapbake"
+	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/protocol"
+	simroom "github.com/devcxl/battlebit/server/internal/room"
 )
 
 // Config configures a load test run.
@@ -56,6 +60,13 @@ type Config struct {
 	SimBots int
 	// AuthMode labels the report ("jwt-key" or "api").
 	AuthMode string
+	// Preset records the official room preset/map used for the run.
+	Preset string
+	// MapID optionally loads control points for objective steering/spreading.
+	MapID string
+	// SteerObjectives makes headless clients move toward control points
+	// instead of circling near spawn, emulating a spread-out 2km match.
+	SteerObjectives bool
 	// AutoRespawn automatically sends a RespawnRequest once a client sees a
 	// dead MatchState with canRespawn=true and an available spawn (T14).
 	AutoRespawn bool
@@ -105,7 +116,9 @@ func (c Config) normalize() (Config, error) {
 
 // Runner executes a load test.
 type Runner struct {
-	cfg Config
+	cfg          Config
+	steerPoints  []mapbake.Vec3
+	steerTargets []mapbake.Vec3
 
 	current atomic.Int64
 	peak    atomic.Int64
@@ -132,8 +145,23 @@ type sendRecord struct {
 }
 
 type sessionState struct {
-	mu   sync.Mutex
-	ring [1024]sendRecord
+	mu     sync.Mutex
+	ring   [1024]sendRecord
+	pos    [3]float64
+	hasPos bool
+}
+
+func (s *sessionState) setPos(x, y, z float64) {
+	s.mu.Lock()
+	s.pos = [3]float64{x, y, z}
+	s.hasPos = true
+	s.mu.Unlock()
+}
+
+func (s *sessionState) getPos() ([3]float64, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.pos, s.hasPos
 }
 
 func (s *sessionState) store(seq uint32, at time.Time) {
@@ -212,6 +240,33 @@ type serverSample struct {
 
 // Run executes the load test until Duration elapses or ctx is cancelled.
 func (r *Runner) Run(ctx context.Context) (*Report, error) {
+	if r.cfg.SteerObjectives && r.cfg.MapID != "" {
+		if path := simroom.FindMapPath(r.cfg.MapID); path != "" {
+			if data, err := os.ReadFile(path); err == nil {
+				if world, err := mapcollision.LoadCollision(data); err == nil {
+					for _, cp := range world.ControlPoints() {
+						r.steerPoints = append(r.steerPoints, cp.Position)
+					}
+					// Spread clients across a deterministic grid over the
+					// playable area to emulate the 2km map's sparse population
+					// assumption instead of bunching at spawn.
+					playable := world.PlayableSize()
+					if playable > 0 && r.cfg.Clients > 0 {
+						cols := int(math.Ceil(math.Sqrt(float64(r.cfg.Clients))))
+						usable := playable * 0.72
+						step := usable / float64(cols)
+						for i := 0; i < r.cfg.Clients; i++ {
+							col := i % cols
+							row := i / cols
+							x := -usable/2 + (float64(col)+0.5)*step
+							z := -usable/2 + (float64(row)+0.5)*step
+							r.steerTargets = append(r.steerTargets, mapbake.Vec3{x, 0, z})
+						}
+					}
+				}
+			}
+		}
+	}
 	started := time.Now()
 	runCtx := ctx
 	var cancel context.CancelFunc
@@ -541,6 +596,7 @@ func (r *Runner) sendLoop(ctx context.Context, c *client.Client, state *sessionS
 			seq++
 			now := time.Now()
 			in := buildClientInput(index, seq, r.cfg.InputHz)
+			r.steerInput(&in, index, seq, state)
 			state.store(seq, now)
 			w.inputsSent++
 			sendCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
@@ -553,6 +609,58 @@ func (r *Runner) sendLoop(ctx context.Context, c *client.Client, state *sessionS
 				return fmt.Errorf("send input: %w", err)
 			}
 		}
+	}
+}
+
+func (r *Runner) steerInput(in *protocol.ClientInput, index int, seq uint32, state *sessionState) {
+	if len(r.steerTargets) == 0 {
+		return
+	}
+	pos, ok := state.getPos()
+	if !ok {
+		return
+	}
+	var target mapbake.Vec3
+	if index < len(r.steerTargets) {
+		target = r.steerTargets[index]
+	} else {
+		target = r.steerTargets[index%len(r.steerTargets)]
+	}
+	// Deterministic per-client offset inside the objective radius so clients
+	// spread around the point instead of stacking on one coordinate.
+	phase := float64(index) * 0.61803398875
+	ang := float64(index%16) / 16.0 * 2 * math.Pi
+	ox := math.Cos(ang) * 22
+	oz := math.Sin(ang) * 22
+	tx, tz := target[0]+ox, target[2]+oz
+	dx := tx - pos[0]
+	dz := tz - pos[2]
+	dist := math.Hypot(dx, dz)
+	if dist > 6 {
+		in.Yaw = math.Atan2(-dx, -dz)
+		in.MoveX = 0
+		in.MoveZ = -1
+		in.Buttons |= protocol.ButtonSprint
+	} else if len(r.steerPoints) > 0 {
+		cp := r.steerPoints[index%len(r.steerPoints)]
+		dx2 := cp[0] - pos[0]
+		dz2 := cp[2] - pos[2]
+		if math.Hypot(dx2, dz2) > 8 {
+			in.Yaw = math.Atan2(-dx2, -dz2)
+			in.MoveZ = -1
+			in.Buttons |= protocol.ButtonSprint
+		} else {
+			theta := phase + float64(seq)/float64(r.cfg.InputHz)*0.6
+			in.Yaw = math.Atan2(-math.Cos(theta), -math.Sin(theta))
+			in.MoveX = 0.35
+			in.MoveZ = -1
+		}
+	} else {
+		// Orbit/wander near the target while keeping combat inputs active.
+		theta := phase + float64(seq)/float64(r.cfg.InputHz)*0.6
+		in.Yaw = math.Atan2(-math.Cos(theta), -math.Sin(theta))
+		in.MoveX = 0.35
+		in.MoveZ = -1
 	}
 }
 
@@ -726,6 +834,7 @@ func (r *Runner) recvLoop(ctx context.Context, c *client.Client, state *sessionS
 				w.decodeErrors++
 				continue
 			}
+			state.setPos(st.Pos.X, st.Pos.Y, st.Pos.Z)
 			if latency, ok := state.consume(st.LastProcessedSeq, time.Now()); ok {
 				w.inputLatency.observe(latency)
 			}
@@ -770,6 +879,7 @@ func (r *Runner) buildReport(started, ended time.Time, duration float64, workers
 		URL:             r.cfg.URL,
 		RoomIDRequested: r.cfg.RoomID,
 		AuthMode:        r.cfg.AuthMode,
+		RoomPreset:      r.cfg.Preset,
 		ClientVersion:   r.cfg.ClientVersion,
 		ClientsTarget:   r.cfg.Clients,
 		ClientsPeak:     int(r.peak.Load()),

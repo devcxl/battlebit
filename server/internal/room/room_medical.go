@@ -1017,8 +1017,8 @@ func (r *Room) medicalStateLocked(p *Player) protocol.MedicalState {
 
 	// Best ongoing revive on this target (highest progress, tie lowest id).
 	bestProgress := -1.0
-	for _, other := range r.sortedRealPlayersLocked() {
-		if other.medAction != protocol.MedicalActionReviving || other.medActionTarget != p.ID {
+	for _, other := range r.players {
+		if other.placeholder || other.medAction != protocol.MedicalActionReviving || other.medActionTarget != p.ID {
 			continue
 		}
 		prog := 0.0
@@ -1272,12 +1272,13 @@ func (r *Room) activeVehicleSpawnsLocked(team uint8) []VehicleSpawnPoint {
 	return out
 }
 
-func (r *Room) buildSpawnContextLocked(p *Player, team uint8) SpawnContext {
+// buildSpawnContextBaseLocked builds the team-independent parts of a spawn
+// context once per tick (players map + control points + beacons + vehicles)
+// so personalized MatchState generation is O(players) instead of O(players^2).
+func (r *Room) buildSpawnContextBaseLocked() SpawnContext {
 	ctx := SpawnContext{
-		Tick:     r.tick,
-		Team:     team,
-		Beacons:  r.activeBeaconsLocked(),
-		Vehicles: r.activeVehicleSpawnsLocked(team),
+		Tick:    r.tick,
+		Beacons: r.activeBeaconsLocked(),
 		MedicalConfig: MedicalSpawnConfig{
 			SquadCombatBlockSeconds: r.medicalCfg.SquadSpawnCombatBlockSeconds,
 			SquadBlockWhileBusy:     r.medicalCfg.SquadSpawnBlockWhileBusy,
@@ -1285,8 +1286,10 @@ func (r *Room) buildSpawnContextLocked(p *Player, team uint8) SpawnContext {
 			VehicleDemo:             r.medicalCfg.VehicleDemo,
 		},
 	}
-	if p != nil {
-		ctx.RequesterID = p.ID
+	if len(r.vehicleSpawns) > 0 {
+		ctx.Vehicles = append([]VehicleSpawnPoint(nil), r.vehicleSpawns...)
+	} else if r.medicalCfg.VehicleDemo {
+		ctx.Vehicles = append(r.activeVehicleSpawnsLocked(TeamBlue), r.activeVehicleSpawnsLocked(TeamRed)...)
 	}
 	if r.rules != nil {
 		for _, pt := range r.rules.Points() {
@@ -1301,8 +1304,11 @@ func (r *Room) buildSpawnContextLocked(p *Player, team uint8) SpawnContext {
 			})
 		}
 	}
-	ctx.Players = make(map[uint32]SpawnPlayerInfo)
-	for _, other := range r.sortedRealPlayersLocked() {
+	ctx.Players = make(map[uint32]SpawnPlayerInfo, len(r.players))
+	for _, other := range r.players {
+		if other.placeholder {
+			continue
+		}
 		ctx.Players[other.ID] = SpawnPlayerInfo{
 			ID:             other.ID,
 			Team:           other.Team,
@@ -1316,13 +1322,30 @@ func (r *Room) buildSpawnContextLocked(p *Player, team uint8) SpawnContext {
 			LastCombatTick: other.LastCombatTick,
 		}
 	}
-	if p != nil && r.squad != nil {
-		if sq, ok := r.squad.SquadOf(p.ID); ok {
-			ctx.SquadID = sq.ID
-			ctx.SquadMemberIDs = append([]uint32(nil), sq.Members...)
+	return ctx
+}
+
+func (r *Room) personalizeSpawnContextLocked(ctx *SpawnContext, p *Player, team uint8) SpawnContext {
+	out := *ctx
+	out.Team = team
+	out.RequesterID = 0
+	out.SquadID = ""
+	out.SquadMemberIDs = nil
+	if p != nil {
+		out.RequesterID = p.ID
+		if r.squad != nil {
+			if sq, ok := r.squad.SquadOf(p.ID); ok {
+				out.SquadID = sq.ID
+				out.SquadMemberIDs = append([]uint32(nil), sq.Members...)
+			}
 		}
 	}
-	return ctx
+	return out
+}
+
+func (r *Room) buildSpawnContextLocked(p *Player, team uint8) SpawnContext {
+	base := r.buildSpawnContextBaseLocked()
+	return r.personalizeSpawnContextLocked(&base, p, team)
 }
 
 func squadSpawnProvider() SpawnProvider {
@@ -1460,7 +1483,14 @@ func vehicleSpawnProvider() SpawnProvider {
 // providerSpawnOptionsLocked collects all provider options in deterministic
 // registration order, deduplicating by option ID (first wins).
 func (r *Room) providerSpawnOptionsLocked(p *Player, team uint8, seen map[string]bool) []SpawnOption {
+	return r.providerSpawnOptionsWithBaseLocked(p, team, seen, nil)
+}
+
+func (r *Room) providerSpawnOptionsWithBaseLocked(p *Player, team uint8, seen map[string]bool, base *SpawnContext) []SpawnOption {
 	ctx := r.buildSpawnContextLocked(p, team)
+	if base != nil {
+		ctx = r.personalizeSpawnContextLocked(base, p, team)
+	}
 	var out []SpawnOption
 	for _, provider := range r.spawnProviders {
 		if provider == nil {

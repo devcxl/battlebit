@@ -107,6 +107,7 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 	r.emitLoadoutChangedLocked(p)
 	r.slots[slot] = true
 	r.players[slot] = p
+	r.invalidateRosterCacheLocked()
 	r.destructionPending[slot] = true
 	r.initPlaceablesLocked()
 	r.placeablesPending[slot] = true
