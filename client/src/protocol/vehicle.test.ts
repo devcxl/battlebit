@@ -157,3 +157,48 @@ describe('T30 vehicle protocol', () => {
     expect(SEAT_AUTO).toBe(0xffffffff);
   });
 });
+
+describe('T31 APC 25mm protocol extensions', () => {
+  it('round-trips APC weapon cooldown and turret aim fields', () => {
+    const state: VehiclesState = {
+      tick: 77,
+      vehicles: [
+        {
+          id: 5,
+          type: 'apc',
+          team: 1,
+          posX: -145,
+          posY: 0,
+          posZ: -180,
+          yaw: 1.5,
+          speed: 3,
+          health: 600,
+          maxHealth: 600,
+          alive: true,
+          seats: [{ seat: 0, playerId: 7 }],
+          seatCount: 9,
+          verticalSpeed: 0,
+          pitch: 0,
+          roll: 0,
+          weapons: [
+            {
+              seat: 0,
+              slot: '25mm_autocannon',
+              ammo: 49,
+              reserve: 150,
+              heat: 0.025,
+              overheated: false,
+              reloading: false,
+              cooldown: 0.4,
+              aimYaw: 0.5,
+              aimPitch: -0.1,
+            },
+          ],
+        },
+      ],
+    };
+    const decoded = decodeVehiclesState(encodeVehiclesState(state));
+    expect(decoded.vehicles[0].weapons[0]).toEqual(state.vehicles[0].weapons[0]);
+    expect(EventKind.VehicleShellExploded).toBe(60);
+  });
+});

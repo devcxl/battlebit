@@ -34,6 +34,12 @@ export interface VehicleWeaponState {
   heat: number;
   overheated: boolean;
   reloading: boolean;
+  /** T31 append-only fire-rate cooldown remaining seconds. */
+  cooldown?: number;
+  /** T31 append-only turret aim yaw relative to vehicle yaw (radians). */
+  aimYaw?: number;
+  /** T31 append-only turret aim pitch (radians). */
+  aimPitch?: number;
 }
 
 export interface VehicleStateData {
@@ -108,6 +114,9 @@ function encodeVehicleWeaponState(w: VehicleWeaponState): Uint8Array {
   out.double(5, w.heat);
   out.bool(6, w.overheated);
   out.bool(7, w.reloading);
+  out.double(8, w.cooldown ?? 0);
+  out.double(9, w.aimYaw ?? 0);
+  out.double(10, w.aimPitch ?? 0);
   return out.finish();
 }
 
@@ -152,6 +161,18 @@ function decodeVehicleWeaponState(data: Uint8Array): VehicleWeaponState {
       case 7:
         expectWire(field, wire, WIRE_VARINT);
         out.reloading = r.readVarint() !== 0;
+        break;
+      case 8:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.cooldown = r.readDouble();
+        break;
+      case 9:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.aimYaw = r.readDouble();
+        break;
+      case 10:
+        expectWire(field, wire, WIRE_FIXED64);
+        out.aimPitch = r.readDouble();
         break;
       default:
         r.skip(wire);

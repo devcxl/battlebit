@@ -19,6 +19,9 @@ type gunRuntime struct {
 	Reloading       bool
 	ReloadRemaining float64
 	Cooldown        float64
+	// T31 turret replicated aim (relative yaw / absolute pitch, radians).
+	AimYaw   float64
+	AimPitch float64
 }
 
 // VehicleGunView is a read-only snapshot of one mounted gun for tests/UI.
@@ -30,6 +33,9 @@ type VehicleGunView struct {
 	Heat       float64
 	Overheated bool
 	Reloading  bool
+	Cooldown   float64
+	AimYaw     float64
+	AimPitch   float64
 }
 
 // VehicleRepairResult reports the outcome of a direct/engineer repair call.
@@ -86,6 +92,9 @@ func (v *vehicleEntry) gunViewList() []VehicleGunView {
 			Heat:       g.Heat,
 			Overheated: g.Overheated,
 			Reloading:  g.Reloading,
+			Cooldown:   g.Cooldown,
+			AimYaw:     g.AimYaw,
+			AimPitch:   g.AimPitch,
 		})
 	}
 	return out
@@ -102,6 +111,9 @@ func (v *vehicleEntry) protocolWeaponStates() []protocol.VehicleWeaponState {
 			Heat:       g.Heat,
 			Overheated: g.Overheated,
 			Reloading:  g.Reloading,
+			Cooldown:   g.Cooldown,
+			AimYaw:     g.AimYaw,
+			AimPitch:   g.AimPitch,
 		})
 	}
 	return out
@@ -123,6 +135,11 @@ func (r *Room) mountOriginLocked(v *vehicleEntry, g *gunRuntime) mapbake.Vec3 {
 		return v.State.Pos
 	}
 	off := seat.Offset
+	if g.Slot.Mounted == "turret" {
+		// T31 turret muzzle sits on the vehicle centerline above the hull.
+		off = [3]float64{0, seat.Offset[1] + 0.5, seat.Offset[2]}
+		return vehicles.LocalPointToWorld(off, v.State.Pos, v.State.Yaw)
+	}
 	// Outward muzzle offset from the door seat (left mount -X, right mount +X).
 	if g.Slot.MountYawOffset > 0 {
 		off[0] -= 0.6
@@ -203,6 +220,9 @@ func (r *Room) stageVehicleGunsLocked(v *vehicleEntry) {
 			continue
 		}
 		ctrl := r.controlInputFor(p)
+		aimYaw, aimPitch := r.gunAim(v, g, ctrl)
+		g.AimYaw = wrapAngle(aimYaw - v.State.Yaw)
+		g.AimPitch = aimPitch
 		prev := p.lastGunButtons
 		p.lastGunButtons = ctrl.Buttons
 		if ctrl.Buttons&protocol.ButtonReload != 0 && prev&protocol.ButtonReload == 0 {
@@ -267,6 +287,15 @@ func (r *Room) fireGunAttemptLocked(v *vehicleEntry, g *gunRuntime, p *Player, c
 	proj := combat.NewProjectile(r.nextProjectileID, p.ID, p.Team, w, origin, dir)
 	if proj == nil {
 		return false, "gun_failed"
+	}
+	if cfg.ExplosionRadius > 0 {
+		proj.ExplosionRadius = cfg.ExplosionRadius
+		proj.ExplosionDamage = cfg.ExplosionDamage
+		proj.VehicleDamage = cfg.VehicleDamage
+		proj.VehicleAmmoType = cfg.VehicleAmmoType
+		proj.SourceVehicleID = v.ID
+		proj.SourceSeat = uint32(g.Slot.Seat)
+		proj.SourceSlot = g.Slot.Name
 	}
 	// Capture enemy player poses (lag-compensated) and enemy vehicle AABBs.
 	rtt := r.combatCfg.DefaultRTTMs

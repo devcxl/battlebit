@@ -81,11 +81,27 @@ func TestDefaultDefinitionsReservedLayouts(t *testing.T) {
 	if apc.ArmorClass != ArmorHeavy {
 		t.Fatalf("apc armor = %s, want H-Armor", apc.ArmorClass)
 	}
-	if apc.Implemented {
-		t.Fatal("apc spawn is reserved for T31")
+	if !apc.Implemented {
+		t.Fatal("apc must be implemented in T31")
 	}
-	if len(apc.WeaponSlots) != 1 || apc.WeaponSlots[0].Seat != 0 || apc.WeaponSlots[0].Name != "25mm_autocannon" {
+	if len(apc.WeaponSlots) != 1 || apc.WeaponSlots[0].Seat != 0 || apc.WeaponSlots[0].Name != "25mm_autocannon" || apc.WeaponSlots[0].Mounted != "turret" {
 		t.Fatalf("apc weapon slots = %+v", apc.WeaponSlots)
+	}
+	gun := apc.WeaponSlots[0].Gun
+	if gun.MagazineSize <= 0 || gun.ReserveAmmo <= 0 || gun.FireRate <= 0 || gun.ReloadTime <= 0 {
+		t.Fatalf("apc 25mm gun params invalid: %+v", gun)
+	}
+	if gun.ExplosionRadius <= 0 || gun.ExplosionDamage <= 0 || gun.VehicleDamage <= 0 || gun.VehicleAmmoType != "autocannon_25mm" {
+		t.Fatalf("apc 25mm shell params invalid: %+v", gun)
+	}
+	if gun.AimArc != 0 || gun.PitchMin >= 0 || gun.PitchMax <= 0 {
+		t.Fatalf("apc turret aim limits invalid: %+v", gun)
+	}
+	if apc.Physics.Amphibious {
+		t.Fatal("apc must not be amphibious")
+	}
+	if truck.Physics.Amphibious {
+		t.Fatal("truck must not be amphibious")
 	}
 
 	heli := defs["helicopter"]

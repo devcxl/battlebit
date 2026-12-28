@@ -446,3 +446,24 @@ describe('256-player event flood performance budget', () => {
     ).toEqual([]);
   });
 });
+
+describe('T31 APC 25mm shell event mapping', () => {
+  it('maps VehicleShellExploded to the explosion sound at the impact position', () => {
+    const sounds = mapServerEventToSounds(
+      ev({
+        kind: EventKind.VehicleShellExploded,
+        actorId: 7,
+        targetId: 5,
+        text: '25mm_autocannon',
+        value: 5,
+        posX: 10,
+        posY: 1,
+        posZ: -30,
+      }),
+      { localPlayerId: 7 },
+    );
+    expect(sounds).toHaveLength(1);
+    expect(sounds[0].key).toBe('explosion');
+    expect(sounds[0].position).toEqual({ x: 10, y: 1, z: -30 });
+  });
+});

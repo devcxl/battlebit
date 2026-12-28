@@ -139,6 +139,10 @@ const (
 	EventPlaceableRepairCompleted EventKind = 57
 	EventPlaceableCleared         EventKind = 58
 	EventPlaceableDenied          EventKind = 59
+	// T31 append-only APC 25mm shell explosion event (after T24 numbering).
+	// actor=gunner, target=vehicle, text=slot, param1=seat, value=blast radius,
+	// pos=impact point.
+	EventVehicleShellExploded EventKind = 60
 )
 
 // Event is a reliable event/control message.

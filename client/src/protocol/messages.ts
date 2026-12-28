@@ -103,6 +103,7 @@ export enum EventKind {
   PlaceableRepairCompleted = 57,
   PlaceableCleared = 58,
   PlaceableDenied = 59,
+  VehicleShellExploded = 60,
 }
 
 export interface Event {

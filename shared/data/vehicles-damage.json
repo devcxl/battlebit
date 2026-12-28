@@ -7,15 +7,41 @@
     "ammoTypes.<ammo>.<armorClass>"
   ],
   "armorClasses": {
-    "L-Armor": { "damageMultiplier": 1.0 },
-    "H-Armor": { "damageMultiplier": 0.5 }
+    "L-Armor": {
+      "damageMultiplier": 1.0
+    },
+    "H-Armor": {
+      "damageMultiplier": 0.5
+    }
   },
   "ammoTypes": {
-    "default": { "L-Armor": 1.0, "H-Armor": 1.0 },
-    "small_arms": { "L-Armor": 1.0, "H-Armor": 1.0 },
-    "rpg_heat": { "L-Armor": 1.0, "H-Armor": 1.6 },
-    "rpg_frag": { "L-Armor": 0.6, "H-Armor": 0.3 },
-    "rpg_tandem": { "L-Armor": 1.0, "H-Armor": 2.4 },
-    "explosive": { "L-Armor": 1.0, "H-Armor": 1.0 }
+    "default": {
+      "L-Armor": 1.0,
+      "H-Armor": 1.0
+    },
+    "small_arms": {
+      "L-Armor": 1.0,
+      "H-Armor": 1.0
+    },
+    "rpg_heat": {
+      "L-Armor": 1.0,
+      "H-Armor": 1.6
+    },
+    "rpg_frag": {
+      "L-Armor": 0.6,
+      "H-Armor": 0.3
+    },
+    "rpg_tandem": {
+      "L-Armor": 1.0,
+      "H-Armor": 2.4
+    },
+    "explosive": {
+      "L-Armor": 1.0,
+      "H-Armor": 1.0
+    },
+    "autocannon_25mm": {
+      "L-Armor": 1.0,
+      "H-Armor": 0.35
+    }
   }
 }

@@ -32,6 +32,15 @@ type Projectile struct {
 	TargetPoses   map[uint32]TargetPose
 	// VehicleTargets holds enemy vehicle poses captured at fire time (T32).
 	VehicleTargets map[uint32]TargetPose
+	// T31 explosive shell metadata (zero for bullets). When ExplosionRadius>0
+	// the impact is resolved as a server-authoritative blast.
+	ExplosionRadius float64
+	ExplosionDamage float64
+	VehicleDamage   float64
+	VehicleAmmoType string
+	SourceVehicleID uint32
+	SourceSeat      uint32
+	SourceSlot      string
 }
 
 // TargetPose is a player's pose captured at fire time (after lag-comp

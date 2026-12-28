@@ -406,6 +406,25 @@ export class CombatEffects {
         this.muzzleFlash = Math.max(this.muzzleFlash, this.muzzleFlashDuration * 0.4);
         break;
       }
+      case EventKind.VehicleShellExploded: {
+        const pos = { x: ev.posX ?? 0, y: ev.posY ?? 0, z: ev.posZ ?? 0 };
+        this.explosions.push({
+          id: this.nextExplosionId++,
+          x: pos.x,
+          y: pos.y,
+          z: pos.z,
+          radius: ev.value > 0 ? ev.value : 5,
+          variant: ev.text || '25mm',
+          ttl: this.explosionDuration,
+          maxTtl: this.explosionDuration,
+        });
+        if (this.explosions.length > this.maxExplosions) {
+          this.explosions.splice(0, this.explosions.length - this.maxExplosions);
+        }
+        this.emitSound('explosion', { position: pos, volume: 0.9 });
+        this.muzzleFlash = Math.max(this.muzzleFlash, this.muzzleFlashDuration * 0.4);
+        break;
+      }
       case EventKind.AmmoVariantChanged: {
         if (isLocalActor) {
           this.hud = {

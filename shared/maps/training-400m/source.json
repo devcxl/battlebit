@@ -382,6 +382,30 @@
       ],
       "yawDeg": 270,
       "cooldownSeconds": 240
+    },
+    {
+      "id": "blue-apc-1",
+      "team": "blue",
+      "vehicle": "apc",
+      "position": [
+        -145,
+        0,
+        -180
+      ],
+      "yawDeg": 180,
+      "cooldownSeconds": 120
+    },
+    {
+      "id": "red-apc-1",
+      "team": "red",
+      "vehicle": "apc",
+      "position": [
+        145,
+        0,
+        180
+      ],
+      "yawDeg": 0,
+      "cooldownSeconds": 120
     }
   ]
 }
