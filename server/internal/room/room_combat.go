@@ -299,6 +299,7 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 			victim.Weapon.FireTimer = 0
 			r.dismountOnDeathLocked(victim)
 			r.totalKills++
+			r.recordKillLocked(proj.OwnerID)
 			r.pendingEvents = append(r.pendingEvents, protocol.Event{
 				Kind:     protocol.EventPlayerDied,
 				Tick:     r.tick,

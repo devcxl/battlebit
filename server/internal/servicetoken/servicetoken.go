@@ -33,7 +33,16 @@ func Matches(got, want string) bool {
 	return subtle.ConstantTimeCompare([]byte(got), []byte(want)) == 1
 }
 
-// CheckRequest validates the service token header on an HTTP request.
+// CheckRequest validates the service token on an HTTP request. The token is
+// read from X-Service-Token, or from an Authorization: Bearer header when the
+// service header is absent.
 func CheckRequest(r *http.Request, want string) bool {
-	return Matches(r.Header.Get(Header), want)
+	got := r.Header.Get(Header)
+	if got == "" {
+		authz := strings.TrimSpace(r.Header.Get("Authorization"))
+		if parts := strings.SplitN(authz, " ", 2); len(parts) == 2 && strings.EqualFold(parts[0], "Bearer") {
+			got = strings.TrimSpace(parts[1])
+		}
+	}
+	return Matches(got, want)
 }

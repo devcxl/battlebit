@@ -59,26 +59,40 @@ func main() {
 		TieRule:              rules.TieRule(os.Getenv("GAME_TIE_RULE")),
 	}
 
+	serviceToken := getenv("SERVICE_TOKEN", servicetoken.DefaultDevToken)
+	matchReportURL := strings.TrimSpace(os.Getenv("MATCH_REPORT_URL"))
+	if matchReportURL == "" {
+		if base := strings.TrimRight(strings.TrimSpace(os.Getenv("API_INTERNAL_URL")), "/"); base != "" {
+			matchReportURL = base + "/internal/matches"
+		}
+	}
+
 	srv, err := game.NewServer(game.Config{
-		Verifier:          verifier,
-		Limits:            limits,
-		HandshakeTimeout:  durationEnv("GAME_HANDSHAKE_TIMEOUT", 5*time.Second),
-		HeartbeatInterval: durationEnv("GAME_HEARTBEAT_INTERVAL", 5*time.Second),
-		IdleTimeout:       durationEnv("GAME_IDLE_TIMEOUT", 30*time.Second),
-		MaxSessions:       intEnv("GAME_MAX_SESSIONS", 256),
-		AllowedOrigins:    splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
-		RoomName:          getenv("GAME_ROOM_NAME", "room-1"),
-		WebTransportPath:  getenv("GAME_WT_PATH", "/webtransport"),
-		MapPath:           os.Getenv("GAME_MAP_PATH"),
-		WeaponsPath:       os.Getenv("GAME_WEAPONS_PATH"),
-		RulesPath:         os.Getenv("GAME_RULES_PATH"),
-		Rules:             rulesCfg,
-		DestructionPath:   os.Getenv("GAME_DESTRUCTION_PATH"),
-		ClassesPath:       os.Getenv("GAME_CLASSES_PATH"),
-		SimSeed:           int64Env("GAME_SIM_SEED", 1),
-		Placeholders:      nonNegativeIntEnv("GAME_PLACEHOLDERS", 0),
-		RoomPool:          roomPool,
-		ServiceToken:      getenv("SERVICE_TOKEN", servicetoken.DefaultDevToken),
+		Verifier:               verifier,
+		Limits:                 limits,
+		HandshakeTimeout:       durationEnv("GAME_HANDSHAKE_TIMEOUT", 5*time.Second),
+		HeartbeatInterval:      durationEnv("GAME_HEARTBEAT_INTERVAL", 5*time.Second),
+		IdleTimeout:            durationEnv("GAME_IDLE_TIMEOUT", 30*time.Second),
+		MaxSessions:            intEnv("GAME_MAX_SESSIONS", 256),
+		AllowedOrigins:         splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
+		RoomName:               getenv("GAME_ROOM_NAME", "room-1"),
+		WebTransportPath:       getenv("GAME_WT_PATH", "/webtransport"),
+		MapPath:                os.Getenv("GAME_MAP_PATH"),
+		WeaponsPath:            os.Getenv("GAME_WEAPONS_PATH"),
+		RulesPath:              os.Getenv("GAME_RULES_PATH"),
+		Rules:                  rulesCfg,
+		DestructionPath:        os.Getenv("GAME_DESTRUCTION_PATH"),
+		ClassesPath:            os.Getenv("GAME_CLASSES_PATH"),
+		SimSeed:                int64Env("GAME_SIM_SEED", 1),
+		Placeholders:           nonNegativeIntEnv("GAME_PLACEHOLDERS", 0),
+		RoomPool:               roomPool,
+		ServiceToken:           serviceToken,
+		MatchReportURL:         matchReportURL,
+		MatchReportToken:       serviceToken,
+		MatchReportAttempts:    intEnv("MATCH_REPORT_ATTEMPTS", 6),
+		MatchReportRetryBase:   durationEnv("MATCH_REPORT_RETRY_BASE", 100*time.Millisecond),
+		MatchReportRetryMax:    durationEnv("MATCH_REPORT_RETRY_MAX", 2*time.Second),
+		MatchReportHTTPTimeout: durationEnv("MATCH_REPORT_HTTP_TIMEOUT", 3*time.Second),
 	})
 	if err != nil {
 		log.Fatalf("init game server: %v", err)

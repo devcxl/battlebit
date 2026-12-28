@@ -1,0 +1,41 @@
+CREATE TABLE t_match_record (
+  id BIGINT NOT NULL,
+  match_id VARCHAR(128) NOT NULL,
+  map_name VARCHAR(64) NOT NULL,
+  mode VARCHAR(32) NOT NULL,
+  winner TINYINT NOT NULL DEFAULT 0,
+  reason VARCHAR(64) NOT NULL DEFAULT '',
+  blue_tickets DOUBLE NOT NULL DEFAULT 0,
+  red_tickets DOUBLE NOT NULL DEFAULT 0,
+  duration_ms BIGINT NOT NULL DEFAULT 0,
+  start_time TIMESTAMP(6) NOT NULL,
+  end_time TIMESTAMP(6) NOT NULL,
+  status TINYINT NOT NULL DEFAULT 1,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  create_time TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  update_time TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_match_record_match_id (match_id),
+  KEY idx_match_record_end_time (end_time)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE t_match_participant (
+  id BIGINT NOT NULL,
+  match_record_id BIGINT NOT NULL,
+  match_id VARCHAR(128) NOT NULL,
+  user_id BIGINT NOT NULL,
+  team TINYINT NOT NULL,
+  class_name VARCHAR(32) NOT NULL DEFAULT 'assault',
+  kills INT NOT NULL DEFAULT 0,
+  deaths INT NOT NULL DEFAULT 0,
+  score INT NOT NULL DEFAULT 0,
+  captures INT NOT NULL DEFAULT 0,
+  status TINYINT NOT NULL DEFAULT 1,
+  deleted TINYINT NOT NULL DEFAULT 0,
+  create_time TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+  update_time TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_match_participant_match_user (match_id, user_id),
+  KEY idx_match_participant_match_record_id (match_record_id),
+  KEY idx_match_participant_user_id (user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

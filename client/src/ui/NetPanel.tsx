@@ -5,6 +5,7 @@ import { getWeaponByNumericId } from '../combat/weapons';
 import { BattleHud } from './BattleHud';
 import { VehicleHud } from './VehicleHud';
 import { LoadoutPanel } from './LoadoutPanel';
+import { MatchSettlement } from './MatchSettlement';
 import { useThrottledSessionDebug } from './use-throttled-debug';
 import {
   classShortLabel,
@@ -172,13 +173,20 @@ export function NetPanel({
             />
           )}
           {joined && (
-            <VehicleHud
-              debug={debug}
-              onEnter={(vehicleId) => sessionRef.current?.requestVehicleEnter(vehicleId)}
-              onExit={() => sessionRef.current?.requestVehicleExit()}
-              onSwitchSeat={(seat) => sessionRef.current?.requestSeat(seat)}
-              onCycleSeat={() => sessionRef.current?.requestCycleSeat()}
-            />
+            <>
+              <VehicleHud
+                debug={debug}
+                onEnter={(vehicleId) => sessionRef.current?.requestVehicleEnter(vehicleId)}
+                onExit={() => sessionRef.current?.requestVehicleExit()}
+                onSwitchSeat={(seat) => sessionRef.current?.requestSeat(seat)}
+                onCycleSeat={() => sessionRef.current?.requestCycleSeat()}
+              />
+              <MatchSettlement
+                match={debug?.match ?? null}
+                hud={hud ? { kills: hud.kills, deaths: hud.deaths, score: hud.kills * 100 } : null}
+                localPlayerId={debug?.playerId ?? 0}
+              />
+            </>
           )}
           <dl data-testid="net-debug">
             <dt>状态</dt>

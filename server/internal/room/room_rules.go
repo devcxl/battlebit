@@ -111,6 +111,7 @@ func (r *Room) stageRulesLocked() {
 	for _, p := range players {
 		if p.Dead && !p.DeathProcessed {
 			p.DeathProcessed = true
+			r.recordDeathLocked(p)
 			delayTicks := r.rules.RespawnDelayTicks()
 			p.RespawnReadyTick = r.tick + delayTicks
 			if p.Team == TeamBlue {
@@ -139,6 +140,7 @@ func (r *Room) stageRulesLocked() {
 	for _, ev := range events {
 		switch ev.Kind {
 		case rules.EventPointCaptured:
+			r.recordCaptureLocked(ev.PointID, ev.Owner)
 			r.pendingEvents = append(r.pendingEvents, protocol.Event{
 				Kind:    protocol.EventCaptureProgress,
 				Tick:    r.tick,
