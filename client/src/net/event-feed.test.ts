@@ -78,4 +78,42 @@ describe('EventFeed', () => {
     expect(denied?.text).toContain('不能加入其他队伍的小队');
     expect(denied?.important).toBe(true);
   });
+
+  it('maps squad beacon placed/damaged/destroyed/removed/denied events', () => {
+    const placed = eventToFeedEntry(
+      ev({ kind: EventKind.BeaconPlaced, actorId: 1, text: 'blue-1-1', param1: 1, tick: 30 }),
+      1,
+    );
+    expect(placed?.kind).toBe('beacon');
+    expect(placed?.important).toBe(true);
+    expect(placed?.text).toContain('你 放置了小队重生信标 blue-1-1');
+    const damaged = eventToFeedEntry(
+      ev({ kind: EventKind.BeaconDamaged, actorId: 2, text: 'blue-1-1', param1: 70, param2: 150, tick: 31 }),
+      1,
+    );
+    expect(damaged?.text).toContain('HP 70/150');
+    const destroyed = eventToFeedEntry(
+      ev({ kind: EventKind.BeaconDestroyed, actorId: 2, text: 'blue-1-1', param1: 1, tick: 32 }),
+      1,
+    );
+    expect(destroyed?.text).toContain('已被摧毁');
+    expect(destroyed?.important).toBe(true);
+    const removed = eventToFeedEntry(
+      ev({ kind: EventKind.BeaconRemoved, actorId: 1, text: 'blue-1-1', param2: 2, tick: 33 }),
+      1,
+    );
+    expect(removed?.text).toContain('小队解散');
+    const expired = eventToFeedEntry(
+      ev({ kind: EventKind.BeaconRemoved, actorId: 1, text: 'blue-1-1', param2: 1, tick: 34 }),
+      1,
+    );
+    expect(expired?.text).toContain('已过期');
+    const denied = eventToFeedEntry(
+      ev({ kind: EventKind.BeaconDenied, actorId: 1, text: 'not_leader', param1: 0, tick: 35 }),
+      1,
+    );
+    expect(denied?.kind).toBe('denied');
+    expect(denied?.important).toBe(true);
+    expect(denied?.text).toContain('仅小队队长可放置信标');
+  });
 });

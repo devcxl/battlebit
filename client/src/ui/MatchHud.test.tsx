@@ -96,6 +96,31 @@ describe('MatchHud', () => {
     expect(onRespawn).toHaveBeenCalledWith('base');
   });
 
+  it('shows squad beacon/member spawn options and owner rejection reasons', () => {
+    render(
+      <MatchHud
+        match={baseMatch({
+          dead: true,
+          canRespawn: true,
+          spawns: [
+            { id: 'beacon:blue-1-1', kind: SpawnKind.Beacon, available: true, locked: false, name: '信标 blue-1-1' },
+            { id: 'beacon:red-1-1', kind: SpawnKind.Beacon, available: false, locked: false, reason: 'beacon_not_owned', name: '信标 red-1-1' },
+            { id: 'squad:9', kind: SpawnKind.SquadMember, available: false, locked: false, reason: 'not_squad_member', name: '队友 #9' },
+          ],
+        })}
+      />,
+    );
+    const good = screen.getByTestId('respawn-option-beacon:blue-1-1');
+    expect(good).toBeEnabled();
+    expect(good).toHaveTextContent('信标 blue-1-1 出生点');
+    const enemyBeacon = screen.getByTestId('respawn-option-beacon:red-1-1');
+    expect(enemyBeacon).toBeDisabled();
+    expect(enemyBeacon).toHaveTextContent('信标不属于你的小队');
+    const squadmate = screen.getByTestId('respawn-option-squad:9');
+    expect(squadmate).toBeDisabled();
+    expect(squadmate).toHaveTextContent('不是你的小队成员');
+  });
+
   it('shows settlement result and reason', () => {
     render(
       <MatchHud

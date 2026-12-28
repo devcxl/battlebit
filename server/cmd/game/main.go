@@ -111,8 +111,10 @@ func main() {
 		ClassesPath:       os.Getenv("GAME_CLASSES_PATH"),
 		MedicalPath:       os.Getenv("GAME_MEDICAL_PATH"),
 		Medical: medical.Config{
-			BeaconDemo:  envBool("GAME_MEDICAL_BEACON_DEMO"),
-			VehicleDemo: envBool("GAME_MEDICAL_VEHICLE_DEMO"),
+			BeaconDemo:                 envBool("GAME_MEDICAL_BEACON_DEMO"),
+			VehicleDemo:                envBool("GAME_MEDICAL_VEHICLE_DEMO"),
+			SquadBeaconCooldownSeconds: floatEnv("GAME_SQUAD_BEACON_COOLDOWN_SECONDS", 0),
+			SquadBeaconHealth:          nonNegativeIntEnv("GAME_SQUAD_BEACON_HEALTH", 0),
 		},
 		RoomChat:               chatCfg,
 		RoomMarker:             markerCfg,

@@ -199,6 +199,6 @@ describe('T31 APC 25mm protocol extensions', () => {
     };
     const decoded = decodeVehiclesState(encodeVehiclesState(state));
     expect(decoded.vehicles[0].weapons[0]).toEqual(state.vehicles[0].weapons[0]);
-    expect(EventKind.VehicleShellExploded).toBe(60);
+    expect(EventKind.VehicleShellExploded).toBe(75);
   });
 });

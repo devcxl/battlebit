@@ -69,6 +69,12 @@ import {
   encodePlaceablesCommand,
   type PlaceablesState,
   type PlaceablesCommand,
+  decodeSpecialState,
+  encodeSpecialState,
+  decodeSpecialCommand,
+  encodeSpecialCommand,
+  type SpecialState,
+  type SpecialCommand,
   decodeToolCommand,
   encodeToolCommand,
   decodeToolState,
@@ -87,6 +93,12 @@ import {
   encodeMarkerState,
   type MarkerRequest,
   type MarkerState,
+  decodeBeaconState,
+  encodeBeaconState,
+  decodeBeaconRequest,
+  encodeBeaconRequest,
+  type BeaconState,
+  type BeaconRequest,
 } from './index';
 
 interface GoldenVector {
@@ -374,6 +386,22 @@ describe('shared protocol golden vectors', () => {
           expect(bytesToHex(encodeMedicalState(dec))).toBe(vec.encodedHex);
           break;
         }
+        case 'beacon_request': {
+          const v = vec.value as BeaconRequest;
+          expect(bytesToHex(encodeBeaconRequest(v))).toBe(vec.encodedHex);
+          const dec = decodeBeaconRequest(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeBeaconRequest(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'beacon_state': {
+          const v = vec.value as BeaconState;
+          expect(bytesToHex(encodeBeaconState(v))).toBe(vec.encodedHex);
+          const dec = decodeBeaconState(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeBeaconState(dec))).toBe(vec.encodedHex);
+          break;
+        }
         case 'chat_send': {
           const v = vec.value as ChatSend;
           expect(bytesToHex(encodeChatSend(v))).toBe(vec.encodedHex);
@@ -474,6 +502,58 @@ describe('shared protocol golden vectors', () => {
           const dec = decodePlaceablesCommand(wantBytes);
           expect(dec).toEqual(v);
           expect(bytesToHex(encodePlaceablesCommand(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'special_command': {
+          const v = vec.value as SpecialCommand;
+          expect(bytesToHex(encodeSpecialCommand(v))).toBe(vec.encodedHex);
+          const dec = decodeSpecialCommand(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeSpecialCommand(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'special_state': {
+          const v = vec.value as SpecialState;
+          expect(bytesToHex(encodeSpecialState(v))).toBe(vec.encodedHex);
+          const dec = decodeSpecialState(wantBytes);
+          expect(dec.accepted).toBe(v.accepted);
+          expect(dec.classId).toBe(v.classId);
+          expect(dec.gadget).toBe(v.gadget);
+          expect(dec.shieldActive).toBe(v.shieldActive);
+          expectApprox(dec.shieldCooldown, v.shieldCooldown, 'shieldCooldown');
+          expectApprox(dec.swingCooldown, v.swingCooldown, 'swingCooldown');
+          expect(dec.swingTool).toBe(v.swingTool);
+          expect(dec.grappleActive).toBe(v.grappleActive);
+          expectApprox(dec.grappleAnchorX, v.grappleAnchorX, 'grappleAnchorX');
+          expectApprox(dec.grappleAnchorY, v.grappleAnchorY, 'grappleAnchorY');
+          expectApprox(dec.grappleAnchorZ, v.grappleAnchorZ, 'grappleAnchorZ');
+          expectApprox(dec.grappleCooldown, v.grappleCooldown, 'grappleCooldown');
+          expect(dec.grappleUses).toBe(v.grappleUses);
+          expect(dec.grappleMaxUses).toBe(v.grappleMaxUses);
+          expect(dec.ammoKitKind).toBe(v.ammoKitKind);
+          expect(dec.ammoKitUses).toBe(v.ammoKitUses);
+          expect(dec.ammoKitMaxUses).toBe(v.ammoKitMaxUses);
+          expectApprox(dec.ammoKitCooldown, v.ammoKitCooldown, 'ammoKitCooldown');
+          expect(dec.grenades).toBe(v.grenades);
+          expect(dec.maxGrenades).toBe(v.maxGrenades);
+          expect(dec.explosives).toBe(v.explosives);
+          expect(dec.maxExplosives).toBe(v.maxExplosives);
+          expect(dec.ammoReserve).toBe(v.ammoReserve);
+          expect(dec.ammoKits.length).toBe(v.ammoKits.length);
+          for (let i = 0; i < v.ammoKits.length; i += 1) {
+            const g = dec.ammoKits[i];
+            const w = v.ammoKits[i];
+            expect(g.id).toBe(w.id);
+            expect(g.kind).toBe(w.kind);
+            expect(g.ownerId).toBe(w.ownerId);
+            expect(g.team).toBe(w.team);
+            expectApprox(g.posX, w.posX, `ammoKit[${i}].posX`);
+            expectApprox(g.radius, w.radius, `ammoKit[${i}].radius`);
+            expect(g.charges).toBe(w.charges);
+            expect(g.maxCharges).toBe(w.maxCharges);
+            expect(g.remainingMs).toBe(w.remainingMs);
+          }
+          expect(bytesToHex(encodeSpecialState(dec))).toBe(vec.encodedHex);
           break;
         }
         case 'vehicles_state': {

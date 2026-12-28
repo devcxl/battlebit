@@ -301,6 +301,28 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		Kind: EventMedicalDenied, Tick: 1261, ActorID: 7, TargetID: 0,
 		Text: "downed", Param1: MedicalActionBandageSelf,
 	}
+	beaconRequest := BeaconRequest{Action: BeaconActionPlace, HasPos: true, PosX: 12.5, PosY: 0.5, PosZ: -33.25}
+	beaconState := BeaconState{
+		Tick: 1234, CooldownRemainingMs: 45000, CooldownTotalMs: 120000,
+		CanPlace: false, HasActiveBeacon: true, ActiveBeaconID: "blue-1-1",
+		Beacons: []BeaconInfo{{
+			ID: "blue-1-1", SquadID: "blue-1", Team: 1, OwnerID: 7,
+			PosX: 12.5, PosY: 0.5, PosZ: -33.25, Yaw: 0.75,
+			Health: 70, MaxHealth: 150, RemainingMs: 0,
+		}},
+	}
+	eventBeaconPlaced := Event{
+		Kind: EventBeaconPlaced, Tick: 1240, ActorID: 7, Text: "blue-1-1",
+		Param1: 1, Param2: 150, PosX: 12.5, PosY: 0.5, PosZ: -33.25,
+	}
+	eventBeaconDestroyed := Event{
+		Kind: EventBeaconDestroyed, Tick: 1300, ActorID: 9, Text: "blue-1-1",
+		Param1: 1, Param2: 150, PosX: 12.5, PosY: 0.5, PosZ: -33.25,
+	}
+	eventBeaconDenied := Event{
+		Kind: EventBeaconDenied, Tick: 1301, ActorID: 7,
+		Text: "cooldown", Param1: BeaconActionPlace, Param2: 45000,
+	}
 	matchStateMed := MatchState{
 		Status: 1, BlueTickets: 498, RedTickets: 500, TimeRemainingMs: 9000, ElapsedMs: 1000, DurationMs: 10000,
 		Points: []CapturePointState{
@@ -491,6 +513,45 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 	if err != nil {
 		t.Fatalf("encode destruction placeable rubble: %v", err)
 	}
+	specialCmdShield := SpecialCommand{Action: SpecialActionShieldSet, Active: true}
+	specialCmdSwing := SpecialCommand{Action: SpecialActionMeleeSwing, Variant: "pickaxe"}
+	specialCmdGrapple := SpecialCommand{Action: SpecialActionGrappleFire}
+	specialCmdAmmo := SpecialCommand{Action: SpecialActionAmmoKitPlace, Variant: "heavy_ammo_kit"}
+	specialState := SpecialState{
+		Accepted: true, ClassID: "assault", Gadget: "grappling_hook",
+		ShieldActive: false, ShieldCooldown: 0.25, SwingCooldown: 0.5, SwingTool: "pickaxe",
+		GrappleActive: true, GrappleAnchorX: 4.5, GrappleAnchorY: 6.0, GrappleAnchorZ: -8.25,
+		GrappleCooldown: 2.0, GrappleUses: 2, GrappleMaxUses: 3,
+		AmmoKitKind: "small_ammo_kit", AmmoKitUses: 1, AmmoKitMaxUses: 2, AmmoKitCooldown: 4.0,
+		AmmoKits: []AmmoKitState{
+			{
+				ID: 1, Kind: "heavy_ammo_kit", OwnerID: 9, Team: 2,
+				PosX: 1.5, PosY: 0, PosZ: -2.5, Radius: 5, Charges: 3, MaxCharges: 6, RemainingMs: 9000,
+			},
+		},
+		Grenades: 3, MaxGrenades: 3, Explosives: 0, MaxExplosives: 1, AmmoReserve: 90,
+	}
+	eventShieldState := Event{
+		Kind: EventShieldState, Tick: 960, ActorID: 7, Text: "activated", Param1: 1, Value: 0.75,
+	}
+	eventMeleeSwing := Event{
+		Kind: EventMeleeSwing, Tick: 961, ActorID: 7, Text: "sledge_hammer",
+		Param1: 1, Param2: 2, Value: 1.8,
+		PosX: 1.5, PosY: 1.2, PosZ: -2.0, DirX: 0, DirY: 0, DirZ: -1,
+	}
+	eventGrappleFired := Event{
+		Kind: EventGrappleFired, Tick: 962, ActorID: 7, Text: "grappling_hook",
+		Param1: 1, Value: 12.5, PosX: 4.5, PosY: 6, PosZ: -8.25,
+		DirX: 0.3, DirY: 0.4, DirZ: -0.86,
+	}
+	eventAmmoResupplied := Event{
+		Kind: EventAmmoKitResupplied, Tick: 963, ActorID: 7, TargetID: 9,
+		Text: "heavy_ammo_kit", Param1: 80, Param2: 2, Value: 1,
+		PosX: 1.5, PosY: 0, PosZ: -2.5,
+	}
+	eventSpecialDenied := Event{
+		Kind: EventSpecialDenied, Tick: 964, ActorID: 7, Text: "cooldown", Param1: SpecialActionGrappleFire,
+	}
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
@@ -536,6 +597,11 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "event_player_revived", Kind: "event", Value: mustRaw(t, eventRevived), EncodedHex: hex.EncodeToString(EncodeEvent(eventRevived))},
 		{Name: "event_medical_denied", Kind: "event", Value: mustRaw(t, eventMedicalDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventMedicalDenied))},
 		{Name: "match_state_medical", Kind: "match_state", Value: mustRaw(t, matchStateMed), EncodedHex: hex.EncodeToString(EncodeMatchState(matchStateMed))},
+		{Name: "beacon_request", Kind: "beacon_request", Value: mustRaw(t, beaconRequest), EncodedHex: hex.EncodeToString(EncodeBeaconRequest(beaconRequest))},
+		{Name: "beacon_state", Kind: "beacon_state", Value: mustRaw(t, beaconState), EncodedHex: hex.EncodeToString(EncodeBeaconState(beaconState))},
+		{Name: "event_beacon_placed", Kind: "event", Value: mustRaw(t, eventBeaconPlaced), EncodedHex: hex.EncodeToString(EncodeEvent(eventBeaconPlaced))},
+		{Name: "event_beacon_destroyed", Kind: "event", Value: mustRaw(t, eventBeaconDestroyed), EncodedHex: hex.EncodeToString(EncodeEvent(eventBeaconDestroyed))},
+		{Name: "event_beacon_denied", Kind: "event", Value: mustRaw(t, eventBeaconDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventBeaconDenied))},
 		{Name: "vehicles_state", Kind: "vehicles_state", Value: mustRaw(t, vehiclesState), EncodedHex: hex.EncodeToString(EncodeVehiclesState(vehiclesState))},
 		{Name: "vehicle_command", Kind: "vehicle_command", Value: mustRaw(t, vehicleCommand), EncodedHex: hex.EncodeToString(EncodeVehicleCommand(vehicleCommand))},
 		{Name: "event_vehicle_entered", Kind: "event", Value: mustRaw(t, eventVehicleEntered), EncodedHex: hex.EncodeToString(EncodeEvent(eventVehicleEntered))},
@@ -562,6 +628,16 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "event_placeable_placed", Kind: "event", Value: mustRaw(t, eventPlaceablePlaced), EncodedHex: hex.EncodeToString(EncodeEvent(eventPlaceablePlaced))},
 		{Name: "event_placeable_denied", Kind: "event", Value: mustRaw(t, eventPlaceableDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventPlaceableDenied))},
 		{Name: "destruction_state_placeable_rubble", Kind: "destruction_state", Value: mustRaw(t, goldenDestructionValueFrom(destructionPlaceableRubble)), EncodedHex: hex.EncodeToString(destructionPlaceableRubbleBytes)},
+		{Name: "special_command_shield", Kind: "special_command", Value: mustRaw(t, specialCmdShield), EncodedHex: hex.EncodeToString(EncodeSpecialCommand(specialCmdShield))},
+		{Name: "special_command_swing", Kind: "special_command", Value: mustRaw(t, specialCmdSwing), EncodedHex: hex.EncodeToString(EncodeSpecialCommand(specialCmdSwing))},
+		{Name: "special_command_grapple", Kind: "special_command", Value: mustRaw(t, specialCmdGrapple), EncodedHex: hex.EncodeToString(EncodeSpecialCommand(specialCmdGrapple))},
+		{Name: "special_command_ammo", Kind: "special_command", Value: mustRaw(t, specialCmdAmmo), EncodedHex: hex.EncodeToString(EncodeSpecialCommand(specialCmdAmmo))},
+		{Name: "special_state", Kind: "special_state", Value: mustRaw(t, specialState), EncodedHex: hex.EncodeToString(EncodeSpecialState(specialState))},
+		{Name: "event_shield_state", Kind: "event", Value: mustRaw(t, eventShieldState), EncodedHex: hex.EncodeToString(EncodeEvent(eventShieldState))},
+		{Name: "event_melee_swing", Kind: "event", Value: mustRaw(t, eventMeleeSwing), EncodedHex: hex.EncodeToString(EncodeEvent(eventMeleeSwing))},
+		{Name: "event_grapple_fired", Kind: "event", Value: mustRaw(t, eventGrappleFired), EncodedHex: hex.EncodeToString(EncodeEvent(eventGrappleFired))},
+		{Name: "event_ammo_kit_resupplied", Kind: "event", Value: mustRaw(t, eventAmmoResupplied), EncodedHex: hex.EncodeToString(EncodeEvent(eventAmmoResupplied))},
+		{Name: "event_special_denied", Kind: "event", Value: mustRaw(t, eventSpecialDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventSpecialDenied))},
 	}
 }
 
@@ -963,6 +1039,36 @@ func TestGoldenVectors(t *testing.T) {
 				if got := EncodeMedicalState(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
+			case "beacon_request":
+				var v BeaconRequest
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeBeaconRequest(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeBeaconRequest(wantBytes)
+				if err != nil {
+					t.Fatalf("decode beacon request: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded beacon request = %+v, want %+v", dec, v)
+				}
+				if got := EncodeBeaconRequest(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "beacon_state":
+				var v BeaconState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeBeaconState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeBeaconState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode beacon state: %v", err)
+				}
+				assertBeaconStateEqual(t, dec, v)
+				if got := EncodeBeaconState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
 			case "vehicles_state":
 				var v VehiclesState
 				mustUnmarshal(t, vec.Value, &v)
@@ -1113,6 +1219,36 @@ func TestGoldenVectors(t *testing.T) {
 					t.Fatalf("decoded placeables command = %+v, want %+v", dec, v)
 				}
 				if got := EncodePlaceablesCommand(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "special_command":
+				var v SpecialCommand
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeSpecialCommand(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeSpecialCommand(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded special command = %+v, want %+v", dec, v)
+				}
+				if got := EncodeSpecialCommand(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "special_state":
+				var v SpecialState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeSpecialState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeSpecialState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertSpecialStateEqual(t, dec, v)
+				if got := EncodeSpecialState(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
 			case "destruction_state":
@@ -1328,6 +1464,27 @@ func assertMedicalStateEqual(t *testing.T, got, want MedicalState) {
 	}
 }
 
+func assertBeaconStateEqual(t *testing.T, got, want BeaconState) {
+	t.Helper()
+	if got.Tick != want.Tick || got.CooldownRemainingMs != want.CooldownRemainingMs ||
+		got.CooldownTotalMs != want.CooldownTotalMs || got.CanPlace != want.CanPlace ||
+		got.HasActiveBeacon != want.HasActiveBeacon || got.ActiveBeaconID != want.ActiveBeaconID {
+		t.Fatalf("beacon state = %+v, want %+v", got, want)
+	}
+	if len(got.Beacons) != len(want.Beacons) {
+		t.Fatalf("beacon state beacons = %d, want %d", len(got.Beacons), len(want.Beacons))
+	}
+	for i := range want.Beacons {
+		g, w := got.Beacons[i], want.Beacons[i]
+		if g.ID != w.ID || g.SquadID != w.SquadID || g.Team != w.Team || g.OwnerID != w.OwnerID ||
+			!approx(g.PosX, w.PosX) || !approx(g.PosY, w.PosY) || !approx(g.PosZ, w.PosZ) ||
+			!approx(g.Yaw, w.Yaw) || g.Health != w.Health || g.MaxHealth != w.MaxHealth ||
+			g.RemainingMs != w.RemainingMs {
+			t.Fatalf("beacon info[%d] = %+v, want %+v", i, g, w)
+		}
+	}
+}
+
 func assertDestructionStateEqual(t *testing.T, got, want DestructionState) {
 	t.Helper()
 	if got.Tick != want.Tick {
@@ -1378,6 +1535,33 @@ func assertPlaceablesStateEqual(t *testing.T, got, want PlaceablesState) {
 			!approx(g.NormalX, w.NormalX) || !approx(g.NormalY, w.NormalY) || !approx(g.NormalZ, w.NormalZ) ||
 			!approx(g.Yaw, w.Yaw) {
 			t.Fatalf("placeable[%d] = %+v, want %+v", i, g, w)
+		}
+	}
+}
+
+func assertSpecialStateEqual(t *testing.T, got, want SpecialState) {
+	t.Helper()
+	if got.Accepted != want.Accepted || got.Reason != want.Reason || got.ClassID != want.ClassID ||
+		got.Gadget != want.Gadget || got.ShieldActive != want.ShieldActive ||
+		!approx(got.ShieldCooldown, want.ShieldCooldown) || !approx(got.SwingCooldown, want.SwingCooldown) ||
+		got.SwingTool != want.SwingTool || got.GrappleActive != want.GrappleActive ||
+		!approx(got.GrappleAnchorX, want.GrappleAnchorX) || !approx(got.GrappleAnchorY, want.GrappleAnchorY) ||
+		!approx(got.GrappleAnchorZ, want.GrappleAnchorZ) || !approx(got.GrappleCooldown, want.GrappleCooldown) ||
+		got.GrappleUses != want.GrappleUses || got.GrappleMaxUses != want.GrappleMaxUses ||
+		got.AmmoKitKind != want.AmmoKitKind || got.AmmoKitUses != want.AmmoKitUses ||
+		got.AmmoKitMaxUses != want.AmmoKitMaxUses || !approx(got.AmmoKitCooldown, want.AmmoKitCooldown) ||
+		got.Grenades != want.Grenades || got.MaxGrenades != want.MaxGrenades ||
+		got.Explosives != want.Explosives || got.MaxExplosives != want.MaxExplosives ||
+		got.AmmoReserve != want.AmmoReserve || len(got.AmmoKits) != len(want.AmmoKits) {
+		t.Fatalf("special state = %+v, want %+v", got, want)
+	}
+	for i := range want.AmmoKits {
+		g, w := got.AmmoKits[i], want.AmmoKits[i]
+		if g.ID != w.ID || g.Kind != w.Kind || g.OwnerID != w.OwnerID || g.Team != w.Team ||
+			!approx(g.PosX, w.PosX) || !approx(g.PosY, w.PosY) || !approx(g.PosZ, w.PosZ) ||
+			!approx(g.Radius, w.Radius) || g.Charges != w.Charges || g.MaxCharges != w.MaxCharges ||
+			g.RemainingMs != w.RemainingMs {
+			t.Fatalf("ammo kit[%d] = %+v, want %+v", i, g, w)
 		}
 	}
 }

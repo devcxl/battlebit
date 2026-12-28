@@ -139,10 +139,27 @@ const (
 	EventPlaceableRepairCompleted EventKind = 57
 	EventPlaceableCleared         EventKind = 58
 	EventPlaceableDenied          EventKind = 59
-	// T31 append-only APC 25mm shell explosion event (after T24 numbering).
+	// T28 append-only squad spawn beacon events (after T24).
+	EventBeaconPlaced    EventKind = 60
+	EventBeaconDamaged   EventKind = 61
+	EventBeaconDestroyed EventKind = 62
+	EventBeaconRemoved   EventKind = 63
+	EventBeaconDenied    EventKind = 64
+	// T25 assault/support special equipment events (append-only numbering after T28).
+	EventShieldState       EventKind = 65
+	EventShieldBlocked     EventKind = 66
+	EventMeleeSwing        EventKind = 67
+	EventMeleeHit          EventKind = 68
+	EventGrappleFired      EventKind = 69
+	EventGrappleReleased   EventKind = 70
+	EventAmmoKitPlaced     EventKind = 71
+	EventAmmoKitResupplied EventKind = 72
+	EventAmmoKitRemoved    EventKind = 73
+	EventSpecialDenied     EventKind = 74
+	// T31 append-only APC 25mm shell explosion event (after T28/T25 numbering).
 	// actor=gunner, target=vehicle, text=slot, param1=seat, value=blast radius,
 	// pos=impact point.
-	EventVehicleShellExploded EventKind = 60
+	EventVehicleShellExploded EventKind = 75
 )
 
 // Event is a reliable event/control message.

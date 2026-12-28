@@ -6,6 +6,7 @@ import { BattleHud } from './BattleHud';
 import { VehicleHud } from './VehicleHud';
 import { EngineerHud } from './EngineerHud';
 import { PlaceablesHud } from './PlaceablesHud';
+import { SpecialHud } from './SpecialHud';
 import { LoadoutPanel } from './LoadoutPanel';
 import { MatchSettlement } from './MatchSettlement';
 import { useThrottledSessionDebug } from './use-throttled-debug';
@@ -176,7 +177,7 @@ export function NetPanel({
             )}
           </div>
           <p className="hint">
-            WASD 移动/驾驶/前倾偏航 · Shift 冲刺 · Space 跳跃/手刹/上升 · C 直升机下降/引爆 C4 · E 上下车 · Q/1-8 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · G 放置/持续治疗 · F 修复工事/拖拽 · H 绷带自疗 · P 放置治疗包 · X 放弃 · 点击场景锁定鼠标视角
+            WASD 移动/驾驶/前倾偏航 · Shift 冲刺 · Space 跳跃/手刹/上升 · C 直升机下降/引爆 C4 · E 上下车 · Q/1-8 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · G 放置/持续治疗 · F 修复工事/拖拽 · H 绷带自疗 · P 放置治疗包 · N 放置小队信标 · X 放弃 · 点击场景锁定鼠标视角
           </p>
           {error && (
             <p className="error" role="alert" data-testid="net-error">
@@ -192,6 +193,9 @@ export function NetPanel({
               }}
               onSquadAction={(action, squadId) => {
                 sessionRef.current?.sendSquadRequest(action, squadId ?? '');
+              }}
+              onBeaconRequest={(action) => {
+                sessionRef.current?.sendBeaconRequest(action);
               }}
               onMedicalAction={(action, targetId) => {
                 sessionRef.current?.sendMedicalRequest(action, targetId ?? 0);
@@ -228,6 +232,14 @@ export function NetPanel({
                 onDetonate={(targetId) => sessionRef.current?.requestDetonateC4(targetId)}
                 onRepairStart={(targetId) => sessionRef.current?.requestRepairStart(targetId)}
                 onRepairStop={() => sessionRef.current?.requestRepairStop()}
+              />
+              <SpecialHud
+                debug={debug}
+                onShield={(active) => sessionRef.current?.setShieldActive(active)}
+                onSwing={(tool) => sessionRef.current?.swingMeleeTool(tool)}
+                onGrappleFire={() => sessionRef.current?.fireGrapple()}
+                onGrappleRelease={() => sessionRef.current?.releaseGrapple()}
+                onAmmoKitPlace={(kind) => sessionRef.current?.placeAmmoKit(kind)}
               />
               <MatchSettlement
                 match={debug?.match ?? null}
@@ -303,6 +315,14 @@ export function NetPanel({
                   (debug.medical.draggingTargetId ? ` · 拖拽#${debug.medical.draggingTargetId}` : '') +
                   (debug.medical.draggedBy ? ` · 被拖拽#${debug.medical.draggedBy}` : '') +
                   (debug.medical.medicKitActive ? ' · 医疗包治疗中' : '')
+                : '—'}
+            </dd>
+            <dt>小队信标</dt>
+            <dd data-testid="net-beacon">
+              {debug?.beacons
+                ? `${debug.beacons.hasActiveBeacon ? `已放置 ${debug.beacons.activeBeaconId}` : '未放置'} · 冷却 ${(debug.beacons.cooldownRemainingMs / 1000).toFixed(1)}s${
+                    debug.beacons.canPlace ? ' · 可放置' : ''
+                  }`
                 : '—'}
             </dd>
             <dt>命中反馈</dt>

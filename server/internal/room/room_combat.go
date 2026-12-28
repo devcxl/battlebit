@@ -80,6 +80,12 @@ func combatFlagsLocked(p *Player) uint16 {
 	if p.RidingVehicle != 0 {
 		flags |= protocol.AuthorityFlagRiding
 	}
+	if p.ShieldActive {
+		flags |= protocol.AuthorityFlagShield
+	}
+	if p.Grapple.Active {
+		flags |= protocol.AuthorityFlagGrapple
+	}
 	return flags
 }
 
@@ -110,6 +116,10 @@ func (r *Room) stageCombatLocked() {
 		}
 		alive := !p.Dead && !p.Downed
 		buttons := r.stepEngineerToolLocked(p, p.currentInput.Buttons, r.dt, alive)
+		if p.ShieldActive && r.specialCfg != nil && r.specialCfg.RiotShield.WeaponsDisabled {
+			buttons &^= protocol.ButtonFire | protocol.ButtonReload | protocol.ButtonSwitchWeapon |
+				protocol.ButtonWeaponSlot1 | protocol.ButtonWeaponSlot2 | protocol.ButtonADS
+		}
 		actions, rejects := combat.StepWeapon(reg, r.combatCfg, &p.Weapon, buttons, r.dt, alive)
 		for _, rej := range rejects {
 			if p.Downed && rej.Reason == combat.RejectDead {
@@ -247,6 +257,29 @@ func (r *Room) stageProjectilesLocked() {
 				Alive:  true,
 			})
 		}
+		// T28 active beacon AABB targets (only enemies can hit due to team check
+		// inside StepProjectile; friendly bullets pass through).
+		for _, b := range r.activeBeaconsLocked() {
+			if b.Destroyed || b.Health <= 0 || b.Team == 0 {
+				continue
+			}
+			radius := r.medicalCfg.SquadBeaconRadius
+			height := r.medicalCfg.SquadBeaconHeight
+			if radius <= 0 {
+				radius = 0.5
+			}
+			if height <= 0 {
+				height = 1.5
+			}
+			targets = append(targets, combat.Target{
+				Team:     b.Team,
+				Pos:      mapbake.Vec3{b.Pos[0], r.world.HeightAt(b.Pos[0], b.Pos[2]), b.Pos[2]},
+				Radius:   radius,
+				Height:   height,
+				Alive:    true,
+				BeaconID: b.ID,
+			})
+		}
 		if len(proj.VehicleTargets) > 0 {
 			vids := make([]uint32, 0, len(proj.VehicleTargets))
 			for vid := range proj.VehicleTargets {
@@ -321,6 +354,31 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 		})
 		return
 	}
+	if hit.Kind == "beacon" {
+		weapon := proj.Weapon
+		if weapon == nil {
+			weapon, _ = r.combatCfg.Registry.WeaponByID(proj.WeaponID)
+		}
+		if weapon != nil && hit.BeaconID != "" {
+			raw := combat.RawDamage(weapon, hit.Distance, false)
+			damage := int(math.Round(raw))
+			if damage > 0 {
+				r.damageBeaconLocked(hit.BeaconID, damage, proj.OwnerID)
+			}
+		}
+		r.pendingEvents = append(r.pendingEvents, protocol.Event{
+			Kind:    protocol.EventBulletImpact,
+			Tick:    r.tick,
+			ActorID: proj.OwnerID,
+			Text:    "beacon",
+			Param1:  4,
+			Value:   hit.Distance,
+			PosX:    hit.Point[0],
+			PosY:    hit.Point[1],
+			PosZ:    hit.Point[2],
+		})
+		return
+	}
 	if hit.Kind == "player" {
 		victim, ok := r.players[hit.TargetID]
 		if !ok || victim.Dead || victim.Downed {
@@ -330,7 +388,19 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 		if weapon == nil {
 			weapon, _ = r.combatCfg.Registry.WeaponByID(proj.WeaponID)
 		}
-		res := combat.ApplyDamageWithReduction(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor, victim.ArmorReduction)
+		scale, shieldBlocked := r.shieldDamageScaleLocked(victim, r.attackerPosLocked(proj))
+		var res combat.DamageResult
+		if shieldBlocked {
+			baseRes := combat.ApplyDamageWithReduction(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor, victim.ArmorReduction)
+			res = combat.ApplyDamageWithReductionScaled(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor, victim.ArmorReduction, scale)
+			r.pendingEvents = append(r.pendingEvents, protocol.Event{
+				Kind: protocol.EventShieldBlocked, Tick: r.tick, ActorID: proj.OwnerID, TargetID: victim.ID,
+				Text: "front", Param1: proj.WeaponNumeric, Value: float64(baseRes.Damage),
+				PosX: hit.Point[0], PosY: hit.Point[1], PosZ: hit.Point[2],
+			})
+		} else {
+			res = combat.ApplyDamageWithReduction(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor, victim.ArmorReduction)
+		}
 		victim.Health = res.NewHealth
 		victim.Armor = res.NewArmor
 		if attacker, ok := r.players[proj.OwnerID]; ok && attacker != nil {
@@ -396,6 +466,16 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 			}
 		}
 	}
+}
+
+func (r *Room) attackerPosLocked(proj *combat.Projectile) mapbake.Vec3 {
+	if proj == nil {
+		return mapbake.Vec3{}
+	}
+	if attacker, ok := r.players[proj.OwnerID]; ok && attacker != nil {
+		return attacker.Move.Pos
+	}
+	return proj.Pos
 }
 
 func (r *Room) flushEventFramesLocked() []Outbound {

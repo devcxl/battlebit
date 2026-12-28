@@ -4,6 +4,8 @@ import (
 	"errors"
 	"log"
 	"math"
+	"strconv"
+	"strings"
 
 	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
@@ -110,6 +112,7 @@ func (r *Room) initRules() error {
 // stageRulesLocked runs the capture_rules stage base logic: detects deaths,
 // advances conquest rules and queues rule events.
 func (r *Room) stageRulesLocked() {
+	r.stageSquadBeaconsLocked()
 	if r.rules == nil || r.rules.Status() != rules.StatusRunning {
 		return
 	}
@@ -120,6 +123,7 @@ func (r *Room) stageRulesLocked() {
 		if p.Dead && !p.DeathProcessed {
 			p.DeathProcessed = true
 			r.clearOwnerC4Locked(p.ID, "owner_death")
+			r.cleanupSpecialOnDownedLocked(p)
 			r.recordDeathLocked(p)
 			delayTicks := r.rules.RespawnDelayTicks()
 			p.RespawnReadyTick = r.tick + delayTicks
@@ -421,6 +425,32 @@ func (r *Room) RequestRespawn(playerID uint32, spawnID string) error {
 		r.recordRespawnRejectLocked(playerID, spawnID, "cooldown")
 		return ErrRespawnCooldown
 	}
+	// Explicitly audit spoofed enemy/other-squad spawn targets before the
+	// generic option lookup (beacons and squad members are never offered to
+	// outsiders, but the rejection reason is clearer and audited).
+	if strings.HasPrefix(spawnID, "beacon:") {
+		id := spawnID[len("beacon:"):]
+		if b := r.findBeaconByIDLocked(id); b != nil {
+			if b.Team != p.Team || !r.beaconSquadMatchesLocked(p, b.SquadID) {
+				r.recordRespawnRejectLocked(playerID, spawnID, "beacon_not_owned")
+				return &SpawnUnavailableError{Reason: "beacon_not_owned"}
+			}
+		}
+	}
+	if strings.HasPrefix(spawnID, "squad:") {
+		if targetID, err := strconv.ParseUint(spawnID[len("squad:"):], 10, 32); err == nil {
+			if target, ok := r.players[uint32(targetID)]; ok && !target.placeholder {
+				if r.squad != nil {
+					if sq, inSquad := r.squad.SquadOf(p.ID); !inSquad || !squadContains(sq.Members, target.ID) {
+						if _, targetInSquad := r.squad.SquadOf(target.ID); targetInSquad {
+							r.recordRespawnRejectLocked(playerID, spawnID, "not_squad_member")
+							return &SpawnUnavailableError{Reason: "not_squad_member"}
+						}
+					}
+				}
+			}
+		}
+	}
 	var chosen *SpawnOption
 	for _, opt := range r.spawnOptionsLocked(p) {
 		if opt.ID == spawnID {
@@ -469,6 +499,7 @@ func (r *Room) respawnPlayerLocked(p *Player, opt SpawnOption) {
 	}
 	r.resetLoadoutStatsForRespawnLocked(p)
 	r.clearOwnerC4Locked(p.ID, "respawn")
+	r.clearOwnerAmmoKitsLocked(p.ID, "respawn")
 	r.resetMedicalOnRespawnLocked(p)
 	p.Dead = false
 	p.RidingVehicle = 0
@@ -545,6 +576,33 @@ func (r *Room) SpawnOptions(team uint8) []SpawnOption {
 		return nil
 	}
 	return r.spawnOptionsLocked(&Player{Team: team})
+}
+
+func (r *Room) findBeaconByIDLocked(id string) *SpawnBeacon {
+	for i := range r.beacons {
+		if r.beacons[i].ID == id {
+			return &r.beacons[i]
+		}
+	}
+	for i := range r.squadBeacons {
+		if r.squadBeacons[i].ID == id {
+			b := r.squadBeacons[i]
+			return &SpawnBeacon{
+				ID: b.ID, Team: b.Team, SquadID: b.SquadID, Pos: b.Pos, Yaw: b.Yaw,
+				Health: b.Health, MaxHealth: b.MaxHealth, ExpireTick: b.ExpireTick,
+			}
+		}
+	}
+	return nil
+}
+
+func squadContains(ids []uint32, target uint32) bool {
+	for _, id := range ids {
+		if id == target {
+			return true
+		}
+	}
+	return false
 }
 
 // SpawnUnavailableError carries the specific reason a spawn option was

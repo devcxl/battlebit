@@ -15,6 +15,9 @@ const (
 	AuthorityFlagRiding uint16 = 1 << 6
 	// T20 appended: downed/bleeding but not finally dead.
 	AuthorityFlagDowned uint16 = 1 << 7
+	// T25 special equipment flags (append-only bits 8..9).
+	AuthorityFlagShield  uint16 = 1 << 8
+	AuthorityFlagGrapple uint16 = 1 << 9
 )
 
 // Snapshot EntityState.Flags uses the same bit definitions as AuthorityState.
@@ -27,6 +30,8 @@ const (
 	EntityFlagSwitching = AuthorityFlagSwitching
 	EntityFlagRiding    = AuthorityFlagRiding
 	EntityFlagDowned    = AuthorityFlagDowned
+	EntityFlagShield    = AuthorityFlagShield
+	EntityFlagGrapple   = AuthorityFlagGrapple
 )
 
 // AuthorityState is the authoritative movement state of one player together

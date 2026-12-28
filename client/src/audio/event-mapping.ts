@@ -355,6 +355,52 @@ export function mapServerEventToSounds(ev: Event, ctx: SoundEventContext = {}): 
     case EventKind.PlaceableDenied: {
       return isLocalActor ? [{ key: 'ui_error' }] : [];
     }
+    case EventKind.ShieldState: {
+      return isLocalActor ? [{ key: 'weapon_switch', volume: 0.6 }] : [];
+    }
+    case EventKind.ShieldBlocked: {
+      return [{ key: 'bullet_impact_world', position: eventPos(ev), actorId: ev.actorId }];
+    }
+    case EventKind.MeleeSwing: {
+      return [{
+        key: 'part_damaged',
+        position: hasEventPos(ev) ? eventPos(ev) : lookup(ev.actorId),
+        actorId: ev.actorId,
+      }];
+    }
+    case EventKind.MeleeHit: {
+      if (ev.text === 'player') {
+        return isLocalActor ? [{ key: 'hit', volume: 0.9 }] : [];
+      }
+      return [{
+        key: 'part_damaged',
+        position: hasEventPos(ev) ? eventPos(ev) : lookup(ev.actorId),
+        actorId: ev.actorId,
+      }];
+    }
+    case EventKind.GrappleFired: {
+      return [{
+        key: 'weapon_switch',
+        position: hasEventPos(ev) ? eventPos(ev) : lookup(ev.actorId),
+        actorId: ev.actorId,
+        volume: 0.7,
+      }];
+    }
+    case EventKind.GrappleReleased: {
+      return isLocalActor ? [{ key: 'land', volume: 0.5 }] : [];
+    }
+    case EventKind.AmmoKitPlaced: {
+      return [{ key: 'future_deployable_place', position: eventPos(ev), actorId: ev.actorId }];
+    }
+    case EventKind.AmmoKitResupplied: {
+      return isLocalTarget ? [{ key: 'ui_confirm', volume: 0.6 }] : [];
+    }
+    case EventKind.AmmoKitRemoved: {
+      return [{ key: 'part_damaged', position: eventPos(ev), actorId: ev.actorId }];
+    }
+    case EventKind.SpecialDenied: {
+      return isLocalActor ? [{ key: 'ui_error', volume: 0.6 }] : [];
+    }
     default:
       return [];
   }

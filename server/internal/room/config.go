@@ -19,6 +19,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/medical"
 	"github.com/devcxl/battlebit/server/internal/placeables"
 	"github.com/devcxl/battlebit/server/internal/rules"
+	"github.com/devcxl/battlebit/server/internal/special"
 	"github.com/devcxl/battlebit/server/internal/vehicles"
 )
 
@@ -289,6 +290,11 @@ type Config struct {
 	// PlaceablesPath optionally overrides shared/data/placeables.json (T24
 	// C4/mine/fortification design parameters and class permissions).
 	PlaceablesPath string
+	// SpecialEquipmentPath optionally overrides
+	// shared/data/special-equipment.json (T25 assault/support equipment).
+	SpecialEquipmentPath string
+	// Special optionally overrides the loaded T25 special equipment config.
+	Special *special.Config
 	// Engineer optionally overrides the loaded engineer tool configuration.
 	Engineer *engineer.Config
 	// VehicleDamage optionally overrides the loaded vehicle damage table.
@@ -442,6 +448,22 @@ func (c Config) normalize() (Config, error) {
 		return c, fmt.Errorf("room.Placeables: %w", err)
 	}
 	c.Placeables = normalizedPlaceables
+	if c.Special == nil {
+		path := c.SpecialEquipmentPath
+		if path == "" {
+			path = special.FindConfigPath()
+		}
+		if path == "" {
+			c.Special = special.DefaultConfig()
+		} else {
+			loaded, err := special.LoadConfigFile(path)
+			if err != nil {
+				return c, fmt.Errorf("room.Special: %w", err)
+			}
+			c.Special = loaded
+			c.SpecialEquipmentPath = path
+		}
+	}
 	vehicleCfg, err := c.Vehicles.Normalize()
 	if err != nil {
 		return c, fmt.Errorf("room.Vehicles: %w", err)

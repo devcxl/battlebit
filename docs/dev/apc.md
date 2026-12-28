@@ -3,7 +3,7 @@
 - 关联规格：`docs/specs/battlebit-multiplayer-256.md` §7.4（装甲车 9 座、驾驶 25mm 自动炮、不做两栖、刷新/维修/反制/碾压）、§7.1/§7.2（L/H-Armor）、§6.3
 - 服务端实现：`server/internal/vehicles`（registry/config/伤害表配置）、`server/internal/room/room_apc.go`（25mm 爆炸弹、碾压、水域阻止、确定性）、`room_vehicles.go`/`room_helicopter.go`（座位/武器/刷新/维修/服务端权威裁决扩展）、`room_combat.go`（炮弹命中转爆炸结算）、`room_destruction.go`（按弹药类型选择载具装甲伤害表的爆炸核心）
 - 客户端实现：`client/src/protocol/vehicles.ts`、`client/src/ui/VehicleHud.tsx`、`client/src/net/vehicle-state.ts`、`client/src/combat/effects.ts`、`client/src/audio/event-mapping.ts`
-- 协议：append-only（`VehicleWeaponState` 字段 8–10、事件 60 `VehicleShellExploded`，旧 golden 不变）；docs/dev/protocol.md §5.12
+- 协议：append-only（`VehicleWeaponState` 字段 8–10、事件 75 `VehicleShellExploded`，旧 golden 不变）；docs/dev/protocol.md §5.12
 - 地图：`training-400m` 增加 `blue-apc-1`/`red-apc-1`（冷却 120s，yaw 分别朝向地图中心），`saltline-2km` 原有 4 个 APC 点现在实际生成
 
 ## 1. 类型、座位与物理
@@ -51,7 +51,7 @@
 ## 4. 协议与客户端
 
 - `VehicleWeaponState` 追加字段 8 `cooldown`、9 `aimYaw`（相对车体）、10 `aimPitch`（零值省略）；既有 golden 向量逐字节不变；新增 `vehicles_state_apc`、`event_vehicle_shell_exploded` golden。
-- 事件 60 `VehicleShellExploded`：`CombatEffects` 转成爆炸视觉（半径来自 value），音频映射到 `explosion`；`VehicleGunFired` 仍驱动 25mm 曳光/枪口闪光与 `vehicle_weapon` 音效。
+- 事件 75 `VehicleShellExploded`：`CombatEffects` 转成爆炸视觉（半径来自 value），音频映射到 `explosion`；`VehicleGunFired` 仍驱动 25mm 曳光/枪口闪光与 `vehicle_weapon` 音效。
 - HUD（`VehicleHud`）：装甲车座位 1/9（含“驾驶/25mm炮手”“车长位”标签）、速度/血量/乘客；驾驶位显示 `25mm 自动炮 弹药/备弹/热量/冷却/过热/换弹/炮塔 yaw°/pitch°` 与操作提示；准星沿用 `BattleHud` 屏幕中心准星。
 - 渲染/插值：继续使用 `VehicleInterpolator` 10Hz 平滑插值 + 第一人称座位位姿跟随（座位眼高 0.95m，无客户端预测弹道）；`vehicle:apc` 数据驱动模型已有。
 
@@ -61,7 +61,7 @@
 - Go `internal/room/room_apc_test.go`：9 座满员/非法/占座/切座/驾驶权与乘客无效；25mm 开火/散布/冷却/过热/弹药/换弹/拒绝审计、爆炸对步兵（衰减/LOS/伤害）、结构部件 `PartDamaged/Destroyed`、载具 L/H 装甲伤害对比；RPG 变体矩阵、爆炸/C4/雷式爆炸反制摧毁/乘员退出/冷却重生；碾压步兵（速度阈值/事件标记/倒地）；基地维修站治疗与 25mm 补给、工程兵 1.5× 维修；水域阻止非两栖；确定性 Digest 回放。
 - Go `internal/game/apc_test.go`：真实 WebSocket + WebTransport 双传输 headless 流程——加入默认 400m 房读取 APC 9 座/25mm 状态、驾驶输入、GunFire 扣弹/事件/状态复制、RPG 摧毁占座红 APC 的 `VehicleDestroyed/VehicleExited` 与 `VehiclesState alive=false`。
 - Go/TS golden：`vehicles_state_apc`、`event_vehicle_shell_exploded` 双端一致；旧向量未变。
-- 客户端 vitest：`protocol/vehicle.test.ts`（新字段/事件 60 round-trip）、`ui/VehicleHud.test.tsx`（25mm 弹药/冷却/炮塔/标签）、`combat/effects.test.ts`（炮弹爆炸视觉不改 HUD 弹药）、`audio/event-mapping.test.ts`（爆炸音效映射）、`net/vehicle-state.test.ts`（装甲车标签）、`render/debug-overlay.test.ts`（训练图 6 载具点）。
+- 客户端 vitest：`protocol/vehicle.test.ts`（新字段/事件 75 round-trip）、`ui/VehicleHud.test.tsx`（25mm 弹药/冷却/炮塔/标签）、`combat/effects.test.ts`（炮弹爆炸视觉不改 HUD 弹药）、`audio/event-mapping.test.ts`（爆炸音效映射）、`net/vehicle-state.test.ts`（装甲车标签）、`render/debug-overlay.test.ts`（训练图 6 载具点）。
 - 浏览器 E2E：`client/e2e/apc.spec.ts` + `client/playwright.apc.config.ts`
   ```bash
   PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium E2E_BASE_URL=https://localhost npm run test:e2e:apc

@@ -122,6 +122,11 @@ func (c *Client) SendSquadRequest(ctx context.Context, req protocol.SquadRequest
 	return c.tr.SendReliable(ctx, protocol.EncodeSquadRequest(req))
 }
 
+// SendBeaconRequest sends a T28 squad spawn beacon placement request.
+func (c *Client) SendBeaconRequest(ctx context.Context, req protocol.BeaconRequest) error {
+	return c.SendReliable(ctx, protocol.EncodeBeaconRequest(req))
+}
+
 // SendMedicalRequest sends a T20 medical/downed/revive action request.
 func (c *Client) SendMedicalRequest(ctx context.Context, req protocol.MedicalRequest) error {
 	return c.tr.SendReliable(ctx, protocol.EncodeMedicalRequest(req))
@@ -140,6 +145,11 @@ func (c *Client) SendToolCommand(ctx context.Context, cmd protocol.ToolCommand) 
 // SendPlaceablesCommand requests a placeable place/detonate/repair action (T24).
 func (c *Client) SendPlaceablesCommand(ctx context.Context, cmd protocol.PlaceablesCommand) error {
 	return c.tr.SendReliable(ctx, protocol.EncodePlaceablesCommand(cmd))
+}
+
+// SendSpecialCommand requests a T25 special equipment action.
+func (c *Client) SendSpecialCommand(ctx context.Context, cmd protocol.SpecialCommand) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeSpecialCommand(cmd))
 }
 
 // SendChatSend sends a text chat message request (T29).

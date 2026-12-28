@@ -103,7 +103,22 @@ export enum EventKind {
   PlaceableRepairCompleted = 57,
   PlaceableCleared = 58,
   PlaceableDenied = 59,
-  VehicleShellExploded = 60,
+  BeaconPlaced = 60,
+  BeaconDamaged = 61,
+  BeaconDestroyed = 62,
+  BeaconRemoved = 63,
+  BeaconDenied = 64,
+  ShieldState = 65,
+  ShieldBlocked = 66,
+  MeleeSwing = 67,
+  MeleeHit = 68,
+  GrappleFired = 69,
+  GrappleReleased = 70,
+  AmmoKitPlaced = 71,
+  AmmoKitResupplied = 72,
+  AmmoKitRemoved = 73,
+  SpecialDenied = 74,
+  VehicleShellExploded = 75,
 }
 
 export interface Event {
