@@ -1,5 +1,13 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { mountPlaceholderScene, type SceneHandle } from '../render/placeholder-scene';
+import {
+  WorldRenderer,
+  createInitialWorldUiState,
+  type WorldUiState,
+} from '../render/world-renderer';
+import { loadDefaultWorldPackage } from '../render/world-loader';
+import { CommandBus } from '../state/command-bus';
+import { WorldStore } from '../state/world-store';
+import { useWorldStore } from '../state/use-world-store';
 import {
   beginOAuthBind,
   changePassword,
@@ -47,8 +55,18 @@ function oauthCallbackParams(): { isCallback: boolean; code: string | null; erro
 
 export function App() {
   const mountRef = useRef<HTMLDivElement>(null);
+  const storeRef = useRef<WorldStore<WorldUiState> | null>(null);
+  const busRef = useRef<CommandBus | null>(null);
+  if (!storeRef.current) {
+    storeRef.current = new WorldStore<WorldUiState>(createInitialWorldUiState());
+  }
+  if (!busRef.current) {
+    busRef.current = new CommandBus();
+  }
+  const store = storeRef.current;
+  const bus = busRef.current;
+  const world = useWorldStore(store);
   const [health, setHealth] = useState<HealthState>('checking');
-  const [sceneReady, setSceneReady] = useState(false);
   const [auth, setAuth] = useState<AuthState>({ status: 'checking' });
   const [mode, setMode] = useState<AuthMode>('login');
   const [username, setUsername] = useState('');
@@ -67,17 +85,28 @@ export function App() {
   const [resetNewPassword, setResetNewPassword] = useState('');
 
   useEffect(() => {
-    let handle: SceneHandle | undefined;
+    let renderer: WorldRenderer | undefined;
     try {
       if (mountRef.current) {
-        handle = mountPlaceholderScene(mountRef.current);
-        setSceneReady(true);
+        const pkg = loadDefaultWorldPackage();
+        renderer = new WorldRenderer(mountRef.current, pkg, {
+          store,
+          commandBus: bus,
+          initialPreset: 'overview',
+        });
       }
-    } catch {
-      setSceneReady(false);
+    } catch (err) {
+      store.update({
+        status: 'error',
+        error: err instanceof Error ? err.message : String(err),
+        stats: null,
+        presetId: '',
+        presets: [],
+      });
+      store.flushNow();
     }
-    return () => handle?.dispose();
-  }, []);
+    return () => renderer?.dispose();
+  }, [store, bus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -332,14 +361,25 @@ export function App() {
       <div className="scene" ref={mountRef} data-testid="scene-mount" />
       <section className="panel">
         <h1>BattleBit Remastered 多人版</h1>
-        <p>客户端占位页：渲染与联机功能将在后续里程碑接入。</p>
+        <p>新客户端静态世界渲染（旧 400m 训练图）与本地账号登录；联机玩法将在后续里程碑接入。</p>
         <dl>
           <dt>API 健康</dt>
           <dd data-testid="api-health">
             {health === 'checking' ? '检查中…' : health === 'ok' ? '正常' : '不可用'}
           </dd>
-          <dt>占位场景</dt>
-          <dd data-testid="scene-state">{sceneReady ? '已加载' : '降级（无 WebGL）'}</dd>
+          <dt>世界渲染</dt>
+          <dd data-testid="scene-state">
+            {world.status === 'ready'
+              ? '已加载'
+              : world.status === 'error'
+                ? '降级（无 WebGL）'
+                : '加载中…'}
+          </dd>
+          {world.status === 'error' && world.error && (
+            <dd className="error" data-testid="world-error">
+              {world.error}
+            </dd>
+          )}
         </dl>
 
         <div className="auth">
@@ -562,6 +602,74 @@ export function App() {
           )}
         </div>
       </section>
+
+      {world.status === 'ready' && (
+        <aside className="debug-overlay" data-testid="world-debug">
+          <h2>世界渲染统计</h2>
+          <p className="debug-note">UI 订阅节流 10Hz（Three.js 只读世界快照）</p>
+          {world.stats ? (
+            <dl>
+              <dt>Draw calls</dt>
+              <dd data-testid="stat-draw-calls">
+                {world.stats.drawCalls} / {world.stats.budget.maxDrawCalls}
+              </dd>
+              <dt>三角形</dt>
+              <dd data-testid="stat-triangles">
+                {world.stats.triangles} / {world.stats.budget.maxTriangles}
+              </dd>
+              <dt>Chunk</dt>
+              <dd data-testid="stat-chunks">
+                {world.stats.chunks.visible} / {world.stats.chunks.total}
+              </dd>
+              <dt>网格</dt>
+              <dd data-testid="stat-meshes">
+                {world.stats.meshes.visible} / {world.stats.meshes.total}
+              </dd>
+              <dt>网格分类</dt>
+              <dd data-testid="stat-mesh-kinds">
+                terrain {world.stats.meshes.terrain} · static {world.stats.meshes.static} ·
+                destructible {world.stats.meshes.destructible} · instanced{' '}
+                {world.stats.meshes.instanced}
+              </dd>
+              <dt>实例</dt>
+              <dd data-testid="stat-instances">
+                {world.stats.instances.visible} / {world.stats.instances.total}（
+                {world.stats.instances.instancedMeshes} 个 InstancedMesh）
+              </dd>
+              <dt>GPU</dt>
+              <dd data-testid="stat-gpu">
+                {world.stats.gpu
+                  ? `${world.stats.gpu.calls} calls · ${world.stats.gpu.triangles} tris`
+                  : '—'}
+              </dd>
+              <dt>材质</dt>
+              <dd data-testid="stat-materials">{world.stats.materials.join(', ')}</dd>
+              <dt>预算</dt>
+              <dd data-testid="stat-budget">
+                {world.stats.budget.withinBudget ? '达标' : '超预算'}
+              </dd>
+            </dl>
+          ) : (
+            <p className="muted" data-testid="stats-pending">
+              构建场景…
+            </p>
+          )}
+
+          <div className="presets" aria-label="相机机位">
+            {world.presets.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                className={preset.id === world.presetId ? 'preset active' : 'preset'}
+                data-testid={`preset-${preset.id}`}
+                onClick={() => bus.execute('camera.setPreset', preset.id)}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </aside>
+      )}
     </main>
   );
 }
