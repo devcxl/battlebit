@@ -1,4 +1,4 @@
-export type AudioCategory = 'ui' | 'weapon' | 'movement' | 'combat' | 'vehicle' | 'ambient';
+export type AudioCategory = 'ui' | 'weapon' | 'movement' | 'combat' | 'vehicle' | 'ambient' | 'destruction' | 'medical';
 
 export interface AudioSourceRecord {
   type: 'cc0' | 'converted-original' | 'procedural';

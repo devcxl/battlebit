@@ -6,7 +6,7 @@
 
 - `slots.json`：音效槽位清单（`schemaVersion: battlebit.audio-slots/v1`），定义槽位 id、类别、是否关键音（`key`）、是否循环、是否空间化、并发上限、优先级、参考距离/最大距离/滚降、音量与合成配方。
 - `manifest.json`：`battlebit.audio-manifest/v1`，逐槽位记录槽位元数据、音频文件相对路径、SHA-256、格式（WAV/PCM s16le、采样率、时长、峰值）、来源类型/来源说明/许可与处理步骤，以及合规声明（`rawGameAssetsIncluded=false`）。
-- `<slot>.wav`：当前初始槽位的项目内程序化 DSP 合成音频（14 个槽位，总计约 270KB）。
+- `<slot>.wav`：当前初始槽位的项目内程序化 DSP 合成音频（T38 扩展后 50 个槽位，均为程序化 DSP 合成）。
 
 ## 当前资产来源与许可
 
@@ -20,7 +20,7 @@
 
 这些合成音频作为原创作品以 CC0-1.0 献给公有领域，详见 `LICENSE.md`。
 
-后续 T38 扩展完整槽位集时：优先登记 CC0 资源（`source.type="cc0"`，必须记录 `sourceUrl`、`author`、`license: CC0-1.0`、SHA-256）；无合适 CC0 时用 `tools/audio-import` 将本地原版音效离线转换/处理为 `converted-original`（记录 `gameVersion` 与处理步骤）。原始解包音频、游戏包与解包工具不得入库。
+T38 已扩展完整槽位集（见 `docs/dev/sound-events.md`）；后续替换/增加槽位时：优先登记 CC0 资源（`source.type="cc0"`，必须记录 `sourceUrl`、`author`、`license: CC0-1.0`、SHA-256）；无合适 CC0 时用 `tools/audio-import` 将本地原版音效离线转换/处理为 `converted-original`（记录 `gameVersion` 与处理步骤）。原始解包音频、游戏包与解包工具不得入库。
 
 ## 校验
 

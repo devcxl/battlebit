@@ -25,6 +25,12 @@ import {
   type Snapshot,
 } from '../protocol';
 import { CombatEffects, type CombatEffectsState } from '../combat/effects';
+import {
+  SoundEventRouter,
+  createWindowAudioSink,
+  type SoundEventRouterDebug,
+} from '../audio/event-mapping';
+import type { Vec3Position } from '../audio/types';
 import { defaultPrimaryWeapon, getWeaponByNumericId, weaponAudioSlot } from '../combat/weapons';
 import type { CollisionWorld, Vec3 } from './collision';
 import { loadDefaultCollisionWorld } from './default-world';
@@ -55,6 +61,7 @@ export interface GameSessionDebug {
   combat: CombatEffectsState;
   match: MatchState | null;
   feed: FeedEntry[];
+  audio?: SoundEventRouterDebug;
   roomId: string;
 }
 
@@ -75,6 +82,7 @@ export interface GameSessionOptions {
   attachKeyboard?: boolean;
   effects?: CombatEffects;
   roomId?: string;
+  audioRouter?: SoundEventRouter;
 }
 
 function sendableBytes(data: Uint8Array): ArrayBuffer {
@@ -99,6 +107,7 @@ export class GameSession {
   readonly predictor: MovementPredictor;
   readonly combat: CombatEffects;
   readonly feed = new EventFeed(8);
+  readonly audioRouter: SoundEventRouter;
   readonly url: string;
 
   private readonly token: string;
@@ -132,6 +141,10 @@ export class GameSession {
   private destructionKeyframe: DestructionState | null = null;
   private destructionStateListeners = new Set<(state: DestructionState) => void>();
   private destructionEventListeners = new Set<(ev: Event) => void>();
+  private entityPositions = new Map<number, Vec3Position>();
+  private suppressServerSound = false;
+  private wasGrounded = true;
+  private stepAccum = 0;
 
   constructor(options: GameSessionOptions) {
     this.token = options.token;
@@ -141,22 +154,17 @@ export class GameSession {
     this.clientVersion = options.clientVersion ?? 'battlebit-client-t8';
     this.roomId = options.roomId ?? '';
     this.attachKeyboardEnabled = options.attachKeyboard ?? true;
+    this.audioRouter =
+      options.audioRouter ??
+      new SoundEventRouter({
+        sink: createWindowAudioSink(),
+      });
     this.combat =
       options.effects ??
       new CombatEffects({
         sound: (slotId, opts) => {
-          const audio = (
-            globalThis as unknown as {
-              __battlebitAudio?: {
-                play?: (slot: string, options?: { position?: { x: number; y: number; z: number }; volume?: number }) => unknown;
-              };
-            }
-          ).__battlebitAudio;
-          try {
-            audio?.play?.(slotId, opts);
-          } catch {
-            // Audio failures must not impact gameplay.
-          }
+          if (this.suppressServerSound) return;
+          this.audioRouter.triggerSlot(slotId, opts);
         },
         weaponAudioSlot,
       });
@@ -367,6 +375,7 @@ export class GameSession {
       combat: this.combat.getState(),
       match: this.matchState,
       feed: this.feed.getEntries(),
+      audio: this.audioRouter.getDebugState(),
       roomId: this.roomId,
     };
   }
@@ -446,7 +455,18 @@ export class GameSession {
             }
           }
         }
-        this.combat.onServerEvent(ev);
+        const localPosition = this.getLocalPose()?.pos;
+        this.audioRouter.handleServerEvent(ev, {
+          localPlayerId: this.combat.getLocalPlayerId(),
+          localPosition,
+          lookupPosition: (id) => this.entityPositions.get(id),
+        });
+        this.suppressServerSound = true;
+        try {
+          this.combat.onServerEvent(ev);
+        } finally {
+          this.suppressServerSound = false;
+        }
         this.feed.apply(ev, this.combat.getLocalPlayerId());
         break;
       }
@@ -501,6 +521,9 @@ export class GameSession {
       }
     }
     this.snapshot = snap;
+    this.entityPositions = new Map(
+      snap.entities.map((entity) => [entity.id, { x: entity.pos.x, y: entity.pos.y, z: entity.pos.z }]),
+    );
     this.combat.syncSnapshot(snap);
     this.snapshotHistory.set(snap.tick, snap);
     while (this.snapshotHistory.size > 16) {
@@ -559,6 +582,7 @@ export class GameSession {
       this.updateInputFromKeys();
       this.predictor.update(FIXED_DT);
       if (this.predictor.hasAuthority) {
+        this.emitMovementAudio();
         this.seq += 1;
         this.clientTick += 1;
         const input: ClientInput = {
@@ -600,6 +624,29 @@ export class GameSession {
       this.tickTimer = setTimeout(loop, 1000 / 60);
     };
     loop();
+  }
+
+  private emitMovementAudio(): void {
+    if (!this.predictor.hasAuthority) return;
+    const st = this.predictor.getDisplayState();
+    const pos = { x: st.pos.x, y: st.pos.y, z: st.pos.z };
+    if (st.grounded && !this.wasGrounded) {
+      this.audioRouter.handleLocalAction('land', { position: pos });
+    } else if (!st.grounded && this.wasGrounded) {
+      this.audioRouter.handleLocalAction('jump', { position: pos });
+    }
+    this.wasGrounded = st.grounded;
+    const speed = Math.hypot(st.vel.x, st.vel.z);
+    if (st.grounded && speed > 0.8) {
+      this.stepAccum += FIXED_DT;
+      const interval = st.sprinting ? 0.3 : 0.42;
+      if (this.stepAccum >= interval) {
+        this.stepAccum = 0;
+        this.audioRouter.handleLocalAction(st.sprinting ? 'sprint' : 'footstep', { position: pos });
+      }
+    } else if (st.grounded) {
+      this.stepAccum = 0;
+    }
   }
 
   private stopLoop(): void {
