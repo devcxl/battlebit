@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 COPY client/package.json ./client/package.json
 RUN npm ci
 COPY client ./client
+COPY shared ./shared
 RUN npm run build --workspace client
 
 FROM caddy:2.10-alpine

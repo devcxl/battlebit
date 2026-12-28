@@ -10,13 +10,21 @@ import { WorldStore } from '../state/world-store';
 import { useWorldStore } from '../state/use-world-store';
 import { NetPanel } from './NetPanel';
 import {
+  beginOAuthBind,
+  changePassword,
   errorText,
+  exchangeOAuthCode,
+  fetchIdentities,
   fetchMe,
   login,
   logout,
+  oauthErrorText,
   refreshSession,
   register,
+  resetPasswordWithOAuth,
   setAccessToken,
+  unlinkOAuth,
+  type IdentityInfo,
   type User,
 } from '../auth/api';
 import { AudioControls } from '../audio/AudioControls';
@@ -27,6 +35,25 @@ type AuthState =
   | { status: 'anonymous' }
   | { status: 'authenticated'; user: User };
 type AuthMode = 'login' | 'register';
+
+function callbackRedirectUri(): string {
+  return `${window.location.origin}/auth/callback`;
+}
+
+function oauthCallbackParams(): { isCallback: boolean; code: string | null; error: string | null; bound: boolean } {
+  if (typeof window === 'undefined') {
+    return { isCallback: false, code: null, error: null, bound: false };
+  }
+  const isCallback = window.location.pathname === '/auth/callback';
+  if (!isCallback) return { isCallback: false, code: null, error: null, bound: false };
+  const params = new URLSearchParams(window.location.search);
+  return {
+    isCallback: true,
+    code: params.get('code'),
+    error: params.get('error'),
+    bound: params.get('oauth') === 'bound',
+  };
+}
 
 export function App() {
   const mountRef = useRef<HTMLDivElement>(null);
@@ -50,6 +77,14 @@ export function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const [identities, setIdentities] = useState<IdentityInfo[]>([]);
+  const [identitiesLoading, setIdentitiesLoading] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [resetNewPassword, setResetNewPassword] = useState('');
 
   useEffect(() => {
     let renderer: WorldRenderer | undefined;
@@ -92,10 +127,48 @@ export function App() {
 
   useEffect(() => {
     let cancelled = false;
-    refreshSession()
-      .then(async (session) => {
+    const callback = oauthCallbackParams();
+    let pendingNotice: string | null = null;
+    let pendingError: string | null = null;
+
+    async function finishOAuthCode(code: string) {
+      try {
+        const session = await exchangeOAuthCode(code);
+        let user = session.user;
+        try {
+          user = await fetchMe();
+        } catch {
+          // The exchange response already contains the user profile.
+        }
+        if (!cancelled) {
+          setAuth({ status: 'authenticated', user });
+          setNotice('已通过 GitHub 登录');
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setAuth({ status: 'anonymous' });
+          setAuthError(errorText(err));
+        }
+      }
+    }
+
+    async function init() {
+      if (callback.isCallback) {
+        // Remove the one-time code / params from the URL and history right away.
+        window.history.replaceState(null, '', '/');
+        if (callback.code) {
+          await finishOAuthCode(callback.code);
+          return;
+        }
+        if (callback.error) pendingError = oauthErrorText(callback.error);
+        if (callback.bound) pendingNotice = 'GitHub 已绑定';
+      }
+      try {
+        const session = await refreshSession();
         if (cancelled) return;
         if (!session) {
+          if (pendingError) setAuthError(pendingError);
+          if (pendingNotice) setNotice(pendingNotice);
           setAuth({ status: 'anonymous' });
           return;
         }
@@ -105,20 +178,73 @@ export function App() {
         } catch {
           // Keep the user returned by refresh if /api/me is temporarily unavailable.
         }
-        if (!cancelled) setAuth({ status: 'authenticated', user });
-      })
-      .catch(() => {
-        if (!cancelled) setAuth({ status: 'anonymous' });
-      });
+        if (!cancelled) {
+          setAuth({ status: 'authenticated', user });
+          if (pendingError) setProfileError(pendingError);
+          if (pendingNotice) setProfileNotice(pendingNotice);
+        }
+      } catch {
+        if (!cancelled) {
+          if (pendingError) setAuthError(pendingError);
+          if (pendingNotice) setNotice(pendingNotice);
+          setAuth({ status: 'anonymous' });
+        }
+      }
+    }
+
+    init();
     return () => {
       cancelled = true;
     };
   }, []);
 
+  useEffect(() => {
+    if (auth.status !== 'authenticated') {
+      setIdentities([]);
+      return;
+    }
+    let cancelled = false;
+    setIdentitiesLoading(true);
+    fetchIdentities()
+      .then((list) => {
+        if (!cancelled) setIdentities(list);
+      })
+      .catch((err) => {
+        if (!cancelled) setProfileError(errorText(err));
+      })
+      .finally(() => {
+        if (!cancelled) setIdentitiesLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [auth]);
+
+  const reloadIdentities = async () => {
+    try {
+      const list = await fetchIdentities();
+      setIdentities(list);
+    } catch (err) {
+      setProfileError(errorText(err));
+    }
+  };
+
+  const hasLocal = identities.some((i) => i.provider === 'local');
+  const hasLocalPassword = identities.some((i) => i.provider === 'local' && i.hasPassword);
+  const hasGitHub = identities.some((i) => i.provider === 'github');
+
   const switchMode = (next: AuthMode) => {
     setMode(next);
     setAuthError(null);
     setNotice(null);
+  };
+
+  const startGitHubLogin = () => {
+    setAuthError(null);
+    setNotice(null);
+    window.location.assign(
+      `/oauth2/authorize/github?redirect_uri=${encodeURIComponent(callbackRedirectUri())}`,
+    );
   };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -153,6 +279,9 @@ export function App() {
   const handleLogout = async () => {
     setAuthError(null);
     setNotice(null);
+    setProfileError(null);
+    setProfileNotice(null);
+    setIdentities([]);
     setBusy(true);
     try {
       await logout();
@@ -161,6 +290,69 @@ export function App() {
       setMode('login');
     } catch (err) {
       setAuthError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleBindGitHub = async () => {
+    setProfileError(null);
+    setProfileNotice(null);
+    setBusy(true);
+    try {
+      const authorizeUrl = await beginOAuthBind('github', callbackRedirectUri());
+      window.location.assign(authorizeUrl);
+    } catch (err) {
+      setProfileError(errorText(err));
+      setBusy(false);
+    }
+  };
+
+  const handleUnbindGitHub = async () => {
+    setProfileError(null);
+    setProfileNotice(null);
+    setBusy(true);
+    try {
+      await unlinkOAuth('github');
+      setProfileNotice('已解绑 GitHub');
+      await reloadIdentities();
+    } catch (err) {
+      setProfileError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleChangePassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setProfileError(null);
+    setProfileNotice(null);
+    setBusy(true);
+    try {
+      await changePassword(hasLocalPassword ? currentPassword : '', newPassword);
+      setCurrentPassword('');
+      setNewPassword('');
+      setProfileNotice(hasLocalPassword ? '密码已修改' : '密码已设置');
+      await reloadIdentities();
+    } catch (err) {
+      setProfileError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResetPassword = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setProfileError(null);
+    setProfileNotice(null);
+    setBusy(true);
+    try {
+      await resetPasswordWithOAuth(resetNewPassword);
+      setResetNewPassword('');
+      setProfileNotice('已通过 GitHub 重设密码');
+      await reloadIdentities();
+    } catch (err) {
+      setProfileError(errorText(err));
     } finally {
       setBusy(false);
     }
@@ -213,6 +405,114 @@ export function App() {
               >
                 退出登录
               </button>
+
+              <div className="settings" data-testid="account-settings">
+                <h2>登录方式</h2>
+                {identitiesLoading ? (
+                  <p className="muted" data-testid="identities-loading">
+                    读取登录方式…
+                  </p>
+                ) : (
+                  <ul className="identity-list" data-testid="identity-list">
+                    <li data-testid="identity-local">
+                      本地账号：{hasLocal ? (hasLocalPassword ? '已设置密码' : '未设置密码') : '未绑定'}
+                    </li>
+                    <li data-testid="identity-github">GitHub：{hasGitHub ? '已绑定' : '未绑定'}</li>
+                  </ul>
+                )}
+                {hasGitHub ? (
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    data-testid="unbind-github"
+                    onClick={handleUnbindGitHub}
+                    disabled={busy}
+                  >
+                    解绑 GitHub
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="btn secondary"
+                    data-testid="bind-github"
+                    onClick={handleBindGitHub}
+                    disabled={busy}
+                  >
+                    绑定 GitHub
+                  </button>
+                )}
+
+                {hasLocal && (
+                  <form className="auth-form settings-form" data-testid="change-password-form" onSubmit={handleChangePassword}>
+                    <h2>{hasLocalPassword ? '修改密码' : '设置密码'}</h2>
+                    {hasLocalPassword && (
+                      <label>
+                        当前密码
+                        <input
+                          name="currentPassword"
+                          type="password"
+                          autoComplete="current-password"
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          required
+                        />
+                      </label>
+                    )}
+                    <label>
+                      新密码
+                      <input
+                        name="newPassword"
+                        type="password"
+                        autoComplete="new-password"
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        required
+                      />
+                    </label>
+                    <button type="submit" className="btn" data-testid="change-password-submit" disabled={busy}>
+                      {busy ? '处理中…' : hasLocalPassword ? '修改密码' : '设置密码'}
+                    </button>
+                  </form>
+                )}
+
+                {hasLocal && hasGitHub && (
+                  <form className="auth-form settings-form" data-testid="reset-password-form" onSubmit={handleResetPassword}>
+                    <h2>通过 GitHub 重设密码</h2>
+                    <p className="hint">刚通过 GitHub 登录后可免旧密码重设本地密码。</p>
+                    <label>
+                      GitHub 新密码
+                      <input
+                        name="resetNewPassword"
+                        type="password"
+                        autoComplete="new-password"
+                        value={resetNewPassword}
+                        onChange={(e) => setResetNewPassword(e.target.value)}
+                        required
+                      />
+                    </label>
+                    <button type="submit" className="btn secondary" data-testid="reset-password-submit" disabled={busy}>
+                      {busy ? '处理中…' : '重设密码'}
+                    </button>
+                  </form>
+                )}
+
+                {!hasLocal && !identitiesLoading && (
+                  <p className="hint" data-testid="oauth-only-hint">
+                    当前账号仅通过 GitHub 登录，尚无本地密码身份。
+                  </p>
+                )}
+
+                {profileError && (
+                  <p className="error" role="alert" data-testid="profile-error">
+                    {profileError}
+                  </p>
+                )}
+                {profileNotice && (
+                  <p className="notice" data-testid="profile-notice">
+                    {profileNotice}
+                  </p>
+                )}
+              </div>
             </div>
           )}
 
@@ -291,6 +591,15 @@ export function App() {
                   {busy ? '处理中…' : mode === 'login' ? '登录' : '注册'}
                 </button>
               </form>
+              <button
+                type="button"
+                className="btn secondary github-login"
+                data-testid="github-login"
+                onClick={startGitHubLogin}
+                disabled={busy}
+              >
+                使用 GitHub 登录
+              </button>
             </div>
           )}
         </div>

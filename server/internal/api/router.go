@@ -18,6 +18,7 @@ type Config struct {
 	CookieSecure   bool
 	AllowedOrigins []string
 	RateLimits     auth.RateLimitConfig
+	OAuthMock      *auth.MockGitHub
 }
 
 // RouterOption customizes NewRouter.
@@ -98,6 +99,19 @@ func NewRouter(health HealthChecker, opts ...RouterOption) *gin.Engine {
 		router.POST("/api/auth/refresh", h.refresh)
 		router.POST("/api/auth/logout", h.logout)
 		router.GET("/api/me", h.me)
+		router.POST("/api/auth/oauth/exchange", h.oauthExchange)
+		router.POST("/api/auth/reset-password", h.resetPassword)
+		router.GET("/api/me/identities", h.listIdentities)
+		router.POST("/api/me/identities/:provider/bind", h.bindOAuth)
+		router.DELETE("/api/me/identities/:provider", h.unlinkOAuth)
+		router.POST("/api/me/password", h.changePassword)
+		router.GET("/oauth2/authorize/:provider", h.oauthAuthorize)
+		router.GET("/oauth2/callback/:provider", h.oauthCallback)
+	}
+	if cfg.OAuthMock != nil {
+		router.GET("/oauth2/mock/github/authorize", gin.WrapF(cfg.OAuthMock.AuthorizeHandler))
+		router.POST("/oauth2/mock/github/token", gin.WrapF(cfg.OAuthMock.TokenHandler))
+		router.GET("/oauth2/mock/github/user", gin.WrapF(cfg.OAuthMock.UserHandler))
 	}
 
 	return router
@@ -119,7 +133,7 @@ func corsMiddleware(allowedOrigins []string) gin.HandlerFunc {
 			c.Header("Access-Control-Allow-Origin", origin)
 			c.Header("Access-Control-Allow-Credentials", "true")
 			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type")
-			c.Header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			c.Header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
 			c.Header("Access-Control-Max-Age", "600")
 		}
 		if c.Request.Method == http.MethodOptions {
