@@ -127,6 +127,11 @@ func (c *Client) SendVehicleCommand(ctx context.Context, cmd protocol.VehicleCom
 	return c.tr.SendReliable(ctx, protocol.EncodeVehicleCommand(cmd))
 }
 
+// SendToolCommand sends an engineer tool command (variant select / repair).
+func (c *Client) SendToolCommand(ctx context.Context, cmd protocol.ToolCommand) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeToolCommand(cmd))
+}
+
 // SendReliable sends a raw protocol frame on the reliable channel.
 func (c *Client) SendReliable(ctx context.Context, frame []byte) error {
 	return c.tr.SendReliable(ctx, frame)

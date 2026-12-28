@@ -925,6 +925,164 @@
         "dirZ": 0
       },
       "encodedHex": "04081a108507180720012a05747275636b"
+    },
+    {
+      "name": "tool_command_select_variant",
+      "kind": "tool_command",
+      "value": {
+        "action": 0,
+        "variant": "tandem",
+        "targetId": 0,
+        "targetKind": 0,
+        "targetText": ""
+      },
+      "encodedHex": "13120674616e64656d"
+    },
+    {
+      "name": "tool_command_repair",
+      "kind": "tool_command",
+      "value": {
+        "action": 1,
+        "variant": "",
+        "targetId": 4,
+        "targetKind": 0,
+        "targetText": ""
+      },
+      "encodedHex": "1308011804"
+    },
+    {
+      "name": "tool_state",
+      "kind": "tool_state",
+      "value": {
+        "accepted": true,
+        "reason": "",
+        "toolId": "rpg7",
+        "variant": "heat",
+        "variants": [
+          {
+            "id": "heat",
+            "ammo": 1,
+            "reserve": 5
+          },
+          {
+            "id": "frag",
+            "ammo": 1,
+            "reserve": 5
+          },
+          {
+            "id": "tandem",
+            "ammo": 1,
+            "reserve": 2
+          }
+        ],
+        "cooldown": 1.5,
+        "repairing": false,
+        "targetId": 0,
+        "targetHealth": 0,
+        "targetMaxHealth": 0
+      },
+      "encodedHex": "1408011a04727067372204686561742a0a0a0468656174100118052a0a0a0466726167100118052a0c0a0674616e64656d1001180231000000000000f83f"
+    },
+    {
+      "name": "tool_state_repair",
+      "kind": "tool_state",
+      "value": {
+        "accepted": true,
+        "reason": "",
+        "toolId": "repair_tool",
+        "variant": "",
+        "variants": [],
+        "cooldown": 0,
+        "repairing": true,
+        "targetId": 4,
+        "targetHealth": 223,
+        "targetMaxHealth": 300
+      },
+      "encodedHex": "1408011a0b7265706169725f746f6f6c3801400448df0150ac02"
+    },
+    {
+      "name": "event_rpg_exploded",
+      "kind": "event",
+      "value": {
+        "kind": 33,
+        "tick": 902,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "heat",
+        "param1": 200,
+        "param2": 0,
+        "value": 6,
+        "posX": 1.5,
+        "posY": 1.2,
+        "posZ": -12.5,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04082110860718072a046865617430c80141000000000000184049000000000000f83f51333333333333f33f5900000000000029c0"
+    },
+    {
+      "name": "event_ammo_variant_changed",
+      "kind": "event",
+      "value": {
+        "kind": 34,
+        "tick": 903,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "tandem",
+        "param1": 2,
+        "param2": 1,
+        "value": 2,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04082210870718072a0674616e64656d30023801410000000000000040"
+    },
+    {
+      "name": "event_repair_state",
+      "kind": "event",
+      "value": {
+        "kind": 35,
+        "tick": 904,
+        "actorId": 7,
+        "targetId": 4,
+        "text": "vehicle:4",
+        "param1": 223,
+        "param2": 300,
+        "value": 23,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "040823108807180720042a0976656869636c653a3430df0138ac02410000000000003740"
+    },
+    {
+      "name": "event_tool_denied",
+      "kind": "event",
+      "value": {
+        "kind": 36,
+        "tick": 905,
+        "actorId": 7,
+        "targetId": 4,
+        "text": "cooldown",
+        "param1": 1,
+        "param2": 0,
+        "value": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "040824108907180720042a08636f6f6c646f776e3001"
     }
   ]
 }

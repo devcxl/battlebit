@@ -1,5 +1,6 @@
 import { EventKind, type Event } from '../protocol';
 import { getWeaponByNumericId } from '../combat/weapons';
+import { rpgNumericId } from '../combat/engineer';
 import { defaultAudioManifest } from './manifest-data';
 import { defaultAudioAssetUrls } from './manifest-data';
 import type { AudioManifest, PlayOptions, PlayResult, Vec3Position } from './types';
@@ -209,6 +210,18 @@ export function mapServerEventToSounds(ev: Event, ctx: SoundEventContext = {}): 
 
   switch (ev.kind) {
     case EventKind.ShotFired: {
+      // RPG-7 uses the heavy launch audio even for the local player (the local
+      // fire echo only predicts primary weapon shots).
+      if (ev.param1 === rpgNumericId()) {
+        return [
+          {
+            key: 'weapon_fire_sniper',
+            position: hasEventPos(ev) ? eventPos(ev) : lookup(ev.actorId),
+            actorId: ev.actorId,
+            volume: 0.9,
+          },
+        ];
+      }
       if (isLocalActor) return [];
       return [
         {
@@ -217,6 +230,19 @@ export function mapServerEventToSounds(ev: Event, ctx: SoundEventContext = {}): 
           actorId: ev.actorId,
         },
       ];
+    }
+    case EventKind.RPGExploded: {
+      return [{ key: 'explosion', position: eventPos(ev), actorId: ev.actorId, volume: 0.95 }];
+    }
+    case EventKind.AmmoVariantChanged: {
+      if (isLocalActor) return [{ key: 'weapon_switch', volume: 0.7 }];
+      return [];
+    }
+    case EventKind.RepairState: {
+      return [];
+    }
+    case EventKind.ToolDenied: {
+      return isLocalActor ? [{ key: 'ui_error', volume: 0.6 }] : [];
     }
     case EventKind.ReloadStarted: {
       if (isLocalActor) {

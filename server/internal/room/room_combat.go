@@ -102,7 +102,8 @@ func (r *Room) stageCombatLocked() {
 			continue
 		}
 		alive := !p.Dead
-		actions, rejects := combat.StepWeapon(reg, r.combatCfg, &p.Weapon, p.currentInput.Buttons, r.dt, alive)
+		buttons := r.stepEngineerToolLocked(p, p.currentInput.Buttons, r.dt, alive)
+		actions, rejects := combat.StepWeapon(reg, r.combatCfg, &p.Weapon, buttons, r.dt, alive)
 		for _, rej := range rejects {
 			r.recordCombatRejectLocked(p.ID, rej)
 		}

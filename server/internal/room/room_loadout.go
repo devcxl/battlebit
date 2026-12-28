@@ -82,6 +82,7 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 	} else {
 		r.initLegacyLoadoutLocked(p)
 	}
+	r.initPlayerToolLocked(p)
 	// Assign a captain per team deterministically (any class may be captain).
 	if !r.hasCaptainLocked(team) {
 		p.IsCaptain = true
@@ -160,6 +161,7 @@ func (r *Room) initLegacyLoadoutLocked(p *Player) {
 		Gadget:    gadget,
 		Armor:     "none",
 	}
+	p.Tool = PlayerTool{}
 	p.Weapon.SetPassiveModifiers(1, 1, 1)
 }
 
@@ -200,6 +202,7 @@ func (r *Room) applyResolvedStatsLocked(p *Player, resolved classes.Resolved) {
 		def.Passives.ADSSpeedMultiplier,
 		def.Passives.SwitchSpeedMultiplier,
 	)
+	r.initPlayerToolLocked(p)
 }
 
 func (r *Room) resetLoadoutStatsForRespawnLocked(p *Player) {

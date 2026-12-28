@@ -12,3 +12,4 @@ export * from './destruction-state';
 export * from './vehicles';
 export * from './loadout';
 export * from './squad-state';
+export * from './engineer';

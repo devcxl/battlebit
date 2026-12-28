@@ -395,6 +395,10 @@ func (r *Room) requestVehicleCommand(playerID uint32, cmd protocol.VehicleComman
 	return r.sim.RequestVehicleCommand(playerID, cmd)
 }
 
+func (r *Room) requestToolCommand(playerID uint32, cmd protocol.ToolCommand) error {
+	return r.sim.RequestToolCommand(playerID, cmd)
+}
+
 func (r *Room) memberCount() int {
 	r.mu.Lock()
 	defer r.mu.Unlock()

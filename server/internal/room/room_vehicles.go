@@ -540,13 +540,36 @@ func chooseEnterSeat(v *vehicleEntry, requested uint32) (int, string) {
 	return int(requested), ""
 }
 
-// ApplyVehicleDamage is the T30 reserved vehicle damage interface integrated
-// with the armor-class model (L-Armor/H-Armor). Full projectile/explosive
-// anti-vehicle combat arrives in T31.
+// ApplyVehicleDamage is the T30 vehicle damage interface integrated with the
+// armor-class model (L-Armor/H-Armor). It uses the "default" ammo type from
+// the configured vehicles-damage table, preserving T30 behavior.
 func (r *Room) ApplyVehicleDamage(vehicleID, attackerID uint32, rawDamage float64, source string) (VehicleDamageResult, bool) {
+	return r.ApplyVehicleDamageTyped(vehicleID, attackerID, rawDamage, "default", source)
+}
+
+// ApplyVehicleDamageTyped is the generic T23 L-Armor/H-Armor vehicle damage
+// entry point. RPGs, C4, anti-vehicle mines and later mounted weapons supply
+// their ammo type for the parameterized armor/penetration damage table.
+func (r *Room) ApplyVehicleDamageTyped(vehicleID, attackerID uint32, rawDamage float64, ammoType, source string) (VehicleDamageResult, bool) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	v := r.vehicleByID[vehicleID]
+	if v == nil {
+		return VehicleDamageResult{}, false
+	}
+	return r.applyVehicleDamageLocked(v, attackerID, rawDamage, ammoType, source)
+}
+
+func (r *Room) vehicleFinalDamage(rawDamage float64, class vehicles.ArmorClass, ammoType string) int {
+	if r.vehicleDamage != nil {
+		return r.vehicleDamage.ApplyDamage(vehicles.DamageInput{
+			RawDamage: rawDamage, ArmorClass: class, AmmoType: ammoType,
+		})
+	}
+	return vehicles.ApplyArmor(rawDamage, class)
+}
+
+func (r *Room) applyVehicleDamageLocked(v *vehicleEntry, attackerID uint32, rawDamage float64, ammoType, source string) (VehicleDamageResult, bool) {
 	if v == nil {
 		return VehicleDamageResult{}, false
 	}
@@ -562,7 +585,7 @@ func (r *Room) ApplyVehicleDamage(vehicleID, attackerID uint32, rawDamage float6
 		res.RespawnTick = v.RespawnTick
 		return res, true
 	}
-	final := vehicles.ApplyArmor(rawDamage, v.Def.ArmorClass)
+	final := r.vehicleFinalDamage(rawDamage, v.Def.ArmorClass, ammoType)
 	if final > 0 {
 		v.Health -= final
 		if v.Health < 0 {

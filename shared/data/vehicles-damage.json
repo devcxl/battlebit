@@ -1,0 +1,21 @@
+{
+  "formatVersion": 1,
+  "comment": "T23 generic L-Armor/H-Armor vehicle damage configuration. Armor class multipliers (L-Armor 1.0, H-Armor 0.5 baseline) and ammo-type penetration multipliers. All values are tunable design parameters, not official BattleBit numbers.",
+  "source": "Spec §7.2/§7.4: light vehicles (truck/helicopter) use L-Armor, APC uses H-Armor; T30 baseline H-Armor multiplier 0.5 retained.",
+  "designParameters": [
+    "armorClasses.<class>.damageMultiplier",
+    "ammoTypes.<ammo>.<armorClass>"
+  ],
+  "armorClasses": {
+    "L-Armor": { "damageMultiplier": 1.0 },
+    "H-Armor": { "damageMultiplier": 0.5 }
+  },
+  "ammoTypes": {
+    "default": { "L-Armor": 1.0, "H-Armor": 1.0 },
+    "small_arms": { "L-Armor": 1.0, "H-Armor": 1.0 },
+    "rpg_heat": { "L-Armor": 1.0, "H-Armor": 1.6 },
+    "rpg_frag": { "L-Armor": 0.6, "H-Armor": 0.3 },
+    "rpg_tandem": { "L-Armor": 1.0, "H-Armor": 2.4 },
+    "explosive": { "L-Armor": 1.0, "H-Armor": 1.0 }
+  }
+}

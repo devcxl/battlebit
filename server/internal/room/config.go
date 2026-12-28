@@ -13,6 +13,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/destruction"
+	"github.com/devcxl/battlebit/server/internal/engineer"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/rules"
@@ -168,6 +169,16 @@ type Config struct {
 	// ClassesPath optionally overrides shared/data/classes.json (five-class
 	// definitions, weapon pools, armor/gadgets/passives).
 	ClassesPath string
+	// EngineerPath optionally overrides shared/data/engineer.json (T23 RPG-7
+	// variants and repair tool parameters).
+	EngineerPath string
+	// VehiclesDamagePath optionally overrides shared/data/vehicles-damage.json
+	// (T23 generic L-Armor/H-Armor damage table).
+	VehiclesDamagePath string
+	// Engineer optionally overrides the loaded engineer tool configuration.
+	Engineer *engineer.Config
+	// VehicleDamage optionally overrides the loaded vehicle damage table.
+	VehicleDamage *vehicles.DamageTable
 
 	Move        MoveConfig
 	Input       InputLimits
@@ -272,6 +283,37 @@ func (c Config) normalize() (Config, error) {
 		return c, fmt.Errorf("room.Vehicles: %w", err)
 	}
 	c.Vehicles = vehicleCfg
+	if c.Engineer == nil {
+		path := c.EngineerPath
+		if path == "" {
+			path = engineer.DefaultEngineerPath()
+		}
+		if path == "" {
+			return c, errors.New("room: engineer configuration not found")
+		}
+		eng, err := engineer.LoadConfigFile(path)
+		if err != nil {
+			return c, fmt.Errorf("room.Engineer: %w", err)
+		}
+		c.Engineer = eng
+		c.EngineerPath = path
+	}
+	if c.VehicleDamage == nil {
+		path := c.VehiclesDamagePath
+		if path == "" {
+			path = vehicles.DefaultDamageTablePath()
+		}
+		if path == "" {
+			c.VehicleDamage = vehicles.DefaultDamageTable()
+		} else {
+			dt, err := vehicles.LoadDamageTableFile(path)
+			if err != nil {
+				return c, fmt.Errorf("room.VehicleDamage: %w", err)
+			}
+			c.VehicleDamage = dt
+			c.VehiclesDamagePath = path
+		}
+	}
 	if c.MatchStateInterval == 0 {
 		c.MatchStateInterval = 6
 	}

@@ -107,6 +107,11 @@ const (
 	EventVehicleDestroyed   EventKind = 30
 	EventVehicleDenied      EventKind = 31
 	EventVehicleSpawned     EventKind = 32
+	// T23 engineer toolchain events (append-only numbering after T30).
+	EventRPGExploded        EventKind = 33
+	EventAmmoVariantChanged EventKind = 34
+	EventRepairState        EventKind = 35
+	EventToolDenied         EventKind = 36
 )
 
 // Event is a reliable event/control message.

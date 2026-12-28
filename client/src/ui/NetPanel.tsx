@@ -4,6 +4,7 @@ import { GameSession } from '../net/game-client';
 import { getWeaponByNumericId } from '../combat/weapons';
 import { BattleHud } from './BattleHud';
 import { VehicleHud } from './VehicleHud';
+import { EngineerHud } from './EngineerHud';
 import { LoadoutPanel } from './LoadoutPanel';
 import { MatchSettlement } from './MatchSettlement';
 import { useThrottledSessionDebug } from './use-throttled-debug';
@@ -180,6 +181,11 @@ export function NetPanel({
                 onExit={() => sessionRef.current?.requestVehicleExit()}
                 onSwitchSeat={(seat) => sessionRef.current?.requestSeat(seat)}
                 onCycleSeat={() => sessionRef.current?.requestCycleSeat()}
+              />
+              <EngineerHud
+                debug={debug}
+                onSelectVariant={(variant) => sessionRef.current?.selectRPGVariant(variant)}
+                onRepairVehicle={(vehicleId) => sessionRef.current?.requestRepairVehicle(vehicleId)}
               />
               <MatchSettlement
                 match={debug?.match ?? null}

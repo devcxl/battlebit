@@ -42,6 +42,9 @@ const (
 	// T30 append-only vehicle state/command messages (17/18 after T17/T27).
 	MessageVehiclesState  MessageType = 17
 	MessageVehicleCommand MessageType = 18
+	// T23 append-only engineer tool command/state messages (19/20 after T30).
+	MessageToolCommand MessageType = 19
+	MessageToolState   MessageType = 20
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

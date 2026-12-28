@@ -21,6 +21,8 @@ export enum MessageType {
   SquadRequest = 16,
   VehiclesState = 17,
   VehicleCommand = 18,
+  ToolCommand = 19,
+  ToolState = 20,
 }
 
 export enum ErrorCode {
