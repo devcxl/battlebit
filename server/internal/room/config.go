@@ -178,6 +178,11 @@ type Config struct {
 	// MatchStateInterval is the tick cadence for personalized MatchState
 	// frames (default 6 = 10Hz at 60Hz); state changes also force a send.
 	MatchStateInterval uint32
+	// SquadStateInterval is the tick cadence for personalized SquadState
+	// frames (default 6 = 10Hz at 60Hz); membership changes force a send.
+	SquadStateInterval uint32
+	// SquadMaxMembers overrides the per-squad cap (default 8).
+	SquadMaxMembers int
 
 	// Placeholders spawns deterministic non-session placeholder entities
 	// (used by the T12 256-entity render benchmark / wind tunnel). They are
@@ -264,6 +269,15 @@ func (c Config) normalize() (Config, error) {
 	c.Vehicles = vehicleCfg
 	if c.MatchStateInterval == 0 {
 		c.MatchStateInterval = 6
+	}
+	if c.SquadStateInterval == 0 {
+		c.SquadStateInterval = 6
+	}
+	if c.SquadMaxMembers <= 0 {
+		c.SquadMaxMembers = 8
+	}
+	if c.SquadMaxMembers > 8 {
+		return c, fmt.Errorf("room: squad max members %d exceeds 8", c.SquadMaxMembers)
 	}
 	if c.StateAckInterval == 0 {
 		c.StateAckInterval = 3

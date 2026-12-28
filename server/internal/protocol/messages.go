@@ -92,14 +92,19 @@ const (
 	// param1=primary numeric weapon id, param2=secondary numeric weapon id,
 	// value=current armor points).
 	EventPlayerLoadoutChanged EventKind = 21
-	// T30 vehicle events (append-only numbering after T17).
-	EventVehicleEntered     EventKind = 22
-	EventVehicleExited      EventKind = 23
-	EventVehicleSeatChanged EventKind = 24
-	EventVehicleDamaged     EventKind = 25
-	EventVehicleDestroyed   EventKind = 26
-	EventVehicleDenied      EventKind = 27
-	EventVehicleSpawned     EventKind = 28
+	// T27 squad events (append-only numbering, after T17).
+	EventSquadJoined        EventKind = 22
+	EventSquadLeft          EventKind = 23
+	EventSquadLeaderChanged EventKind = 24
+	EventSquadRequestDenied EventKind = 25
+	// T30 vehicle events (append-only numbering after T17/T27).
+	EventVehicleEntered     EventKind = 26
+	EventVehicleExited      EventKind = 27
+	EventVehicleSeatChanged EventKind = 28
+	EventVehicleDamaged     EventKind = 29
+	EventVehicleDestroyed   EventKind = 30
+	EventVehicleDenied      EventKind = 31
+	EventVehicleSpawned     EventKind = 32
 )
 
 // Event is a reliable event/control message.

@@ -48,4 +48,34 @@ describe('EventFeed', () => {
     feed.reset();
     expect(feed.getEntries()).toEqual([]);
   });
+
+  it('maps squad membership, leader change and denial events', () => {
+    const joined = eventToFeedEntry(
+      ev({ kind: EventKind.SquadJoined, actorId: 3, text: 'blue-1', param1: 1, tick: 20 }),
+      3,
+    );
+    expect(joined?.kind).toBe('squad');
+    expect(joined?.important).toBe(true);
+    expect(joined?.text).toContain('你 加入了小队 blue-1');
+
+    const left = eventToFeedEntry(
+      ev({ kind: EventKind.SquadLeft, actorId: 3, text: 'blue-1', param2: 1, tick: 21 }),
+      3,
+    );
+    expect(left?.text).toContain('小队解散');
+
+    const leader = eventToFeedEntry(
+      ev({ kind: EventKind.SquadLeaderChanged, actorId: 5, targetId: 1, text: 'blue-1', tick: 22 }),
+      1,
+    );
+    expect(leader?.important).toBe(true);
+    expect(leader?.text).toContain('成为小队 blue-1 队长');
+
+    const denied = eventToFeedEntry(
+      ev({ kind: EventKind.SquadRequestDenied, actorId: 1, text: 'cross_team', param1: 2, tick: 23 }),
+      1,
+    );
+    expect(denied?.text).toContain('不能加入其他队伍的小队');
+    expect(denied?.important).toBe(true);
+  });
 });

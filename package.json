@@ -18,6 +18,7 @@
     "test:e2e:audio": "npm run test:e2e:audio --workspace client",
     "test:e2e:voice": "npm run test:e2e:voice --workspace client",
     "test:e2e:playable": "npm run test:e2e:playable --workspace client",
+    "test:e2e:squad": "npm run test:e2e:squad --workspace client",
     "test:e2e:vehicles": "npm run test:e2e:vehicles --workspace client"
   }
 }

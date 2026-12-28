@@ -75,15 +75,15 @@ describe('T30 vehicle protocol', () => {
   });
 
   it('keeps append-only message types, event ids and riding flag', () => {
-    expect(MessageType.VehiclesState).toBe(15);
-    expect(MessageType.VehicleCommand).toBe(16);
-    expect(EventKind.VehicleEntered).toBe(22);
-    expect(EventKind.VehicleExited).toBe(23);
-    expect(EventKind.VehicleSeatChanged).toBe(24);
-    expect(EventKind.VehicleDamaged).toBe(25);
-    expect(EventKind.VehicleDestroyed).toBe(26);
-    expect(EventKind.VehicleDenied).toBe(27);
-    expect(EventKind.VehicleSpawned).toBe(28);
+    expect(MessageType.VehiclesState).toBe(17);
+    expect(MessageType.VehicleCommand).toBe(18);
+    expect(EventKind.VehicleEntered).toBe(26);
+    expect(EventKind.VehicleExited).toBe(27);
+    expect(EventKind.VehicleSeatChanged).toBe(28);
+    expect(EventKind.VehicleDamaged).toBe(29);
+    expect(EventKind.VehicleDestroyed).toBe(30);
+    expect(EventKind.VehicleDenied).toBe(31);
+    expect(EventKind.VehicleSpawned).toBe(32);
     expect(AuthorityFlags.Riding).toBe(1 << 6);
     expect(SEAT_AUTO).toBe(0xffffffff);
   });

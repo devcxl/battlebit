@@ -117,6 +117,11 @@ func (c *Client) SendLoadoutRequest(ctx context.Context, req protocol.LoadoutReq
 	return c.tr.SendReliable(ctx, protocol.EncodeLoadoutRequest(req))
 }
 
+// SendSquadRequest sends a create/join/auto/leave squad request (T27).
+func (c *Client) SendSquadRequest(ctx context.Context, req protocol.SquadRequest) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeSquadRequest(req))
+}
+
 // SendVehicleCommand requests a vehicle enter/exit/seat switch (T30).
 func (c *Client) SendVehicleCommand(ctx context.Context, cmd protocol.VehicleCommand) error {
 	return c.tr.SendReliable(ctx, protocol.EncodeVehicleCommand(cmd))

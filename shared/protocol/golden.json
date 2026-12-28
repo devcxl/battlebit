@@ -721,6 +721,72 @@
       "encodedHex": "0c08ad0410061a02e4012218f4010000400100000000000000000000d2000000960000002a480a10727562626c652f686f7573652d312f301207686f7573652d311900000000000018c02900000000000014c031000000000000184039000000000000f83f410000000000001440"
     },
     {
+      "name": "squad_state",
+      "kind": "squad_state",
+      "value": {
+        "tick": 1234,
+        "squadId": "blue-1",
+        "team": 1,
+        "leaderId": 7,
+        "members": [
+          {
+            "playerId": 7,
+            "team": 1,
+            "leader": true,
+            "alive": true,
+            "downed": false,
+            "health": 100,
+            "posX": 12.5,
+            "posY": 0.5,
+            "posZ": -33.25,
+            "yaw": 0.75,
+            "classId": "medic"
+          },
+          {
+            "playerId": 9,
+            "team": 1,
+            "leader": false,
+            "alive": false,
+            "downed": true,
+            "health": 0,
+            "posX": -4,
+            "posY": 1,
+            "posZ": 8,
+            "yaw": -1.5,
+            "classId": "assault"
+          }
+        ],
+        "squads": [
+          {
+            "id": "blue-1",
+            "team": 1,
+            "leaderId": 7,
+            "memberCount": 2,
+            "maxMembers": 8,
+            "full": false
+          },
+          {
+            "id": "blue-2",
+            "team": 1,
+            "leaderId": 11,
+            "memberCount": 8,
+            "maxMembers": 8,
+            "full": true
+          }
+        ]
+      },
+      "encodedHex": "0f08d2091206626c75652d31180120072a350807100118012001306439000000000000294041000000000000e03f490000000000a040c051000000000000e83f5a056d656469632a330809100128013900000000000010c041000000000000f03f49000000000000204051000000000000f8bf5a0761737361756c7432100a06626c75652d31100118072002280832120a06626c75652d321001180b200828083001"
+    },
+    {
+      "name": "squad_request",
+      "kind": "squad_request",
+      "value": {
+        "action": 2,
+        "squadId": "blue-1"
+      },
+      "encodedHex": "1008021206626c75652d31"
+    },
+    {
       "name": "vehicles_state",
       "kind": "vehicles_state",
       "value": {
@@ -767,7 +833,7 @@
           }
         ]
       },
-      "encodedHex": "0f088407124c08011205747275636b18012100000000008061c029000000000000e03f3100000000008061c039182d4454fb21f93f410000000000001a4048980250ac0258016202100762040802102a6806122b08021205747275636b180221000000000080614031000000000080614039182d4454fb21f9bf50ac026806"
+      "encodedHex": "11088407124c08011205747275636b18012100000000008061c029000000000000e03f3100000000008061c039182d4454fb21f93f410000000000001a4048980250ac0258016202100762040802102a6806122b08021205747275636b180221000000000080614031000000000080614039182d4454fb21f9bf50ac026806"
     },
     {
       "name": "vehicle_command",
@@ -777,13 +843,13 @@
         "vehicleId": 1,
         "seat": 4294967295
       },
-      "encodedHex": "10100118ffffffff0f"
+      "encodedHex": "12100118ffffffff0f"
     },
     {
       "name": "event_vehicle_entered",
       "kind": "event",
       "value": {
-        "kind": 22,
+        "kind": 26,
         "tick": 901,
         "actorId": 7,
         "targetId": 1,
@@ -798,7 +864,7 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "040816108507180720012a05747275636b"
+      "encodedHex": "04081a108507180720012a05747275636b"
     }
   ]
 }

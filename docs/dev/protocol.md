@@ -78,8 +78,10 @@
 | 12 | `DestructionState` | Protobuf | S → C | 可靠流（关键帧/新加入/请求/坍塌） |
 | 13 | `LoadoutRequest` | Protobuf | C → S | 可靠流 |
 | 14 | `LoadoutState` | Protobuf | S → C（按玩家个性化） | 可靠流（加入/请求/重生时） |
-| 15 | `VehiclesState` | Protobuf | S → C | 可靠流（默认 10Hz + 变化强制，T30） |
-| 16 | `VehicleCommand` | Protobuf | C → S | 可靠流（T30 上下车/切座请求） |
+| 15 | `SquadState` | Protobuf | S → C（按玩家个性化） | 可靠流（默认 10Hz + 成员变化强制） |
+| 16 | `SquadRequest` | Protobuf | C → S | 可靠流 |
+| 17 | `VehiclesState` | Protobuf | S → C | 可靠流（默认 10Hz + 变化强制，T30） |
+| 18 | `VehicleCommand` | Protobuf | C → S | 可靠流（T30 上下车/切座请求） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -290,13 +292,17 @@ per updated entity:
 | 19 | PartDamaged（T21） |
 | 20 | StructureCollapsed（T21） |
 | 21 | PlayerLoadoutChanged（T17） |
-| 22 | VehicleEntered（T30） |
-| 23 | VehicleExited（T30） |
-| 24 | VehicleSeatChanged（T30） |
-| 25 | VehicleDamaged（T30） |
-| 26 | VehicleDestroyed（T30） |
-| 27 | VehicleDenied（T30） |
-| 28 | VehicleSpawned（T30） |
+| 22 | SquadJoined（T27） |
+| 23 | SquadLeft（T27） |
+| 24 | SquadLeaderChanged（T27） |
+| 25 | SquadRequestDenied（T27） |
+| 26 | VehicleEntered（T30） |
+| 27 | VehicleExited（T30） |
+| 28 | VehicleSeatChanged（T30） |
+| 29 | VehicleDamaged（T30） |
+| 30 | VehicleDestroyed（T30） |
+| 31 | VehicleDenied（T30） |
+| 32 | VehicleSpawned（T30） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
@@ -415,9 +421,36 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 | `playerId` | 14 | uint32 | 接收者玩家实体 id |
 | `applied` | 15 | bool | 配装是否已生效（false 表示下次重生生效） |
 
+### 5.8 小队系统（T27）：`SquadState`（类型 15）、`SquadRequest`（类型 16）与小队事件
+
+`SquadState`（S→C 可靠，按玩家个性化，默认 10Hz；成员变化/被拒强制刷新）字段按编号升序、默认值省略：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `tick` | 1 | uint32 | 状态对应服务器 tick |
+| `squadId` | 2 | string | 当前小队 id（空=未在队） |
+| `team` | 3 | uint32 | 接收者队伍 |
+| `leaderId` | 4 | uint32 | 当前小队队长玩家 id |
+| `members` | 5 | repeated `SquadMember` | 当前小队成员状态列表 |
+| `squads` | 6 | repeated `SquadSummary` | 本队小队列表（id/队长/人数/满员） |
+
+嵌套 `SquadMember`：`1 playerId uint32`、`2 team uint32`、`3 leader bool`、`4 alive bool`、`5 downed bool`（T20 预留）、`6 health uint32`、`7..9 posX/Y/Z double`、`10 yaw double`、`11 classId string`（T17 五兵种 id）。
+嵌套 `SquadSummary`：`1 id string`、`2 team uint32`、`3 leaderId uint32`、`4 memberCount uint32`、`5 maxMembers uint32`、`6 full bool`。
+
+`SquadRequest`（C→S 可靠）：`1 action uint32`（0 自动加入/1 创建/2 加入指定/3 离开）、`2 squadId string`。服务端 `Room.RequestSquad` 裁决，非法操作以 `EventSquadRequestDenied` + 房间审计记录，不断开连接。详见 `docs/dev/squad.md`。
+
+小队事件语义（append-only）：
+
+| 事件 | 字段 |
+| --- | --- |
+| `SquadJoined`（22） | `actorId`=玩家；`text`=小队 id；`param1`=队伍；`param2`=队长 id |
+| `SquadLeft`（23） | `actorId`=玩家；`text`=小队 id；`param1`=剩余队长 id；`param2`=1 表示解散 |
+| `SquadLeaderChanged`（24） | `actorId`=新队长；`targetId`=原队长；`text`=小队 id |
+| `SquadRequestDenied`（25） | `actorId`=玩家；`text`=原因（`already_in_squad`/`squad_not_found`/`squad_full`/`cross_team`/`not_in_squad`/`invalid_action`）；`param1`=action |
+
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`、T21 `DestructionState`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。
@@ -452,7 +485,7 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 - 心跳：空载荷帧（WebTransport 空 datagram / WebSocket 空二进制消息 / 可靠流长度 0），服务端按间隔发送、客户端回空心跳；任意入站帧刷新空闲计时。网关默认限制（可配置）为可靠/WS 单帧 4096B、datagram 1024B、每连接 240 突发/120 条每秒、握手超时 5s、心跳 5s、空闲超时 30s。
 - 连接建立首帧必须为 `Handshake`（WebTransport 在首条可靠双向流上，WebSocket 为首条二进制消息）；版本不匹配回 `HandshakeAck{errorCode=1}`，令牌校验失败回 `HandshakeAck{errorCode=2}` 后关闭。详见 `docs/dev/gateway.md`。
 
-### 5.8 `VehiclesState`（类型 15，Protobuf，S → C，T30）
+### 5.10 `VehiclesState`（类型 17，Protobuf，S → C，T30）
 
 服务端权威载具状态（默认每 6 tick = 10Hz + 加入/命令/伤害/摧毁/重生强制下发），可靠广播。字段按编号升序、默认值省略：
 
@@ -463,7 +496,7 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 
 嵌套 `VehicleState`：`1 id uint32`、`2 type string`（`truck`/`apc`/`helicopter`）、`3 team uint32`（1 蓝/2 红）、`4..6 posX/posY/posZ double`、`7 yaw double`、`8 speed double`（带符号前进速度 m/s）、`9 health uint32`、`10 maxHealth uint32`、`11 alive bool`、`12 seats repeated VehicleSeat`、`13 seatCount uint32`。嵌套 `VehicleSeat`：`1 seat uint32`、`2 playerId uint32`（仅列已占用座位）。
 
-### 5.9 `VehicleCommand`（类型 16，Protobuf，C → S，T30）
+### 5.11 `VehicleCommand`（类型 18，Protobuf，C → S，T30）
 
 | 字段 | 编号 | 类型 | 说明 |
 | --- | --- | --- | --- |
