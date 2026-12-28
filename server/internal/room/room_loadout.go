@@ -324,6 +324,7 @@ func (r *Room) loadoutStateLocked(p *Player) protocol.LoadoutState {
 	if st.MoveSpeedMultiplier <= 0 {
 		st.MoveSpeedMultiplier = 1
 	}
+	var resolvedForStats *classes.Resolved
 	if p.HasPendingLoadout {
 		if resolved, err := r.classReg.Resolve(p.PendingLoadout, r.combatCfg.Registry, r.combatCfg.Attachments); err == nil {
 			st.ClassID = resolved.Class.ID
@@ -338,7 +339,19 @@ func (r *Room) loadoutStateLocked(p *Player) protocol.LoadoutState {
 			st.MoveSpeedMultiplier = resolved.Class.MoveSpeedMultiplier
 			st.DamageReduction = resolved.Armor.DamageReduction
 			st.Applied = false
+			resolvedForStats = &resolved
 		}
+	}
+	if resolvedForStats == nil && p.ExplicitLoadout {
+		if resolved, err := r.classReg.Resolve(p.Loadout, r.combatCfg.Registry, r.combatCfg.Attachments); err == nil {
+			resolvedForStats = &resolved
+		}
+	}
+	if resolvedForStats != nil {
+		st.EffectiveStats = combat.MarshalEffectiveStats(
+			resolvedForStats.EffectivePrimary,
+			resolvedForStats.EffectiveSecondary,
+		)
 	}
 	if reason, rejected := r.loadoutRejected[p.ID]; rejected {
 		st.Accepted = false

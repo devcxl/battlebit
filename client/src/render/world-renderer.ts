@@ -1139,6 +1139,15 @@ export class WorldRenderer {
       sampledLocalEntity !== null &&
       (sampledLocalEntity.flags & AuthorityFlags.Riding) !== 0;
 
+    // Sync first-person weapon model with the server-confirmed active weapon
+    // (loadout/weapon switch/respawn), unless a debug/session override is active.
+    if (this.session) {
+      const sessionWeaponId = this.session.getLocalWeaponId?.() ?? null;
+      if (sessionWeaponId && sessionWeaponId !== this.localWeaponId) {
+        this.setWeaponId(sessionWeaponId);
+      }
+    }
+
     let localPose: LocalPlayerPose | null = null;
     if (this.firstPersonEnabled) {
       const sessionPose = this.session?.getLocalPose() ?? null;
