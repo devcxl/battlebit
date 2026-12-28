@@ -52,6 +52,7 @@ go build ./...
 - 客户端预测：`client/src/net/`（碰撞/移动物理与 Go 对齐、预测器回滚重放与平滑校正、WebSocket 会话）；登录后可在 UI「联机移动」面板加入房间并用 WASD/Shift/Space 移动，面板显示本地/权威位置、延迟与未确认输入。
 - 官方房间池：配置化 `training-400m` / `conquest` / 32 人调试房（`GAME_ROOM_*` 可配），空房 30s 延迟回收（可配），满员可排队或自动开新房（`GAME_ROOM_FULL_POLICY=queue|new_room`）；`/internal/rooms` 返回实时房间列表并要求 `X-Service-Token`（`SERVICE_TOKEN`，开发默认 `battlebit-dev-service-token`）。
 - Headless 客户端：`server/internal/game/client`（`DialWebSocket` / `DialWebTransport`、`Options.RoomID`、`ListServers`），CLI 示例 `cd server && go run ./cmd/headless-client -transport ws -url ws://localhost:8081/ws -token "$TOKEN" -room room-1`；`-list-servers -api-url https://localhost -token "$TOKEN" -insecure` 查询服务器列表；`-wait-room 10s` 排队等待分配。
+- 压测与监控（T10）：`server/cmd/loadtest` + `scripts/loadtest.sh` 支持 32 并发 CI smoke、256 并发 30 分钟 / 24h soak、多机分片（同一 `-room` + `-client-offset`）与 Room 内不联网模拟（`-mode room-sim` / `GAME_SIM_BOTS`）；`game` 内建 `/internal/stats`（服务令牌保护，房间/玩家/tick p95/p99/CPU/内存/带宽/AOI 快照/goroutine）与 `/internal/debug/pprof/*`（服务令牌保护）。报告 JSON/Markdown 与预算/内存增长断言见 `docs/dev/loadtest.md`，实测归档见 `docs/dev/loadtest-report.md`、`docs/dev/loadtest-reports/`。
 
 ## Docker Compose 部署
 

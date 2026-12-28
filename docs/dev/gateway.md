@@ -11,7 +11,7 @@
 | --- | --- | --- | --- |
 | WebTransport（首选） | `game` 直出 UDP（默认 `4433/udp`），路径 `/webtransport` | 可靠双向流 + datagram | HTTP/3 + TLS 1.3；Caddy 不代理 |
 | WebSocket 回退 | Caddy `443/tcp` `/ws` → `game:8081` `/ws` | 单一可靠有序二进制消息流 | 同一套二进制协议帧；输入/快照也走可靠消息 |
-| 健康/内部 | `game:8081` `/healthz`、`/internal/rooms`、`/internal/session` | HTTP JSON | 仅 Compose 内网可达 |
+| 健康/内部 | `game:8081` `/healthz`、`/internal/rooms`、`/internal/session`、`/internal/stats`、`/internal/debug/pprof/*` | HTTP JSON / pprof | 除 `/healthz` 外均要求 `X-Service-Token`，仅 Compose 内网可达 |
 
 - `game` 不直连 MySQL；只从 `JWT_PUBLIC_KEY` 验签 EdDSA access token（不持有私钥）。
 - WebTransport 使用独立 UDP 端口直接对外；浏览器/客户端不把 token 放在 URL。
@@ -148,3 +148,4 @@ go build ./...
 - 服务间 `game → api`（后续 `POST /internal/matches`）同样约定使用 `X-Service-Token` 与 `SERVICE_TOKEN`。
 - 浏览器客户端登录后在服务器列表展示地图/模式/人数/状态/排队，点击加入通过 `/ws` 握手携带房间 id；满员显示排队位置并在被分配后自动进入房间。
 - Go headless：`client.Options.RoomID` 指定房间；`client.ListServers(ctx, apiURL, token, tlsConfig)` 查询服务器列表；`cmd/headless-client` 支持 `-list-servers -api-url`、`-room`、`-wait-room`。
+- 压测与监控（T10）：`cmd/loadtest` 与 `scripts/loadtest.sh`（256 并发/30m/24h、Room 内模拟 bots、报告输出与预算断言），`/internal/stats`（tick p95/p99、CPU/内存、带宽、AOI 快照、goroutine）与 `/internal/debug/pprof/*`（服务令牌保护）；Room 内不联网 bots 通过 `GAME_SIM_BOTS` 或 `cmd/loadtest -mode room-sim` 启用，默认 0 不影响正常模式。详见 `docs/dev/loadtest.md`。
