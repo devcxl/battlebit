@@ -28,7 +28,7 @@ go build ./...
 - Access token：EdDSA（Ed25519）JWT，15 分钟；Refresh token：30 天不透明随机串，`HttpOnly`/`SameSite=Lax`/可配 `Secure` cookie（`bb_refresh`，Path `/api/auth`），DB 仅存 SHA-256 哈希，登录按设备创建 token family，刷新时轮换（`replaced_by_id` 链），旧令牌复用会撤销整个 family。
 - 密钥仅来自环境变量：`JWT_PRIVATE_KEY`（必需，base64 的 PKCS8 PEM 或 32 字节 seed）、`JWT_PUBLIC_KEY`（可选，`api` 可由私钥推导）。生成方式见 `.env.example`。
 - 认证端点按 IP + 账号令牌桶限流；登录失败与非法/弱密码统一返回 `{"error":"invalid credentials"}`；昵称全局唯一（冲突返回 409 `nickname_taken`）；CORS/Origin 限定为 `CORS_ALLOWED_ORIGINS` 中的前端 origin。
-- API：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/refresh`、`POST /api/auth/logout`、`GET /api/me`（`Authorization: Bearer <accessToken>`）。
+- API：`POST /api/auth/register`、`POST /api/auth/login`、`POST /api/auth/refresh`、`POST /api/auth/logout`、`GET /api/me`、`GET /api/servers`（均使用 `Authorization: Bearer <accessToken>`；`/api/servers` 带服务令牌查询 game `/internal/rooms` 并缓存 1.5s 可配）。
 - 迁移：`server/migrations/000001_create_auth_tables.{up,down}.sql` 通过 `go:embed` 编入 `api`，启动时自动执行并写入 golang-migrate 的 `schema_migrations` 表。
 
 ## 游戏会话网关
@@ -37,7 +37,8 @@ go build ./...
 - 连接首帧发送 `Handshake`（EdDSA access token，不放 URL）；网关用 `JWT_PUBLIC_KEY` 验签，严格校验协议版本，成功后返回 `HandshakeAck` 并进入最小房间（广播 `PlayerJoined`）。
 - 心跳（空帧）、空闲超时、单帧大小上限（默认可靠 4096B / datagram 1024B）、每连接速率限制（默认 240 突发 / 120 条每秒）均可在 `game` 环境变量配置；错误码与帧格式见 `docs/dev/gateway.md`、`docs/dev/protocol.md`。
 - 本地/测试无证书时 `cmd/game` 使用自签 ECDSA P-256 证书；生产用 `WT_CERT_FILE`/`WT_KEY_FILE`，Compose 暴露 `WT_UDP_PORT`（默认 4433/udp）。
-- Headless 客户端：`server/internal/game/client`（`DialWebSocket` / `DialWebTransport`），CLI 示例 `cd server && go run ./cmd/headless-client -transport wt -url https://localhost:4433/webtransport -token "$TOKEN" -insecure`。
+- 官方房间池：配置化 `training-400m` / `conquest` / 32 人调试房（`GAME_ROOM_*` 可配），空房 30s 延迟回收（可配），满员可排队或自动开新房（`GAME_ROOM_FULL_POLICY=queue|new_room`）；`/internal/rooms` 返回实时房间列表并要求 `X-Service-Token`（`SERVICE_TOKEN`，开发默认 `battlebit-dev-service-token`）。
+- Headless 客户端：`server/internal/game/client`（`DialWebSocket` / `DialWebTransport`、`Options.RoomID`、`ListServers`），CLI 示例 `cd server && go run ./cmd/headless-client -transport ws -url ws://localhost:8081/ws -token "$TOKEN" -room room-1`；`-list-servers -api-url https://localhost -token "$TOKEN" -insecure` 查询服务器列表；`-wait-room 10s` 排队等待分配。
 
 ## Docker Compose 部署
 
@@ -59,6 +60,7 @@ cd server
 BATTLEBIT_API_URL=https://localhost go test ./internal/api -run TestAuthIntegrationFlow -v
 
 # Playwright 浏览器 E2E（需先启动 Compose 栈；配置见 client/playwright.config.ts）
+# 覆盖本地账号认证与 登录→服务器列表→加入/排队（servers.spec.ts）
 cd ..
 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e
 ```

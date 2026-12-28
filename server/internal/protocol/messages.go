@@ -13,12 +13,14 @@ import (
 //	3 client_version string
 //	4 capabilities uint64 (bitmask, reserved)
 //	5 nonce uint64 (reserved)
+//	6 room_id string (optional requested official room; empty = any available)
 type Handshake struct {
 	Version       uint32 `json:"version"`
 	AccessToken   string `json:"accessToken"`
 	ClientVersion string `json:"clientVersion"`
 	Capabilities  uint64 `json:"capabilities"`
 	Nonce         uint64 `json:"nonce"`
+	RoomID        string `json:"roomId"`
 }
 
 // HandshakeAck rejects or accepts a handshake.
@@ -28,12 +30,18 @@ type Handshake struct {
 //	3 protocol_version uint32 (server's version)
 //	4 message string
 //	5 server_time_ms uint64
+//	6 room_id string (assigned room when accepted, empty while queued)
+//	7 queued bool (accepted but waiting for a slot)
+//	8 queue_position uint32 (1-based position while queued)
 type HandshakeAck struct {
 	Accepted        bool      `json:"accepted"`
 	ErrorCode       ErrorCode `json:"errorCode"`
 	ProtocolVersion uint32    `json:"protocolVersion"`
 	Message         string    `json:"message"`
 	ServerTimeMs    uint64    `json:"serverTimeMs"`
+	RoomID          string    `json:"roomId"`
+	Queued          bool      `json:"queued"`
+	QueuePosition   uint32    `json:"queuePosition"`
 }
 
 // ErrorMessage is a generic control/stream error.
@@ -61,6 +69,7 @@ const (
 	EventCaptureProgress EventKind = 10
 	EventChat            EventKind = 11
 	EventKillFeed        EventKind = 12
+	EventRoomAssigned    EventKind = 13
 )
 
 // Event is a reliable event/control message.
@@ -92,6 +101,7 @@ func EncodeHandshake(h Handshake) []byte {
 	payload = appendStringField(payload, 3, h.ClientVersion)
 	payload = appendUint64Field(payload, 4, h.Capabilities)
 	payload = appendUint64Field(payload, 5, h.Nonce)
+	payload = appendStringField(payload, 6, h.RoomID)
 	return frame(MessageHandshake, payload)
 }
 
@@ -153,6 +163,15 @@ func DecodeHandshake(data []byte) (Handshake, error) {
 				return h, err
 			}
 			h.Nonce = v
+		case 6:
+			if err := expectWire(field, wire, wireBytes); err != nil {
+				return h, err
+			}
+			b, err := r.readBytes()
+			if err != nil {
+				return h, err
+			}
+			h.RoomID = string(b)
 		default:
 			if err := r.skip(wire); err != nil {
 				return h, err
@@ -170,6 +189,9 @@ func EncodeHandshakeAck(a HandshakeAck) []byte {
 	payload = appendUint32Field(payload, 3, a.ProtocolVersion)
 	payload = appendStringField(payload, 4, a.Message)
 	payload = appendUint64Field(payload, 5, a.ServerTimeMs)
+	payload = appendStringField(payload, 6, a.RoomID)
+	payload = appendBoolField(payload, 7, a.Queued)
+	payload = appendUint32Field(payload, 8, a.QueuePosition)
 	return frame(MessageHandshakeAck, payload)
 }
 
@@ -231,6 +253,33 @@ func DecodeHandshakeAck(data []byte) (HandshakeAck, error) {
 				return a, err
 			}
 			a.ServerTimeMs = v
+		case 6:
+			if err := expectWire(field, wire, wireBytes); err != nil {
+				return a, err
+			}
+			b, err := r.readBytes()
+			if err != nil {
+				return a, err
+			}
+			a.RoomID = string(b)
+		case 7:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return a, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return a, err
+			}
+			a.Queued = v != 0
+		case 8:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return a, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return a, err
+			}
+			a.QueuePosition = uint32(v)
 		default:
 			if err := r.skip(wire); err != nil {
 				return a, err

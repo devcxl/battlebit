@@ -92,6 +92,19 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		Version: 1, AccessToken: "test-access-token", ClientVersion: "0.2.0",
 		Capabilities: 7, Nonce: 42,
 	}
+	handshakeJoin := Handshake{
+		Version: 1, AccessToken: "test-access-token", ClientVersion: "0.2.0",
+		Capabilities: 7, Nonce: 42, RoomID: "room-1",
+	}
+	ackJoin := HandshakeAck{
+		Accepted: true, ErrorCode: ErrorOK, ProtocolVersion: 1,
+		Message: "ok", ServerTimeMs: 1704067200000, RoomID: "room-1",
+	}
+	ackQueued := HandshakeAck{
+		Accepted: true, ErrorCode: ErrorOK, ProtocolVersion: 1,
+		Message: "queued", ServerTimeMs: 1704067200000,
+		Queued: true, QueuePosition: 3,
+	}
 	ackOK := HandshakeAck{
 		Accepted: true, ErrorCode: ErrorOK, ProtocolVersion: 1,
 		Message: "ok", ServerTimeMs: 1704067200000,
@@ -113,7 +126,10 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 	}
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
+		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
 		{Name: "handshake_ack_ok", Kind: "handshake_ack", Value: mustRaw(t, ackOK), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackOK))},
+		{Name: "handshake_ack_join_room", Kind: "handshake_ack", Value: mustRaw(t, ackJoin), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackJoin))},
+		{Name: "handshake_ack_queued", Kind: "handshake_ack", Value: mustRaw(t, ackQueued), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackQueued))},
 		{Name: "handshake_ack_version_mismatch", Kind: "handshake_ack", Value: mustRaw(t, ackMismatch), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackMismatch))},
 		{Name: "error_message", Kind: "error", Value: mustRaw(t, errMsg), EncodedHex: hex.EncodeToString(EncodeErrorMessage(errMsg))},
 		{Name: "event_shot_fired", Kind: "event", Value: mustRaw(t, eventShot), EncodedHex: hex.EncodeToString(EncodeEvent(eventShot))},

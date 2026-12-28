@@ -21,6 +21,7 @@
 | `clientVersion` | 3 | string | 客户端发布版本（如 `0.2.0`） |
 | `capabilities` | 4 | uint64 | 能力位掩码，预留 |
 | `nonce` | 5 | uint64 | 预留 |
+| `roomId` | 6 | string | 可选：请求加入的官方房间 id；空表示任意可用房间/按池策略排队 |
 
 - 握手应答（`MessageType = 2`，Protobuf）：
 
@@ -31,6 +32,9 @@
 | `protocolVersion` | 3 | uint32 | 服务端协议版本（拒绝时也返回，便于客户端提示更新） |
 | `message` | 4 | string | 可读信息，版本不匹配形如 `protocol version mismatch: client=2 server=1` |
 | `serverTimeMs` | 5 | uint64 | 服务端时间戳 |
+| `roomId` | 6 | string | 已分配的房间 id（排队时为空） |
+| `queued` | 7 | bool | 已通过认证但房间满员，进入等待队列 |
+| `queuePosition` | 8 | uint32 | 排队位置（1 起，`queued=true` 时有效） |
 
 - 错误码（`ErrorCode`）：
 
@@ -44,8 +48,9 @@
 | 5 | `IdleTimeout` | 空闲超时（网关层，回 `Error` 后断开） |
 | 6 | `InvalidMessage` | 非法帧/消息类型/解码失败（网关层，回 `Error` 后断开） |
 | 7 | `ServerFull` | 并发会话已满（网关层，`HandshakeAck` 拒绝） |
+| 8 | `RoomNotFound` | 请求的官方房间 id 不存在或已回收（网关层，`HandshakeAck` 拒绝） |
 
-3–7 为同版本追加的错误码，不改变既有消息布局与 golden 向量。
+3–8 为同版本追加的错误码，不改变既有消息布局与 golden 向量。
 
 - 双端入口：Go `NegotiateHandshake(req, serverTimeMs) (HandshakeAck, error)`；TS `negotiateHandshake(req, serverTimeMs) -> { ack, error }`。拒绝时仍返回可编码发送的 `HandshakeAck`，同时给出 `ProtocolError{code, message}`（TS 为 `ProtocolError` 继承 `Error`，`code` 字段为 `ErrorCode`）。传输层收到该应答后应发送并关闭连接。
 
@@ -186,8 +191,9 @@ per updated entity:
 | 4 | PlayerSpawned | 10 | CaptureProgress |
 | 5 | ShotFired | 11 | Chat |
 | 6 | ReloadStarted | 12 | KillFeed |
+| 13 | RoomAssigned | | |
 
-新增事件类型只能追加新编号。
+新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
 ## 6. Golden 测试向量与兼容校验流程
 

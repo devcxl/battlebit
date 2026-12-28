@@ -8,6 +8,7 @@ import { loadDefaultWorldPackage } from '../render/world-loader';
 import { CommandBus } from '../state/command-bus';
 import { WorldStore } from '../state/world-store';
 import { useWorldStore } from '../state/use-world-store';
+import { ServersPanel } from './ServersPanel';
 import {
   errorText,
   fetchMe,
@@ -211,6 +212,7 @@ export function App() {
               >
                 退出登录
               </button>
+              <ServersPanel />
             </div>
           )}
 

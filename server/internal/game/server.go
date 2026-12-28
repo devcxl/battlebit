@@ -16,6 +16,8 @@ import (
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
 	"github.com/quic-go/webtransport-go"
+
+	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
 // Stats is a point-in-time snapshot of gateway counters.
@@ -26,6 +28,7 @@ type Stats struct {
 	RoomName       string `json:"roomName"`
 	RoomPlayers    int    `json:"roomPlayers"`
 	RoomInputs     uint64 `json:"roomInputs"`
+	RoomCount      int    `json:"roomCount"`
 }
 
 // Server is the game network gateway: HTTP handler for WebSocket + health/
@@ -34,7 +37,7 @@ type Stats struct {
 type Server struct {
 	cfg      Config
 	verifier TokenVerifier
-	room     *Room
+	pool     *RoomPool
 
 	mu            sync.Mutex
 	sessions      map[string]*Session
@@ -57,10 +60,14 @@ func NewServer(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	pool, err := newRoomPool(normalized.RoomPool)
+	if err != nil {
+		return nil, fmt.Errorf("init room pool: %w", err)
+	}
 	return &Server{
 		cfg:      normalized,
 		verifier: normalized.Verifier,
-		room:     newRoom(normalized.RoomName),
+		pool:     pool,
 		sessions: make(map[string]*Session),
 	}, nil
 }
@@ -75,17 +82,18 @@ func (s *Server) Router() *gin.Engine {
 		c.JSON(http.StatusOK, gin.H{"status": "ok", "service": "game"})
 	})
 
-	router.GET("/internal/rooms", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"rooms": []roomStats{s.room.stats()}})
+	internal := router.Group("/internal", s.requireServiceToken)
+	internal.GET("/rooms", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"rooms": s.pool.Rooms()})
 	})
-
-	router.GET("/internal/session", func(c *gin.Context) {
+	internal.GET("/session", func(c *gin.Context) {
 		stats := s.SnapshotStats()
 		c.JSON(http.StatusOK, gin.H{
 			"ready":          true,
 			"activeSessions": stats.ActiveSessions,
 			"room":           stats.RoomName,
 			"roomPlayers":    stats.RoomPlayers,
+			"roomCount":      stats.RoomCount,
 		})
 	})
 
@@ -94,6 +102,14 @@ func (s *Server) Router() *gin.Engine {
 	})
 
 	return router
+}
+
+func (s *Server) requireServiceToken(c *gin.Context) {
+	if !servicetoken.CheckRequest(c.Request, s.cfg.ServiceToken) {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid service token"})
+		return
+	}
+	c.Next()
 }
 
 // ActiveSessions returns the number of authenticated sessions currently open.
@@ -105,14 +121,15 @@ func (s *Server) ActiveSessions() int {
 
 // SnapshotStats returns gateway counters.
 func (s *Server) SnapshotStats() Stats {
-	rs := s.room.stats()
+	name, players, rooms, inputs := s.pool.Summary(s.cfg.RoomName)
 	return Stats{
 		ActiveSessions: s.ActiveSessions(),
 		TotalAccepted:  s.totalAccepted.Load(),
 		TotalRejected:  s.totalRejected.Load(),
-		RoomName:       rs.Name,
-		RoomPlayers:    rs.Players,
-		RoomInputs:     rs.Inputs,
+		RoomName:       name,
+		RoomPlayers:    players,
+		RoomInputs:     inputs,
+		RoomCount:      rooms,
 	}
 }
 
@@ -234,6 +251,7 @@ func (s *Server) Close() error {
 		sess.Close()
 	}
 	s.wg.Wait()
+	s.pool.Close()
 	return nil
 }
 

@@ -9,9 +9,23 @@
         "accessToken": "test-access-token",
         "clientVersion": "0.2.0",
         "capabilities": 7,
-        "nonce": 42
+        "nonce": 42,
+        "roomId": ""
       },
       "encodedHex": "0108011211746573742d6163636573732d746f6b656e1a05302e322e302007282a"
+    },
+    {
+      "name": "handshake_join_room",
+      "kind": "handshake",
+      "value": {
+        "version": 1,
+        "accessToken": "test-access-token",
+        "clientVersion": "0.2.0",
+        "capabilities": 7,
+        "nonce": 42,
+        "roomId": "room-1"
+      },
+      "encodedHex": "0108011211746573742d6163636573732d746f6b656e1a05302e322e302007282a3206726f6f6d2d31"
     },
     {
       "name": "handshake_ack_ok",
@@ -21,9 +35,42 @@
         "errorCode": 0,
         "protocolVersion": 1,
         "message": "ok",
-        "serverTimeMs": 1704067200000
+        "serverTimeMs": 1704067200000,
+        "roomId": "",
+        "queued": false,
+        "queuePosition": 0
       },
       "encodedHex": "020801180122026f6b2880e8c792cc31"
+    },
+    {
+      "name": "handshake_ack_join_room",
+      "kind": "handshake_ack",
+      "value": {
+        "accepted": true,
+        "errorCode": 0,
+        "protocolVersion": 1,
+        "message": "ok",
+        "serverTimeMs": 1704067200000,
+        "roomId": "room-1",
+        "queued": false,
+        "queuePosition": 0
+      },
+      "encodedHex": "020801180122026f6b2880e8c792cc313206726f6f6d2d31"
+    },
+    {
+      "name": "handshake_ack_queued",
+      "kind": "handshake_ack",
+      "value": {
+        "accepted": true,
+        "errorCode": 0,
+        "protocolVersion": 1,
+        "message": "queued",
+        "serverTimeMs": 1704067200000,
+        "roomId": "",
+        "queued": true,
+        "queuePosition": 3
+      },
+      "encodedHex": "020801180122067175657565642880e8c792cc3138014003"
     },
     {
       "name": "handshake_ack_version_mismatch",
@@ -33,7 +80,10 @@
         "errorCode": 1,
         "protocolVersion": 1,
         "message": "protocol version mismatch: client=2 server=1",
-        "serverTimeMs": 1704067200000
+        "serverTimeMs": 1704067200000,
+        "roomId": "",
+        "queued": false,
+        "queuePosition": 0
       },
       "encodedHex": "0210011801222c70726f746f636f6c2076657273696f6e206d69736d617463683a20636c69656e743d32207365727665723d312880e8c792cc31"
     },

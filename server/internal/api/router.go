@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"errors"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -9,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/devcxl/battlebit/server/internal/auth"
+	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
 // Config controls optional API route groups and security settings.
@@ -18,6 +21,15 @@ type Config struct {
 	CookieSecure   bool
 	AllowedOrigins []string
 	RateLimits     auth.RateLimitConfig
+
+	// ServersGameURL is the internal game service base URL (e.g.
+	// http://game:8081). GET /api/servers proxies GET /internal/rooms with the
+	// service token and caches the result for ServersCacheTTL.
+	ServersGameURL  string
+	ServiceToken    string
+	ServersCacheTTL time.Duration
+	// Now overrides time.Now for deterministic cache tests.
+	Now func() time.Time
 }
 
 // RouterOption customizes NewRouter.
@@ -64,6 +76,11 @@ func NewRouter(health HealthChecker, opts ...RouterOption) *gin.Engine {
 		opt(&cfg)
 	}
 	origins := normalizeOrigins(cfg.AllowedOrigins)
+	if cfg.ServersCacheTTL <= 0 {
+		cfg.ServersCacheTTL = 1500 * time.Millisecond
+	}
+	cfg.ServiceToken = servicetoken.Normalize(cfg.ServiceToken)
+	directory := newServerDirectory(cfg.ServersGameURL, cfg.ServiceToken, cfg.ServersCacheTTL, cfg.Now)
 
 	router := gin.New()
 	_ = router.SetTrustedProxies([]string{
@@ -87,12 +104,52 @@ func NewRouter(health HealthChecker, opts ...RouterOption) *gin.Engine {
 		c.JSON(http.StatusOK, gin.H{"status": "ok", "mysql": "ok"})
 	})
 
+	var authHandler *authHandler
+	if cfg.Auth != nil {
+		authHandler = newAuthHandler(cfg.Auth, cfg, nil)
+	}
+
 	router.GET("/api/servers", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"servers": []any{}})
+		if authHandler != nil {
+			token := bearerToken(c.GetHeader("Authorization"))
+			if token == "" {
+				c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+				return
+			}
+			if _, err := authHandler.svc.Authenticate(c.Request.Context(), token); err != nil {
+				if errors.Is(err, auth.ErrUnauthorized) {
+					c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
+					return
+				}
+				log.Printf("servers authenticate error: %v", err)
+				c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
+				return
+			}
+		}
+		servers, err := directory.List(c.Request.Context())
+		if err != nil {
+			log.Printf("servers query error: %v", err)
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "servers_unavailable"})
+			return
+		}
+		c.JSON(http.StatusOK, gin.H{"servers": servers})
+	})
+
+	// Internal service endpoints (game -> api) are authenticated with the
+	// shared service token header. /internal/matches is a gated placeholder
+	// until match reporting lands in a later milestone.
+	router.POST("/internal/matches", func(c *gin.Context) {
+		if !servicetoken.CheckRequest(c.Request, cfg.ServiceToken) {
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid service token"})
+			return
+		}
+		c.Next()
+	}, func(c *gin.Context) {
+		c.JSON(http.StatusNotImplemented, gin.H{"error": "not_implemented"})
 	})
 
 	if cfg.Auth != nil {
-		h := newAuthHandler(cfg.Auth, cfg, nil)
+		h := authHandler
 		router.POST("/api/auth/register", h.register)
 		router.POST("/api/auth/login", h.login)
 		router.POST("/api/auth/refresh", h.refresh)

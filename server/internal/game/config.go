@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/devcxl/battlebit/server/internal/auth"
+	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
 // TokenVerifier validates an EdDSA access token. *auth.TokenVerifier is the
@@ -86,8 +87,15 @@ type Config struct {
 	// AllowedOrigins lists extra browser Origins accepted for WS/WebTransport.
 	// Same-host origins are always accepted.
 	AllowedOrigins []string
-	// RoomName is the name of the initial minimal room. Default "room-1".
+	// RoomName is the fallback room name reported in stats when no rooms are
+	// active. Default "room-1".
 	RoomName string
+	// RoomPool configures the official room pool (map, mode, max players,
+	// full-room policy, empty-room reclaim delay).
+	RoomPool RoomPoolConfig
+	// ServiceToken authenticates /internal/* requests (X-Service-Token header).
+	// Defaults to servicetoken.DefaultDevToken when empty.
+	ServiceToken string
 	// WebTransportPath is the URL path served over HTTP/3 for WebTransport.
 	// Default "/webtransport".
 	WebTransportPath string
@@ -125,5 +133,13 @@ func (c Config) normalize() (Config, error) {
 	if c.WriteTimeout <= 0 {
 		c.WriteTimeout = 5 * time.Second
 	}
+	if c.ServiceToken == "" {
+		c.ServiceToken = servicetoken.DefaultDevToken
+	}
+	poolCfg, err := c.RoomPool.normalize()
+	if err != nil {
+		return c, fmt.Errorf("game.Config.RoomPool: %w", err)
+	}
+	c.RoomPool = poolCfg
 	return c, nil
 }

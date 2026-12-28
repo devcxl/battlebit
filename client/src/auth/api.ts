@@ -4,6 +4,16 @@ export interface User {
   preferredClass: string;
 }
 
+export interface ServerInfo {
+  id: string;
+  map: string;
+  mode: string;
+  players: number;
+  maxPlayers: number;
+  status: string;
+  queue: number;
+}
+
 export interface SessionResponse {
   accessToken: string;
   tokenType: string;
@@ -156,6 +166,35 @@ export async function fetchMe(): Promise<User> {
   const data: unknown = await res.json();
   if (!isUser(data)) throw new ApiError(500, 'invalid response');
   return data;
+}
+
+function isServer(value: unknown): value is ServerInfo {
+  if (!value || typeof value !== 'object') return false;
+  const s = value as Record<string, unknown>;
+  return (
+    typeof s.id === 'string' &&
+    typeof s.map === 'string' &&
+    typeof s.mode === 'string' &&
+    typeof s.players === 'number' &&
+    typeof s.maxPlayers === 'number' &&
+    typeof s.status === 'string' &&
+    typeof s.queue === 'number'
+  );
+}
+
+export async function fetchServers(): Promise<ServerInfo[]> {
+  let res = await request('/api/servers');
+  if (res.status === 401) {
+    const refreshed = await refreshSession();
+    if (!refreshed) throw new ApiError(401, 'unauthorized');
+    res = await request('/api/servers');
+  }
+  if (!res.ok) throw await toApiError(res);
+  const data = (await res.json()) as { servers?: unknown };
+  if (!Array.isArray(data.servers) || !data.servers.every(isServer)) {
+    throw new ApiError(500, 'invalid response');
+  }
+  return data.servers;
 }
 
 export function errorText(err: unknown): string {

@@ -19,6 +19,9 @@ type Options struct {
 	AccessToken string
 	// ClientVersion is the client release string (e.g. "0.2.0").
 	ClientVersion string
+	// RoomID optionally requests a specific official room; empty joins any
+	// available room (or the queue when full).
+	RoomID string
 	// ProtocolVersion overrides the handshake protocol version; 0 uses the
 	// build's current protocol.ProtocolVersion.
 	ProtocolVersion uint32
@@ -127,6 +130,7 @@ func handshakeFrame(opts Options) []byte {
 		Version:       version,
 		AccessToken:   opts.AccessToken,
 		ClientVersion: opts.ClientVersion,
+		RoomID:        opts.RoomID,
 	})
 }
 

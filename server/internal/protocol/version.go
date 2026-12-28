@@ -39,6 +39,7 @@ const (
 	ErrorIdleTimeout             ErrorCode = 5
 	ErrorInvalidMessage          ErrorCode = 6
 	ErrorServerFull              ErrorCode = 7
+	ErrorRoomNotFound            ErrorCode = 8
 )
 
 // ProtocolError is returned when handshake or codec validation fails.
