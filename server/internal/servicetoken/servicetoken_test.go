@@ -3,6 +3,7 @@ package servicetoken
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -23,5 +24,18 @@ func TestNormalizeAndMatches(t *testing.T) {
 	req.Header.Set(Header, "secret")
 	if !CheckRequest(req, "secret") {
 		t.Fatal("matching header rejected")
+	}
+}
+
+func TestValidateForProduction(t *testing.T) {
+	weak := []string{"", DefaultDevToken, "short-token", "changeme-012345678901234567890123456789", "battlebit-dev-service-token-1234567890"}
+	for _, tok := range weak {
+		if err := ValidateForProduction(tok); err == nil {
+			t.Fatalf("ValidateForProduction(%q) = nil, want error", tok)
+		}
+	}
+	strong := strings.Repeat("a", 48)
+	if err := ValidateForProduction(strong); err != nil {
+		t.Fatalf("ValidateForProduction(strong) = %v", err)
 	}
 }

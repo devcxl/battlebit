@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"strconv"
 	"sync"
 	"sync/atomic"
@@ -246,16 +246,27 @@ func (s *Session) loop() {
 		case now := <-idleCheck.C:
 			last := time.Unix(0, s.lastSeen.Load())
 			if now.Sub(last) > s.server.cfg.IdleTimeout {
+				s.server.security.idleTimeout.Add(1)
+				s.server.auditKick(s, "idle_timeout")
 				s.sendError(protocol.ErrorIdleTimeout, "idle timeout")
 				return
 			}
 		case in := <-incoming:
 			if in.err != nil {
+				if s.ctx.Err() != nil {
+					return
+				}
 				switch {
 				case errors.Is(in.err, errMessageTooLarge):
+					s.server.security.messageTooLarge.Add(1)
+					s.server.auditKick(s, "message_too_large")
 					s.sendError(protocol.ErrorMessageTooLarge, "message too large")
 				case errors.Is(in.err, errInvalidMessage):
+					s.server.security.invalidMessage.Add(1)
+					s.server.auditKick(s, "invalid_message")
 					s.sendError(protocol.ErrorInvalidMessage, "invalid message")
+				default:
+					s.server.auditKick(s, "transport_error")
 				}
 				return
 			}
@@ -282,12 +293,18 @@ func (s *Session) handleRoomInput(input protocol.ClientInput) bool {
 	case errors.Is(err, simroom.ErrStaleInput):
 		return true
 	case errors.Is(err, simroom.ErrInputRateLimited):
+		s.server.security.inputRateLimited.Add(1)
+		s.server.auditKick(s, "input_rate_limited")
 		s.sendError(protocol.ErrorRateLimited, "input rate limit exceeded")
 		return false
 	case errors.Is(err, simroom.ErrInvalidInput):
+		s.server.security.invalidMessage.Add(1)
+		s.server.auditKick(s, "invalid_input")
 		s.sendError(protocol.ErrorInvalidMessage, "invalid client input")
 		return false
 	default:
+		s.server.security.invalidMessage.Add(1)
+		s.server.auditKick(s, "invalid_input")
 		s.sendError(protocol.ErrorInvalidMessage, "invalid client input")
 		return false
 	}
@@ -305,10 +322,14 @@ func (s *Session) handleInbound(in inbound) bool {
 	}
 	if in.datagram {
 		if len(in.data) > s.server.cfg.Limits.MaxDatagramMessage {
+			s.server.security.messageTooLarge.Add(1)
+			s.server.auditKick(s, "datagram_too_large")
 			s.sendError(protocol.ErrorMessageTooLarge, "datagram too large")
 			return false
 		}
 	} else if len(in.data) > s.server.cfg.Limits.MaxReliableMessage {
+		s.server.security.messageTooLarge.Add(1)
+		s.server.auditKick(s, "reliable_message_too_large")
 		s.sendError(protocol.ErrorMessageTooLarge, "reliable message too large")
 		return false
 	}
@@ -318,6 +339,8 @@ func (s *Session) handleInbound(in inbound) bool {
 		return s.handleVoice(in.data)
 	}
 	if !s.limiter.allow(time.Now()) {
+		s.server.security.rateLimited.Add(1)
+		s.server.auditKick(s, "message_rate_limited")
 		s.sendError(protocol.ErrorRateLimited, "message rate limit exceeded")
 		return false
 	}
@@ -550,6 +573,8 @@ func (s *Server) acceptHandshake(tr transport, firstFrame []byte) (*Session, boo
 	if perr != nil {
 		writeAck(ack)
 		s.totalRejected.Add(1)
+		s.security.protocolMismatch.Add(1)
+		s.auditReject("protocol_mismatch", "remote", tr.Name())
 		return nil, false
 	}
 	claims, err := s.verifier.Verify(req.AccessToken)
@@ -562,6 +587,8 @@ func (s *Server) acceptHandshake(tr transport, firstFrame []byte) (*Session, boo
 			ServerTimeMs:    uint64(now.UnixMilli()),
 		})
 		s.totalRejected.Add(1)
+		s.security.authFailed.Add(1)
+		s.auditReject("authentication_failed", "remote", tr.Name())
 		return nil, false
 	}
 	if _, err := strconv.ParseInt(claims.Subject, 10, 64); err != nil {
@@ -573,6 +600,8 @@ func (s *Server) acceptHandshake(tr transport, firstFrame []byte) (*Session, boo
 			ServerTimeMs:    uint64(now.UnixMilli()),
 		})
 		s.totalRejected.Add(1)
+		s.security.authFailed.Add(1)
+		s.auditReject("authentication_failed", "reason_detail", "invalid_subject", "remote", tr.Name())
 		return nil, false
 	}
 
@@ -594,6 +623,9 @@ func (s *Server) acceptHandshake(tr transport, firstFrame []byte) (*Session, boo
 		}
 		if rejectCode == protocol.ErrorRoomNotFound {
 			ack.Message = "room not found"
+		}
+		if rejectCode != protocol.ErrorServerFull && rejectCode != protocol.ErrorTooManySessions {
+			s.auditReject("handshake_rejected", "code", int(rejectCode), "user_id", claims.Subject, "remote", tr.Name())
 		}
 		writeAck(ack)
 		s.totalRejected.Add(1)
@@ -623,7 +655,23 @@ func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || len(s.sessions) >= s.cfg.MaxSessions {
+		s.security.serverFull.Add(1)
+		s.auditReject("server_full", "user_id", claims.Subject)
 		return nil, "", false, 0, protocol.ErrorServerFull, ""
+	}
+	if s.cfg.MaxSessionsPerAccount > 0 {
+		active := 0
+		for _, existing := range s.sessions {
+			if existing.userID == claims.Subject {
+				active++
+			}
+		}
+		if active >= s.cfg.MaxSessionsPerAccount {
+			s.security.accountLimit.Add(1)
+			s.auditReject("account_session_limit", "user_id", claims.Subject,
+				"active", active, "limit", s.cfg.MaxSessionsPerAccount)
+			return nil, "", false, 0, protocol.ErrorTooManySessions, "too many concurrent sessions for account"
+		}
 	}
 	sess := newSession(context.Background(), s, tr, claims)
 	sess.loadout = loadout
@@ -636,14 +684,15 @@ func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom
 		if errors.As(err, &verr) {
 			return nil, "", false, 0, protocol.ErrorInvalidLoadout, "invalid loadout: " + verr.Error()
 		}
-		log.Printf("gateway: room assign failed: %v", err)
+		slog.Error("gateway room assign failed", "event", "gateway.assign_failed", "error", err)
 		return nil, "", false, 0, protocol.ErrorServerFull, ""
 	}
 	sess.queuedAtHandshake = queued
 	s.sessions[sess.id] = sess
 	s.totalAccepted.Add(1)
 	s.wg.Add(1)
-	log.Printf("gateway: session %s accepted user=%s transport=%s player=%d room=%q queued=%v", sess.id, sess.userID, tr.Name(), sess.PlayerID(), roomID, queued)
+	slog.Info("gateway session accepted", "event", "gateway.session_accepted", "session_id", sess.id,
+		"user_id", sess.userID, "transport", tr.Name(), "player_id", sess.PlayerID(), "room_id", roomID, "queued", queued)
 	return sess, roomID, queued, queuePos, protocol.ErrorOK, ""
 }
 
@@ -655,5 +704,6 @@ func (s *Server) runSession(sess *Session) {
 	}
 	sess.loop()
 	sess.Close()
-	log.Printf("gateway: session %s closed user=%s transport=%s", sess.id, sess.userID, sess.transport.Name())
+	slog.Info("gateway session closed", "event", "gateway.session_closed", "session_id", sess.id,
+		"user_id", sess.userID, "transport", sess.transport.Name())
 }

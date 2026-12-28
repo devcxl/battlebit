@@ -3,8 +3,9 @@ package api
 import (
 	"context"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
+	"net/http/pprof"
 	"strings"
 	"time"
 
@@ -85,6 +86,7 @@ func NewRouter(health HealthChecker, opts ...RouterOption) *gin.Engine {
 	}
 	cfg.ServiceToken = servicetoken.Normalize(cfg.ServiceToken)
 	directory := newServerDirectory(cfg.ServersGameURL, cfg.ServiceToken, cfg.ServersCacheTTL, cfg.Now)
+	metrics := newAPIMetrics()
 
 	router := gin.New()
 	_ = router.SetTrustedProxies([]string{
@@ -92,7 +94,9 @@ func NewRouter(health HealthChecker, opts ...RouterOption) *gin.Engine {
 		"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
 	})
 	router.Use(gin.Recovery())
-	router.Use(corsMiddleware(origins))
+	router.Use(requestIDMiddleware())
+	router.Use(metricsMiddleware(metrics))
+	router.Use(corsMiddleware(origins, metrics))
 
 	router.GET("/api/health", func(c *gin.Context) {
 		if health == nil {
@@ -111,6 +115,7 @@ func NewRouter(health HealthChecker, opts ...RouterOption) *gin.Engine {
 	var authHandler *authHandler
 	if cfg.Auth != nil {
 		authHandler = newAuthHandler(cfg.Auth, cfg, nil)
+		authHandler.metrics = metrics
 	}
 
 	router.GET("/api/servers", func(c *gin.Context) {
@@ -125,41 +130,57 @@ func NewRouter(health HealthChecker, opts ...RouterOption) *gin.Engine {
 					c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 					return
 				}
-				log.Printf("servers authenticate error: %v", err)
+				slog.Error("servers authenticate error", "event", "api.error", "error", err)
 				c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 				return
 			}
 		}
 		servers, err := directory.List(c.Request.Context())
 		if err != nil {
-			log.Printf("servers query error: %v", err)
+			slog.Error("servers query error", "event", "api.error", "error", err)
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "servers_unavailable"})
 			return
 		}
 		c.JSON(http.StatusOK, gin.H{"servers": servers})
 	})
 
-	// Internal service endpoints (game -> api) are authenticated with the
-	// shared service token header (or Authorization: Bearer service token).
+	// Internal service endpoints (game -> api, ops scrape/debug) are
+	// authenticated with the shared service token header (or Authorization:
+	// Bearer service token) and are never routed by Caddy from the public side.
+	requireServiceToken := func(c *gin.Context) {
+		if !servicetoken.CheckRequest(c.Request, cfg.ServiceToken) {
+			metrics.serviceTokenDenied.Add(1)
+			auditLog(slog.LevelWarn, c, "service_token.rejected", "scope", "api")
+			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid service token"})
+			return
+		}
+		c.Next()
+	}
+	internal := router.Group("/internal", requireServiceToken)
+	internal.GET("/metrics", func(c *gin.Context) {
+		c.Data(http.StatusOK, "text/plain; version=0.0.4; charset=utf-8", []byte(metrics.prometheus()))
+	})
+	internal.GET("/stats", func(c *gin.Context) {
+		c.JSON(http.StatusOK, metrics.stats())
+	})
+	pprofMux := http.NewServeMux()
+	pprofMux.HandleFunc("/debug/pprof/", pprof.Index)
+	pprofMux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
+	pprofMux.HandleFunc("/debug/pprof/profile", pprof.Profile)
+	pprofMux.HandleFunc("/debug/pprof/symbol", pprof.Symbol)
+	pprofMux.HandleFunc("/debug/pprof/trace", pprof.Trace)
+	internal.Any("/debug/pprof/*any", gin.WrapH(http.StripPrefix("/internal", pprofMux)))
+
 	if cfg.Matches != nil {
 		h := newMatchHandler(cfg.Matches, cfg.Auth)
-		router.POST("/internal/matches", func(c *gin.Context) {
-			if !servicetoken.CheckRequest(c.Request, cfg.ServiceToken) {
-				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid service token"})
-				return
-			}
-			c.Next()
-		}, h.record)
+		h.metrics = metrics
+		internal.POST("/matches", h.record)
 		if cfg.Auth != nil {
 			router.GET("/api/me/stats", h.myStats)
 			router.GET("/api/players/:id/stats", h.playerStats)
 		}
 	} else {
-		router.POST("/internal/matches", func(c *gin.Context) {
-			if !servicetoken.CheckRequest(c.Request, cfg.ServiceToken) {
-				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid service token"})
-				return
-			}
+		internal.POST("/matches", func(c *gin.Context) {
 			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "matches_unavailable"})
 		})
 	}
@@ -189,7 +210,7 @@ func NewRouter(health HealthChecker, opts ...RouterOption) *gin.Engine {
 	return router
 }
 
-func corsMiddleware(allowedOrigins []string) gin.HandlerFunc {
+func corsMiddleware(allowedOrigins []string, metrics *apiMetrics) gin.HandlerFunc {
 	allowed := make(map[string]struct{}, len(allowedOrigins))
 	for _, origin := range allowedOrigins {
 		allowed[origin] = struct{}{}
@@ -199,6 +220,10 @@ func corsMiddleware(allowedOrigins []string) gin.HandlerFunc {
 		if origin != "" {
 			c.Header("Vary", "Origin")
 			if _, ok := allowed[origin]; !ok {
+				if metrics != nil {
+					metrics.corsRejected.Add(1)
+				}
+				auditLog(slog.LevelWarn, c, "cors.origin_rejected", "origin", origin)
 				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden origin"})
 				return
 			}

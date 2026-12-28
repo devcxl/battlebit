@@ -4,6 +4,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -13,8 +14,11 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/gin-gonic/gin"
+
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/game"
+	"github.com/devcxl/battlebit/server/internal/logging"
 	"github.com/devcxl/battlebit/server/internal/medical"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
@@ -23,6 +27,7 @@ import (
 )
 
 func main() {
+	logging.Init("game")
 	port := getenv("PORT", "8081")
 	httpAddr := ":" + port
 
@@ -63,6 +68,13 @@ func main() {
 	}
 
 	serviceToken := getenv("SERVICE_TOKEN", servicetoken.DefaultDevToken)
+	production := strings.EqualFold(strings.TrimSpace(os.Getenv("APP_ENV")), "production")
+	if production {
+		gin.SetMode(gin.ReleaseMode)
+		if err := servicetoken.ValidateForProduction(serviceToken); err != nil {
+			log.Fatalf("production config: %v", err)
+		}
+	}
 	matchReportURL := strings.TrimSpace(os.Getenv("MATCH_REPORT_URL"))
 	if matchReportURL == "" {
 		if base := strings.TrimRight(strings.TrimSpace(os.Getenv("API_INTERNAL_URL")), "/"); base != "" {
@@ -94,22 +106,23 @@ func main() {
 		QueueSize:              intEnv("GAME_VOICE_QUEUE_SIZE", 0),
 	}
 	srv, err := game.NewServer(game.Config{
-		Verifier:          verifier,
-		Limits:            limits,
-		HandshakeTimeout:  durationEnv("GAME_HANDSHAKE_TIMEOUT", 5*time.Second),
-		HeartbeatInterval: durationEnv("GAME_HEARTBEAT_INTERVAL", 5*time.Second),
-		IdleTimeout:       durationEnv("GAME_IDLE_TIMEOUT", 30*time.Second),
-		MaxSessions:       intEnv("GAME_MAX_SESSIONS", 256),
-		AllowedOrigins:    splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
-		RoomName:          getenv("GAME_ROOM_NAME", "room-1"),
-		WebTransportPath:  getenv("GAME_WT_PATH", "/webtransport"),
-		MapPath:           os.Getenv("GAME_MAP_PATH"),
-		WeaponsPath:       os.Getenv("GAME_WEAPONS_PATH"),
-		RulesPath:         os.Getenv("GAME_RULES_PATH"),
-		Rules:             rulesCfg,
-		DestructionPath:   os.Getenv("GAME_DESTRUCTION_PATH"),
-		ClassesPath:       os.Getenv("GAME_CLASSES_PATH"),
-		MedicalPath:       os.Getenv("GAME_MEDICAL_PATH"),
+		Verifier:              verifier,
+		Limits:                limits,
+		HandshakeTimeout:      durationEnv("GAME_HANDSHAKE_TIMEOUT", 5*time.Second),
+		HeartbeatInterval:     durationEnv("GAME_HEARTBEAT_INTERVAL", 5*time.Second),
+		IdleTimeout:           durationEnv("GAME_IDLE_TIMEOUT", 30*time.Second),
+		MaxSessions:           intEnv("GAME_MAX_SESSIONS", 256),
+		MaxSessionsPerAccount: intEnv("GAME_MAX_SESSIONS_PER_ACCOUNT", 1),
+		AllowedOrigins:        splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
+		RoomName:              getenv("GAME_ROOM_NAME", "room-1"),
+		WebTransportPath:      getenv("GAME_WT_PATH", "/webtransport"),
+		MapPath:               os.Getenv("GAME_MAP_PATH"),
+		WeaponsPath:           os.Getenv("GAME_WEAPONS_PATH"),
+		RulesPath:             os.Getenv("GAME_RULES_PATH"),
+		Rules:                 rulesCfg,
+		DestructionPath:       os.Getenv("GAME_DESTRUCTION_PATH"),
+		ClassesPath:           os.Getenv("GAME_CLASSES_PATH"),
+		MedicalPath:           os.Getenv("GAME_MEDICAL_PATH"),
 		Medical: medical.Config{
 			BeaconDemo:                 envBool("GAME_MEDICAL_BEACON_DEMO"),
 			VehicleDemo:                envBool("GAME_MEDICAL_VEHICLE_DEMO"),
@@ -144,11 +157,13 @@ func main() {
 
 	wtAddr := getenv("WT_ADDR", ":4433")
 	wtErr := make(chan error, 1)
+	var certSource *game.ReloadingCert
 	if wtAddr != "" && wtAddr != "off" && wtAddr != "disabled" {
-		cert, err := loadTLSCert()
+		tlsConf, src, err := loadTLSConfig()
 		if err != nil {
 			log.Fatalf("load WebTransport TLS cert: %v", err)
 		}
+		certSource = src
 		udpAddr, err := net.ResolveUDPAddr("udp", wtAddr)
 		if err != nil {
 			log.Fatalf("resolve WT_ADDR %q: %v", wtAddr, err)
@@ -157,7 +172,7 @@ func main() {
 		if err != nil {
 			log.Fatalf("listen WebTransport UDP %s: %v", wtAddr, err)
 		}
-		errCh, err := srv.StartWebTransport(conn, &tls.Config{Certificates: []tls.Certificate{cert}})
+		errCh, err := srv.StartWebTransport(conn, tlsConf)
 		if err != nil {
 			log.Fatalf("start WebTransport: %v", err)
 		}
@@ -166,30 +181,51 @@ func main() {
 	}
 
 	sigCh := make(chan os.Signal, 1)
-	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM)
-	select {
-	case sig := <-sigCh:
-		log.Printf("game shutting down on %s", sig)
-	case err := <-wtErr:
-		if err != nil {
-			log.Printf("game WebTransport stopped: %v", err)
+	signal.Notify(sigCh, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
+	for {
+		select {
+		case sig := <-sigCh:
+			if sig == syscall.SIGHUP {
+				if certSource != nil {
+					if err := certSource.Reload(); err != nil {
+						slog.Warn("game certificate reload failed", "event", "gateway.cert_reload_failed", "error", err)
+					} else {
+						slog.Info("game certificate reloaded", "event", "gateway.cert_reloaded")
+					}
+				}
+				continue
+			}
+			log.Printf("game shutting down on %s", sig)
+		case err := <-wtErr:
+			if err != nil {
+				log.Printf("game WebTransport stopped: %v", err)
+			}
 		}
+		break
 	}
 	_ = httpServer.Close()
 	_ = srv.Close()
 }
 
-func loadTLSCert() (tls.Certificate, error) {
+func loadTLSConfig() (*tls.Config, *game.ReloadingCert, error) {
 	certFile := strings.TrimSpace(os.Getenv("WT_CERT_FILE"))
 	keyFile := strings.TrimSpace(os.Getenv("WT_KEY_FILE"))
 	if certFile != "" || keyFile != "" {
 		if certFile == "" || keyFile == "" {
-			return tls.Certificate{}, errors.New("WT_CERT_FILE and WT_KEY_FILE must both be set")
+			return nil, nil, errors.New("WT_CERT_FILE and WT_KEY_FILE must both be set")
 		}
-		return tls.LoadX509KeyPair(certFile, keyFile)
+		reloader := game.NewReloadingCert(certFile, keyFile, durationEnv("WT_CERT_RELOAD_INTERVAL", 30*time.Second))
+		if err := reloader.EnsureLoaded(); err != nil {
+			slog.Warn("game certificate not available yet; will retry on handshake", "event", "gateway.cert_pending", "error", err)
+		}
+		return &tls.Config{GetCertificate: reloader.GetCertificate}, reloader, nil
 	}
 	log.Printf("WT_CERT_FILE/WT_KEY_FILE not set, using self-signed development certificate")
-	return game.GenerateSelfSignedTLSCert()
+	cert, err := game.GenerateSelfSignedTLSCert()
+	if err != nil {
+		return nil, nil, err
+	}
+	return &tls.Config{Certificates: []tls.Certificate{cert}}, nil, nil
 }
 
 func envBool(key string) bool {

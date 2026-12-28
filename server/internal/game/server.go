@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/http/pprof"
@@ -51,6 +52,7 @@ type Server struct {
 	totalAccepted atomic.Uint64
 	totalRejected atomic.Uint64
 	voiceCounters voiceCounters
+	security      securityCounters
 
 	txBytes    atomic.Uint64
 	rxBytes    atomic.Uint64
@@ -122,6 +124,9 @@ func (s *Server) Router() *gin.Engine {
 	internal.GET("/stats", func(c *gin.Context) {
 		c.JSON(http.StatusOK, s.CollectStats())
 	})
+	internal.GET("/metrics", func(c *gin.Context) {
+		c.Data(http.StatusOK, "text/plain; version=0.0.4; charset=utf-8", []byte(s.PrometheusMetrics()))
+	})
 	pprofMux := http.NewServeMux()
 	pprofMux.HandleFunc("/debug/pprof/", pprof.Index)
 	pprofMux.HandleFunc("/debug/pprof/cmdline", pprof.Cmdline)
@@ -139,6 +144,8 @@ func (s *Server) Router() *gin.Engine {
 
 func (s *Server) requireServiceToken(c *gin.Context) {
 	if !servicetoken.CheckRequest(c.Request, s.cfg.ServiceToken) {
+		s.security.serviceTokenDenied.Add(1)
+		slog.Warn("service token rejected", "event", "service_token.rejected", "scope", "game", "path", c.Request.URL.Path, "client_ip", c.ClientIP())
 		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid service token"})
 		return
 	}
@@ -201,6 +208,8 @@ func (s *Server) originAllowed(r *http.Request) bool {
 	}
 	ou, err := url.Parse(origin)
 	if err != nil {
+		s.security.originRejected.Add(1)
+		slog.Warn("origin rejected", "event", "origin.rejected", "scope", "game", "origin", origin)
 		return false
 	}
 	originHost, _, err := net.SplitHostPort(ou.Host)
@@ -211,7 +220,12 @@ func (s *Server) originAllowed(r *http.Request) bool {
 	if err != nil {
 		reqHost = r.Host
 	}
-	return strings.EqualFold(originHost, reqHost)
+	if !strings.EqualFold(originHost, reqHost) {
+		s.security.originRejected.Add(1)
+		slog.Warn("origin rejected", "event", "origin.rejected", "scope", "game", "origin", origin)
+		return false
+	}
+	return true
 }
 
 // StartWebTransport starts serving WebTransport on an existing UDP
@@ -222,7 +236,7 @@ func (s *Server) StartWebTransport(conn net.PacketConn, tlsConf *tls.Config) (<-
 	if conn == nil {
 		return nil, errors.New("webtransport packet conn is required")
 	}
-	if tlsConf == nil || len(tlsConf.Certificates) == 0 {
+	if tlsConf == nil || (len(tlsConf.Certificates) == 0 && tlsConf.GetCertificate == nil) {
 		return nil, errors.New("webtransport TLS certificate is required")
 	}
 

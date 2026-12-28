@@ -104,6 +104,16 @@ go build ./...
 - M4 / T41 验收（Issue #93）：2km 新图 + 256 人房完整内容联调通过——浏览器 E2E 18 spec/26 用例全过（含视口遮挡、占位 AOI、roomId 回写修复），详见 `docs/dev/m4-e2e-checklist.md`；验收总报告 `docs/dev/m4-acceptance-report.md`。256c 2km 压测 120s/60s/30s 稳定无错误，但每 Room CPU/出口带宽预算未达标、30m/24h soak 与三档真机 GPU 帧率未验证（如实标注）；2km 256 实体+破坏压力基准 draw calls 399 / 三角形 575,956 在预算内，后处理/帧率需真机复测（`docs/dev/m4-render-benchmark.json`、`docs/dev/render-benchmark.md` §8）。新图/旧 400m 压测命令：`./scripts/loadtest.sh --clients 256 --preset conquest-256 --out docs/dev/loadtest-reports`、`./scripts/loadtest.sh --profile smoke --preset debug-400m`。
 - 压测与监控（T10）：`server/cmd/loadtest` + `scripts/loadtest.sh` 支持 32 并发 CI smoke、256 并发 30 分钟 / 24h soak、多机分片（同一 `-room` + `-client-offset`）与 Room 内不联网模拟（`-mode room-sim` / `GAME_SIM_BOTS`）；`game` 内建 `/internal/stats`（服务令牌保护，房间/玩家/tick p95/p99/CPU/内存/带宽/AOI 快照/goroutine）与 `/internal/debug/pprof/*`（服务令牌保护）。报告 JSON/Markdown 与预算/内存增长断言见 `docs/dev/loadtest.md`，实测归档见 `docs/dev/loadtest-report.md`、`docs/dev/loadtest-reports/`。
 
+## M5 上线硬化与发布（T42 / Issue #94）
+
+- 安全硬化：gateway 按账号（JWT `sub`）限制并发会话（`GAME_MAX_SESSIONS_PER_ACCOUNT`，默认 1，超限错误码 `TooManySessions=10` 并审计）；生产模式（`APP_ENV=production`）拒绝弱/默认 `SERVICE_TOKEN`、OAuth mock、非安全 cookie/空 CORS；Caddy 统一安全响应头（HSTS/nosniff/X-Frame-Options/Referrer-Policy/Permissions-Policy/COOP/CORP/CSP、移除 Server）并阻断公网 `/internal/*`；结构化 JSON 审计日志（登录失败/限流、OAuth state/code、CORS/Origin、服务令牌、连接拒绝/踢出原因）。
+- 可观测性：受服务令牌保护的 `/internal/metrics`（api/game，Prometheus 文本）、`/internal/stats`（game/api JSON）、`/internal/debug/pprof/*`；Docker json-file 日志轮转 10m×3。
+- 生产部署：`docker-compose.prod.yml` + `caddy/Caddyfile.prod`（Caddy ACME HTTPS 80/443 TCP，game UDP 443/4433 WebTransport，只读共享 Caddy 证书卷并周期/SIGHUP 热重载；不使用 Cloudflare 代理）；`scripts/deploy.sh --prod` 预检/启动/健康与安全头/内部端点校验；`.env.production.example`、`docs/dev/ops/secrets.md`。
+- 备份恢复：`scripts/backup.sh`（mysqldump gzip + SHA-256 + manifest + 600 权限 + 保留策略）与 `scripts/restore.sh`（校验/维护窗口停启服务/核心表校验）；本地真实 Compose 栈删库恢复演练通过（账号/战绩/迁移数据一致）。
+- 发布：`.github/workflows/release.yml` 以 `v{version}` tag 触发，校验根/client `package.json` 版本，跑测试构建，产出客户端/Go 双架构二进制/部署包 + `SHA256SUMS`、推送多架构 ghcr 镜像并创建 GitHub Release；版本 0.3.0。
+- 文档：`docs/dev/security-checklist.md`、`docs/dev/ops-runbook.md`、`docs/dev/ops/secrets.md`、`docs/dev/ops/backup-restore.md`、`docs/dev/ops/soak-plan.md`、`docs/dev/release-checklist.md`、`docs/dev/release-notes.md`、`docs/dev/m5-rehearsals.md`；`scripts/security-check.sh` 已入 CI。
+- M5 本地演练实际通过：强密钥生产模式 Compose 四服务部署、curl 安全头/内部端点、auth/audio/playable 浏览器 E2E（生产单账号并发 1）、备份恢复、发布配置校验与产物本地构建。**未在本机验证**：真实 4C8G 主机、公网 ACME/DNS/443、30 分钟/24 小时 soak（`docs/dev/ops/soak-plan.md` 命令与验收判定；M4 2km 256c 短测显示 CPU/出口带宽超每 Room 预算）、真实 GitHub Release 推送，详见 `docs/dev/m5-rehearsals.md`。
+
 ## Docker Compose 部署
 
 ```bash
@@ -114,7 +124,20 @@ curl -k https://localhost/api/health   # {"mysql":"ok","status":"ok"}
 docker compose down -v
 ```
 
-四服务：`api`、`game`、`mysql`、`caddy`。`api`/`game` HTTP 与 `mysql` 端口仅 Compose 内网可达；对外暴露 Caddy 的 80/443（TCP）与 `game` 的 `4433/udp`（WebTransport，可用 `WT_UDP_PORT` 覆盖宿主机端口）。Caddy 使用 `tls internal` 为本地提供 HTTPS，可用 `curl -k` 或临时信任 Caddy 内部根证书验证。
+四服务：`api`、`game`、`mysql`、`caddy`。`api`/`game` HTTP 与 `mysql` 端口仅 Compose 内网可达；对外暴露 Caddy 的 80/443（TCP）与 `game` 的 `4433/udp`（WebTransport，可用 `WT_UDP_PORT` 覆盖宿主机端口；生产建议 443）。Caddy 本地使用 `tls internal`，可用 `curl -k` 或临时信任 Caddy 内部根证书验证。
+
+生产部署（干净 4C8G 主机、真实域名/ACME、无 Cloudflare 代理）：
+
+```bash
+cp .env.production.example /etc/battlebit/app.env && chmod 600 /etc/battlebit/app.env
+# 填写强随机密钥/域名/邮箱/OAuth 凭据，详见 docs/dev/ops/secrets.md
+./scripts/deploy.sh --prod --env-file /etc/battlebit/app.env --project battlebit
+# 备份/恢复
+./scripts/backup.sh --env-file /etc/battlebit/app.env --project battlebit --compose-file docker-compose.yml --compose-file docker-compose.prod.yml
+./scripts/restore.sh --env-file /etc/battlebit/app.env --project battlebit --file <backup.sql.gz>
+```
+
+运维/可观测/告警/维护窗口/回滚/密钥轮换见 `docs/dev/ops-runbook.md`；安全清单 `docs/dev/security-checklist.md`；备份恢复 `docs/dev/ops/backup-restore.md`；soak 与发布清单 `docs/dev/ops/soak-plan.md`、`docs/dev/release-checklist.md`。
 
 ### 认证集成测试 / E2E
 

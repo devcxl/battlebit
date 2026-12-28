@@ -5,9 +5,110 @@ on:
     tags:
       - 'v*'
 
+permissions:
+  contents: write
+  packages: write
+
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: echo "Define project-specific release steps here (version bump + artifact publish)"
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Validate semantic tag v{version} against package.json
+        run: bash scripts/release-version-check.sh "$GITHUB_REF_NAME"
+
+      - name: Install and verify (client + server)
+        run: |
+          npm ci
+          npm run typecheck
+          npm test -- run
+          npm run build
+          cd server
+          go test ./...
+          go build ./...
+
+      - name: Build release artifacts (client, Go binaries, deploy bundle)
+        run: |
+          set -euo pipefail
+          TAG="$GITHUB_REF_NAME"
+          VERSION="${TAG#v}"
+          mkdir -p artifacts/bin-linux-amd64 artifacts/bin-linux-arm64
+          tar -C client -czf "artifacts/battlebit-client-${VERSION}.tar.gz" dist
+          for arch in amd64 arm64; do
+            out="artifacts/bin-linux-${arch}"
+            (cd server && CGO_ENABLED=0 GOOS=linux GOARCH="$arch" \
+              go build -trimpath -ldflags="-s -w" -o "../${out}/" ./cmd/api ./cmd/game ./cmd/loadtest)
+            tar -C "$out" -czf "artifacts/battlebit-server-linux-${arch}-${VERSION}.tar.gz" .
+          done
+          mkdir -p artifacts/deploy/battlebit
+          cp docker-compose.yml docker-compose.prod.yml Caddyfile artifacts/deploy/battlebit/
+          mkdir -p artifacts/deploy/battlebit/caddy artifacts/deploy/battlebit/scripts
+          cp caddy/Caddyfile.prod caddy/Dockerfile artifacts/deploy/battlebit/caddy/
+          cp scripts/backup.sh scripts/restore.sh scripts/deploy.sh scripts/security-check.sh artifacts/deploy/battlebit/scripts/
+          cp --parents docs/dev/ops-runbook.md docs/dev/ops/*.md docs/dev/release-notes.md docs/dev/security-checklist.md artifacts/deploy/battlebit/ 2>/dev/null || true
+          cp --parents server/Dockerfile artifacts/deploy/battlebit/
+          cp --parents .env.production.example artifacts/deploy/battlebit/
+          tar -C artifacts/deploy -czf "artifacts/battlebit-deploy-${VERSION}.tar.gz" battlebit
+          rm -rf artifacts/deploy artifacts/bin-linux-amd64 artifacts/bin-linux-arm64
+          (cd artifacts && sha256sum -- * > SHA256SUMS)
+          cat artifacts/SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: battlebit-release-${{ github.ref_name }}
+          path: artifacts/*
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push multi-arch images (api, game, caddy)
+        run: |
+          set -euo pipefail
+          TAG="$GITHUB_REF_NAME"
+          VERSION="${TAG#v}"
+          REPO="$(echo "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            -f server/Dockerfile --build-arg CMD=api \
+            -t "ghcr.io/${REPO}-api:${VERSION}" -t "ghcr.io/${REPO}-api:latest" --push .
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            -f server/Dockerfile --build-arg CMD=game \
+            -t "ghcr.io/${REPO}-game:${VERSION}" -t "ghcr.io/${REPO}-game:latest" --push .
+          docker buildx build --platform linux/amd64,linux/arm64 \
+            -f caddy/Dockerfile --build-arg CADDYFILE=caddy/Caddyfile.prod \
+            -t "ghcr.io/${REPO}-caddy:${VERSION}" -t "ghcr.io/${REPO}-caddy:latest" --push .
+
+      - name: Create GitHub Release with deployable artifacts and checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="$GITHUB_REF_NAME"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" artifacts/* --clobber
+          else
+            gh release create "$TAG" artifacts/* \
+              --title "BattleBit ${TAG}" \
+              --notes-file docs/dev/release-notes.md \
+              --generate-notes
+          fi

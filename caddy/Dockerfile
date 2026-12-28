@@ -9,6 +9,7 @@ COPY shared ./shared
 RUN npm run build --workspace client
 
 FROM caddy:2.10-alpine
-COPY Caddyfile /etc/caddy/Caddyfile
+ARG CADDYFILE=Caddyfile
+COPY ${CADDYFILE} /etc/caddy/Caddyfile
 COPY --from=client-build /app/client/dist /srv
 EXPOSE 80 443

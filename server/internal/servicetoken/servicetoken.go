@@ -4,6 +4,8 @@ package servicetoken
 
 import (
 	"crypto/subtle"
+	"errors"
+	"fmt"
 	"net/http"
 	"strings"
 )
@@ -23,6 +25,29 @@ func Normalize(token string) string {
 		return token
 	}
 	return DefaultDevToken
+}
+
+// MinProductionTokenLen is the minimum length accepted for a production
+// service token.
+const MinProductionTokenLen = 32
+
+// ValidateForProduction rejects missing, development-default and short
+// service tokens. Production services call this at startup.
+func ValidateForProduction(token string) error {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return errors.New("SERVICE_TOKEN is required in production")
+	}
+	if token == DefaultDevToken || strings.Contains(strings.ToLower(token), "battlebit-dev") {
+		return errors.New("SERVICE_TOKEN must not use the development default in production")
+	}
+	if len(token) < MinProductionTokenLen {
+		return fmt.Errorf("SERVICE_TOKEN must be at least %d characters in production", MinProductionTokenLen)
+	}
+	if strings.Contains(strings.ToLower(token), "changeme") {
+		return errors.New("SERVICE_TOKEN must not be a placeholder value")
+	}
+	return nil
 }
 
 // Matches reports whether got equals want in constant time.

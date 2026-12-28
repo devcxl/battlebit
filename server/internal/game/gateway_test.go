@@ -59,13 +59,14 @@ func newTestServer(t *testing.T, mutate func(*game.Config)) (*game.Server, *test
 	t.Helper()
 	keys := newTestKeys(t)
 	cfg := game.Config{
-		Verifier:          keys.verifier,
-		Limits:            game.DefaultLimits(),
-		HandshakeTimeout:  500 * time.Millisecond,
-		HeartbeatInterval: time.Second,
-		IdleTimeout:       5 * time.Second,
-		MaxSessions:       16,
-		WriteTimeout:      2 * time.Second,
+		Verifier:              keys.verifier,
+		Limits:                game.DefaultLimits(),
+		HandshakeTimeout:      500 * time.Millisecond,
+		HeartbeatInterval:     time.Second,
+		IdleTimeout:           5 * time.Second,
+		MaxSessions:           16,
+		MaxSessionsPerAccount: 256,
+		WriteTimeout:          2 * time.Second,
 	}
 	if mutate != nil {
 		mutate(&cfg)

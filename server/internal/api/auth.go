@@ -3,7 +3,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
-	"log"
+	"log/slog"
 	"net/http"
 	"strconv"
 	"strings"
@@ -26,6 +26,7 @@ type authHandler struct {
 	svc     *auth.Service
 	limiter *auth.RateLimiter
 	cfg     Config
+	metrics *apiMetrics
 }
 
 func newAuthHandler(svc *auth.Service, cfg Config, limiter *auth.RateLimiter) *authHandler {
@@ -36,7 +37,7 @@ func newAuthHandler(svc *auth.Service, cfg Config, limiter *auth.RateLimiter) *a
 	if limiter == nil {
 		limiter = auth.NewRateLimiter()
 	}
-	return &authHandler{svc: svc, limiter: limiter, cfg: cfg}
+	return &authHandler{svc: svc, limiter: limiter, cfg: cfg, metrics: newAPIMetrics()}
 }
 
 func normalizeRateLimits(c auth.RateLimitConfig) auth.RateLimitConfig {
@@ -73,6 +74,8 @@ func (h *authHandler) register(c *gin.Context) {
 		if !h.allowRate(c, "") {
 			return
 		}
+		h.metrics.authFailures.Add(1)
+		auditLog(slog.LevelWarn, c, "auth.register_rejected", "reason", "invalid_request")
 		writeAuthError(c, auth.ErrInvalidCredentials, http.StatusBadRequest)
 		return
 	}
@@ -93,6 +96,8 @@ func (h *authHandler) register(c *gin.Context) {
 			c.JSON(http.StatusBadRequest, gin.H{"error": "invalid nickname"})
 			return
 		}
+		h.metrics.authFailures.Add(1)
+		auditLog(slog.LevelWarn, c, "auth.register_rejected", "account_hash", accountKey(req.Username), "reason", "registration_failed")
 		writeAuthError(c, err, http.StatusBadRequest)
 		return
 	}
@@ -105,6 +110,8 @@ func (h *authHandler) login(c *gin.Context) {
 		if !h.allowRate(c, "") {
 			return
 		}
+		h.metrics.authFailures.Add(1)
+		auditLog(slog.LevelWarn, c, "auth.login_failed", "reason", "invalid_request")
 		writeAuthError(c, auth.ErrInvalidCredentials, http.StatusUnauthorized)
 		return
 	}
@@ -113,6 +120,8 @@ func (h *authHandler) login(c *gin.Context) {
 	}
 	res, err := h.svc.Login(c.Request.Context(), req.Username, req.Password, c.GetHeader("User-Agent"))
 	if err != nil {
+		h.metrics.authFailures.Add(1)
+		auditLog(slog.LevelWarn, c, "auth.login_failed", "account_hash", accountKey(req.Username), "reason", "invalid_credentials")
 		writeAuthError(c, err, http.StatusUnauthorized)
 		return
 	}
@@ -153,7 +162,7 @@ func (h *authHandler) logout(c *gin.Context) {
 		return
 	}
 	if err := h.svc.Logout(c.Request.Context(), raw); err != nil {
-		log.Printf("logout error: %v", err)
+		slog.Error("logout error", "event", "api.error", "error", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 		return
 	}
@@ -173,7 +182,7 @@ func (h *authHandler) me(c *gin.Context) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "unauthorized"})
 			return
 		}
-		log.Printf("authenticate error: %v", err)
+		slog.Error("authenticate error", "event", "api.error", "error", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 		return
 	}
@@ -183,12 +192,16 @@ func (h *authHandler) me(c *gin.Context) {
 func (h *authHandler) allowRate(c *gin.Context, accountKey string) bool {
 	ipKey := "ip:" + c.ClientIP()
 	if ok, retry := h.limiter.Allow(ipKey, h.cfg.RateLimits.IPBurst, h.cfg.RateLimits.IPRefillPerSec); !ok {
+		h.metrics.authRateLimited.Add(1)
+		auditLog(slog.LevelWarn, c, "auth.rate_limited", "scope", "ip", "retry_after_s", int(retry.Seconds()))
 		writeRateLimited(c, retry)
 		return false
 	}
 	if accountKey != "" {
 		key := "acct:" + accountKey
 		if ok, retry := h.limiter.Allow(key, h.cfg.RateLimits.AcctBurst, h.cfg.RateLimits.AcctRefillPerSec); !ok {
+			h.metrics.authRateLimited.Add(1)
+			auditLog(slog.LevelWarn, c, "auth.rate_limited", "scope", "account", "retry_after_s", int(retry.Seconds()))
 			writeRateLimited(c, retry)
 			return false
 		}
@@ -216,7 +229,7 @@ func writeAuthError(c *gin.Context, err error, fallbackStatus int) {
 	case errors.Is(err, auth.ErrInvalidNickname):
 		c.JSON(http.StatusBadRequest, gin.H{"error": "invalid nickname"})
 	default:
-		log.Printf("auth internal error: %v", err)
+		slog.Error("auth internal error", "event", "api.error", "error", err)
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "internal error"})
 	}
 }

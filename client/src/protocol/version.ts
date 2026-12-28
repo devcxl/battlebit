@@ -50,6 +50,7 @@ export enum ErrorCode {
   ServerFull = 7,
   RoomNotFound = 8,
   InvalidLoadout = 9,
+  TooManySessions = 10,
 }
 
 export class ProtocolError extends Error {

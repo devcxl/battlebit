@@ -8,16 +8,19 @@ import (
 	"strings"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	_ "github.com/go-sql-driver/mysql"
 
 	"github.com/devcxl/battlebit/server/internal/api"
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/db"
+	"github.com/devcxl/battlebit/server/internal/logging"
 	"github.com/devcxl/battlebit/server/internal/matches"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
 func main() {
+	logging.Init("api")
 	port := getenv("PORT", "8080")
 	dsn := os.Getenv("DB_DSN")
 	if dsn == "" {
@@ -59,7 +62,18 @@ func main() {
 		log.Fatalf("init auth service: %v", err)
 	}
 
+	production := strings.EqualFold(strings.TrimSpace(os.Getenv("APP_ENV")), "production")
 	oauthMockEnabled := boolEnv("GITHUB_OAUTH_MOCK", false)
+	if production {
+		gin.SetMode(gin.ReleaseMode)
+		if oauthMockEnabled {
+			log.Fatal("production config: GITHUB_OAUTH_MOCK must be false in production")
+		}
+		if !boolEnv("COOKIE_SECURE", true) {
+			log.Fatal("production config: COOKIE_SECURE must be true in production")
+		}
+	}
+
 	oauthPublicURL := strings.TrimRight(getenv("OAUTH_PUBLIC_URL", "https://localhost"), "/")
 	oauthClientID := os.Getenv("GITHUB_OAUTH_CLIENT_ID")
 	oauthClientSecret := os.Getenv("GITHUB_OAUTH_CLIENT_SECRET")
@@ -108,15 +122,25 @@ func main() {
 		CodeTTL:             durationEnv("OAUTH_CODE_TTL", 60*time.Second),
 	})
 
+	allowedOrigins := splitList(os.Getenv("CORS_ALLOWED_ORIGINS"))
+	serviceToken := getenv("SERVICE_TOKEN", servicetoken.DefaultDevToken)
+	if production {
+		if len(allowedOrigins) == 0 {
+			log.Fatal("production config: CORS_ALLOWED_ORIGINS is required in production")
+		}
+		if err := servicetoken.ValidateForProduction(serviceToken); err != nil {
+			log.Fatalf("production config: %v", err)
+		}
+	}
 	cfg := api.Config{
 		Auth:            service,
 		Matches:         matches.NewService(matches.NewMySQLStore(database), ids),
 		RefreshTTL:      refreshTTL,
 		CookieSecure:    boolEnv("COOKIE_SECURE", true),
-		AllowedOrigins:  splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),
+		AllowedOrigins:  allowedOrigins,
 		OAuthMock:       oauthMock,
 		ServersGameURL:  getenv("GAME_INTERNAL_URL", "http://game:8081"),
-		ServiceToken:    getenv("SERVICE_TOKEN", servicetoken.DefaultDevToken),
+		ServiceToken:    serviceToken,
 		ServersCacheTTL: durationEnv("SERVERS_CACHE_TTL", 1500*time.Millisecond),
 		RateLimits: auth.RateLimitConfig{
 			IPBurst:          floatEnv("AUTH_RATE_IP_BURST", 100),

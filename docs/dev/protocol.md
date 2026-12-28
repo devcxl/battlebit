@@ -56,8 +56,9 @@
 | 7 | `ServerFull` | 并发会话已满（网关层，`HandshakeAck` 拒绝） |
 | 8 | `RoomNotFound` | 请求的官方房间 id 不存在或已回收（网关层，`HandshakeAck` 拒绝） |
 | 9 | `InvalidLoadout` | T17/T18：握手配装非法（兵种/武器池/槽位/装备/护甲/附件校验失败） |
+| 10 | `TooManySessions` | T42：同账号并发会话超过 `GAME_MAX_SESSIONS_PER_ACCOUNT`（默认 1，`HandshakeAck` 拒绝，审计记录） |
 
-3–9 为同版本追加的错误码，不改变既有消息布局与 golden 向量。
+3–10 为同版本追加的错误码，不改变既有消息布局与 golden 向量。
 
 - 双端入口：Go `NegotiateHandshake(req, serverTimeMs) (HandshakeAck, error)`；TS `negotiateHandshake(req, serverTimeMs) -> { ack, error }`。拒绝时仍返回可编码发送的 `HandshakeAck`，同时给出 `ProtocolError{code, message}`（TS 为 `ProtocolError` 继承 `Error`，`code` 字段为 `ErrorCode`）。传输层收到该应答后应发送并关闭连接。
 

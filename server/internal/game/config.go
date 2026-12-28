@@ -91,6 +91,10 @@ type Config struct {
 	// MaxSessions is the maximum number of concurrent authenticated sessions.
 	// Default 256.
 	MaxSessions int
+	// MaxSessionsPerAccount caps concurrent active sessions per JWT subject
+	// (account id). Excess handshakes are rejected with ErrorTooManySessions
+	// and audited. Default 1.
+	MaxSessionsPerAccount int
 	// AllowedOrigins lists extra browser Origins accepted for WS/WebTransport.
 	// Same-host origins are always accepted.
 	AllowedOrigins []string
@@ -186,6 +190,9 @@ func (c Config) normalize() (Config, error) {
 	}
 	if c.MaxSessions <= 0 {
 		c.MaxSessions = 256
+	}
+	if c.MaxSessionsPerAccount <= 0 {
+		c.MaxSessionsPerAccount = 1
 	}
 	if c.RoomName == "" {
 		c.RoomName = "room-1"

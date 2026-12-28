@@ -5,6 +5,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
+ORIGINAL_ARGS=("$@")
 
 PROFILE=""
 MODE="headless"
@@ -128,6 +129,20 @@ mkdir -p "$OUT_DIR"
 STAMP="$(date -u +%Y%m%dT%H%M%SZ)"
 REPORT_JSON="$OUT_DIR/loadtest-${MODE}-${CLIENTS}c-${STAMP}.json"
 REPORT_MD="$OUT_DIR/loadtest-${MODE}-${CLIENTS}c-${STAMP}.md"
+META_FILE="$OUT_DIR/loadtest-${MODE}-${CLIENTS}c-${STAMP}.meta.txt"
+{
+  echo "started_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "mode=$MODE transport=$TRANSPORT clients=$CLIENTS duration=$DURATION ramp=$RAMP input_hz=$INPUT_HZ preset=$PRESET room=$ROOM"
+  echo "profile=${PROFILE:-custom} sim_bots=$SIM_BOTS client_offset=$CLIENT_OFFSET sample_interval=$SAMPLE_INTERVAL asserts=$ASSERTS"
+  echo "repo_commit=$(git rev-parse HEAD 2>/dev/null || echo unknown)"
+  echo "host_kernel=$(uname -srmo 2>/dev/null || uname -a)"
+  echo "host_cpus=$(nproc 2>/dev/null || echo unknown)"
+  echo "host_mem_mb=$(awk '/MemTotal/ {printf "%d", $2/1024}' /proc/meminfo 2>/dev/null || echo unknown)"
+  echo "budget max_cpu_cores=$MAX_CPU_CORES max_memory_mb=$MAX_MEMORY_MB max_egress_mbps=$MAX_EGRESS_MBPS max_memory_growth_mb=$MAX_MEMORY_GROWTH_MB"
+  printf 'command=scripts/loadtest.sh'
+  for a in "${ORIGINAL_ARGS[@]}"; do printf ' %q' "$a"; done
+  printf '\n'
+} > "$META_FILE"
 COMMON_FLAGS=(
   -duration "$DURATION"
   -report-json "$REPORT_JSON"
@@ -159,9 +174,13 @@ echo "building loadtest/game binaries..." >&2
 
 if [[ "$MODE" == "room-sim" ]]; then
   echo "running room-sim bots=$SIM_BOTS duration=$DURATION" >&2
+  set +e
   "$TMP/loadtest" -mode room-sim -sim-bots "$SIM_BOTS" -preset "$PRESET" "${COMMON_FLAGS[@]}" "${EXTRA[@]}"
-  echo "reports: $REPORT_JSON $REPORT_MD" >&2
-  exit $?
+  RC=$?
+  set -e
+  { echo "ended_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"; echo "exit_code=$RC"; } >> "$META_FILE"
+  echo "reports: $REPORT_JSON $REPORT_MD (meta: $META_FILE)" >&2
+  exit "$RC"
 fi
 
 if [[ -z "$TARGET" ]]; then
@@ -255,5 +274,9 @@ set +e
   "${EXTRA[@]}"
 RC=$?
 set -e
-echo "reports: $REPORT_JSON $REPORT_MD" >&2
+{
+  echo "ended_at_utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  echo "exit_code=$RC"
+} >> "$META_FILE"
+echo "reports: $REPORT_JSON $REPORT_MD (meta: $META_FILE)" >&2
 exit "$RC"
