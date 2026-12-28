@@ -41,6 +41,9 @@
 | `roomId` | 6 | string | 已分配的房间 id（排队时为空） |
 | `queued` | 7 | bool | 已通过认证但房间满员，进入等待队列 |
 | `queuePosition` | 8 | uint32 | 排队位置（1 起，`queued=true` 时有效） |
+| `mapId` | 9 | string | 服务端权威房间地图 id（`saltline-2km` / `training-400m`）；同版本追加字段，排队时也返回房间池模板地图，拒绝时为空 |
+
+客户端会话（`GameSession`）以 `HandshakeAck.mapId` 作为碰撞/预测的唯一权威来源：按 id 加载 `shared/maps/<mapId>/baked/collision.json` 并重建 `MovementPredictor`，首帧 `AuthorityState` 之前到达的帧会先缓冲到碰撞包就绪，避免 2km 房间被 400m 边界夹住。页面 `?map=` 仅用于未加入房间时的展示/预选；加入房间后以握手返回的房间地图为准重新挂载渲染，离开房间后回到 URL 预选地图。旧 `training-400m` 仍作为 ≤32 人调试房可选可用。
 
 - 错误码（`ErrorCode`）：
 

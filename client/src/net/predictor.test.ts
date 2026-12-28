@@ -165,6 +165,18 @@ describe('MovementPredictor', () => {
     expect(disp.pos.z).toBeCloseTo(pred.pos.z, 5);
   });
 
+  it('does not count wire-quantization-sized jitter as desync corrections', () => {
+    const world = makeWorld();
+    const predictor = new MovementPredictor(world);
+    const spawn = createSpawnState({ x: 0, y: 0, z: 0 });
+    predictor.applyAuthority(makeAuthority(spawn, 1, 0));
+    const near = createSpawnState({ x: 0.01, y: 0, z: 0 });
+    const result = predictor.applyAuthority(makeAuthority(near, 2, 0));
+    expect(result?.correction).toBeCloseTo(0.01, 5);
+    expect(predictor.correctionCount).toBe(0);
+    expect(predictor.lastCorrection).toBe(0);
+  });
+
   it('snaps instantly for large desyncs beyond the threshold', () => {
     const world = makeWorld();
     const predictor = new MovementPredictor(world, { snapThreshold: 2 });

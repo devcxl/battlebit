@@ -66,11 +66,12 @@ export function ServersPanel() {
     };
   }, [load]);
 
-  const handleJoin = async (server: ServerInfo) => {
+  const handleJoin = async (serverId: string) => {
     gatewayRef.current?.close();
     const gateway = new GatewayClient();
     gatewayRef.current = gateway;
-    setJoin({ status: 'connecting', roomId: server.id });
+    const requestedRoom = serverId || '快速加入';
+    setJoin({ status: 'connecting', roomId: requestedRoom });
     try {
       let token = getAccessToken();
       if (!token) {
@@ -83,7 +84,7 @@ export function ServersPanel() {
       const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const url = `${proto}//${window.location.host}/ws`;
       const loadout = loadSavedLoadout() ?? defaultLoadoutForClass('assault');
-      const ack = await gateway.connect(url, token, server.id, {
+      const ack = await gateway.connect(url, token, serverId, {
         onJoined: (roomId) => {
           if (mountedRef.current && gatewayRef.current === gateway) {
             setJoin({ status: 'joined', roomId });
@@ -91,7 +92,7 @@ export function ServersPanel() {
         },
         onQueued: (position) => {
           if (mountedRef.current && gatewayRef.current === gateway) {
-            setJoin({ status: 'queued', roomId: server.id, position });
+            setJoin({ status: 'queued', roomId: requestedRoom, position });
           }
         },
         onError: (message) => {
@@ -107,7 +108,7 @@ export function ServersPanel() {
         },
       }, loadout);
       if (!ack.queued) {
-        setJoin({ status: 'joined', roomId: ack.roomId || server.id });
+        setJoin({ status: 'joined', roomId: ack.roomId || serverId });
       }
       void load(false);
     } catch (err) {
@@ -194,17 +195,7 @@ export function ServersPanel() {
             type="button"
             className="btn small"
             data-testid="join-auto"
-            onClick={() =>
-              void handleJoin({
-                id: '',
-                map: 'training-400m',
-                mode: 'conquest',
-                players: 0,
-                maxPlayers: 0,
-                status: 'empty',
-                queue: 0,
-              })
-            }
+            onClick={() => void handleJoin('')}
           >
             快速加入
           </button>
@@ -232,7 +223,7 @@ export function ServersPanel() {
                 type="button"
                 className="btn small"
                 data-testid={`join-${server.id}`}
-                onClick={() => void handleJoin(server)}
+                onClick={() => void handleJoin(server.id)}
                 disabled={
                   join.status === 'connecting' ||
                   ((join.status === 'joined' || join.status === 'queued') && join.roomId === server.id)

@@ -241,3 +241,37 @@ describe('SquadHud', () => {
     expect(model?.maxMembers).toBe(8);
   });
 });
+
+describe('SquadHud 2km map sync', () => {
+  it('does not show a self distance of 500m when local and server positions agree', () => {
+    const model = buildSquadModel(
+      debug({
+        displayedPos: { x: -699.95, y: 2.45, z: -89.67 },
+        authoritativePos: { x: -699.95, y: 2.45, z: -89.67 },
+        squad: squadState({
+          squadId: 'blue-1',
+          leaderId: 1,
+          members: [
+            {
+              playerId: 1,
+              team: 1,
+              leader: true,
+              alive: true,
+              downed: false,
+              health: 100,
+              posX: -699.95,
+              posY: 2.45,
+              posZ: -89.67,
+              yaw: 0,
+              classId: 'assault',
+            },
+          ],
+        }),
+      }),
+    );
+    expect(model?.members[0].isSelf).toBe(true);
+    expect(model?.members[0].distanceMeters).toBeLessThan(1);
+    expect(model?.members[0].distanceText).toBe('0m');
+    expect(model?.members[0].distanceText).not.toBe('500m');
+  });
+});

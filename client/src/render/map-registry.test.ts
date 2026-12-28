@@ -9,7 +9,7 @@ import {
 
 describe('map registry', () => {
   it('lists the legacy 400m debug map and the 2km official map', () => {
-    expect(DEFAULT_MAP_ID).toBe('training-400m');
+    expect(DEFAULT_MAP_ID).toBe('saltline-2km');
     expect(AVAILABLE_MAPS.map((m) => m.id)).toEqual(['training-400m', 'saltline-2km']);
     const legacy = getMapDefinition('training-400m')!;
     expect(legacy.official).toBe(false);
@@ -22,22 +22,23 @@ describe('map registry', () => {
 
   it('parses ?map and ?debug query parameters', () => {
     expect(parseWorldQuery('')).toEqual({
-      mapId: 'training-400m',
+      mapId: 'saltline-2km',
       debug: false,
       requestedMapId: null,
     });
-    expect(parseWorldQuery('?map=saltline-2km&debug=1')).toEqual({
-      mapId: 'saltline-2km',
+    expect(parseWorldQuery('?map=training-400m&debug=1')).toEqual({
+      mapId: 'training-400m',
       debug: true,
-      requestedMapId: 'saltline-2km',
+      requestedMapId: 'training-400m',
     });
     expect(parseWorldQuery('?map=unknown&debug=true')).toEqual({
-      mapId: 'training-400m',
+      mapId: 'saltline-2km',
       debug: true,
       requestedMapId: 'unknown',
     });
-    expect(buildWorldHref('training-400m', false)).toBe('/');
-    expect(buildWorldHref('saltline-2km', true)).toBe('/?map=saltline-2km&debug=1');
+    expect(buildWorldHref('saltline-2km', false)).toBe('/');
+    expect(buildWorldHref('training-400m', false)).toBe('/?map=training-400m');
+    expect(buildWorldHref('saltline-2km', true)).toBe('/?debug=1');
   });
 
   it('rejects unknown map ids with a readable error', async () => {

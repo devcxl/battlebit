@@ -131,8 +131,8 @@ func TestConquest256RoomConfigUsesSaltlineMap(t *testing.T) {
 		t.Fatalf("dial: %v", err)
 	}
 	defer c.Close()
-	if c.Ack().RoomID != "room-1" || c.Ack().Queued {
-		t.Fatalf("ack = %+v, want assigned room-1", c.Ack())
+	if c.Ack().RoomID != "room-1" || c.Ack().Queued || c.Ack().MapID != "saltline-2km" {
+		t.Fatalf("ack = %+v, want assigned room-1 on saltline-2km", c.Ack())
 	}
 	expectPlayerJoined(t, c)
 	waitFor(t, time.Second, func() bool {
@@ -176,8 +176,8 @@ func TestOfficialRoomListAndJoinSpecificRoom(t *testing.T) {
 		t.Fatalf("dial: %v", err)
 	}
 	defer c.Close()
-	if c.Ack().RoomID != "room-1" || c.Ack().Queued {
-		t.Fatalf("ack = %+v, want assigned room-1", c.Ack())
+	if c.Ack().RoomID != "room-1" || c.Ack().Queued || c.Ack().MapID != "training-400m" {
+		t.Fatalf("ack = %+v, want assigned room-1 on training-400m", c.Ack())
 	}
 	expectPlayerJoined(t, c)
 	waitFor(t, time.Second, func() bool {

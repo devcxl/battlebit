@@ -181,7 +181,8 @@
         "serverTimeMs": 1704067200000,
         "roomId": "",
         "queued": false,
-        "queuePosition": 0
+        "queuePosition": 0,
+        "mapId": ""
       },
       "encodedHex": "020801180122026f6b2880e8c792cc31"
     },
@@ -196,9 +197,26 @@
         "serverTimeMs": 1704067200000,
         "roomId": "room-1",
         "queued": false,
-        "queuePosition": 0
+        "queuePosition": 0,
+        "mapId": ""
       },
       "encodedHex": "020801180122026f6b2880e8c792cc313206726f6f6d2d31"
+    },
+    {
+      "name": "handshake_ack_join_room_map",
+      "kind": "handshake_ack",
+      "value": {
+        "accepted": true,
+        "errorCode": 0,
+        "protocolVersion": 1,
+        "message": "ok",
+        "serverTimeMs": 1704067200000,
+        "roomId": "room-1",
+        "queued": false,
+        "queuePosition": 0,
+        "mapId": "saltline-2km"
+      },
+      "encodedHex": "020801180122026f6b2880e8c792cc313206726f6f6d2d314a0c73616c746c696e652d326b6d"
     },
     {
       "name": "handshake_ack_queued",
@@ -211,7 +229,8 @@
         "serverTimeMs": 1704067200000,
         "roomId": "",
         "queued": true,
-        "queuePosition": 3
+        "queuePosition": 3,
+        "mapId": ""
       },
       "encodedHex": "020801180122067175657565642880e8c792cc3138014003"
     },
@@ -226,7 +245,8 @@
         "serverTimeMs": 1704067200000,
         "roomId": "",
         "queued": false,
-        "queuePosition": 0
+        "queuePosition": 0,
+        "mapId": ""
       },
       "encodedHex": "0210011801222c70726f746f636f6c2076657273696f6e206d69736d617463683a20636c69656e743d32207365727665723d312880e8c792cc31"
     },

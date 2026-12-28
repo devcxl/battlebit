@@ -36,6 +36,8 @@ export interface HandshakeAck {
   roomId: string;
   queued: boolean;
   queuePosition: number;
+  /** 服务端权威房间地图 id（追加字段，排队/拒绝时为空）。 */
+  mapId?: string;
 }
 
 export interface ErrorMessage {
@@ -246,6 +248,7 @@ export function encodeHandshakeAck(a: HandshakeAck): Uint8Array {
   w.string(6, a.roomId ?? '');
   w.bool(7, a.queued ?? false);
   w.uint32(8, a.queuePosition ?? 0);
+  w.string(9, a.mapId ?? '');
   return frame(MessageType.HandshakeAck, w.finish());
 }
 
@@ -260,6 +263,7 @@ export function decodeHandshakeAck(data: Uint8Array): HandshakeAck {
     roomId: '',
     queued: false,
     queuePosition: 0,
+    mapId: '',
   };
   const r = new ProtoReader(payload);
   while (!r.done) {
@@ -296,6 +300,10 @@ export function decodeHandshakeAck(data: Uint8Array): HandshakeAck {
       case 8:
         expectWire(field, wire, WIRE_VARINT);
         out.queuePosition = r.readVarint();
+        break;
+      case 9:
+        expectWire(field, wire, WIRE_BYTES);
+        out.mapId = r.readString();
         break;
       default:
         r.skip(wire);
@@ -456,6 +464,7 @@ export function negotiateHandshake(
       roomId: '',
       queued: false,
       queuePosition: 0,
+      mapId: '',
     };
     return { ack, error: new ProtocolError(ErrorCode.ProtocolVersionMismatch, message) };
   }
@@ -470,6 +479,7 @@ export function negotiateHandshake(
       roomId: '',
       queued: false,
       queuePosition: 0,
+      mapId: '',
     };
     return { ack, error: new ProtocolError(ErrorCode.AuthenticationFailed, message) };
   }
@@ -482,6 +492,7 @@ export function negotiateHandshake(
     roomId: '',
     queued: false,
     queuePosition: 0,
+    mapId: '',
   };
   return { ack, error: null };
 }

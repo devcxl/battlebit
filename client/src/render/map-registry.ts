@@ -22,7 +22,8 @@ export interface MapDefinition {
   loadSourceOrder?: () => Promise<MapSourceOrder>;
 }
 
-export const DEFAULT_MAP_ID = 'training-400m';
+/** 无 ?map 时的默认渲染地图：与官方房间模板（saltline-2km）一致。 */
+export const DEFAULT_MAP_ID = 'saltline-2km';
 
 export const AVAILABLE_MAPS: MapDefinition[] = [
   {

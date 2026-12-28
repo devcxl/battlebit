@@ -28,9 +28,11 @@ function fmt(v: number | undefined | null): string {
 export function NetPanel({
   authenticated,
   onSessionChange,
+  onSessionMapChange,
 }: {
   authenticated: boolean;
   onSessionChange?: (session: GameSession | null) => void;
+  onSessionMapChange?: (mapId: string) => void;
 }) {
   const sessionRef = useRef<GameSession | null>(null);
   const [session, setSession] = useState<GameSession | null>(null);
@@ -40,9 +42,13 @@ export function NetPanel({
   const [hudVisible, setHudVisible] = useState(true);
   const voiceUnsubRef = useRef<(() => void) | null>(null);
   const onSessionChangeRef = useRef(onSessionChange);
+  const onSessionMapChangeRef = useRef(onSessionMapChange);
   useEffect(() => {
     onSessionChangeRef.current = onSessionChange;
   }, [onSessionChange]);
+  useEffect(() => {
+    onSessionMapChangeRef.current = onSessionMapChange;
+  }, [onSessionMapChange]);
 
   const debug = useThrottledSessionDebug(session, Boolean(session));
 
@@ -91,6 +97,8 @@ export function NetPanel({
     voiceUnsubRef.current = nextSession.onPlayerIdChange((id) => setLocalVoicePlayerId(id));
     try {
       await nextSession.connect();
+      const mapId = nextSession.getRoomMapId();
+      if (mapId) onSessionMapChangeRef.current?.(mapId);
       const id = nextSession.getPlayerId();
       if (id > 0) setLocalVoicePlayerId(id);
       setJoined(true);
@@ -263,6 +271,8 @@ export function NetPanel({
             <dd data-testid="net-tick">
               {debug?.roomId || '—'} · #{debug?.playerId ?? 0} · tick {debug?.serverTick ?? 0}
             </dd>
+            <dt>地图</dt>
+            <dd data-testid="net-map">{debug?.mapId || '—'}</dd>
             <dt>本地预测位置</dt>
             <dd data-testid="net-local-pos">
               {pos ? `${fmt(pos.x)}, ${fmt(pos.y)}, ${fmt(pos.z)}` : '—'}
