@@ -474,6 +474,13 @@ func (p *RoomPool) queueCountForRoomLocked(roomID string) int {
 	return count
 }
 
+// MapID returns the authoritative map id shared by every room in this pool.
+func (p *RoomPool) MapID() string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.cfg.Template.Map
+}
+
 // Rooms returns a snapshot of all active rooms sorted by id.
 func (p *RoomPool) Rooms() []roomStats {
 	p.mu.Lock()

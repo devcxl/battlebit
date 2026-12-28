@@ -225,6 +225,7 @@ describe('room join handshake extensions', () => {
       roomId: '',
       queued: true,
       queuePosition: 3,
+      mapId: '',
     };
     expect(decodeHandshakeAck(encodeHandshakeAck(ack))).toEqual(ack);
     expect(EventKind.RoomAssigned).toBe(13);

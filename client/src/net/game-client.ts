@@ -104,7 +104,7 @@ import {
 import { resolveServerEffectiveWeapon } from '../combat/effective-stats';
 import type { PlayerLoadout } from '../classes/loadout';
 import type { CollisionWorld, Vec3 } from './collision';
-import { loadDefaultCollisionWorld } from './default-world';
+import { loadCollisionWorldForMap, loadDefaultCollisionWorld } from './default-world';
 import { FIXED_DT, type MoveConfig, type PlayerMoveState } from './movement';
 import { MovementPredictor } from './predictor';
 import { EventFeed, type FeedEntry } from './event-feed';
@@ -152,6 +152,8 @@ export interface GameSessionDebug {
   feed: FeedEntry[];
   audio?: SoundEventRouterDebug;
   roomId: string;
+  /** 当前会话加载的地图/碰撞 id（旧服务端无 mapId 时回退本地默认图）。 */
+  mapId?: string;
   vehicles?: VehiclesState | null;
   localVehicle?: LocalVehicleSummary | null;
   nearVehicle?: NearVehicleSummary | null;
@@ -235,8 +237,8 @@ export function defaultGameUrl(): string {
  * reconciliation, plus snapshot/event decoding for debug/rendering.
  */
 export class GameSession {
-  readonly world: CollisionWorld;
-  readonly predictor: MovementPredictor;
+  world: CollisionWorld;
+  predictor: MovementPredictor;
   readonly combat: CombatEffects;
   readonly feed = new EventFeed(8);
   readonly audioRouter: SoundEventRouter;
@@ -245,6 +247,8 @@ export class GameSession {
   private readonly token: string;
   private readonly clientVersion: string;
   private roomId: string;
+  private roomMapId = '';
+  private deferredFrames: Uint8Array[] | null = null;
   private readonly attachKeyboardEnabled: boolean;
   private ws: WebSocket | null = null;
   private status: GameSessionStatus = 'idle';
@@ -374,6 +378,16 @@ export class GameSession {
       return this.loadoutState.primary;
     }
     return null;
+  }
+
+  /** Authoritative room map id reported by the gateway handshake. */
+  getRoomMapId(): string {
+    return this.roomMapId || this.world.package.mapId || '';
+  }
+
+  /** Loaded collision/render map id for this session. */
+  getMapId(): string {
+    return this.world.package.mapId ?? this.getRoomMapId();
   }
 
   /** Local authoritative player id once known (0 before first authority state). */
@@ -512,6 +526,11 @@ export class GameSession {
         } else if (ArrayBuffer.isView(event.data)) {
           data = new Uint8Array(event.data.buffer, event.data.byteOffset, event.data.byteLength);
         } else {
+          return;
+        }
+        if (this.deferredFrames !== null && data.length > 0) {
+          // Buffer frames while the authoritative map collision package loads.
+          this.deferredFrames.push(data.slice());
           return;
         }
         try {
@@ -1145,6 +1164,7 @@ export class GameSession {
       feed: this.feed.getEntries(),
       audio: this.audioRouter.getDebugState(),
       roomId: this.roomId,
+      mapId: this.getMapId(),
       vehicles: this.vehiclesState,
       localVehicle: summarizeLocalVehicle(this.vehiclesState, this.predictor.playerId),
       nearVehicle: findNearVehicle(
@@ -1166,6 +1186,42 @@ export class GameSession {
     };
   }
 
+  private async finishHandshake(mapId: string): Promise<void> {
+    try {
+      if (mapId && mapId !== this.world.package.mapId) {
+        const world = await loadCollisionWorldForMap(mapId);
+        const config = this.predictor.config;
+        this.world = world;
+        this.predictor = new MovementPredictor(world, { config });
+      }
+    } catch (err) {
+      this.deferredFrames = null;
+      this.fail(err instanceof Error ? err.message : String(err));
+      return;
+    }
+    if (this.status !== 'connecting') {
+      this.deferredFrames = null;
+      return;
+    }
+    this.status = 'connected';
+    this.error = null;
+    const buffered = this.deferredFrames ?? [];
+    this.deferredFrames = null;
+    for (const frame of buffered) {
+      this.handleFrame(frame);
+      if (this.status !== 'connected') return;
+    }
+    if (this.attachKeyboardEnabled) this.attachKeyboard();
+    this.installDebugWindow();
+    this.startLoop();
+    if (this.connectResolve) {
+      const resolve = this.connectResolve;
+      this.connectResolve = null;
+      this.connectReject = null;
+      resolve();
+    }
+  }
+
   private handleFrame(data: Uint8Array): void {
     if (data.length === 0) {
       // Server heartbeat: respond with an empty pong frame.
@@ -1181,18 +1237,13 @@ export class GameSession {
           this.fail(`handshake rejected: ${ack.errorCode} ${ack.message}`);
           return;
         }
-        this.status = 'connected';
-        this.error = null;
         if (ack.roomId) this.roomId = ack.roomId;
-        if (this.attachKeyboardEnabled) this.attachKeyboard();
-        this.installDebugWindow();
-        this.startLoop();
-        if (this.connectResolve) {
-          const resolve = this.connectResolve;
-          this.connectResolve = null;
-          this.connectReject = null;
-          resolve();
-        }
+        const mapId = ack.mapId ?? '';
+        if (mapId) this.roomMapId = mapId;
+        // Hold subsequent frames until the room map's collision world is ready
+        // so the first AuthorityState/Snapshot is reconciled against it.
+        this.deferredFrames = [];
+        void this.finishHandshake(mapId);
         break;
       }
       case MessageType.AuthorityState: {

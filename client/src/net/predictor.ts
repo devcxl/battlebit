@@ -20,6 +20,12 @@ export interface PredictorOptions {
   snapThreshold?: number;
 }
 
+/**
+ * Corrections below this magnitude are wire-position quantization noise
+ * (position quantum is 1/64 m) and are not counted as desync corrections.
+ */
+const CORRECTION_COUNT_EPSILON = 0.05;
+
 export interface PendingInput {
   seq: number;
   input: ClientInput;
@@ -146,7 +152,7 @@ export class MovementPredictor {
     };
     const mag = Math.hypot(err.x, err.y, err.z);
     this.offset = mag > this.snapThreshold ? { x: 0, y: 0, z: 0 } : err;
-    if (mag > 1e-5) {
+    if (mag > CORRECTION_COUNT_EPSILON) {
       this.correctionCount += 1;
       this.lastCorrection = mag;
     }

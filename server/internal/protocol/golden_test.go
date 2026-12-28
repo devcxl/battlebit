@@ -138,6 +138,11 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		Accepted: true, ErrorCode: ErrorOK, ProtocolVersion: 1,
 		Message: "ok", ServerTimeMs: 1704067200000, RoomID: "room-1",
 	}
+	ackJoinMap := HandshakeAck{
+		Accepted: true, ErrorCode: ErrorOK, ProtocolVersion: 1,
+		Message: "ok", ServerTimeMs: 1704067200000, RoomID: "room-1",
+		MapID: "saltline-2km",
+	}
 	ackQueued := HandshakeAck{
 		Accepted: true, ErrorCode: ErrorOK, ProtocolVersion: 1,
 		Message: "queued", ServerTimeMs: 1704067200000,
@@ -614,6 +619,7 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "event_player_loadout_changed", Kind: "event", Value: mustRaw(t, eventLoadout), EncodedHex: hex.EncodeToString(EncodeEvent(eventLoadout))},
 		{Name: "handshake_ack_ok", Kind: "handshake_ack", Value: mustRaw(t, ackOK), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackOK))},
 		{Name: "handshake_ack_join_room", Kind: "handshake_ack", Value: mustRaw(t, ackJoin), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackJoin))},
+		{Name: "handshake_ack_join_room_map", Kind: "handshake_ack", Value: mustRaw(t, ackJoinMap), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackJoinMap))},
 		{Name: "handshake_ack_queued", Kind: "handshake_ack", Value: mustRaw(t, ackQueued), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackQueued))},
 		{Name: "handshake_ack_version_mismatch", Kind: "handshake_ack", Value: mustRaw(t, ackMismatch), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackMismatch))},
 		{Name: "error_message", Kind: "error", Value: mustRaw(t, errMsg), EncodedHex: hex.EncodeToString(EncodeErrorMessage(errMsg))},

@@ -609,7 +609,7 @@ func (s *Server) acceptHandshake(tr transport, firstFrame []byte) (*Session, boo
 		ClassID: req.ClassID, Primary: req.Primary, Secondary: req.Secondary,
 		Gadget: req.Gadget, Armor: req.Armor, Attachments: req.Attachments,
 	}
-	sess, roomID, queued, queuePos, rejectCode, rejectMsg := s.reserveSession(tr, claims, req.RoomID, loadout)
+	sess, roomID, mapID, queued, queuePos, rejectCode, rejectMsg := s.reserveSession(tr, claims, req.RoomID, loadout)
 	if sess == nil {
 		if rejectMsg == "" {
 			rejectMsg = "server full"
@@ -644,6 +644,7 @@ func (s *Server) acceptHandshake(tr transport, firstFrame []byte) (*Session, boo
 		RoomID:          roomID,
 		Queued:          queued,
 		QueuePosition:   queuePos,
+		MapID:           mapID,
 	}
 	writeAck(accepted)
 	return sess, true
@@ -651,13 +652,13 @@ func (s *Server) acceptHandshake(tr transport, firstFrame []byte) (*Session, boo
 
 // reserveSession adds the session to the active set and assigns it to a room
 // (or the queue) before the ack is sent so capacity is enforced strictly.
-func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom string, loadout classes.Loadout) (*Session, string, bool, uint32, protocol.ErrorCode, string) {
+func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom string, loadout classes.Loadout) (*Session, string, string, bool, uint32, protocol.ErrorCode, string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || len(s.sessions) >= s.cfg.MaxSessions {
 		s.security.serverFull.Add(1)
 		s.auditReject("server_full", "user_id", claims.Subject)
-		return nil, "", false, 0, protocol.ErrorServerFull, ""
+		return nil, "", "", false, 0, protocol.ErrorServerFull, ""
 	}
 	if s.cfg.MaxSessionsPerAccount > 0 {
 		active := 0
@@ -670,7 +671,7 @@ func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom
 			s.security.accountLimit.Add(1)
 			s.auditReject("account_session_limit", "user_id", claims.Subject,
 				"active", active, "limit", s.cfg.MaxSessionsPerAccount)
-			return nil, "", false, 0, protocol.ErrorTooManySessions, "too many concurrent sessions for account"
+			return nil, "", "", false, 0, protocol.ErrorTooManySessions, "too many concurrent sessions for account"
 		}
 	}
 	sess := newSession(context.Background(), s, tr, claims)
@@ -678,14 +679,14 @@ func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom
 	roomID, queued, queuePos, err := s.pool.assign(sess, requestedRoom)
 	if err != nil {
 		if errors.Is(err, ErrRoomNotFound) {
-			return nil, "", false, 0, protocol.ErrorRoomNotFound, ""
+			return nil, "", "", false, 0, protocol.ErrorRoomNotFound, ""
 		}
 		var verr *classes.ValidationError
 		if errors.As(err, &verr) {
-			return nil, "", false, 0, protocol.ErrorInvalidLoadout, "invalid loadout: " + verr.Error()
+			return nil, "", "", false, 0, protocol.ErrorInvalidLoadout, "invalid loadout: " + verr.Error()
 		}
 		slog.Error("gateway room assign failed", "event", "gateway.assign_failed", "error", err)
-		return nil, "", false, 0, protocol.ErrorServerFull, ""
+		return nil, "", "", false, 0, protocol.ErrorServerFull, ""
 	}
 	sess.queuedAtHandshake = queued
 	s.sessions[sess.id] = sess
@@ -693,7 +694,7 @@ func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom
 	s.wg.Add(1)
 	slog.Info("gateway session accepted", "event", "gateway.session_accepted", "session_id", sess.id,
 		"user_id", sess.userID, "transport", tr.Name(), "player_id", sess.PlayerID(), "room_id", roomID, "queued", queued)
-	return sess, roomID, queued, queuePos, protocol.ErrorOK, ""
+	return sess, roomID, s.pool.MapID(), queued, queuePos, protocol.ErrorOK, ""
 }
 
 func (s *Server) runSession(sess *Session) {

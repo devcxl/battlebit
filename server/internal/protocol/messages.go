@@ -42,6 +42,7 @@ type Handshake struct {
 //	6 room_id string (assigned room when accepted, empty while queued)
 //	7 queued bool (accepted but waiting for a slot)
 //	8 queue_position uint32 (1-based position while queued)
+//	9 map_id string (authoritative room map id; append-only, empty when rejected)
 type HandshakeAck struct {
 	Accepted        bool      `json:"accepted"`
 	ErrorCode       ErrorCode `json:"errorCode"`
@@ -51,6 +52,7 @@ type HandshakeAck struct {
 	RoomID          string    `json:"roomId"`
 	Queued          bool      `json:"queued"`
 	QueuePosition   uint32    `json:"queuePosition"`
+	MapID           string    `json:"mapId"`
 }
 
 // ErrorMessage is a generic control/stream error.
@@ -317,6 +319,7 @@ func EncodeHandshakeAck(a HandshakeAck) []byte {
 	payload = appendStringField(payload, 6, a.RoomID)
 	payload = appendBoolField(payload, 7, a.Queued)
 	payload = appendUint32Field(payload, 8, a.QueuePosition)
+	payload = appendStringField(payload, 9, a.MapID)
 	return frame(MessageHandshakeAck, payload)
 }
 
@@ -405,6 +408,15 @@ func DecodeHandshakeAck(data []byte) (HandshakeAck, error) {
 				return a, err
 			}
 			a.QueuePosition = uint32(v)
+		case 9:
+			if err := expectWire(field, wire, wireBytes); err != nil {
+				return a, err
+			}
+			b, err := r.readBytes()
+			if err != nil {
+				return a, err
+			}
+			a.MapID = string(b)
 		default:
 			if err := r.skip(wire); err != nil {
 				return a, err

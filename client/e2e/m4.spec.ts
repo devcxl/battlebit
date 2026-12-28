@@ -211,8 +211,8 @@ test.describe('T41 M4 acceptance: 2km saltline-256 new map full loop', () => {
       expect(login.status()).toBe(200);
       const accessToken = (await login.json()).accessToken as string;
 
-      // 2km world package loads on the new map URL with 256 chunks and full debug metadata.
-      await page.goto('/?map=saltline-2km&debug=1');
+      // 默认 URL（无 ?map）渲染 2km 官方地图，与房间模板一致；带 256 chunks 与完整调试元数据。
+      await page.goto('/?debug=1');
       await page.waitForFunction(() => {
         const w = window as unknown as { __worldDebug?: { mapId: string; getStats: () => unknown } };
         return w.__worldDebug?.mapId === 'saltline-2km' && w.__worldDebug.getStats() != null;
@@ -342,6 +342,132 @@ test.describe('T41 M4 acceptance: 2km saltline-256 new map full loop', () => {
       });
       expect(joinDebug.entities).toBeGreaterThanOrEqual(240);
       expect(joinDebug.roomId).toBe(room.id);
+
+      // Room map consistency: the client loads saltline-2km collision, its local
+      // prediction is not clamped to ±199.65, and corrections do not spam.
+      await expect
+        .poll(
+          async () =>
+            page.evaluate(() => {
+              const w = window as unknown as {
+                __netDebug?: {
+                  session?: {
+                    getDebug: () => {
+                      mapId?: string;
+                      displayedPos: { x: number; y: number; z: number } | null;
+                      authoritativePos: { x: number; y: number; z: number } | null;
+                      corrections: number;
+                      lastCorrection: number;
+                    };
+                    getRoomMapId: () => string;
+                    getLocalPose: () => { pos: { x: number; y: number; z: number } } | null;
+                    world: { package: { mapId?: string }; playableSize: number };
+                  };
+                };
+              };
+              const s = w.__netDebug?.session;
+              const d = s?.getDebug();
+              if (!s || !d?.displayedPos || !d?.authoritativePos) return null;
+              return {
+                mapId: d.mapId,
+                roomMapId: s.getRoomMapId(),
+                collisionMap: s.world.package.mapId,
+                playableSize: s.world.playableSize,
+                displayedX: d.displayedPos.x,
+                authoritativeX: d.authoritativePos.x,
+                dx: Math.abs(d.displayedPos.x - d.authoritativePos.x),
+                dz: Math.abs(d.displayedPos.z - d.authoritativePos.z),
+                poseX: s.getLocalPose()?.pos.x ?? null,
+                corrections: d.corrections,
+                lastCorrection: d.lastCorrection,
+              };
+            }),
+          { timeout: 15_000 },
+        )
+        .toMatchObject({
+          mapId: 'saltline-2km',
+          roomMapId: 'saltline-2km',
+          collisionMap: 'saltline-2km',
+          playableSize: 1536,
+        });
+      const syncBefore = await page.evaluate(() => {
+        const w = window as unknown as {
+          __netDebug?: {
+            session?: {
+              getDebug: () => {
+                displayedPos: { x: number; z: number } | null;
+                authoritativePos: { x: number; z: number } | null;
+                corrections: number;
+              };
+              getLocalPose: () => { pos: { x: number } } | null;
+            };
+          };
+        };
+        const s = w.__netDebug?.session;
+        const d = s?.getDebug();
+        return {
+          displayedX: d?.displayedPos?.x ?? 0,
+          authoritativeX: d?.authoritativePos?.x ?? 0,
+          dx: Math.abs((d?.displayedPos?.x ?? 0) - (d?.authoritativePos?.x ?? 0)),
+          dz: Math.abs((d?.displayedPos?.z ?? 0) - (d?.authoritativePos?.z ?? 0)),
+          poseX: s?.getLocalPose()?.pos.x ?? 0,
+          corrections: d?.corrections ?? 0,
+        };
+      });
+      // Blue spawn zone is x in [-716, -580] (red mirrored); old 400m collision clamped to ±199.65.
+      expect(Math.abs(syncBefore.authoritativeX)).toBeGreaterThan(500);
+      expect(Math.abs(syncBefore.displayedX)).toBeGreaterThan(500);
+      expect(syncBefore.dx).toBeLessThan(2);
+      expect(syncBefore.dz).toBeLessThan(2);
+      expect(Math.abs(syncBefore.poseX)).toBeGreaterThan(500);
+
+      // First-person camera/fire origin follows the same corrected position.
+      await page.evaluate(() => {
+        (window as unknown as { __worldDebug?: { setFirstPerson: (v: boolean) => void } }).__worldDebug?.setFirstPerson(true);
+      });
+      await expect
+        .poll(
+          async () =>
+            page.evaluate(() => {
+              const w = window as unknown as {
+                __worldDebug?: { getCamera: () => { position: [number, number, number] } };
+                __netDebug?: { session?: { getLocalPose: () => { pos: { x: number; z: number } } | null } };
+              };
+              const cam = w.__worldDebug?.getCamera().position;
+              const pose = w.__netDebug?.session?.getLocalPose()?.pos;
+              if (!cam || !pose) return false;
+              return Math.abs(cam[0] - pose.x) < 3 && Math.abs(cam[2] - pose.z) < 3;
+            }),
+          { timeout: 10_000 },
+        )
+        .toBe(true);
+      await page.waitForTimeout(1500);
+      const syncAfter = await page.evaluate(() => {
+        const w = window as unknown as {
+          __netDebug?: {
+            session?: {
+              getDebug: () => {
+                displayedPos: { x: number } | null;
+                authoritativePos: { x: number } | null;
+                corrections: number;
+                lastCorrection: number;
+              };
+            };
+          };
+        };
+        const d = w.__netDebug?.session?.getDebug();
+        return {
+          dx: Math.abs((d?.displayedPos?.x ?? 0) - (d?.authoritativePos?.x ?? 0)),
+          corrections: d?.corrections ?? 0,
+          lastCorrection: d?.lastCorrection ?? 0,
+        };
+      });
+      expect(syncAfter.dx).toBeLessThan(2);
+      expect(syncAfter.corrections - syncBefore.corrections).toBeLessThan(5);
+      expect(syncAfter.lastCorrection).toBeLessThan(1);
+      await page.evaluate(() => {
+        (window as unknown as { __worldDebug?: { setFirstPerson: (v: boolean) => void } }).__worldDebug?.setFirstPerson(false);
+      });
 
       // Mixed headless clients (8) join the same 2km room.
       const wsURL = `${baseURL.replace(/^http/, 'ws')}/ws`;

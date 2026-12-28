@@ -6,11 +6,14 @@ import {
 } from '../render/world-renderer';
 import {
   AVAILABLE_MAPS,
+  DEFAULT_MAP_ID,
   buildWorldHref,
+  getMapDefinition,
   loadMapSourceOrderById,
   loadWorldPackageById,
   parseWorldQuery,
 } from '../render/map-registry';
+import type { GameSession } from '../net/game-client';
 import { parseDebugQuery } from '../render/debug-overlay';
 import { DebugOverlayControls } from './DebugOverlayControls';
 import { CommandBus } from '../state/command-bus';
@@ -72,6 +75,14 @@ export function App() {
   const rendererRef = useRef<WorldRenderer | null>(null);
   const storeRef = useRef<WorldStore<WorldUiState> | null>(null);
   const busRef = useRef<CommandBus | null>(null);
+  const activeSessionRef = useRef<GameSession | null>(null);
+  const initialQueryRef = useRef<ReturnType<typeof parseWorldQuery> | null>(null);
+  if (!initialQueryRef.current) {
+    initialQueryRef.current = parseWorldQuery(
+      typeof window === 'undefined' ? '' : window.location.search,
+    );
+  }
+  const [renderMapId, setRenderMapId] = useState(initialQueryRef.current.mapId);
   if (!storeRef.current) {
     storeRef.current = new WorldStore<WorldUiState>(createInitialWorldUiState());
   }
@@ -102,13 +113,12 @@ export function App() {
   useEffect(() => {
     let cancelled = false;
     let renderer: WorldRenderer | undefined;
-    const query = parseWorldQuery(window.location.search);
     const debugQuery = parseDebugQuery(window.location.search);
     async function initWorld() {
       try {
         const [pkg, sourceOrder] = await Promise.all([
-          loadWorldPackageById(query.mapId),
-          loadMapSourceOrderById(query.mapId).catch(() => null),
+          loadWorldPackageById(renderMapId),
+          loadMapSourceOrderById(renderMapId).catch(() => null),
         ]);
         if (cancelled || !mountRef.current) return;
         renderer = new WorldRenderer(mountRef.current, pkg, {
@@ -120,6 +130,9 @@ export function App() {
           sourceOrder,
         });
         rendererRef.current = renderer;
+        if (activeSessionRef.current) {
+          renderer.attachSession(activeSessionRef.current);
+        }
       } catch (err) {
         if (cancelled) return;
         store.update({
@@ -128,7 +141,7 @@ export function App() {
           stats: null,
           presetId: '',
           presets: [],
-          mapId: query.mapId,
+          mapId: renderMapId,
           debug: null,
           quality: null,
           benchmark: null,
@@ -144,7 +157,7 @@ export function App() {
       rendererRef.current = null;
       renderer?.dispose();
     };
-  }, [store, bus]);
+  }, [store, bus, renderMapId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -646,7 +659,20 @@ export function App() {
         {auth.status === 'authenticated' && <StatsPanel />}
         <NetPanel
           authenticated={auth.status === 'authenticated'}
-          onSessionChange={(session) => rendererRef.current?.attachSession(session)}
+          onSessionChange={(session) => {
+            activeSessionRef.current = session;
+            rendererRef.current?.attachSession(session);
+            if (!session) {
+              setRenderMapId((current) => {
+                const preselected = initialQueryRef.current?.mapId ?? DEFAULT_MAP_ID;
+                return current === preselected ? current : preselected;
+              });
+            }
+          }}
+          onSessionMapChange={(mapId) => {
+            if (!getMapDefinition(mapId)) return;
+            setRenderMapId((current) => (current === mapId ? current : mapId));
+          }}
         />
         <AudioControls />
         <VoicePanel />
