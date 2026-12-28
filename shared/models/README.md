@@ -9,10 +9,13 @@
 - `schema/model.schema.json`：模型 JSON 的 JSON Schema（编辑器提示用；权威校验器为 `server/internal/modelimport` 的 Go 实现）。
 - `schema/manifest.schema.json`：manifest JSON 的 JSON Schema。
 - `examples/synthetic_character.json`、`examples/synthetic_character.manifest.json`：由 `tools/model-import` 合成 fixture + 示例改形配置生成的示例产物，Go 测试会校验其与工具输出同步。
-- `examples/synthetic_vehicle.json`、`examples/synthetic_weapon.json` 及对应 manifest：T35 合成载具/第一人称武器 fixture（手写合成数据，非原版资源）。
-- `registry.json`：客户端模型槽位（`character` / `vehicle` / `weapon`）到 manifest 的映射（`battlebit.model-registry/v1`）。
+- `examples/synthetic_vehicle.json`、`examples/synthetic_weapon.json` 及对应 manifest：T35 合成载具/第一人称武器 fixture（手写合成数据，非原版资源）；registry 保留 `character` / `weapon` / `vehicle` 旧键兼容。
+- `characters/*.json` + `*.manifest.json`：T36 的 5 个兵种人物模型（`assault` / `medic` / `engineer` / `support` / `recon`），7 关节骨骼 + `idle`/`run` 动画。
+- `weapons/*.json` + `*.manifest.json`：T36 的 47 把武器模型（9 类：AR 13、Carbine 2、PDW 3、SMG 6、LSG 2、LMG 2、DMR 5、Sniper 7、Pistol 7），第一/第三人称按 `weapon:<id>` 使用。
+- `vehicles/*.json` + `*.manifest.json`：T36 的 3 个载具模型（`apc` / `truck` / `helicopter`），6/6/4 关节与 `idle`/`run` 动画。
+- `registry.json`：客户端模型槽位到 manifest 的映射（`battlebit.model-registry/v1`），共 58 条：`character:<class>` 5 + `weapon:<id>` 47 + `vehicle:<type>` 3 + 旧 `character`/`weapon`/`vehicle` 3。
 - `baked/models.baked.json`：客户端构建期烘焙产物（`battlebit.model-baked-bundle/v1`），由 `client/scripts/bake-models.ts` 从 registry → manifest → 模型 JSON 生成，包含 LOD0 合并几何、skin 权重/关节、材质、动画帧表与 VAT 数据（每个动画帧每关节 4 个 RGBA 矩阵列纹素）。构建命令：`npm run bake:models`（`npm run build` 自动运行；`npm run bake:models:check --workspace client` 校验一致性）。管线说明见 `docs/dev/model-rendering.md`。
-- 后续 T35/T36 的正式模型按 `shared/models/<type>/<name>.json` 与同目录 `<name>.manifest.json` 组织。
+- T36 模型由确定性生成器 `server/internal/modelgen`（`project-model-gen/1.2`）生成 raw-unpack 中间文档后，走 `modelimport` 导入/改形管线产出；来源如实记录为 `project_generated`（本机无原版游戏资源，未使用/未伪造原版转换来源）。分析报告见 `docs/dev/model-assets-report.md`。
 
 ## 模型 JSON（`battlebit.model/v1`）
 
@@ -34,12 +37,25 @@
 
 示例见 `examples/synthetic_character.manifest.json`，关键字段：
 
-- `source.kind`：`local_game_unpack`（本地离线转换）或 `synthetic_fixture`（合成测试 fixture）
+- `source.kind`：`local_game_unpack`（本地离线转换）、`synthetic_fixture`（合成测试 fixture）或 `project_generated`（确定性项目生成器，无原始游戏资源）
 - `source.gameVersion`：来源游戏版本
 - `source.inputName` / `source.inputSha256`：原始中间文档名与哈希（不保存原始内容）
 - `model`：模型名/类型、相对路径 `file`（禁止绝对路径与 `..`）、SHA-256、schema 版本、顶点/三角形数量与 LOD 数量
-- `changes[]`：每项改动（`rule` + `summary`），如重命名、材质简化、贴图替换/剥离、比例调整、减面、删除动画/附件
+- `changes[]`：每项改动（`rule` + `summary`），如生成记录 `generate_raw`、导入 `import_raw`、重命名、材质简化、贴图替换/剥离、比例调整、减面（`uniform`/`cluster`/`collapse`）、删除动画/附件
 - `compliance.rawGameAssetsIncluded`：必须为 `false`；附带风险声明
+
+## T36 生成/改形与校验命令
+
+```bash
+cd server
+go run ./cmd/model-gen -dir ../shared/models          # 确定性生成 55 模型 + manifest + registry
+go run ./cmd/model-gen -dir ../shared/models -check   # 校验产物与提交一致
+go run ./cmd/model-import verify -dir ../shared/models
+cd ..
+npm run bake:models
+```
+
+真实原版离线包（`.raw.json`）转换路径：`./tools/model-import/model-import.sh import -in <本地 raw.json> -config <shape.json> -out shared/models/<type>/<id>.json -source-kind local_game_unpack -game-version 2.2.5-hotfix`；原始 `.glb/.uasset/.pak/.png/.dds` 等永不入库。
 
 ## 校验命令
 

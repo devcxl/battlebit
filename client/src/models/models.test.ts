@@ -44,7 +44,13 @@ describe('model document and manifest validation', () => {
 
     const registry = validateModelRegistry(registryRaw);
     expect(registry.models.character.manifest).toContain('synthetic_character.manifest.json');
-    expect(Object.keys(registry.models).sort()).toEqual(['character', 'vehicle', 'weapon']);
+    expect(Object.keys(registry.models).length).toBe(58);
+    expect(registry.models['character:assault'].manifest).toBe('characters/assault.manifest.json');
+    expect(registry.models['weapon:m4a1'].manifest).toBe('weapons/m4a1.manifest.json');
+    expect(registry.models['vehicle:helicopter'].manifest).toBe('vehicles/helicopter.manifest.json');
+    expect(registry.models.character).toBeTruthy();
+    expect(registry.models.vehicle).toBeTruthy();
+    expect(registry.models.weapon).toBeTruthy();
 
     expect(validateModelDocument(syntheticVehicleRaw).type).toBe('vehicle');
     expect(validateModelDocument(syntheticWeaponRaw).type).toBe('weapon');
@@ -116,7 +122,7 @@ describe('VAT baking from JSON model data', () => {
 
   it('produces baked fixtures for all registry entries and keeps committed bundle in sync', () => {
     const bundle = validateBakedBundle(bakedBundleRaw);
-    expect(Object.keys(bundle.models).sort()).toEqual(['character', 'vehicle', 'weapon']);
+    expect(Object.keys(bundle.models).length).toBe(58);
     const character = bundle.models.character;
     const rebuilt = bakeModel(validateModelDocument(syntheticCharacterRaw), {
       source: character.source,
@@ -232,10 +238,13 @@ describe('model catalog and fallback behaviour', () => {
   it('loads the default baked catalog from the shared manifest pipeline', () => {
     const catalog = getDefaultModelCatalog();
     expect(catalog.errors).toEqual([]);
-    expect(catalog.keys()).toEqual(['character', 'vehicle', 'weapon']);
+    expect(catalog.keys().length).toBe(58);
     expect(catalog.get('character')?.name).toBe('synthetic_character');
     expect(catalog.get('vehicle')?.name).toBe('synthetic_vehicle');
     expect(catalog.get('weapon')?.name).toBe('synthetic_weapon');
+    expect(catalog.get('character:assault')?.name).toBe('assault');
+    expect(catalog.get('vehicle:apc')?.name).toBe('apc');
+    expect(catalog.get('weapon:m4a1')?.name).toBe('m4a1');
   });
 
   it('skips missing/invalid models and reports errors without throwing', () => {

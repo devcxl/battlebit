@@ -1,21 +1,31 @@
 import * as THREE from 'three';
 import syntheticCharacterRaw from '../../../shared/models/examples/synthetic_character.json';
+import bakedBundleRaw from '../../../shared/models/baked/models.baked.json';
 import { EntitiesRenderer, ENTITY_ANIM_VEHICLE } from './entities-renderer';
 import type { RenderEntity } from './interpolation';
 import { createModelCatalog } from '../models/catalog';
-import { validateModelDocument } from '../models/validate';
+import { getDefaultModelCatalog } from '../models/default-catalog';
+import { validateBakedBundle, validateModelDocument } from '../models/validate';
 import { bakeModel, instanceTimeOffset } from '../models/vat-baker';
-import { evaluateRenderBudget } from './benchmark';
-import { BenchmarkScenario } from './benchmark';
+import { evaluateRenderBudget, BenchmarkScenario } from './benchmark';
+import { CHARACTER_CLASS_IDS } from '../models/mappings';
+import { estimateStress256 } from '../models/report';
 import type { BakedBundle, ModelDocument } from '../models/types';
 
 function entity(
   id: number,
   x: number,
   team: number,
-  options: { anim?: number; vx?: number; z?: number } = {},
+  options: {
+    anim?: number;
+    vx?: number;
+    z?: number;
+    classId?: string;
+    vehicleType?: string;
+    weaponId?: string;
+  } = {},
 ): RenderEntity {
-  return {
+  const out: RenderEntity = {
     id,
     pos: { x, y: 0, z: options.z ?? -id },
     yaw: 0.5,
@@ -27,6 +37,10 @@ function entity(
     anim: options.anim ?? 0,
     flags: 1,
   };
+  if (options.classId !== undefined) out.classId = options.classId;
+  if (options.vehicleType !== undefined) out.vehicleType = options.vehicleType;
+  if (options.weaponId !== undefined) out.weaponId = options.weaponId;
+  return out;
 }
 
 function instanceAttr(
@@ -40,19 +54,28 @@ function instanceAttr(
 
 describe('data-driven VAT instanced entities renderer', () => {
   it('builds character/vehicle geometry and VAT material from baked JSON models', () => {
+    const catalog = getDefaultModelCatalog();
+    const assault = catalog.get('character:assault');
+    const apc = catalog.get('vehicle:apc');
+    expect(assault).toBeTruthy();
+    expect(apc).toBeTruthy();
     const renderer = new EntitiesRenderer();
     try {
       const stats = renderer.getStats();
-      expect(stats.characterModel).toBe('synthetic_character');
-      expect(stats.vehicleModel).toBe('synthetic_vehicle');
+      expect(stats.characterModel).toBe('assault');
+      expect(stats.vehicleModel).toBe('apc');
       expect(stats.characterFallback).toBe(false);
       expect(stats.vehicleFallback).toBe(false);
-      expect(stats.characterVatHeight).toBe(42);
-      expect(stats.vehicleVatHeight).toBe(21);
+      expect(stats.characterVatHeight).toBe(assault!.vat.height);
+      expect(stats.vehicleVatHeight).toBe(apc!.vat.height);
       expect(renderer.modelErrors).toEqual([]);
 
-      expect(renderer.characterGeometry.getAttribute('position').count).toBe(16);
-      expect(renderer.characterGeometry.getIndex()?.count).toBe(36);
+      expect(renderer.characterGeometry.getAttribute('position').count).toBe(
+        assault!.vertexCount,
+      );
+      expect(renderer.characterGeometry.getIndex()?.count).toBe(
+        assault!.triangleCount * 3,
+      );
       expect(renderer.characterGeometry.getAttribute('aSkinIndex').itemSize).toBe(4);
       expect(renderer.characterGeometry.getAttribute('aSkinWeight').itemSize).toBe(4);
       expect(renderer.characterGeometry.getAttribute('aAnimState')).toBeInstanceOf(
@@ -64,48 +87,62 @@ describe('data-driven VAT instanced entities renderer', () => {
       expect(renderer.characterMaterial).toBeInstanceOf(THREE.ShaderMaterial);
       const material = renderer.characterMaterial as THREE.ShaderMaterial;
       expect(material.uniforms.uVatTexture.value).toBeInstanceOf(THREE.DataTexture);
-      expect(material.uniforms.uBaseColor.value.toArray()).toEqual([0.45, 0.5, 0.4]);
+      expect(material.uniforms.uBaseColor.value.toArray()).toEqual(
+        assault!.material.baseColorFactor.slice(0, 3),
+      );
 
-      expect(renderer.vehicleGeometry.getAttribute('position').count).toBe(8);
-      expect(renderer.vehicleGeometry.getIndex()?.count).toBe(18);
+      expect(renderer.vehicleGeometry.getAttribute('position').count).toBe(
+        apc!.vertexCount,
+      );
+      expect(renderer.vehicleGeometry.getIndex()?.count).toBe(apc!.triangleCount * 3);
       expect(renderer.vehicleMaterial).toBeInstanceOf(THREE.ShaderMaterial);
       const vehicleMaterial = renderer.vehicleMaterial as THREE.ShaderMaterial;
-      expect(vehicleMaterial.uniforms.uBaseColor.value.toArray()).toEqual([0.38, 0.42, 0.35]);
+      expect(vehicleMaterial.uniforms.uBaseColor.value.toArray()).toEqual(
+        apc!.material.baseColorFactor.slice(0, 3),
+      );
+
+      const info = renderer.getModelInfo();
+      expect(Object.keys(info.characterLayers)).toEqual([...CHARACTER_CLASS_IDS]);
+      expect(Object.keys(info.vehicleLayers).sort()).toEqual(['apc', 'helicopter', 'truck']);
+      for (const layer of [...Object.values(info.characterLayers), ...Object.values(info.vehicleLayers)]) {
+        expect(layer.fallback).toBe(false);
+        expect(layer.animations).toEqual(['idle', 'run']);
+      }
     } finally {
       renderer.dispose();
     }
   });
 
-  it('renders 256 characters in one InstancedMesh batch within the render budget', () => {
-    const renderer = new EntitiesRenderer();
+  it('renders 256 characters across the 5 class batches within the render budget', () => {
+    const renderer = new EntitiesRenderer({ thirdPersonWeapons: false });
     try {
       const entities = Array.from({ length: 256 }, (_, i) =>
-        entity(i + 1, i * 0.5, i % 2 === 0 ? 1 : 2),
+        entity(i + 1, i * 0.5, i % 2 === 0 ? 1 : 2, {
+          classId: CHARACTER_CLASS_IDS[i % CHARACTER_CLASS_IDS.length],
+        }),
       );
       renderer.update(entities, { elapsedSeconds: 2.5 });
-      expect(renderer.characterMesh.count).toBe(256);
-      expect(renderer.characterMesh.visible).toBe(true);
-      expect(renderer.vehicleMesh.visible).toBe(false);
       const stats = renderer.getStats();
-      expect(stats.characterBatches).toBe(1);
-      expect(stats.drawCalls).toBe(1);
       expect(stats.characters).toBe(256);
-      expect(stats.triangles).toBe(256 * 12);
+      expect(stats.characterBatches).toBe(5);
+      expect(stats.drawCalls).toBe(5);
+      expect(stats.vehicleBatches).toBe(0);
+      expect(stats.triangles).toBeGreaterThan(0);
+      expect(stats.triangles).toBeLessThan(600_000);
       const budget = evaluateRenderBudget({
         drawCalls: stats.drawCalls,
         triangles: stats.triangles,
         postProcessMs: 0,
       });
       expect(budget.withinBudget).toBe(true);
-      expect(stats.drawCalls).toBeLessThan(400);
-      expect(stats.triangles).toBeLessThan(600_000);
     } finally {
       renderer.dispose();
     }
   });
 
-  it('renders 240 characters + 16 vehicles in 2 draw calls within budget', () => {
+  it('renders 240 characters + 16 vehicles + 240 third-person weapons within budget', () => {
     const renderer = new EntitiesRenderer();
+    const bundle = validateBakedBundle(bakedBundleRaw);
     try {
       const scenario = new BenchmarkScenario({ entities: 256, seed: 1337 });
       expect(scenario.characters).toBe(240);
@@ -115,8 +152,13 @@ describe('data-driven VAT instanced entities renderer', () => {
       const stats = renderer.getStats();
       expect(stats.characters).toBe(240);
       expect(stats.vehicles).toBe(16);
-      expect(stats.drawCalls).toBe(2);
-      expect(stats.triangles).toBe(240 * 12 + 16 * 6);
+      expect(stats.weapons).toBe(240);
+      expect(stats.characterBatches).toBe(5);
+      expect(stats.vehicleBatches).toBe(3);
+      expect(stats.weaponBatches).toBe(47);
+      expect(stats.drawCalls).toBe(55);
+      const stress = estimateStress256(bundle);
+      expect(stats.triangles).toBe(stress.totalEntityTriangles);
       const budget = evaluateRenderBudget({
         drawCalls: stats.drawCalls,
         triangles: stats.triangles,
@@ -131,12 +173,12 @@ describe('data-driven VAT instanced entities renderer', () => {
   });
 
   it('writes per-instance animation state and time offset attributes and updates time uniform', () => {
-    const renderer = new EntitiesRenderer();
+    const renderer = new EntitiesRenderer({ thirdPersonWeapons: false });
     try {
       const entities = [
-        entity(1, 0, 1, { anim: 0, vx: 0 }), // idle
-        entity(2, 2, 2, { anim: 0, vx: 3 }), // moving -> run
-        entity(3, 4, 1, { anim: 1, vx: 0 }), // explicit run state
+        entity(1, 0, 1, { anim: 0, vx: 0, classId: 'assault' }), // idle
+        entity(2, 2, 2, { anim: 0, vx: 3, classId: 'assault' }), // moving -> run
+        entity(3, 4, 1, { anim: 1, vx: 0, classId: 'assault' }), // explicit run state
       ];
       renderer.update(entities, { elapsedSeconds: 1 });
       const anim = instanceAttr(renderer.characterGeometry, 'aAnimState');
@@ -154,12 +196,12 @@ describe('data-driven VAT instanced entities renderer', () => {
       expect(material.uniforms.uTime.value).toBe(1);
 
       // State changes update the instance attribute on the next snapshot.
-      renderer.update([entity(1, 0, 1, { anim: 1, vx: 0 })]);
+      renderer.update([entity(1, 0, 1, { anim: 1, vx: 0, classId: 'assault' })]);
       expect(anim.getX(0)).toBe(1);
       expect(material.uniforms.uTime.value).toBe(0);
 
       // Vehicles use their own VAT model and animation attributes.
-      renderer.update([entity(9, 0, 2, { anim: ENTITY_ANIM_VEHICLE })]);
+      renderer.update([entity(9, 0, 2, { anim: ENTITY_ANIM_VEHICLE, vehicleType: 'apc' })]);
       const vehicleAnim = instanceAttr(renderer.vehicleGeometry, 'aAnimState');
       const vehicleTime = instanceAttr(renderer.vehicleGeometry, 'aTimeOffset');
       expect(vehicleAnim.getX(0)).toBe(0);
@@ -175,7 +217,10 @@ describe('data-driven VAT instanced entities renderer', () => {
       generator: 'test',
       models: {},
     });
-    const renderer = new EntitiesRenderer({ catalog: missingCatalog });
+    const renderer = new EntitiesRenderer({
+      catalog: missingCatalog,
+      thirdPersonWeapons: false,
+    });
     try {
       expect(renderer.characterFallback).toBe(true);
       expect(renderer.vehicleFallback).toBe(true);
@@ -194,6 +239,25 @@ describe('data-driven VAT instanced entities renderer', () => {
       );
     } finally {
       renderer.dispose();
+    }
+
+    // Corrupt partial inventory (one class invalid) keeps fallback for that layer only.
+    const { character, vehicle, weapon } = validateBakedBundle(bakedBundleRaw).models;
+    const corrupt = JSON.parse(JSON.stringify(character)) as Record<string, unknown>;
+    corrupt.positions = [1, 2, 3];
+    const partialCatalog = createModelCatalog({
+      schemaVersion: 'battlebit.model-baked-bundle/v1',
+      generator: 'test',
+      models: { 'character:assault': corrupt, vehicle, weapon },
+    });
+    const partial = new EntitiesRenderer({ catalog: partialCatalog, thirdPersonWeapons: false });
+    try {
+      expect(partial.getModelInfo().characterLayers.generic.fallback).toBe(true);
+      expect(partial.modelErrors.some((m) => m.includes('character:assault'))).toBe(true);
+      partial.update([entity(1, 0, 1, { classId: 'assault' })]);
+      expect(partial.getStats().characters).toBe(1);
+    } finally {
+      partial.dispose();
     }
   });
 

@@ -51,6 +51,12 @@ import {
   type BenchmarkReport,
 } from './benchmark';
 import type { GameSession } from '../net/game-client';
+import {
+  DEFAULT_CHARACTER_CLASS,
+  DEFAULT_WEAPON_ID,
+  normalizeClassId,
+  normalizeWeaponId,
+} from '../models/mappings';
 
 export interface WorldUiState {
   status: 'loading' | 'ready' | 'error';
@@ -117,6 +123,10 @@ export interface WorldDebugApi {
   getQuality(): WorldUiState['quality'];
   setFirstPerson(enabled: boolean): void;
   getFirstPerson(): boolean;
+  setWeaponId(weaponId: string): boolean;
+  getWeaponId(): string;
+  setCharacterClass(classId: string): boolean;
+  getCharacterClass(): string;
   setLocalPose(pose: LocalPlayerPose | null): void;
   runBenchmark(options?: Partial<BenchmarkParams>): boolean;
   getBenchmarkReport(): BenchmarkReport | null;
@@ -126,8 +136,31 @@ export interface WorldDebugApi {
     characters: { name: string; fallback: boolean; vatHeight: number; animations: string[] };
     vehicles: { name: string; fallback: boolean; vatHeight: number; animations: string[] };
     weapon: { name: string; fallback: boolean; vertexCount: number; triangleCount: number };
+    characterLayers: Record<
+      string,
+      { name: string; fallback: boolean; vatHeight: number; animations: string[] }
+    >;
+    vehicleLayers: Record<
+      string,
+      { name: string; fallback: boolean; vatHeight: number; animations: string[] }
+    >;
+    weaponLayers: Record<
+      string,
+      { name: string; fallback: boolean; vatHeight: number; animations: string[] }
+    >;
+    weaponId: string;
+    characterClass: string;
     errors: string[];
   };
+  getModelLayerInfo(): Array<{
+    kind: 'character' | 'vehicle' | 'weapon';
+    id: string;
+    key: string;
+    model: string;
+    fallback: boolean;
+    triangles: number;
+    active: number;
+  }>;
 }
 
 interface OrbitControllerOptions {
@@ -312,6 +345,8 @@ export class WorldRenderer {
   private unsubscribeSession: (() => void) | null = null;
   private firstPersonEnabled = false;
   private fallbackLocalPose: LocalPlayerPose | null = null;
+  private localWeaponId: string = DEFAULT_WEAPON_ID;
+  private localCharacterClass: string = DEFAULT_CHARACTER_CLASS;
 
   private readonly detection: QualityDetectionInfo;
   private qualityPreference: QualityPreference = 'auto';
@@ -418,7 +453,11 @@ export class WorldRenderer {
       this.entitiesRenderer = new EntitiesRenderer();
       this.scene.add(this.entitiesRenderer.group);
       this.interpolator = new SnapshotInterpolator();
-      this.weaponLayer = new WeaponLayer({ fov: this.camera.fov, aspect: width / height });
+      this.weaponLayer = new WeaponLayer({
+        fov: this.camera.fov,
+        aspect: width / height,
+        weaponId: this.localWeaponId,
+      });
 
       const search =
         options.urlSearch ?? (typeof window !== 'undefined' ? window.location.search : '');
@@ -586,6 +625,30 @@ export class WorldRenderer {
 
   setLocalPose(pose: LocalPlayerPose | null): void {
     this.fallbackLocalPose = pose;
+  }
+
+  /** 切换本地玩家武器 id（第一人称武器层按 weapon:<id> 替换模型）。 */
+  setWeaponId(weaponId: string): boolean {
+    const normalized = normalizeWeaponId(weaponId);
+    if (!normalized) return false;
+    this.localWeaponId = normalized;
+    this.weaponLayer.setWeaponId(normalized);
+    return true;
+  }
+
+  getWeaponId(): string {
+    return this.localWeaponId;
+  }
+
+  setCharacterClass(classId: string): boolean {
+    const normalized = normalizeClassId(classId);
+    if (!normalized) return false;
+    this.localCharacterClass = normalized;
+    return true;
+  }
+
+  getCharacterClass(): string {
+    return this.localCharacterClass;
   }
 
   getBenchmarkReport(): BenchmarkReport | null {
@@ -872,6 +935,10 @@ export class WorldRenderer {
         this.setFirstPerson(enabled);
       },
       getFirstPerson: () => this.firstPersonEnabled,
+      setWeaponId: (weaponId) => this.setWeaponId(weaponId),
+      getWeaponId: () => this.localWeaponId,
+      setCharacterClass: (classId) => this.setCharacterClass(classId),
+      getCharacterClass: () => this.localCharacterClass,
       setLocalPose: (pose) => this.setLocalPose(pose),
       runBenchmark: (options) => this.runBenchmark(options),
       getBenchmarkReport: () => this.benchmarkReport,
@@ -883,12 +950,18 @@ export class WorldRenderer {
           characters: entityModels.characters,
           vehicles: entityModels.vehicles,
           weapon: this.weaponLayer.getModelInfo(),
+          characterLayers: entityModels.characterLayers,
+          vehicleLayers: entityModels.vehicleLayers,
+          weaponLayers: entityModels.weaponLayers,
+          weaponId: this.localWeaponId,
+          characterClass: this.localCharacterClass,
           errors: [
             ...this.entitiesRenderer.modelErrors,
             ...this.weaponLayer.modelErrors,
           ],
         };
       },
+      getModelLayerInfo: () => this.entitiesRenderer.getLayerInfo(),
     };
     (window as unknown as { __worldDebug?: WorldDebugApi }).__worldDebug = debug;
   }
@@ -1029,7 +1102,10 @@ export class WorldRenderer {
     );
 
     if (this.benchmarkActive && this.benchmarkCollector) {
-      this.benchmarkCollector.setBatches(1, this.benchmarkScenario && this.benchmarkScenario.vehicles > 0 ? 1 : 0);
+      this.benchmarkCollector.setBatches(
+        entityStats.characterBatches,
+        entityStats.vehicleBatches,
+      );
       const done = this.benchmarkCollector.record({
         frameMs: Math.max(rawFrameMs, 0.001),
         drawCalls: this.lastStats.drawCalls,

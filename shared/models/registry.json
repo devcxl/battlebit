@@ -1,14 +1,179 @@
 {
-  "schemaVersion": "battlebit.model-registry/v1",
   "models": {
     "character": {
       "manifest": "examples/synthetic_character.manifest.json"
     },
+    "character:assault": {
+      "manifest": "characters/assault.manifest.json"
+    },
+    "character:engineer": {
+      "manifest": "characters/engineer.manifest.json"
+    },
+    "character:medic": {
+      "manifest": "characters/medic.manifest.json"
+    },
+    "character:recon": {
+      "manifest": "characters/recon.manifest.json"
+    },
+    "character:support": {
+      "manifest": "characters/support.manifest.json"
+    },
     "vehicle": {
       "manifest": "examples/synthetic_vehicle.manifest.json"
     },
+    "vehicle:apc": {
+      "manifest": "vehicles/apc.manifest.json"
+    },
+    "vehicle:helicopter": {
+      "manifest": "vehicles/helicopter.manifest.json"
+    },
+    "vehicle:truck": {
+      "manifest": "vehicles/truck.manifest.json"
+    },
     "weapon": {
       "manifest": "examples/synthetic_weapon.manifest.json"
+    },
+    "weapon:acr": {
+      "manifest": "weapons/acr.manifest.json"
+    },
+    "weapon:ak15": {
+      "manifest": "weapons/ak15.manifest.json"
+    },
+    "weapon:ak5c": {
+      "manifest": "weapons/ak5c.manifest.json"
+    },
+    "weapon:ak74": {
+      "manifest": "weapons/ak74.manifest.json"
+    },
+    "weapon:as_val": {
+      "manifest": "weapons/as_val.manifest.json"
+    },
+    "weapon:aug_a3": {
+      "manifest": "weapons/aug_a3.manifest.json"
+    },
+    "weapon:desert_eagle": {
+      "manifest": "weapons/desert_eagle.manifest.json"
+    },
+    "weapon:f2000": {
+      "manifest": "weapons/f2000.manifest.json"
+    },
+    "weapon:fal": {
+      "manifest": "weapons/fal.manifest.json"
+    },
+    "weapon:famas": {
+      "manifest": "weapons/famas.manifest.json"
+    },
+    "weapon:g3": {
+      "manifest": "weapons/g3.manifest.json"
+    },
+    "weapon:g36c": {
+      "manifest": "weapons/g36c.manifest.json"
+    },
+    "weapon:glock18": {
+      "manifest": "weapons/glock18.manifest.json"
+    },
+    "weapon:groza": {
+      "manifest": "weapons/groza.manifest.json"
+    },
+    "weapon:hk419": {
+      "manifest": "weapons/hk419.manifest.json"
+    },
+    "weapon:honey_badger": {
+      "manifest": "weapons/honey_badger.manifest.json"
+    },
+    "weapon:kriss_vector": {
+      "manifest": "weapons/kriss_vector.manifest.json"
+    },
+    "weapon:l86a1": {
+      "manifest": "weapons/l86a1.manifest.json"
+    },
+    "weapon:l96": {
+      "manifest": "weapons/l96.manifest.json"
+    },
+    "weapon:m110": {
+      "manifest": "weapons/m110.manifest.json"
+    },
+    "weapon:m200": {
+      "manifest": "weapons/m200.manifest.json"
+    },
+    "weapon:m249": {
+      "manifest": "weapons/m249.manifest.json"
+    },
+    "weapon:m4a1": {
+      "manifest": "weapons/m4a1.manifest.json"
+    },
+    "weapon:m9": {
+      "manifest": "weapons/m9.manifest.json"
+    },
+    "weapon:mg36": {
+      "manifest": "weapons/mg36.manifest.json"
+    },
+    "weapon:mk14_ebr": {
+      "manifest": "weapons/mk14_ebr.manifest.json"
+    },
+    "weapon:mk20": {
+      "manifest": "weapons/mk20.manifest.json"
+    },
+    "weapon:mp443": {
+      "manifest": "weapons/mp443.manifest.json"
+    },
+    "weapon:mp5": {
+      "manifest": "weapons/mp5.manifest.json"
+    },
+    "weapon:mp7": {
+      "manifest": "weapons/mp7.manifest.json"
+    },
+    "weapon:msr": {
+      "manifest": "weapons/msr.manifest.json"
+    },
+    "weapon:p90": {
+      "manifest": "weapons/p90.manifest.json"
+    },
+    "weapon:pp19": {
+      "manifest": "weapons/pp19.manifest.json"
+    },
+    "weapon:pp2000": {
+      "manifest": "weapons/pp2000.manifest.json"
+    },
+    "weapon:r700": {
+      "manifest": "weapons/r700.manifest.json"
+    },
+    "weapon:rem700": {
+      "manifest": "weapons/rem700.manifest.json"
+    },
+    "weapon:rsh12": {
+      "manifest": "weapons/rsh12.manifest.json"
+    },
+    "weapon:scar_h": {
+      "manifest": "weapons/scar_h.manifest.json"
+    },
+    "weapon:scorpion_evo": {
+      "manifest": "weapons/scorpion_evo.manifest.json"
+    },
+    "weapon:sg550": {
+      "manifest": "weapons/sg550.manifest.json"
+    },
+    "weapon:ssg69": {
+      "manifest": "weapons/ssg69.manifest.json"
+    },
+    "weapon:sv98": {
+      "manifest": "weapons/sv98.manifest.json"
+    },
+    "weapon:svd": {
+      "manifest": "weapons/svd.manifest.json"
+    },
+    "weapon:ultimax_100": {
+      "manifest": "weapons/ultimax_100.manifest.json"
+    },
+    "weapon:ump45": {
+      "manifest": "weapons/ump45.manifest.json"
+    },
+    "weapon:unica": {
+      "manifest": "weapons/unica.manifest.json"
+    },
+    "weapon:usp": {
+      "manifest": "weapons/usp.manifest.json"
     }
-  }
+  },
+  "schemaVersion": "battlebit.model-registry/v1"
 }

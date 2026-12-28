@@ -104,7 +104,7 @@ export interface ModelDocument {
 export interface ModelManifest {
   schemaVersion: 'battlebit.model-manifest/v1';
   source: {
-    kind: 'local_game_unpack' | 'synthetic_fixture';
+    kind: 'local_game_unpack' | 'synthetic_fixture' | 'project_generated';
     gameVersion: string;
     inputName?: string;
     inputSha256?: string;

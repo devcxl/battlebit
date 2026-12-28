@@ -351,7 +351,11 @@ export function validateModelManifest(raw: unknown): ModelManifest {
     fail(`manifest schemaVersion = ${String(raw.schemaVersion)}`);
   }
   if (!isObject(raw.source)) fail('manifest: source is required');
-  if (raw.source.kind !== 'local_game_unpack' && raw.source.kind !== 'synthetic_fixture') {
+  if (
+    raw.source.kind !== 'local_game_unpack' &&
+    raw.source.kind !== 'synthetic_fixture' &&
+    raw.source.kind !== 'project_generated'
+  ) {
     fail(`manifest: unsupported source.kind ${String(raw.source.kind)}`);
   }
   if (!isNonEmptyString(raw.source.gameVersion)) fail('manifest: source.gameVersion is required');

@@ -16,6 +16,10 @@ export interface RenderEntity {
   armor: number;
   anim: number;
   flags: number;
+  /** Optional model-selection hints (client-side; absent in legacy snapshots). */
+  classId?: string;
+  vehicleType?: string;
+  weaponId?: string;
 }
 
 export interface SnapshotInterpolatorOptions {
@@ -231,7 +235,12 @@ export class SnapshotInterpolator {
   }
 
   private freeze(e: EntityState): RenderEntity {
-    return {
+    const extra = e as EntityState & {
+      classId?: string;
+      vehicleType?: string;
+      weaponId?: string;
+    };
+    const out: RenderEntity = {
       id: e.id,
       pos: { ...e.pos },
       yaw: e.yaw,
@@ -243,6 +252,10 @@ export class SnapshotInterpolator {
       anim: e.anim,
       flags: e.flags,
     };
+    if (extra.classId !== undefined) out.classId = extra.classId;
+    if (extra.vehicleType !== undefined) out.vehicleType = extra.vehicleType;
+    if (extra.weaponId !== undefined) out.weaponId = extra.weaponId;
+    return out;
   }
 }
 
