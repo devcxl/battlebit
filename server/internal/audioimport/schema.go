@@ -72,6 +72,12 @@ type FormatInfo struct {
 	Channels        int     `json:"channels"`
 	DurationSeconds float64 `json:"durationSeconds"`
 	Peak            float64 `json:"peak"`
+	// Loudness fields are optional for backward compatibility with legacy
+	// manifests. New assets record BS.1770-style integrated loudness, 4x
+	// oversampled true peak and the measurement method name.
+	IntegratedLUFS float64 `json:"integratedLufs,omitempty"`
+	TruePeakDB     float64 `json:"truePeakDb,omitempty"`
+	LoudnessMethod string  `json:"loudnessMethod,omitempty"`
 }
 
 // AssetRef describes a committed audio file and its provenance.
@@ -83,21 +89,31 @@ type AssetRef struct {
 	Processing []ProcessingStep `json:"processing"`
 }
 
+// VariationSpec declares per-playback randomization applied by the runtime
+// audio engine to repeated one-shot SFX (pitch in ±semitones, volume in ±dB).
+// It is optional metadata: legacy manifests without it remain valid, and the
+// schema is additive for runtime T19 to consume without breaking loading.
+type VariationSpec struct {
+	PitchSemitones float64 `json:"pitchSemitones"`
+	VolumeDB       float64 `json:"volumeDb"`
+}
+
 // SlotSpec defines one gameplay audio slot.
 type SlotSpec struct {
-	ID            string  `json:"id"`
-	Category      string  `json:"category"`
-	Key           bool    `json:"key"`
-	Loop          bool    `json:"loop"`
-	Spatial       bool    `json:"spatial"`
-	MaxConcurrent int     `json:"maxConcurrent"`
-	Priority      int     `json:"priority"`
-	RefDistance   float64 `json:"refDistance"`
-	MaxDistance   float64 `json:"maxDistance"`
-	Rolloff       float64 `json:"rolloff"`
-	Volume        float64 `json:"volume"`
-	Description   string  `json:"description"`
-	Synth         string  `json:"synth,omitempty"`
+	ID            string         `json:"id"`
+	Category      string         `json:"category"`
+	Key           bool           `json:"key"`
+	Loop          bool           `json:"loop"`
+	Spatial       bool           `json:"spatial"`
+	MaxConcurrent int            `json:"maxConcurrent"`
+	Priority      int            `json:"priority"`
+	RefDistance   float64        `json:"refDistance"`
+	MaxDistance   float64        `json:"maxDistance"`
+	Rolloff       float64        `json:"rolloff"`
+	Volume        float64        `json:"volume"`
+	Description   string         `json:"description"`
+	Synth         string         `json:"synth,omitempty"`
+	Variation     *VariationSpec `json:"variation,omitempty"`
 }
 
 // SlotEntry is a slot with its resolved asset reference.

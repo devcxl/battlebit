@@ -18,19 +18,21 @@ type EQBand struct {
 // Zero values disable a stage. The order of operations is fixed:
 // trim -> trim_tail -> pitch_shift -> eq -> normalize -> fade -> resample.
 type ProcessConfig struct {
-	TrimStartSeconds float64  `json:"trimStartSeconds"`
-	TrimEndSeconds   float64  `json:"trimEndSeconds"`
-	TailThresholdDB  float64  `json:"tailThresholdDb"`
-	TailPaddingMs    float64  `json:"tailPaddingMs"`
-	PitchSemitones   float64  `json:"pitchSemitones"`
-	EQ               []EQBand `json:"eq"`
-	NormalizePeakDB  float64  `json:"normalizePeakDb"`
-	NormalizeRMSDB   float64  `json:"normalizeRmsDb"`
-	MaxPeakDB        float64  `json:"maxPeakDb"`
-	FadeInMs         float64  `json:"fadeInMs"`
-	FadeOutMs        float64  `json:"fadeOutMs"`
-	TargetSampleRate int      `json:"targetSampleRate"`
-	Rename           string   `json:"rename"`
+	TrimStartSeconds   float64  `json:"trimStartSeconds"`
+	TrimEndSeconds     float64  `json:"trimEndSeconds"`
+	TailThresholdDB    float64  `json:"tailThresholdDb"`
+	TailPaddingMs      float64  `json:"tailPaddingMs"`
+	PitchSemitones     float64  `json:"pitchSemitones"`
+	EQ                 []EQBand `json:"eq"`
+	NormalizePeakDB    float64  `json:"normalizePeakDb"`
+	NormalizeRMSDB     float64  `json:"normalizeRmsDb"`
+	MaxPeakDB          float64  `json:"maxPeakDb"`
+	TargetLoudnessLUFS float64  `json:"targetLoudnessLufs"`
+	MaxTruePeakDB      float64  `json:"maxTruePeakDb"`
+	FadeInMs           float64  `json:"fadeInMs"`
+	FadeOutMs          float64  `json:"fadeOutMs"`
+	TargetSampleRate   int      `json:"targetSampleRate"`
+	Rename             string   `json:"rename"`
 }
 
 // Validate checks config invariants.
@@ -77,6 +79,16 @@ func (c ProcessConfig) Validate() error {
 	}
 	if c.MaxPeakDB > 0 {
 		return fmt.Errorf("maxPeakDb must be <= 0 dBFS")
+	}
+	if c.TargetLoudnessLUFS != 0 {
+		if !isFinite(c.TargetLoudnessLUFS) || c.TargetLoudnessLUFS < -40 || c.TargetLoudnessLUFS > -8 {
+			return fmt.Errorf("targetLoudnessLufs must be in [-40, -8] LUFS (0 disables)")
+		}
+	}
+	if c.MaxTruePeakDB != 0 {
+		if !isFinite(c.MaxTruePeakDB) || c.MaxTruePeakDB > 0 || c.MaxTruePeakDB < -20 {
+			return fmt.Errorf("maxTruePeakDb must be in [-20, 0] dBTP (0 uses -1 dBTP default)")
+		}
 	}
 	if c.FadeInMs < 0 || c.FadeOutMs < 0 {
 		return fmt.Errorf("fade durations must be >= 0")
@@ -197,31 +209,41 @@ func ApplyProcess(in *Clip, cfg ProcessConfig) (*ProcessResult, error) {
 		}
 	}
 
-	// 5. Loudness normalization / peak normalization.
+	// 5. Loudness normalization / peak normalization (true-peak aware).
+	if cfg.TargetLoudnessLUFS != 0 {
+		maxTP := cfg.MaxTruePeakDB
+		if maxTP == 0 {
+			maxTP = MaxTruePeakDBTP
+		}
+		norm := NormalizeLoudness(clip, cfg.TargetLoudnessLUFS, maxTP)
+		add("loudness_normalize_lufs", fmt.Sprintf(
+			"integrated loudness normalized from %.2f to %.2f LUFS (target %.1f LUFS, %s), true peak %.2f dBTP (ceiling %.1f dBTP, inter-sample cap %v)",
+			norm.Before.IntegratedLUFS, norm.After.IntegratedLUFS, cfg.TargetLoudnessLUFS, LoudnessMethod,
+			norm.After.TruePeakDB, maxTP, norm.LimitedByTruePeak))
+	}
 	if cfg.NormalizeRMSDB < 0 {
 		rms := clip.RMS()
 		if rms > 0 {
 			targetRMS := math.Pow(10, cfg.NormalizeRMSDB/20)
-			gain := targetRMS / rms
-			applyGain(clip, gain)
+			applyGain(clip, targetRMS/rms)
 			maxPeakDB := cfg.MaxPeakDB
 			if maxPeakDB == 0 {
-				maxPeakDB = -1
+				maxPeakDB = MaxTruePeakDBTP
 			}
-			maxPeak := math.Pow(10, maxPeakDB/20)
-			if peak := clip.Peak(); peak > maxPeak && peak > 0 {
-				applyGain(clip, maxPeak/peak)
+			ceiling := maxPeakDB - truePeakQuantizeMarginDB
+			tp := TruePeakDB(clip)
+			if tp > ceiling {
+				applyGain(clip, math.Pow(10, (ceiling-tp)/20))
 			}
-			add("loudness_normalize", fmt.Sprintf("RMS normalized to %.1f dBFS with peak limit %.1f dBFS (peak now %.2f dBFS)", cfg.NormalizeRMSDB, maxPeakDB, 20*math.Log10(math.Max(clip.Peak(), 1e-9))))
+			add("loudness_normalize", fmt.Sprintf("RMS normalized to %.1f dBFS with true-peak ceiling %.1f dBTP (peak now %.2f dBFS, true peak %.2f dBTP)", cfg.NormalizeRMSDB, maxPeakDB, 20*math.Log10(math.Max(clip.Peak(), 1e-9)), TruePeakDB(clip)))
 		}
 	}
 	if cfg.NormalizePeakDB < 0 {
-		peak := clip.Peak()
-		if peak > 0 {
-			target := math.Pow(10, cfg.NormalizePeakDB/20)
-			before := 20 * math.Log10(peak)
-			applyGain(clip, target/peak)
-			add("normalize_peak", fmt.Sprintf("peak normalized from %.2f dBFS to %.2f dBFS", before, cfg.NormalizePeakDB))
+		tp := TruePeakDB(clip)
+		if tp > -119 {
+			ceiling := cfg.NormalizePeakDB - truePeakQuantizeMarginDB
+			applyGain(clip, math.Pow(10, (ceiling-tp)/20))
+			add("normalize_peak", fmt.Sprintf("true peak normalized from %.2f dBTP to %.1f dBTP ceiling (sample peak now %.2f dBFS)", tp, cfg.NormalizePeakDB, 20*math.Log10(math.Max(clip.Peak(), 1e-9))))
 		}
 	}
 
@@ -267,6 +289,31 @@ func ApplyProcess(in *Clip, cfg ProcessConfig) (*ProcessResult, error) {
 		add("reencode_resample", fmt.Sprintf("resampled %dHz -> %dHz", from, cfg.TargetSampleRate))
 	}
 
+	// Final true-peak safety ceiling after fades/resampling if a normalization
+	// stage was requested.
+	ceilingDB := 0.0
+	haveCeiling := false
+	if cfg.TargetLoudnessLUFS != 0 || cfg.NormalizeRMSDB < 0 || cfg.NormalizePeakDB < 0 {
+		ceilingDB = cfg.MaxTruePeakDB
+		if ceilingDB == 0 {
+			ceilingDB = MaxTruePeakDBTP
+		}
+		if cfg.MaxPeakDB < 0 && cfg.MaxPeakDB < ceilingDB {
+			ceilingDB = cfg.MaxPeakDB
+		}
+		if cfg.NormalizePeakDB < 0 && cfg.NormalizePeakDB < ceilingDB {
+			ceilingDB = cfg.NormalizePeakDB
+		}
+		haveCeiling = true
+	}
+	if haveCeiling {
+		ceiling := ceilingDB - truePeakQuantizeMarginDB
+		tp := TruePeakDB(clip)
+		if tp > ceiling {
+			applyGain(clip, math.Pow(10, (ceiling-tp)/20))
+			add("true_peak_limit", fmt.Sprintf("true-peak safety ceiling %.1f dBTP applied after fade/resample (was %.2f dBTP, now %.2f dBTP)", ceilingDB, tp, TruePeakDB(clip)))
+		}
+	}
 	if cfg.Rename != "" {
 		add("rename", "renamed output to "+cfg.Rename)
 	}

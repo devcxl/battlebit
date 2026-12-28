@@ -20,16 +20,23 @@
       "volume": 0.7,
       "description": "Non-spatial UI button click.",
       "synth": "ui_click",
+      "variation": {
+        "pitchSemitones": 0.15,
+        "volumeDb": 0.4
+      },
       "asset": {
         "file": "ui_click.wav",
-        "sha256": "0f36a2bef381bf1475a6455d490aa8e8ceff920ed1e2f3435cad92962507c9c3",
+        "sha256": "98f1ca13e298e661a30b48c57e80a76abb8cd2cdde471b604b3dc36942511ec7",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
           "durationSeconds": 0.06,
-          "peak": 0.6853
+          "peak": 0.2966,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -10.5566,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -43,15 +50,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe ui_click: two-part transient click (1450 Hz decaying sine + noise tick)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe ui_click: layered transient click (noise tick + 1450 Hz decaying tone + inharmonic partial)); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -10.56 dBTP, 4x oversampled sinc); gain -8.55 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -74,16 +81,23 @@
       "volume": 0.8,
       "description": "Key non-spatial UI confirmation tone played after user gesture unlock.",
       "synth": "ui_confirm",
+      "variation": {
+        "pitchSemitones": 0.15,
+        "volumeDb": 0.4
+      },
       "asset": {
         "file": "ui_confirm.wav",
-        "sha256": "e3a21071d777da841f559ce725582193f149e2269608b506533c86761b27c4ad",
+        "sha256": "e4eb9f9a64c032ad432d7d1882e901ebb2c5f1c091adb705bc07609105b69dfb",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.18,
-          "peak": 0.8912
+          "durationSeconds": 0.22,
+          "peak": 0.1595,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -15.9473,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -97,15 +111,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe ui_confirm: two ascending tones (660 Hz -> 880 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe ui_confirm: ascending two-note key confirmation (660 Hz -> 880 Hz) with harmonics, air transient and soft tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -15.95 dBTP, 4x oversampled sinc); gain -13.87 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -128,16 +142,23 @@
       "volume": 0.75,
       "description": "Non-spatial UI error/denied tone.",
       "synth": "ui_error",
+      "variation": {
+        "pitchSemitones": 0.15,
+        "volumeDb": 0.4
+      },
       "asset": {
         "file": "ui_error.wav",
-        "sha256": "c41139c78be9a92abf549477ac9f0930324f7853ea4dc4776ff1fba653d8da40",
+        "sha256": "233f948fb11e87e77fc31b5accc1ebb109074a87bd3c20b2e8473b0c6fe56c5d",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.22,
-          "peak": 0.8912
+          "durationSeconds": 0.24,
+          "peak": 0.1759,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -15.0916,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -151,15 +172,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe ui_error: two descending tones (420 Hz -> 280 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe ui_error: descending two-note denial buzzer (420 Hz -> 300 Hz) with odd harmonics and clipped decay); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -15.09 dBTP, 4x oversampled sinc); gain -12.72 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -182,16 +203,23 @@
       "volume": 0.95,
       "description": "Key rifle shot for close/medium range gunfire.",
       "synth": "weapon_fire_rifle",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "weapon_fire_rifle.wav",
-        "sha256": "16b5ac70a1f1cd61982b97d205c63821b3d7f33f026e10f13a03033022e7d056",
+        "sha256": "1d50985828e3f1523002e3fa2d5cec6e87f3ad167ad3efac6def618a39eef484",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.3,
-          "peak": 0.8912
+          "durationSeconds": 0.34,
+          "peak": 0.2131,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -13.4237,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -205,15 +233,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_fire_rifle: noise burst low-passed + 95 Hz body thump with saturation); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_rifle: layered rifle shot: high-pass snap + band-limited crack + pitch-dropping 92 Hz body + filtered noise tail with saturation); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.42 dBTP, 4x oversampled sinc); gain -13.30 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -236,16 +264,23 @@
       "volume": 0.85,
       "description": "Pistol shot sound.",
       "synth": "weapon_fire_pistol",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "weapon_fire_pistol.wav",
-        "sha256": "79ccfa4f30a596741197f25cf826abd723626ac13d06cfa2324f00f48f486e0e",
+        "sha256": "e2498f513b55a185f898f742ba361d80ce676f8408227c332c324b56b21bf7b0",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.2,
-          "peak": 0.8881
+          "durationSeconds": 0.22,
+          "peak": 0.2476,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -12.118,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -259,15 +294,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_fire_pistol: short noise burst + 140 Hz body thump); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_pistol: layered pistol shot: short bright crack + 145 Hz thump + tight tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -12.12 dBTP, 4x oversampled sinc); gain -11.95 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -290,16 +325,23 @@
       "volume": 0.8,
       "description": "Key weapon reload mechanical sequence.",
       "synth": "weapon_reload",
+      "variation": {
+        "pitchSemitones": 0.3,
+        "volumeDb": 0.8
+      },
       "asset": {
         "file": "weapon_reload.wav",
-        "sha256": "16c4f4186611aaadfc8b3638bfa1db2dff9c3b00c364f70c14f770be8eecb9a9",
+        "sha256": "346f428eb22d4e7bbad417aa3b8d69382e0002b485586244903a613d657a5d28",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.36,
-          "peak": 0.8912
+          "durationSeconds": 0.48,
+          "peak": 0.2813,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -11.0163,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -313,15 +355,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_reload: two mechanical clicks and magazine slide noise); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_reload: four-stage reload sequence: magazine release, slide scrape, insert clunk, bolt lock); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.02 dBTP, 4x oversampled sinc); gain -10.70 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -344,16 +386,23 @@
       "volume": 0.65,
       "description": "Dry-fire click when the magazine is empty.",
       "synth": "weapon_dry_fire",
+      "variation": {
+        "pitchSemitones": 0.3,
+        "volumeDb": 0.8
+      },
       "asset": {
         "file": "weapon_dry_fire.wav",
-        "sha256": "7fade77c999d1972bb9f120d9bb262bf9bfe33786c01813deea63421446cbb03",
+        "sha256": "3f6a5ca1a1714d5e6713dc9c1bde54f53cfa5f36df9b2128aed1e21278d70713",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.045,
-          "peak": 0.6693
+          "durationSeconds": 0.055,
+          "peak": 0.2549,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -11.4564,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -367,15 +416,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_dry_fire: dry-fire metallic click); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_dry_fire: dry-fire metallic click with noise tick and inharmonic ring); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.46 dBTP, 4x oversampled sinc); gain -9.76 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -398,16 +447,23 @@
       "volume": 0.55,
       "description": "Key footstep sound for player movement.",
       "synth": "player_footstep",
+      "variation": {
+        "pitchSemitones": 0.7,
+        "volumeDb": 1.5
+      },
       "asset": {
         "file": "player_footstep.wav",
-        "sha256": "1f64279067423a6cac4b606404be3c2407a419111267d3681ec18a3f1612e7de",
+        "sha256": "f1422d56537e102de4a8985f0a87bb59098bfaf5c563bfba670033c640cf2fd2",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.12,
-          "peak": 0.8912
+          "durationSeconds": 0.14,
+          "peak": 0.269,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -11.4046,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -421,15 +477,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe player_footstep: soft low-passed noise footfall with 72 Hz thump); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe player_footstep: layered footstep: 72 Hz pitch-dropping thump + band-passed scuff noise + gravel grains + short tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.40 dBTP, 4x oversampled sinc); gain -10.31 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -452,16 +508,23 @@
       "volume": 0.5,
       "description": "Jump/vault effort sound.",
       "synth": "player_jump",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1
+      },
       "asset": {
         "file": "player_jump.wav",
-        "sha256": "21c5d27151ea8a891ee2d0cf2755f6b85b4990df2e47af76aa82bd77fb45e434",
+        "sha256": "ffab3047b6186ec9f45c8df0010cb99b3c0e52b397c7817ffd5f6990e0b6243e",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.16,
-          "peak": 0.8912
+          "durationSeconds": 0.19,
+          "peak": 0.1444,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -16.8011,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -475,15 +538,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe player_jump: short rising body movement sweep (210 Hz -> 440 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe player_jump: jump/vault whoosh: band-limited noise sweep plus rising tone); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.80 dBTP, 4x oversampled sinc); gain -13.19 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -506,16 +569,23 @@
       "volume": 0.8,
       "description": "Key hit confirmation marker sound.",
       "synth": "hit_marker",
+      "variation": {
+        "pitchSemitones": 0.25,
+        "volumeDb": 0.8
+      },
       "asset": {
         "file": "hit_marker.wav",
-        "sha256": "a5b3dedcb97e572b88564338c9dbdca2839d4c0db70e45a1bdd361084c6e8fcc",
+        "sha256": "559797f96149f65bf4fd29f21e789d60e263ed70a9276d507f8b8a1d6829b784",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.07,
-          "peak": 0.791
+          "durationSeconds": 0.075,
+          "peak": 0.2224,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -13.058,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -529,15 +599,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe hit_marker: crisp dual-tone hit confirmation (1900 Hz + 2600 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe hit_marker: crisp dual-tone hit marker (1900/2600 Hz) with transient click and bright decay); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.06 dBTP, 4x oversampled sinc); gain -10.68 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -560,16 +630,23 @@
       "volume": 0.8,
       "description": "Local player damage feedback sound.",
       "synth": "damage_taken",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1
+      },
       "asset": {
         "file": "damage_taken.wav",
-        "sha256": "d5ec5ab192135b7ed907454469ded336dc5e6119148dc9483486f4c7c19ca510",
+        "sha256": "6523155fa6aeabac15c0f31ec5a125825055d413d6ca2757edeb4849840018be",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.22,
-          "peak": 0.8912
+          "durationSeconds": 0.24,
+          "peak": 0.2465,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -12.1629,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -583,15 +660,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe damage_taken: low impact thud (62 Hz) with filtered noise); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe damage_taken: damage thud: 62 Hz sub body + mid crunch + filtered noise burst); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -12.16 dBTP, 4x oversampled sinc); gain -11.12 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -614,16 +691,23 @@
       "volume": 1,
       "description": "Explosion sound for grenades and vehicle blasts.",
       "synth": "explosion",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1
+      },
       "asset": {
         "file": "explosion.wav",
-        "sha256": "16d0a5a7dd61305861b00de46970ff5af8433ce1b8008c8b962e04260bc1654f",
+        "sha256": "a30f937f40d2455529b240f3f27166dec63fa9d4cf478c6851483670c3b85c2b",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.8,
-          "peak": 0.8912
+          "durationSeconds": 0.85,
+          "peak": 0.2349,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -12.3406,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -637,15 +721,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe explosion: low-passed noise blast with 45 Hz boom and saturation); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe explosion: layered explosion: high-pass crack + band-limited mid blast + pitch-dropping 44 Hz sub boom + 0.42s low tail with saturation); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -12.34 dBTP, 4x oversampled sinc); gain -12.57 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -670,14 +754,17 @@
       "synth": "vehicle_engine",
       "asset": {
         "file": "vehicle_engine.wav",
-        "sha256": "e356df56703f744827306f83125025b530190b7dbc5a692666880d21af6227a8",
+        "sha256": "d459d13bf1ba1066cdf99090444e2b66d2f7870c21269f93eb3beb3d34f811ff",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
           "durationSeconds": 1,
-          "peak": 0.8912
+          "peak": 0.1908,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -14.3856,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -691,11 +778,11 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe vehicle_engine: seamless loop of integer-cycle harmonics (75/150/225 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe vehicle_engine: seamless 1s engine loop: 75/150/225 Hz harmonics + periodic noise texture + 8/16 Hz modulation); no external samples"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -14.39 dBTP, 4x oversampled sinc); gain -12.76 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -720,14 +807,17 @@
       "synth": "ambience_wind",
       "asset": {
         "file": "ambience_wind.wav",
-        "sha256": "1d6c9dbc2401b38ef9cd9740f20e00baa050736bac647f6b5384fc9a293fa5d3",
+        "sha256": "4c07536d6bff0ed69ec75a44075c245c2094aa3b551f2243c9e49d08cd64c879",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
           "durationSeconds": 1,
-          "peak": 0.8912
+          "peak": 0.2527,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -11.9401,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -741,11 +831,11 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe ambience_wind: seamless loop of integer-cycle sine partials with slow modulation); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe ambience_wind: seamless 1s wind loop: integer-cycle partials + low body + slow 1/3 Hz modulation); no external samples"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.94 dBTP, 4x oversampled sinc); gain -9.06 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -768,16 +858,23 @@
       "volume": 0.85,
       "description": "Carbine shot sound.",
       "synth": "weapon_fire_carbine",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "weapon_fire_carbine.wav",
-        "sha256": "019098f764cc211b5fb8763feb7e612e0f33b87e0af0c01c49b431d7ce7de770",
+        "sha256": "448f73a86489861dbed35e071552a06b300404576ba5232d7d690f3e4303d0fc",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.26,
-          "peak": 0.8912
+          "durationSeconds": 0.28,
+          "peak": 0.2157,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -13.3119,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -791,15 +888,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_fire_carbine: carbine noise burst + 110 Hz body thump); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_carbine: layered carbine shot: mid crack + 108 Hz body + medium tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.31 dBTP, 4x oversampled sinc); gain -13.09 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -822,16 +919,23 @@
       "volume": 0.8,
       "description": "PDW shot sound.",
       "synth": "weapon_fire_pdw",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "weapon_fire_pdw.wav",
-        "sha256": "a218463088075e5174d6e6d267354d54cf6003fd9183219a2af55e87aba9a3bf",
+        "sha256": "f5cf6b30aeac3d0fac01ed097be5024bfc5cef4bf7fd95ff19779d8fcdcf1989",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.17,
-          "peak": 0.8773
+          "durationSeconds": 0.19,
+          "peak": 0.2559,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -11.4727,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -845,15 +949,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_fire_pdw: compact PDW high-frequency crack + 165 Hz body); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_pdw: layered PDW shot: fast high-frequency crack + 172 Hz body); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.47 dBTP, 4x oversampled sinc); gain -11.40 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -876,16 +980,23 @@
       "volume": 0.8,
       "description": "SMG shot sound.",
       "synth": "weapon_fire_smg",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "weapon_fire_smg.wav",
-        "sha256": "59313dc327707ace948421429cdfdd3f96b7215b49bc068952c8daa41a852307",
+        "sha256": "fe040af646f4ab1e716788ac96e373fcef8559d6c4c71d10d67b1a4afdfcdf5c",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.18,
-          "peak": 0.8912
+          "durationSeconds": 0.2,
+          "peak": 0.2539,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -11.6957,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -899,15 +1010,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_fire_smg: SMG short crack + 155 Hz body); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_smg: layered SMG shot: compact crack + 155 Hz body); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.70 dBTP, 4x oversampled sinc); gain -11.55 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -930,16 +1041,23 @@
       "volume": 0.9,
       "description": "Large shotgun (LSG) shot sound.",
       "synth": "weapon_fire_lsg",
+      "variation": {
+        "pitchSemitones": 0.45,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "weapon_fire_lsg.wav",
-        "sha256": "77a6860ecb188648676c1ddf9cf95da8edcd5f5d4373bbf982eb408be9aaef42",
+        "sha256": "3dde949574602aa5bb3cc13d3b1d0ec1b9470774d25983fbd35e7ae0b432be60",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.38,
-          "peak": 0.8912
+          "durationSeconds": 0.42,
+          "peak": 0.2159,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -13.2572,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -953,15 +1071,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_fire_lsg: heavy LSG shotgun boom with wide noise tail); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_lsg: layered LSG shotgun blast: wide low crack + deep 68 Hz boom + long tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.26 dBTP, 4x oversampled sinc); gain -13.23 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -984,16 +1102,23 @@
       "volume": 0.9,
       "description": "LMG shot sound.",
       "synth": "weapon_fire_lmg",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "weapon_fire_lmg.wav",
-        "sha256": "3ce8ffb0b9728167b136595247eee96bd0a7b1aac65072361a79a377b655d15c",
+        "sha256": "f88913c9df2a42cf11e549d1280fac7b5f8ee92609a12ecb0402ccfa8785da0f",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.32,
-          "peak": 0.8912
+          "durationSeconds": 0.35,
+          "peak": 0.2,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -13.9499,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1007,15 +1132,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_fire_lmg: LMG heavy shot with 88 Hz body and longer tail); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_lmg: layered LMG shot: heavy 85 Hz body + dense crack + longer tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.95 dBTP, 4x oversampled sinc); gain -13.87 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1038,16 +1163,23 @@
       "volume": 0.92,
       "description": "DMR shot sound.",
       "synth": "weapon_fire_dmr",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "weapon_fire_dmr.wav",
-        "sha256": "2b95bf3f5121de01fa742356976e1ecde277a940898a528e371b90fa98f0e4a6",
+        "sha256": "29f42e3b84817be88d3c16bf70e041c9068bb898ca8a5feae7bc35793d9f4b57",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.42,
-          "peak": 0.8912
+          "durationSeconds": 0.46,
+          "peak": 0.2088,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -13.5955,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1061,15 +1193,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_fire_dmr: DMR sharp crack with 80 Hz body); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_dmr: layered DMR shot: sharp crack + 78 Hz body + medium-long decay); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.60 dBTP, 4x oversampled sinc); gain -13.55 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1092,16 +1224,23 @@
       "volume": 0.96,
       "description": "Sniper rifle shot sound.",
       "synth": "weapon_fire_sniper",
+      "variation": {
+        "pitchSemitones": 0.3,
+        "volumeDb": 1
+      },
       "asset": {
         "file": "weapon_fire_sniper.wav",
-        "sha256": "5eb67b51affa16b0233d683b35cffa437dfc4a8b94ac30e580450934d95e42e4",
+        "sha256": "b9f1e4f838092650c0765e0b46facf4e2c7ea7e8a27ac3024d625195178f2105",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.65,
-          "peak": 0.8912
+          "durationSeconds": 0.72,
+          "peak": 0.2643,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -11.2276,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1115,15 +1254,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_fire_sniper: sniper rifle crack with long decay and 62 Hz boom); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_sniper: layered sniper shot: sharp snap + crack + 58 Hz boom + long low tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.23 dBTP, 4x oversampled sinc); gain -11.50 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1146,16 +1285,23 @@
       "volume": 0.65,
       "description": "Weapon switch mechanical sound.",
       "synth": "weapon_switch",
+      "variation": {
+        "pitchSemitones": 0.3,
+        "volumeDb": 0.8
+      },
       "asset": {
         "file": "weapon_switch.wav",
-        "sha256": "7909143fb7b3d677b17cd0f8390b53f62db469529cae3590283eb85eb735e028",
+        "sha256": "5cf416a7b31b90c7ff83259375745c21d00f6f4b9b89dde1b4c0ad21c826c9b7",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.22,
-          "peak": 0.8912
+          "durationSeconds": 0.28,
+          "peak": 0.3541,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -9.0095,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1169,15 +1315,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_switch: weapon switch two-stage mechanical clack); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_switch: two-stage weapon switch clack with cloth scrape); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -9.01 dBTP, 4x oversampled sinc); gain -8.33 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1200,16 +1346,23 @@
       "volume": 0.5,
       "description": "Aim-down-sights (ADS) transition sound.",
       "synth": "weapon_ads",
+      "variation": {
+        "pitchSemitones": 0.3,
+        "volumeDb": 0.8
+      },
       "asset": {
         "file": "weapon_ads.wav",
-        "sha256": "ec61df5f7a2e0704f8f5770e9b2e5acda9027ced35fc210d2e741a29c5508ef6",
+        "sha256": "d47aefd2605c2644085ba8e2f8ea55308284e86f6d8c673f03dc3f494cf10e1d",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.05,
-          "peak": 0.6435
+          "durationSeconds": 0.06,
+          "peak": 0.2485,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -12.0697,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1223,15 +1376,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe weapon_ads: ADS sight click); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe weapon_ads: ADS sight click with soft cloth noise layer); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -12.07 dBTP, 4x oversampled sinc); gain -10.32 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1254,16 +1407,23 @@
       "volume": 0.5,
       "description": "Alternate footstep variation.",
       "synth": "player_footstep_alt",
+      "variation": {
+        "pitchSemitones": 0.6,
+        "volumeDb": 1.5
+      },
       "asset": {
         "file": "player_footstep_alt.wav",
-        "sha256": "7464d36d52816b0da2c569102e6918fc0455c5d541ed74357f989dbd23214216",
+        "sha256": "a04d66ba352792fa9af64173b94a7d66fabe7120e21e6ea0cc10cd6df0d4035b",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.11,
-          "peak": 0.8912
+          "durationSeconds": 0.13,
+          "peak": 0.2776,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -11.0229,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1277,15 +1437,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe player_footstep_alt: alternate footfall low-passed noise with 66 Hz thump); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe player_footstep_alt: alternate footstep: 66 Hz thump + brighter 1080 Hz scuff + gravel grains); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.02 dBTP, 4x oversampled sinc); gain -10.08 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1308,16 +1468,23 @@
       "volume": 0.55,
       "description": "Sprinting footstep sound.",
       "synth": "player_sprint",
+      "variation": {
+        "pitchSemitones": 0.6,
+        "volumeDb": 1.5
+      },
       "asset": {
         "file": "player_sprint.wav",
-        "sha256": "93049d517eae95daffcf0bc92d192795b6e5fa8fb95f9f17b432d99220e4f35b",
+        "sha256": "cb2bfbdaad4e691c2625f48e0b408464b403aaca2907b5fb1f93a5840ad024a9",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.13,
-          "peak": 0.8912
+          "durationSeconds": 0.15,
+          "peak": 0.261,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -11.6687,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1331,15 +1498,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe player_sprint: heavier sprint footfall with 80 Hz thump); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe player_sprint: heavier sprint footstep with 80 Hz thump and stronger scuff); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.67 dBTP, 4x oversampled sinc); gain -10.76 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1362,16 +1529,23 @@
       "volume": 0.6,
       "description": "Landing thud after a jump or fall.",
       "synth": "player_land",
+      "variation": {
+        "pitchSemitones": 0.5,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "player_land.wav",
-        "sha256": "25fa90f52613bc1adc116edd85c50105f17b47cedc23ea21d44efaf8369d3d6a",
+        "sha256": "8a722c39bac2bb5f0473f51e1210efd5f9f7ec6a35e2843682c8fcad9c808e3c",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.18,
-          "peak": 0.8912
+          "durationSeconds": 0.22,
+          "peak": 0.2961,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -10.4632,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1385,15 +1559,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe player_land: landing thump with 58 Hz body); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe player_land: landing impact: deep 56 Hz body + low scuff + debris tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -10.46 dBTP, 4x oversampled sinc); gain -9.74 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1416,16 +1590,23 @@
       "volume": 0.85,
       "description": "Headshot hit confirmation marker.",
       "synth": "headshot_marker",
+      "variation": {
+        "pitchSemitones": 0.25,
+        "volumeDb": 0.8
+      },
       "asset": {
         "file": "headshot_marker.wav",
-        "sha256": "0233ceaad8169e0fff7e0b2d54cbf71875ff128966698f56110093f3e5b9c3a8",
+        "sha256": "9f7bf9f5d3ab34a4431ff2bc6a4d9c52a815619d97bf0829fc8238b0c115cd85",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.1,
-          "peak": 0.8912
+          "durationSeconds": 0.13,
+          "peak": 0.1685,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -14.6885,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1439,15 +1620,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe headshot_marker: bright headshot confirmation chime (2200/3300 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe headshot_marker: bright headshot chime (2200/3300/4400 Hz) with tick transient); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -14.69 dBTP, 4x oversampled sinc); gain -14.67 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1470,16 +1651,23 @@
       "volume": 0.85,
       "description": "Kill confirmation marker.",
       "synth": "kill_confirm",
+      "variation": {
+        "pitchSemitones": 0.2,
+        "volumeDb": 0.6
+      },
       "asset": {
         "file": "kill_confirm.wav",
-        "sha256": "644b910ff91376d72386486b5a4036d1002d4a526cedd7df7a79044879da286d",
+        "sha256": "d9124568cf6ba4a26c424aefab2a9cf00d0b8d95ac3d6355f4ceb5e852b6b462",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.16,
-          "peak": 0.8912
+          "durationSeconds": 0.24,
+          "peak": 0.1279,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -17.8094,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1493,15 +1681,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe kill_confirm: kill confirmation two-tone chime (1320/1760 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe kill_confirm: kill confirmation two-note chime (1320 -> 1760 Hz) with harmonics and tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -17.81 dBTP, 4x oversampled sinc); gain -15.67 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1524,16 +1712,23 @@
       "volume": 0.75,
       "description": "Player death collapse sound.",
       "synth": "player_death",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1
+      },
       "asset": {
         "file": "player_death.wav",
-        "sha256": "b071635c5c4ace94a7e1305fcf8d6f700899b54d4568074b7dd1de15bff3b490",
+        "sha256": "413f938749b94fc4081a03177787bf091f7cd1cdbfb91a1aa0ed795a1ec376c3",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.55,
-          "peak": 0.8912
+          "durationSeconds": 0.6,
+          "peak": 0.1401,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -17.0579,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1547,15 +1742,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe player_death: descending player death sweep (320 Hz -> 90 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe player_death: player death descending sweep (320 -> 85 Hz) with noise breath and low fall body); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -17.06 dBTP, 4x oversampled sinc); gain -13.63 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1578,16 +1773,23 @@
       "volume": 0.5,
       "description": "Bullet impact on world geometry.",
       "synth": "bullet_impact_world",
+      "variation": {
+        "pitchSemitones": 0.6,
+        "volumeDb": 1.5
+      },
       "asset": {
         "file": "bullet_impact_world.wav",
-        "sha256": "a0b24686b35666236a0c6d3baf1b73d879df6b8f529bf9d03ce547b4ba8af67d",
+        "sha256": "ef60b1ab2ef049dd133c6f57c96b117a4e6201a3be261dbbc0d34cec0c47838b",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.09,
-          "peak": 0.7306
+          "durationSeconds": 0.11,
+          "peak": 0.3885,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -7.8472,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1601,15 +1803,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe bullet_impact_world: hard surface bullet impact tick); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe bullet_impact_world: hard-surface bullet impact: high-pass tick + resonant ping + short filtered tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -7.85 dBTP, 4x oversampled sinc); gain -6.69 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1632,16 +1834,23 @@
       "volume": 0.6,
       "description": "Bullet impact on a player body.",
       "synth": "bullet_impact_flesh",
+      "variation": {
+        "pitchSemitones": 0.6,
+        "volumeDb": 1.5
+      },
       "asset": {
         "file": "bullet_impact_flesh.wav",
-        "sha256": "f321e19a1ab5ad2e7d9f4d5f6e2f05ce2df235e3d1933848d4ce8d6c08808a81",
+        "sha256": "7b308c68e3e5c8c7a8c6fea496c390a476c5a7842b6e1acd4e139060e676ad2f",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.08,
-          "peak": 0.8543
+          "durationSeconds": 0.1,
+          "peak": 0.2534,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -11.8811,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1655,15 +1864,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe bullet_impact_flesh: soft body bullet impact thud); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe bullet_impact_flesh: soft body bullet impact: low thud + low-passed squelch noise); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.88 dBTP, 4x oversampled sinc); gain -10.84 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1686,16 +1895,23 @@
       "volume": 0.6,
       "description": "Grenade throw whoosh.",
       "synth": "grenade_throw",
+      "variation": {
+        "pitchSemitones": 0.5,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "grenade_throw.wav",
-        "sha256": "25e85d29554fc59d227a4c1f793eaeb62fa7b0702e94592909e23b52e88c48a4",
+        "sha256": "23dd2dfc410935add0664e5b2199c03063ca99e367edaa8943bdb10e4c83a1bb",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.22,
-          "peak": 0.8912
+          "durationSeconds": 0.24,
+          "peak": 0.1544,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -16.1758,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1709,15 +1925,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe grenade_throw: grenade throw whoosh sweep (500 Hz -> 900 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe grenade_throw: grenade throw whoosh with band-limited noise and rising tone); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.18 dBTP, 4x oversampled sinc); gain -13.74 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1740,16 +1956,23 @@
       "volume": 0.5,
       "description": "Grenade bounce clink.",
       "synth": "grenade_bounce",
+      "variation": {
+        "pitchSemitones": 0.5,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "grenade_bounce.wav",
-        "sha256": "f93b232bd53b9f915c06cc65eaf803d339b126a5f492cd134b71feac8a5f75b4",
+        "sha256": "efc853cbc139c2637489c7190cab844116584bd16f420e6c8948272590cd7193",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.07,
-          "peak": 0.7627
+          "durationSeconds": 0.09,
+          "peak": 0.2435,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -12.1656,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1763,15 +1986,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe grenade_bounce: grenade bounce metallic clink); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe grenade_bounce: grenade bounce metallic clink with inharmonic ring); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -12.17 dBTP, 4x oversampled sinc); gain -11.60 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1794,16 +2017,23 @@
       "volume": 0.7,
       "description": "Bandage application sound.",
       "synth": "medical_bandage_use",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "medical_bandage_use.wav",
-        "sha256": "20f72278fed96b92fcee903e1ebd3912bf8ce646cce6f11431b4039c880321cf",
+        "sha256": "13dadaab33788462c4b0bb6e5ac924fb7e4c3b8610a924cc5a353d0760c38410",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.28,
-          "peak": 0.8912
+          "durationSeconds": 0.34,
+          "peak": 0.2151,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -13.0386,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1817,15 +2047,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe medical_bandage_use: bandage wrap rising sweep (300 Hz -> 520 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe medical_bandage_use: bandage cloth rustle with band-limited noise and rising tone); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.04 dBTP, 4x oversampled sinc); gain -9.08 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1848,16 +2078,23 @@
       "volume": 0.8,
       "description": "Revive interaction sound.",
       "synth": "medical_revive",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "medical_revive.wav",
-        "sha256": "07dfff331edf7cf032d14c0596d42be56922fcefaf5b3f1745d682aff5c2248f",
+        "sha256": "e55652439a5b7c029efb29b8a02690ac746cbc9b32c1ecb98bcec44ecf44b90d",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.4,
-          "peak": 0.8912
+          "durationSeconds": 0.45,
+          "peak": 0.1584,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -15.9972,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1871,15 +2108,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe medical_revive: revive ascending reassuring tones (440 Hz -> 660 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe medical_revive: revive ascending reassuring tones (440 -> 660 Hz) with soft air and tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.00 dBTP, 4x oversampled sinc); gain -13.79 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1902,16 +2139,23 @@
       "volume": 0.65,
       "description": "Medic kit placement placeholder.",
       "synth": "medical_kit_place",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "medical_kit_place.wav",
-        "sha256": "f0685af8cc9ffe9de81945904d1f13aa1fd77f036c8def47882d527b88eb41fb",
+        "sha256": "31728bdb7f21cf808b8228e980e4414a3e305efac9d2b7369602a34df9f6313b",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.25,
-          "peak": 0.8912
+          "durationSeconds": 0.3,
+          "peak": 0.3763,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -8.4883,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1925,15 +2169,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe medical_kit_place: medic kit placement two-part click); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe medical_kit_place: medic kit placement: two mechanical clicks with cloth scrape); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -8.49 dBTP, 4x oversampled sinc); gain -7.85 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1956,16 +2200,23 @@
       "volume": 0.8,
       "description": "Local player downed warning placeholder.",
       "synth": "player_downed",
+      "variation": {
+        "pitchSemitones": 0.4,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "player_downed.wav",
-        "sha256": "706e41a5571d1b5aac0ddf4b8ed6426a87acb8a006b8dc13197c5e52fe660b67",
+        "sha256": "9afd6a5b64032fc2ab15f6829109ffaffe8adf998e0bb19f9dcb94ec31838354",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.45,
-          "peak": 0.8912
+          "durationSeconds": 0.5,
+          "peak": 0.1772,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -15.031,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -1979,15 +2230,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe player_downed: downed warning descending tones (330 Hz -> 220 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe player_downed: downed warning descending tones (330 -> 220 Hz) with dark harmonic tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -15.03 dBTP, 4x oversampled sinc); gain -12.85 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2010,16 +2261,23 @@
       "volume": 0.65,
       "description": "Destructible part damaged impact.",
       "synth": "part_damaged",
+      "variation": {
+        "pitchSemitones": 0.5,
+        "volumeDb": 1.2
+      },
       "asset": {
         "file": "part_damaged.wav",
-        "sha256": "cd94005d81a0e84aa566f92a73c72b6753e98067160e5163cdf2316e3f9d9d7b",
+        "sha256": "2da1c87247a1cab19c49396463e053c6b0158e1a8dad755695d5b6e45fe7300c",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.1,
-          "peak": 0.8732
+          "durationSeconds": 0.12,
+          "peak": 0.192,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -14.0246,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2033,15 +2291,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe part_damaged: destructible part damaged impact); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe part_damaged: destructible part damaged: band-passed impact crunch + 92 Hz thud + transient); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -14.02 dBTP, 4x oversampled sinc); gain -13.44 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2064,16 +2322,23 @@
       "volume": 0.8,
       "description": "Destructible part destroyed crack.",
       "synth": "part_destroyed",
+      "variation": {
+        "pitchSemitones": 0.45,
+        "volumeDb": 1.1
+      },
       "asset": {
         "file": "part_destroyed.wav",
-        "sha256": "6f30c042c811f4a205d55cbdda9f52550477964daa870dbddf1325694f616420",
+        "sha256": "653fe0966a40ff8703afb596386bc89270b9d7b59a3dc067c4e0e7a970c67167",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.28,
-          "peak": 0.8912
+          "durationSeconds": 0.32,
+          "peak": 0.2285,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -12.6955,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2087,15 +2352,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe part_destroyed: destructible part destroyed crack and thud); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe part_destroyed: destructible part destroyed: crack transient + band-passed debris crunch + 68 Hz thump); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -12.70 dBTP, 4x oversampled sinc); gain -12.29 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2118,16 +2383,23 @@
       "volume": 0.95,
       "description": "Building collapse rumble.",
       "synth": "structure_collapsed",
+      "variation": {
+        "pitchSemitones": 0.3,
+        "volumeDb": 0.8
+      },
       "asset": {
         "file": "structure_collapsed.wav",
-        "sha256": "c6b2bd154990b00ef7b05fbc646cebbda1ae69632565883647ad4b565c901395",
+        "sha256": "9c75ab0eacac56e18cb9f28c28099f8a258b7e97ea4f903954d2c88660cdda83",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 1.4,
-          "peak": 0.8912
+          "durationSeconds": 1.45,
+          "peak": 0.2483,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -12.0987,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2141,15 +2413,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe structure_collapsed: building collapse low rumble with crackling debris); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe structure_collapsed: layered building collapse: low rumble bed + multi-event crack transients + debris tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -12.10 dBTP, 4x oversampled sinc); gain -12.07 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2172,16 +2444,23 @@
       "volume": 0.7,
       "description": "Rubble and debris scattering.",
       "synth": "rubble_debris",
+      "variation": {
+        "pitchSemitones": 0.45,
+        "volumeDb": 1.1
+      },
       "asset": {
         "file": "rubble_debris.wav",
-        "sha256": "8218da0652a67b2da553dc3b1afc5b0063f12d830eedc91c6b3b309cfba6c699",
+        "sha256": "a7f32017de55455b78b4c71a15b6b3f11f8db4edb2188d44469436d09d5b13b2",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 1,
-          "peak": 0.8912
+          "durationSeconds": 1.05,
+          "peak": 0.5886,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -4.339,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2195,15 +2474,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe rubble_debris: scattering rubble granular noise); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe rubble_debris: scattering rubble: granular band-passed grains + low debris bed); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -4.34 dBTP, 4x oversampled sinc); gain -1.29 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2228,14 +2507,17 @@
       "synth": "vehicle_engine_heli",
       "asset": {
         "file": "vehicle_engine_heli.wav",
-        "sha256": "a68ce6ee8a02dc6834c2d89905df8827f89a4a8ee85cfa8902bb96b005ae8ba0",
+        "sha256": "6398526597bed37c208cd9bbc0328fbe95cac52186afe671dcd060e73d740825",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
           "durationSeconds": 1,
-          "peak": 0.8912
+          "peak": 0.3087,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -10.2105,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2249,11 +2531,11 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe vehicle_engine_heli: seamless helicopter rotor loop with 18 Hz blade modulation); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe vehicle_engine_heli: seamless 1s helicopter loop: 42/84/126 Hz rotor harmonics + periodic noise + 18 Hz blade chop); no external samples"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -10.21 dBTP, 4x oversampled sinc); gain -8.62 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2276,16 +2558,23 @@
       "volume": 0.75,
       "description": "Vehicle horn.",
       "synth": "vehicle_horn",
+      "variation": {
+        "pitchSemitones": 0.15,
+        "volumeDb": 0.5
+      },
       "asset": {
         "file": "vehicle_horn.wav",
-        "sha256": "5e2ce9b0dcc92885876a5095d84fd9c62ced8f6e94afd951eb5838ef16828fd8",
+        "sha256": "72cf67096ed5fb7da7e9dfcfcf6aef67b0c94fe6d506fe5fe8772db4959682c1",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.55,
-          "peak": 0.8912
+          "durationSeconds": 0.6,
+          "peak": 0.1258,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -17.9266,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2299,15 +2588,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe vehicle_horn: dual-tone vehicle horn (280/350 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe vehicle_horn: dual-tone vehicle horn (280/350 Hz) with harmonics, slight vibrato and release tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -17.93 dBTP, 4x oversampled sinc); gain -17.43 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2330,16 +2619,23 @@
       "volume": 0.8,
       "description": "Vehicle collision impact.",
       "synth": "vehicle_collision",
+      "variation": {
+        "pitchSemitones": 0.35,
+        "volumeDb": 0.9
+      },
       "asset": {
         "file": "vehicle_collision.wav",
-        "sha256": "1ba9bbb79587fe3108ce9f3f8612f9b0ccc10784dde0b211601cdc76e28859ee",
+        "sha256": "e0fdcc1119c400a14bb14a50993e4596823505e22885e97cc43cbef70a5a4d5b",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.3,
-          "peak": 0.8912
+          "durationSeconds": 0.34,
+          "peak": 0.2616,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -11.6006,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2353,15 +2649,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe vehicle_collision: vehicle collision crunch with 65 Hz thump); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe vehicle_collision: vehicle collision: broadband crunch + 65 Hz thump + inharmonic metal partials); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.60 dBTP, 4x oversampled sinc); gain -11.54 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2384,16 +2680,23 @@
       "volume": 0.85,
       "description": "Vehicle mounted weapon placeholder.",
       "synth": "vehicle_weapon",
+      "variation": {
+        "pitchSemitones": 0.35,
+        "volumeDb": 0.9
+      },
       "asset": {
         "file": "vehicle_weapon.wav",
-        "sha256": "93d4c38acb1c3f9d4290bd9ecf5373f6c7d50b0dcac24adf80a33036ea3bb1a0",
+        "sha256": "df7c60ed0fa74eaa80900745cd084b3725fb990c964b7790d28b44c6de455ca5",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.22,
-          "peak": 0.8901
+          "durationSeconds": 0.27,
+          "peak": 0.2029,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -13.2231,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2407,15 +2710,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe vehicle_weapon: vehicle mounted weapon shot); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe vehicle_weapon: layered vehicle mounted weapon shot with heavy body and tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.22 dBTP, 4x oversampled sinc); gain -13.68 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2438,16 +2741,23 @@
       "volume": 0.75,
       "description": "Countdown tick for respawn or match start.",
       "synth": "ui_countdown",
+      "variation": {
+        "pitchSemitones": 0.15,
+        "volumeDb": 0.4
+      },
       "asset": {
         "file": "ui_countdown.wav",
-        "sha256": "b2492144bd93bd1786ad0a8b00bae2f31a57e4b0d0269af171963bf8130662d1",
+        "sha256": "4fe4172bad4f94ef487118b50411359f6c08cbf01b9c09679e50d6031951b0fd",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.12,
-          "peak": 0.8912
+          "durationSeconds": 0.14,
+          "peak": 0.4929,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -5.5076,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2461,15 +2771,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe ui_countdown: countdown tick tone (880 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe ui_countdown: countdown tick: transient click + 880 Hz decaying tone with harmonic); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -5.51 dBTP, 4x oversampled sinc); gain -3.64 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2492,16 +2802,23 @@
       "volume": 0.75,
       "description": "Match broadcast / announcement tone.",
       "synth": "ui_announce",
+      "variation": {
+        "pitchSemitones": 0.12,
+        "volumeDb": 0.4
+      },
       "asset": {
         "file": "ui_announce.wav",
-        "sha256": "82cddf3c5498156209754d3d94ead6b679c74d53db530aa67effad8bcf79bca9",
+        "sha256": "89402da21db866fa703c42997be30dc2d2646a7245addda68fb0f8cf086e1192",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.35,
-          "peak": 0.8912
+          "durationSeconds": 0.42,
+          "peak": 0.1518,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -16.3695,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2515,15 +2832,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe ui_announce: announcement chime (523/659 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe ui_announce: announcement chord arpeggio (523/659/784 Hz) with harmonics and tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.37 dBTP, 4x oversampled sinc); gain -14.51 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2546,16 +2863,23 @@
       "volume": 0.8,
       "description": "Control point captured announcement.",
       "synth": "ui_capture",
+      "variation": {
+        "pitchSemitones": 0.12,
+        "volumeDb": 0.4
+      },
       "asset": {
         "file": "ui_capture.wav",
-        "sha256": "3887fef1d652f35f37b9340c9eef319a4ff1e3f72e425579e525f5039f0a6660",
+        "sha256": "e4d58c1cb6dae8e300b24abb043321656809c334e6482152e87199deb53b4240",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.45,
-          "peak": 0.8912
+          "durationSeconds": 0.52,
+          "peak": 0.1534,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -16.2863,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2569,15 +2893,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe ui_capture: control point captured chime (440/660 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe ui_capture: control point captured ascending arpeggio (A4-C#5-E5) with harmonics and tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.29 dBTP, 4x oversampled sinc); gain -14.64 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2600,16 +2924,23 @@
       "volume": 0.8,
       "description": "Score / kill confirm chime.",
       "synth": "ui_score",
+      "variation": {
+        "pitchSemitones": 0.12,
+        "volumeDb": 0.4
+      },
       "asset": {
         "file": "ui_score.wav",
-        "sha256": "48aaa3840a15fe8d048847be1c5ff11f836c48e00d0183d567f410f98eb41df9",
+        "sha256": "a39c79716f0c9ec15c2a48c473cd870913e0b16e93311253f399b4122eaf8bd5",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.2,
-          "peak": 0.8912
+          "durationSeconds": 0.26,
+          "peak": 0.1514,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -16.3959,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2623,15 +2954,15 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe ui_score: score chime (988/1319 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe ui_score: score chime two-note (B5-E6) with bright harmonics); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.39 dBTP, 4x oversampled sinc); gain -14.47 dB"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2654,16 +2985,23 @@
       "volume": 0.85,
       "description": "Match ended result sting.",
       "synth": "ui_match_end",
+      "variation": {
+        "pitchSemitones": 0.1,
+        "volumeDb": 0.3
+      },
       "asset": {
         "file": "ui_match_end.wav",
-        "sha256": "1619b34527778b68547edfdece74ad6e32887171127b6f8f304caecf920ddacf",
+        "sha256": "94df1f5e72c88df7a875c08e77e205b1ac7d540d9753efa7a9daa8027d2d4a1a",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.6,
-          "peak": 0.8912
+          "durationSeconds": 0.7,
+          "peak": 0.1459,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -16.7095,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "procedural",
@@ -2677,15 +3015,198 @@
         "processing": [
           {
             "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic DSP synthesis (recipe ui_match_end: match ended result chime (392/523 Hz)); no external samples"
+            "summary": "original deterministic layered DSP synthesis (recipe ui_match_end: match ended four-note result sting (G4-C5-E5-G5) with harmonics and tail); no external samples"
           },
           {
             "step": "fade",
             "summary": "2ms cosine fade-in/out to avoid clicks"
           },
           {
-            "step": "normalize_peak",
-            "summary": "peak normalized to -1.0 dBFS"
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.71 dBTP, 4x oversampled sinc); gain -15.06 dB"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ui_ticket_warning",
+      "category": "ui",
+      "key": false,
+      "loop": false,
+      "spatial": false,
+      "maxConcurrent": 2,
+      "priority": 9,
+      "refDistance": 1,
+      "maxDistance": 2,
+      "rolloff": 0,
+      "volume": 0.8,
+      "description": "Low-tickets warning beep sequence.",
+      "synth": "ui_ticket_warning",
+      "variation": {
+        "pitchSemitones": 0.1,
+        "volumeDb": 0.3
+      },
+      "asset": {
+        "file": "ui_ticket_warning.wav",
+        "sha256": "336a3a6e6f06b295061987c6a8f6e502b42123a8f962be952f29d73e675477fd",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.48,
+          "peak": 0.177,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -14.9892,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic layered DSP synthesis (recipe ui_ticket_warning: three urgent 880 Hz warning beeps followed by a 660 Hz low-ticket tone); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -14.99 dBTP, 4x oversampled sinc); gain -11.98 dB"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ui_victory",
+      "category": "ui",
+      "key": false,
+      "loop": false,
+      "spatial": false,
+      "maxConcurrent": 1,
+      "priority": 10,
+      "refDistance": 1,
+      "maxDistance": 2,
+      "rolloff": 0,
+      "volume": 0.9,
+      "description": "Victory result sting (win).",
+      "synth": "ui_victory",
+      "variation": {
+        "pitchSemitones": 0.1,
+        "volumeDb": 0.3
+      },
+      "asset": {
+        "file": "ui_victory.wav",
+        "sha256": "3a9c1e72738fb3cb4f0265365bd0882abe222d2d05b3594a4d7ff1d6f5a1cdd5",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.85,
+          "peak": 0.1474,
+          "integratedLufs": -24.0002,
+          "truePeakDb": -16.6096,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic layered DSP synthesis (recipe ui_victory: ascending major arpeggio victory sting (C5-E5-G5-C6) with bright harmonics and long tail); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.61 dBTP, 4x oversampled sinc); gain -15.16 dB"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ui_defeat",
+      "category": "ui",
+      "key": false,
+      "loop": false,
+      "spatial": false,
+      "maxConcurrent": 1,
+      "priority": 10,
+      "refDistance": 1,
+      "maxDistance": 2,
+      "rolloff": 0,
+      "volume": 0.9,
+      "description": "Defeat result sting (loss).",
+      "synth": "ui_defeat",
+      "variation": {
+        "pitchSemitones": 0.1,
+        "volumeDb": 0.3
+      },
+      "asset": {
+        "file": "ui_defeat.wav",
+        "sha256": "c80622843cb5f2ec26cb5031d75e9eeebdb5166269a565a4f7696471ffeaa33c",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 22050,
+          "channels": 1,
+          "durationSeconds": 0.8,
+          "peak": 0.1561,
+          "integratedLufs": -24.0003,
+          "truePeakDb": -16.1304,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
+        },
+        "source": {
+          "type": "procedural",
+          "origin": "project-generated",
+          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
+          "author": "battlebit project",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+        },
+        "processing": [
+          {
+            "step": "procedural_dsp_synthesis",
+            "summary": "original deterministic layered DSP synthesis (recipe ui_defeat: descending minor defeat sting (G4-E4-C4-G3) with dark harmonic decay); no external samples"
+          },
+          {
+            "step": "fade",
+            "summary": "2ms cosine fade-in/out to avoid clicks"
+          },
+          {
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.13 dBTP, 4x oversampled sinc); gain -14.18 dB"
           },
           {
             "step": "encode_pcm16_wav",

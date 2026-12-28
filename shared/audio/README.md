@@ -6,7 +6,7 @@
 
 - `slots.json`：音效槽位清单（`schemaVersion: battlebit.audio-slots/v1`），定义槽位 id、类别、是否关键音（`key`）、是否循环、是否空间化、并发上限、优先级、参考距离/最大距离/滚降、音量与合成配方。
 - `manifest.json`：`battlebit.audio-manifest/v1`，逐槽位记录槽位元数据、音频文件相对路径、SHA-256、格式（WAV/PCM s16le、采样率、时长、峰值）、来源类型/来源说明/许可与处理步骤，以及合规声明（`rawGameAssetsIncluded=false`）。
-- `<slot>.wav`：当前初始槽位的项目内程序化 DSP 合成音频（T38 扩展后 50 个槽位，均为程序化 DSP 合成）。
+- `<slot>.wav`：项目内程序化 DSP 合成音频（#168 升级后 53 个槽位，均为程序化 DSP 分层合成）。
 
 ## 当前资产来源与许可
 
@@ -16,7 +16,9 @@
 - `source.origin = "project-generated"`
 - `source.author = "battlebit project"`
 - `source.license = "CC0-1.0"`（https://creativecommons.org/publicdomain/zero/1.0/）
-- 每个文件的 SHA-256 与处理步骤（合成配方、归一化、编码）记录在 `manifest.json`。
+- 每个文件的 SHA-256 与处理步骤（分层合成配方、响度归一/真峰值上限、编码）记录在 `manifest.json`。
+- 响度：全部程序化槽位综合响度 -24 ± 2 LUFS、真峰值 ≤ -1 dBTP（BS.1770 风格 K-weighting + 400ms/100ms 门限 + 4× 过采样 sinc 真峰值；短于 400ms 提示音按整段单块近似），实测值记录在 `asset.format.integratedLufs/truePeakDb/loudnessMethod`。
+- 变体：非循环槽位在 `slots.json`/`manifest.json` 带可选 `variation: { pitchSemitones, volumeDb }` 元数据，供运行时对重复播放做 ±变调/±音量抖动（T19 契约，向后兼容）；文件级变体如 `player_footstep` / `player_footstep_alt`。
 
 这些合成音频作为原创作品以 CC0-1.0 献给公有领域，详见 `LICENSE.md`。
 

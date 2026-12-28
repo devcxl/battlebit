@@ -70,14 +70,17 @@ func TestRequiredGameplaySlotCoverage(t *testing.T) {
 		// ambient
 		"ambience_wind": CategoryAmbient,
 		// UI
-		"ui_click":     CategoryUI,
-		"ui_confirm":   CategoryUI,
-		"ui_error":     CategoryUI,
-		"ui_countdown": CategoryUI,
-		"ui_announce":  CategoryUI,
-		"ui_capture":   CategoryUI,
-		"ui_score":     CategoryUI,
-		"ui_match_end": CategoryUI,
+		"ui_click":          CategoryUI,
+		"ui_confirm":        CategoryUI,
+		"ui_error":          CategoryUI,
+		"ui_countdown":      CategoryUI,
+		"ui_announce":       CategoryUI,
+		"ui_capture":        CategoryUI,
+		"ui_score":          CategoryUI,
+		"ui_match_end":      CategoryUI,
+		"ui_ticket_warning": CategoryUI,
+		"ui_victory":        CategoryUI,
+		"ui_defeat":         CategoryUI,
 	}
 	for id, category := range required {
 		spec, ok := byID[id]
@@ -95,6 +98,7 @@ func TestRequiredGameplaySlotCoverage(t *testing.T) {
 	// Non-spatial slots must stay non-spatial (UI/announcements/local feedback).
 	for _, id := range []string{
 		"ui_click", "ui_confirm", "ui_error", "ui_countdown", "ui_announce", "ui_capture", "ui_score", "ui_match_end",
+		"ui_ticket_warning", "ui_victory", "ui_defeat",
 		"hit_marker", "headshot_marker", "kill_confirm", "damage_taken", "player_downed",
 	} {
 		if spec, ok := byID[id]; ok && spec.Spatial {

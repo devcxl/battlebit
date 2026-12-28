@@ -129,6 +129,25 @@ func ValidateSlotSpec(s SlotSpec) error {
 	if strings.TrimSpace(s.Description) == "" {
 		return fmt.Errorf("slot %q description is required", s.ID)
 	}
+	if s.Variation != nil {
+		if err := ValidateVariation(*s.Variation); err != nil {
+			return fmt.Errorf("slot %q variation: %w", s.ID, err)
+		}
+	}
+	return nil
+}
+
+// ValidateVariation checks optional per-playback randomization bounds.
+func ValidateVariation(v VariationSpec) error {
+	if !isFinite(v.PitchSemitones) || v.PitchSemitones < 0 || v.PitchSemitones > 3 {
+		return fmt.Errorf("pitchSemitones must be in [0, 3]")
+	}
+	if !isFinite(v.VolumeDB) || v.VolumeDB < 0 || v.VolumeDB > 6 {
+		return fmt.Errorf("volumeDb must be in [0, 6]")
+	}
+	if v.PitchSemitones == 0 && v.VolumeDB == 0 {
+		return fmt.Errorf("variation must request a non-zero pitch or volume offset")
+	}
 	return nil
 }
 
@@ -191,6 +210,14 @@ func ValidateAssetRef(a AssetRef) error {
 	}
 	if !isFinite(a.Format.Peak) || a.Format.Peak < 0 || a.Format.Peak > 1.0001 {
 		return fmt.Errorf("asset.format peak must be in [0, 1]")
+	}
+	if a.Format.LoudnessMethod != "" {
+		if !isFinite(a.Format.IntegratedLUFS) || a.Format.IntegratedLUFS < -120 || a.Format.IntegratedLUFS > 6 {
+			return fmt.Errorf("asset.format integratedLufs must be in [-120, 6]")
+		}
+		if !isFinite(a.Format.TruePeakDB) || a.Format.TruePeakDB < -120 || a.Format.TruePeakDB > 6 {
+			return fmt.Errorf("asset.format truePeakDb must be in [-120, 6]")
+		}
 	}
 	if err := ValidateSource(a.Source); err != nil {
 		return fmt.Errorf("asset.source: %w", err)
@@ -295,6 +322,7 @@ func NewAssetRef(clip *Clip, wavBytes []byte, file string, src Source, steps []P
 	if err != nil {
 		return AssetRef{}, fmt.Errorf("decode encoded wav: %w", err)
 	}
+	loudness := MeasureLoudness(decoded)
 	ref := AssetRef{
 		File:   filepath.ToSlash(file),
 		SHA256: SHA256Hex(wavBytes),
@@ -305,6 +333,9 @@ func NewAssetRef(clip *Clip, wavBytes []byte, file string, src Source, steps []P
 			Channels:        info.Channels,
 			DurationSeconds: round4(decoded.DurationSeconds()),
 			Peak:            round4(decoded.Peak()),
+			IntegratedLUFS:  loudness.IntegratedLUFS,
+			TruePeakDB:      loudness.TruePeakDB,
+			LoudnessMethod:  LoudnessMethod,
 		},
 		Source:     src,
 		Processing: append([]ProcessingStep(nil), steps...),
@@ -338,6 +369,25 @@ func VerifyAssetBytes(ref AssetRef, data []byte) error {
 		}
 		if round4(clip.Peak()) != ref.Format.Peak {
 			return fmt.Errorf("wav peak = %.4f, manifest expects %.4f", round4(clip.Peak()), ref.Format.Peak)
+		}
+		if ref.Format.LoudnessMethod != "" {
+			report := MeasureLoudness(clip)
+			if math.Abs(report.IntegratedLUFS-ref.Format.IntegratedLUFS) > 0.05 {
+				return fmt.Errorf("wav integrated loudness = %.4f LUFS, manifest expects %.4f", report.IntegratedLUFS, ref.Format.IntegratedLUFS)
+			}
+			if math.Abs(report.TruePeakDB-ref.Format.TruePeakDB) > 0.05 {
+				return fmt.Errorf("wav true peak = %.4f dBTP, manifest expects %.4f", report.TruePeakDB, ref.Format.TruePeakDB)
+			}
+			if report.TruePeakDB > MaxTruePeakDBTP+1e-6 {
+				return fmt.Errorf("wav true peak %.2f dBTP exceeds %.1f dBTP ceiling", report.TruePeakDB, MaxTruePeakDBTP)
+			}
+			if ref.Source.Type == SourceProcedural {
+				lo := LoudnessTargetLUFS - LoudnessToleranceLU
+				hi := LoudnessTargetLUFS + LoudnessToleranceLU
+				if report.IntegratedLUFS < lo || report.IntegratedLUFS > hi {
+					return fmt.Errorf("wav integrated loudness %.2f LUFS outside %.0f±%.0f LUFS target", report.IntegratedLUFS, LoudnessTargetLUFS, LoudnessToleranceLU)
+				}
+			}
 		}
 	}
 	return nil
@@ -527,11 +577,27 @@ func compareSlotsManifest(specs []SlotSpec, entries []SlotEntry) error {
 		if !ok {
 			return fmt.Errorf("slot %q missing from manifest", s.ID)
 		}
-		if e.SlotSpec != s {
+		if !equalSlotSpec(e.SlotSpec, s) {
 			return fmt.Errorf("slot %q metadata is stale; regenerate manifest with audio-import synthesize", s.ID)
 		}
 	}
 	return nil
+}
+
+func equalSlotSpec(a, b SlotSpec) bool {
+	if a.ID != b.ID || a.Category != b.Category || a.Key != b.Key || a.Loop != b.Loop ||
+		a.Spatial != b.Spatial || a.MaxConcurrent != b.MaxConcurrent || a.Priority != b.Priority ||
+		a.RefDistance != b.RefDistance || a.MaxDistance != b.MaxDistance || a.Rolloff != b.Rolloff ||
+		a.Volume != b.Volume || a.Description != b.Description || a.Synth != b.Synth {
+		return false
+	}
+	if (a.Variation == nil) != (b.Variation == nil) {
+		return false
+	}
+	if a.Variation != nil && *a.Variation != *b.Variation {
+		return false
+	}
+	return true
 }
 
 func validateRelativeAssetPath(p string) error {
