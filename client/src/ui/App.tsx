@@ -29,6 +29,7 @@ import {
   type User,
 } from '../auth/api';
 import { AudioControls } from '../audio/AudioControls';
+import { VoicePanel } from '../voice/VoicePanel';
 
 type HealthState = 'checking' | 'ok' | 'unavailable';
 type AuthState =
@@ -619,6 +620,7 @@ export function App() {
           onSessionChange={(session) => rendererRef.current?.attachSession(session)}
         />
         <AudioControls />
+        <VoicePanel />
       </section>
 
       {world.status === 'ready' && (

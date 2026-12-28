@@ -132,6 +132,30 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 	if err != nil {
 		t.Fatalf("encode delta: %v", err)
 	}
+	voiceSpatial := goldenVoiceValue{
+		Channel:    VoiceChannelSpatial,
+		FrameType:  VoiceFrameOpus,
+		Seq:        100,
+		Timestamp:  48000 + 960,
+		SpeakerID:  7,
+		PayloadHex: "f8fffe0102",
+	}
+	voiceSquad := goldenVoiceValue{
+		Channel:    VoiceChannelSquad,
+		FrameType:  VoiceFrameOpus,
+		Seq:        65530,
+		Timestamp:  4294960000,
+		SpeakerID:  42,
+		PayloadHex: "00",
+	}
+	voiceSpatialBytes, err := EncodeVoiceFrame(voiceSpatial.toFrame(t))
+	if err != nil {
+		t.Fatalf("encode voice spatial: %v", err)
+	}
+	voiceSquadBytes, err := EncodeVoiceFrame(voiceSquad.toFrame(t))
+	if err != nil {
+		t.Fatalf("encode voice squad: %v", err)
+	}
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
@@ -152,6 +176,35 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 			EncodedHex: hex.EncodeToString(deltaBytes),
 		},
 		{Name: "snapshot_ack", Kind: "snapshot_ack", Value: mustRaw(t, snapshotAck), EncodedHex: hex.EncodeToString(EncodeSnapshotAck(snapshotAck))},
+		{Name: "voice_frame_spatial", Kind: "voice_frame", Value: mustRaw(t, voiceSpatial), EncodedHex: hex.EncodeToString(voiceSpatialBytes)},
+		{Name: "voice_frame_squad", Kind: "voice_frame", Value: mustRaw(t, voiceSquad), EncodedHex: hex.EncodeToString(voiceSquadBytes)},
+	}
+}
+
+// goldenVoiceValue mirrors VoiceFrame with a hex payload so the shared JSON
+// vector stays readable across Go and TypeScript.
+type goldenVoiceValue struct {
+	Channel    VoiceChannel `json:"channel"`
+	FrameType  uint8        `json:"frameType"`
+	Seq        uint16       `json:"seq"`
+	Timestamp  uint32       `json:"timestamp"`
+	SpeakerID  uint16       `json:"speakerId"`
+	PayloadHex string       `json:"payloadHex"`
+}
+
+func (g goldenVoiceValue) toFrame(t *testing.T) VoiceFrame {
+	t.Helper()
+	payload, err := hex.DecodeString(g.PayloadHex)
+	if err != nil {
+		t.Fatalf("decode voice payload hex: %v", err)
+	}
+	return VoiceFrame{
+		Channel:   g.Channel,
+		FrameType: g.FrameType,
+		Seq:       g.Seq,
+		Timestamp: g.Timestamp,
+		SpeakerID: g.SpeakerID,
+		Payload:   payload,
 	}
 }
 
@@ -350,6 +403,33 @@ func TestGoldenVectors(t *testing.T) {
 				}
 				if got := EncodeSnapshotAck(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "voice_frame":
+				var gv goldenVoiceValue
+				mustUnmarshal(t, vec.Value, &gv)
+				v := gv.toFrame(t)
+				got, err := EncodeVoiceFrame(v)
+				if err != nil {
+					t.Fatalf("encode voice frame: %v", err)
+				}
+				if !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeVoiceFrame(wantBytes)
+				if err != nil {
+					t.Fatalf("decode voice frame: %v", err)
+				}
+				if dec.Channel != v.Channel || dec.FrameType != v.FrameType ||
+					dec.Seq != v.Seq || dec.Timestamp != v.Timestamp ||
+					dec.SpeakerID != v.SpeakerID || !bytes.Equal(dec.Payload, v.Payload) {
+					t.Fatalf("decoded voice frame = %+v, want %+v", dec, v)
+				}
+				gotAgain, err := EncodeVoiceFrame(dec)
+				if err != nil {
+					t.Fatalf("re-encode voice frame: %v", err)
+				}
+				if !bytes.Equal(gotAgain, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", gotAgain, wantBytes)
 				}
 			default:
 				t.Fatalf("unknown golden kind %q", vec.Kind)

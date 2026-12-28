@@ -15,6 +15,7 @@ import {
   decodeHandshakeAck,
   decodeInput,
   decodeSnapshot,
+  decodeVoiceFrame,
   encodeAuthorityState,
   encodeErrorMessage,
   encodeEvent,
@@ -26,6 +27,9 @@ import {
   encodeSnapshotDelta,
   decodeSnapshotAck,
   SnapshotAck,
+  encodeVoiceFrame,
+  VoiceChannel,
+  type VoiceFrame,
 } from './index';
 
 interface GoldenVector {
@@ -203,6 +207,34 @@ describe('shared protocol golden vectors', () => {
           const dec = decodeSnapshotAck(wantBytes);
           expect(dec).toEqual(v);
           expect(bytesToHex(encodeSnapshotAck(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'voice_frame': {
+          const gv = vec.value as {
+            channel: number;
+            frameType: number;
+            seq: number;
+            timestamp: number;
+            speakerId: number;
+            payloadHex: string;
+          };
+          const v: VoiceFrame = {
+            channel: gv.channel as VoiceChannel,
+            frameType: gv.frameType,
+            seq: gv.seq,
+            timestamp: gv.timestamp,
+            speakerId: gv.speakerId,
+            payload: hexToBytes(gv.payloadHex),
+          };
+          expect(bytesToHex(encodeVoiceFrame(v))).toBe(vec.encodedHex);
+          const dec = decodeVoiceFrame(wantBytes);
+          expect(dec.channel).toBe(v.channel);
+          expect(dec.frameType).toBe(v.frameType);
+          expect(dec.seq).toBe(v.seq);
+          expect(dec.timestamp).toBe(v.timestamp);
+          expect(dec.speakerId).toBe(v.speakerId);
+          expect(bytesToHex(dec.payload)).toBe(gv.payloadHex);
+          expect(bytesToHex(encodeVoiceFrame(dec))).toBe(vec.encodedHex);
           break;
         }
         default:

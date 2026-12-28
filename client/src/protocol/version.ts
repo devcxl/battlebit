@@ -11,6 +11,7 @@ export enum MessageType {
   Snapshot = 6,
   AuthorityState = 7,
   SnapshotAck = 8,
+  Voice = 9,
 }
 
 export enum ErrorCode {
