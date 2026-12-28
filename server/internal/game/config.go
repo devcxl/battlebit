@@ -99,6 +99,9 @@ type Config struct {
 	// MapPath overrides the baked collision package used by the room. Defaults
 	// to the repository's training-400m collision package.
 	MapPath string
+	// WeaponsPath overrides shared/data/weapons.json used by the room combat
+	// subsystem. Empty uses the repository default.
+	WeaponsPath string
 	// SimSeed seeds the deterministic room simulation. Default 1.
 	SimSeed int64
 	// RoomInputLimits overrides per-player room input validation limits.

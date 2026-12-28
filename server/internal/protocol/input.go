@@ -26,6 +26,9 @@ const (
 	ButtonInteract
 	ButtonSprint
 	ButtonUseGadget
+	// Appended T13 combat actions (same 16-bit buttons field, append-only).
+	ButtonWeaponSlot1
+	ButtonWeaponSlot2
 )
 
 // Input wire layout (104 bits, LSB-first bit packing):

@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
+	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/protocol"
@@ -66,11 +67,14 @@ type Outbound struct {
 
 // Stats is a point-in-time snapshot of room counters.
 type Stats struct {
-	Name     string
-	Players  int
-	Inputs   uint64
-	Rejected uint64
-	Tick     uint32
+	Name          string
+	Players       int
+	Inputs        uint64
+	Rejected      uint64
+	Tick          uint32
+	CombatRejects uint64
+	Shots         uint64
+	Kills         uint64
 }
 
 // Player holds authoritative state and input queues for one entity slot.
@@ -80,6 +84,12 @@ type Player struct {
 	Move   MoveState
 	Health uint8
 	Armor  uint8
+	Dead   bool
+
+	Weapon  combat.WeaponState
+	history *combat.PoseHistory
+	rttMs   float64
+	rttSet  bool
 
 	pending []protocol.ClientInput
 	// currentInput is the input selected for the current/next movement stage.
@@ -118,11 +128,20 @@ type Room struct {
 	rng    *rng
 	spawns map[uint8][]SpawnZone
 
-	mu       sync.Mutex
-	players  map[uint32]*Player
-	slots    map[uint32]bool
-	tick     uint32
-	interest *aoi.Manager
+	mu                 sync.Mutex
+	players            map[uint32]*Player
+	slots              map[uint32]bool
+	tick               uint32
+	interest           *aoi.Manager
+	combatCfg          combat.Config
+	projectiles        []*combat.Projectile
+	nextProjectileID   uint64
+	pendingEvents      []protocol.Event
+	combatRejectCounts map[string]uint64
+	combatRejectLog    []RejectRecord
+	totalCombatRejects uint64
+	totalShots         uint64
+	totalKills         uint64
 	// alwaysSendFn returns extra always-send entity IDs per listener (squad,
 	// capture points, events). Self is always included by the room.
 	alwaysSendFn func(listenerID uint32) []uint32
@@ -149,15 +168,17 @@ func New(cfg Config) (*Room, error) {
 		return nil, err
 	}
 	r := &Room{
-		cfg:        normalized,
-		world:      normalized.World,
-		dt:         1.0 / float64(normalized.TickRate),
-		rng:        newRNG(normalized.Seed),
-		spawns:     make(map[uint8][]SpawnZone),
-		players:    make(map[uint32]*Player),
-		slots:      make(map[uint32]bool),
-		snapStates: make(map[uint32]*snapshotState),
-		hooks:      make(map[Stage][]*stageHook),
+		cfg:                normalized,
+		world:              normalized.World,
+		dt:                 1.0 / float64(normalized.TickRate),
+		rng:                newRNG(normalized.Seed),
+		spawns:             make(map[uint8][]SpawnZone),
+		players:            make(map[uint32]*Player),
+		slots:              make(map[uint32]bool),
+		snapStates:         make(map[uint32]*snapshotState),
+		hooks:              make(map[Stage][]*stageHook),
+		combatCfg:          normalized.Combat,
+		combatRejectCounts: make(map[string]uint64),
 	}
 	aoiCfg := normalized.AOI
 	aoiCfg.AlwaysSend = func(listenerID uint32) []uint32 {
@@ -243,16 +264,29 @@ func (r *Room) Join() (uint32, error) {
 	}
 	pos := r.spawnPositionLocked(team, slot)
 	p := &Player{
-		ID:     slot,
-		Team:   team,
-		Health: 100,
-		Armor:  0,
+		ID:      slot,
+		Team:    team,
+		Health:  100,
+		Armor:   0,
+		Weapon:  combat.NewWeaponState(r.combatCfg.Registry, nil),
+		history: combat.NewPoseHistory(float64(r.cfg.TickRate), r.combatCfg.MaxRewindMs),
 		Move: MoveState{
 			Pos:      pos,
 			Grounded: true,
 			Stamina:  r.cfg.Move.StaminaMax,
 		},
 		tokens: r.cfg.Input.Burst,
+	}
+	p.history.Record(r.tick, pos)
+	if w := p.Weapon.ActiveWeapon(r.combatCfg.Registry); w != nil {
+		ammo, _, _ := p.Weapon.ActiveAmmo(r.combatCfg.Registry)
+		r.pendingEvents = append(r.pendingEvents, protocol.Event{
+			Kind:    protocol.EventWeaponSwitched,
+			Tick:    r.tick,
+			ActorID: slot,
+			Param1:  w.NumericID,
+			Param2:  uint32(ammo),
+		})
 	}
 	r.slots[slot] = true
 	r.players[slot] = p
@@ -449,7 +483,7 @@ func validateInput(in protocol.ClientInput) error {
 	if in.MoveX < -1-1e-6 || in.MoveX > 1+1e-6 || in.MoveZ < -1-1e-6 || in.MoveZ > 1+1e-6 {
 		return ErrInvalidInput
 	}
-	const allowedButtons = uint16(0x03ff)
+	const allowedButtons = uint16(0x0fff) // bits 0..9 original + bits 10..11 weapon slots (T13)
 	if in.Buttons&^allowedButtons != 0 {
 		return ErrInvalidInput
 	}
@@ -496,15 +530,25 @@ func (r *Room) Step() []Outbound {
 	})
 	r.runStageLocked(StageMovement, func() {
 		for _, p := range r.sortedPlayersLocked() {
-			StepMovement(r.world, r.cfg.Move, &p.Move, p.currentInput, r.dt)
+			if !p.Dead {
+				StepMovement(r.world, r.cfg.Move, &p.Move, p.currentInput, r.dt)
+			} else {
+				p.Move.Yaw = p.currentInput.Yaw
+				p.Move.Pitch = p.currentInput.Pitch
+			}
+			p.history.Record(r.tick, p.Move.Pos)
 		}
 	})
-	// Placeholder stages keep the fixed order extensible for combat/vehicles/rules.
-	r.runStageLocked(StageCombat, nil)
-	r.runStageLocked(StageProjectilesVehicles, nil)
+	r.runStageLocked(StageCombat, func() {
+		r.stageCombatLocked()
+	})
+	r.runStageLocked(StageProjectilesVehicles, func() {
+		r.stageProjectilesLocked()
+	})
 	r.runStageLocked(StageCaptureRules, nil)
 	r.runStageLocked(StageAOISnapshot, func() {
 		frames = r.buildOutboundLocked()
+		frames = append(frames, r.flushEventFramesLocked()...)
 	})
 	return frames
 }
@@ -611,13 +655,7 @@ func (r *Room) encodeSnapshotFrameLocked(playerID uint32, snap protocol.Snapshot
 }
 
 func encodeAuthorityStateLocked(p *Player, tick uint32) []byte {
-	flags := uint16(0)
-	if p.Move.Grounded {
-		flags |= protocol.AuthorityFlagGrounded
-	}
-	if p.Move.Sprinting {
-		flags |= protocol.AuthorityFlagSprinting
-	}
+	flags := combatFlagsLocked(p)
 	stamina := uint8(math.Max(0, math.Min(255, math.Floor(p.Move.Stamina+0.5))))
 	return protocol.EncodeAuthorityState(protocol.AuthorityState{
 		Tick:             tick,
@@ -640,13 +678,7 @@ func (r *Room) AuthorityState(playerID uint32) (protocol.AuthorityState, bool) {
 	if !ok {
 		return protocol.AuthorityState{}, false
 	}
-	flags := uint16(0)
-	if p.Move.Grounded {
-		flags |= protocol.AuthorityFlagGrounded
-	}
-	if p.Move.Sprinting {
-		flags |= protocol.AuthorityFlagSprinting
-	}
+	flags := combatFlagsLocked(p)
 	return protocol.AuthorityState{
 		Tick:             r.tick,
 		PlayerID:         p.ID,
@@ -688,13 +720,7 @@ func (r *Room) snapshotLocked(players []*Player) protocol.Snapshot {
 }
 
 func entityStateLocked(p *Player) protocol.EntityState {
-	flags := uint16(0)
-	if p.Move.Grounded {
-		flags |= protocol.AuthorityFlagGrounded
-	}
-	if p.Move.Sprinting {
-		flags |= protocol.AuthorityFlagSprinting
-	}
+	flags := combatFlagsLocked(p)
 	return protocol.EntityState{
 		ID:     p.ID,
 		Pos:    protocol.Vec3{X: p.Move.Pos[0], Y: p.Move.Pos[1], Z: p.Move.Pos[2]},
@@ -728,11 +754,14 @@ func (r *Room) Stats() Stats {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	return Stats{
-		Name:     r.cfg.Name,
-		Players:  len(r.players),
-		Inputs:   r.accepted,
-		Rejected: r.rejected,
-		Tick:     r.tick,
+		Name:          r.cfg.Name,
+		Players:       len(r.players),
+		Inputs:        r.accepted,
+		Rejected:      r.rejected,
+		Tick:          r.tick,
+		CombatRejects: r.totalCombatRejects,
+		Shots:         r.totalShots,
+		Kills:         r.totalKills,
 	}
 }
 
@@ -790,6 +819,114 @@ func (r *Room) Digest() string {
 		writeU32(p.LastAcceptedSeq)
 		writeU32(p.LastProcessedSeq)
 		writeU32(uint32(len(p.pending)))
+		h.Write([]byte{p.Health, p.Armor})
+		if p.Dead {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		writeU32(uint32(p.Weapon.Active))
+		writeF64(p.Weapon.FireTimer)
+		if p.Weapon.Reloading {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		writeF64(p.Weapon.ReloadTime)
+		writeU32(uint32(p.Weapon.ReloadSlot))
+		if p.Weapon.Switching {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		writeF64(p.Weapon.SwitchTime)
+		writeU32(uint32(p.Weapon.SwitchTo))
+		if p.Weapon.ADS {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		writeF64(p.Weapon.ADSProgress)
+		writeU32(uint32(len(p.Weapon.Weapons)))
+		for _, inst := range p.Weapon.Weapons {
+			h.Write([]byte(inst.ID))
+			h.Write([]byte{0})
+			writeU32(uint32(inst.Ammo))
+			writeU32(uint32(inst.Reserve))
+		}
+		if p.history != nil {
+			samples := p.history.Samples()
+			writeU32(uint32(len(samples)))
+			for _, sample := range samples {
+				writeU32(sample.Tick)
+				for k := 0; k < 3; k++ {
+					writeF64(sample.Pos[k])
+				}
+			}
+		}
+	}
+	writeU32(uint32(len(r.projectiles)))
+	for _, proj := range r.projectiles {
+		writeU64(proj.ID)
+		writeU32(proj.OwnerID)
+		h.Write([]byte{proj.Team})
+		h.Write([]byte(proj.WeaponID))
+		for k := 0; k < 3; k++ {
+			writeF64(proj.Pos[k])
+			writeF64(proj.Vel[k])
+		}
+		writeF64(proj.Life)
+		writeF64(proj.MaxRange)
+		writeF64(proj.Traveled)
+		writeF64(proj.Gravity)
+		ids := make([]uint32, 0, len(proj.TargetPoses))
+		for id := range proj.TargetPoses {
+			ids = append(ids, id)
+		}
+		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
+		writeU32(uint32(len(ids)))
+		for _, id := range ids {
+			pose := proj.TargetPoses[id]
+			writeU32(pose.ID)
+			h.Write([]byte{pose.Team})
+			for k := 0; k < 3; k++ {
+				writeF64(pose.Pos[k])
+			}
+			writeF64(pose.Radius)
+			writeF64(pose.Height)
+		}
+	}
+	writeU64(r.totalCombatRejects)
+	writeU64(r.totalShots)
+	writeU64(r.totalKills)
+	reasons := make([]string, 0, len(r.combatRejectCounts))
+	for reason := range r.combatRejectCounts {
+		reasons = append(reasons, reason)
+	}
+	sort.Strings(reasons)
+	writeU32(uint32(len(reasons)))
+	for _, reason := range reasons {
+		h.Write([]byte(reason))
+		h.Write([]byte{0})
+		writeU64(r.combatRejectCounts[reason])
+	}
+	writeU32(uint32(len(r.pendingEvents)))
+	for _, ev := range r.pendingEvents {
+		writeU32(uint32(ev.Kind))
+		writeU32(ev.Tick)
+		writeU32(ev.ActorID)
+		writeU32(ev.TargetID)
+		writeU32(ev.Param1)
+		writeU32(ev.Param2)
+		writeF64(ev.Value)
+		writeF64(ev.PosX)
+		writeF64(ev.PosY)
+		writeF64(ev.PosZ)
+		writeF64(ev.DirX)
+		writeF64(ev.DirY)
+		writeF64(ev.DirZ)
+		h.Write([]byte(ev.Text))
+		h.Write([]byte{0})
 	}
 	return hex.EncodeToString(h.Sum(nil))
 }

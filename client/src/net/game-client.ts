@@ -1,5 +1,6 @@
 import {
   Button,
+  EventKind,
   MessageType,
   PROTOCOL_VERSION,
   decodeAuthorityState,
@@ -16,6 +17,8 @@ import {
   type ClientInput,
   type Snapshot,
 } from '../protocol';
+import { CombatEffects, type CombatEffectsState } from '../combat/effects';
+import { defaultPrimaryWeapon, getWeaponByNumericId, weaponAudioSlot } from '../combat/weapons';
 import type { CollisionWorld, Vec3 } from './collision';
 import { loadDefaultCollisionWorld } from './default-world';
 import { FIXED_DT, type MoveConfig, type PlayerMoveState } from './movement';
@@ -41,6 +44,7 @@ export interface GameSessionDebug {
   entities: number;
   corrections: number;
   lastCorrection: number;
+  combat: CombatEffectsState;
 }
 
 export interface VirtualInput {
@@ -58,6 +62,7 @@ export interface GameSessionOptions {
   config?: MoveConfig;
   clientVersion?: string;
   attachKeyboard?: boolean;
+  effects?: CombatEffects;
 }
 
 function sendableBytes(data: Uint8Array): ArrayBuffer {
@@ -80,6 +85,7 @@ export function defaultGameUrl(): string {
 export class GameSession {
   readonly world: CollisionWorld;
   readonly predictor: MovementPredictor;
+  readonly combat: CombatEffects;
   readonly url: string;
 
   private readonly token: string;
@@ -97,6 +103,9 @@ export class GameSession {
   private latencyMs = 0;
   private tickTimer: ReturnType<typeof setTimeout> | null = null;
   private keys = new Set<string>();
+  private mouseButtons = 0;
+  private prevButtons = 0;
+  private combatInitialized = false;
   private input: VirtualInput = { moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0 };
   private connectResolve: (() => void) | null = null;
   private connectReject: ((err: Error) => void) | null = null;
@@ -110,6 +119,25 @@ export class GameSession {
     this.predictor = new MovementPredictor(this.world, { config: options.config });
     this.clientVersion = options.clientVersion ?? 'battlebit-client-t8';
     this.attachKeyboardEnabled = options.attachKeyboard ?? true;
+    this.combat =
+      options.effects ??
+      new CombatEffects({
+        sound: (slotId, opts) => {
+          const audio = (
+            globalThis as unknown as {
+              __battlebitAudio?: {
+                play?: (slot: string, options?: { position?: { x: number; y: number; z: number }; volume?: number }) => unknown;
+              };
+            }
+          ).__battlebitAudio;
+          try {
+            audio?.play?.(slotId, opts);
+          } catch {
+            // Audio failures must not impact gameplay.
+          }
+        },
+        weaponAudioSlot,
+      });
   }
 
   connect(): Promise<void> {
@@ -238,6 +266,7 @@ export class GameSession {
       entities: this.snapshot?.entities.length ?? 0,
       corrections: this.predictor.correctionCount,
       lastCorrection: this.predictor.lastCorrection,
+      combat: this.combat.getState(),
     };
   }
 
@@ -272,6 +301,11 @@ export class GameSession {
       case MessageType.AuthorityState: {
         const auth = decodeAuthorityState(data);
         this.lastAuthority = auth;
+        this.combat.setLocalPlayerId(auth.playerId);
+        if (!this.combatInitialized) {
+          this.combatInitialized = true;
+          this.combat.initializeLocalWeapon(defaultPrimaryWeapon());
+        }
         this.predictor.applyAuthority(auth);
         const t = this.sentAt.get(auth.lastProcessedSeq);
         if (t !== undefined) {
@@ -290,7 +324,11 @@ export class GameSession {
         break;
       }
       case MessageType.Event: {
-        decodeEvent(data);
+        const ev = decodeEvent(data);
+        if (ev.kind === EventKind.PlayerJoined && this.combat.getLocalPlayerId() === 0) {
+          this.combat.setLocalPlayerId(ev.actorId);
+        }
+        this.combat.onServerEvent(ev);
         break;
       }
       case MessageType.Error: {
@@ -332,6 +370,7 @@ export class GameSession {
       }
     }
     this.snapshot = snap;
+    this.combat.syncSnapshot(snap);
     this.snapshotHistory.set(snap.tick, snap);
     while (this.snapshotHistory.size > 16) {
       const oldest = this.snapshotHistory.keys().next().value;
@@ -393,6 +432,21 @@ export class GameSession {
           pitch: this.input.pitch,
           buttons: this.input.buttons,
         };
+        const firePressed =
+          (input.buttons & Button.Fire) !== 0 && (this.prevButtons & Button.Fire) === 0;
+        this.prevButtons = input.buttons;
+        if (firePressed && !this.combat.getState().hud.dead) {
+          const st = this.predictor.getDisplayState();
+          const cp = Math.cos(input.pitch);
+          const dir = {
+            x: -Math.sin(input.yaw) * cp,
+            y: Math.sin(input.pitch),
+            z: -Math.cos(input.yaw) * cp,
+          };
+          const weapon =
+            getWeaponByNumericId(this.combat.getState().hud.weaponNumericId) ?? defaultPrimaryWeapon();
+          this.combat.onLocalFire({ x: st.pos.x, y: st.pos.y + 1.4, z: st.pos.z }, dir, weapon);
+        }
         this.predictor.applyLocalInput(input);
         this.sentAt.set(input.seq, performance.now());
         if (this.sentAt.size > 240) {
@@ -429,6 +483,11 @@ export class GameSession {
     let buttons = 0;
     if (k.has('ShiftLeft') || k.has('ShiftRight')) buttons |= Button.Sprint;
     if (k.has('Space')) buttons |= Button.Jump;
+    if (k.has('KeyR')) buttons |= Button.Reload;
+    if (k.has('KeyQ')) buttons |= Button.SwitchWeapon;
+    if (k.has('Digit1')) buttons |= Button.WeaponSlot1;
+    if (k.has('Digit2')) buttons |= Button.WeaponSlot2;
+    buttons |= this.mouseButtons;
     this.input = { ...this.input, moveX, moveZ, buttons };
   }
 
@@ -436,6 +495,9 @@ export class GameSession {
     if (this.keyboardAttached || typeof window === 'undefined') return;
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('mousedown', this.onMouseDown);
+    window.addEventListener('mouseup', this.onMouseUp);
+    window.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('blur', this.onBlur);
     this.keyboardAttached = true;
   }
@@ -444,9 +506,13 @@ export class GameSession {
     if (!this.keyboardAttached || typeof window === 'undefined') return;
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('mousedown', this.onMouseDown);
+    window.removeEventListener('mouseup', this.onMouseUp);
+    window.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('blur', this.onBlur);
     this.keyboardAttached = false;
     this.keys.clear();
+    this.mouseButtons = 0;
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
@@ -461,8 +527,27 @@ export class GameSession {
     this.keys.delete(event.code);
   };
 
+  private onMouseDown = (event: MouseEvent): void => {
+    const target = event.target as HTMLElement | null;
+    const tag = target?.tagName?.toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (event.button === 0) this.mouseButtons |= Button.Fire;
+    if (event.button === 2) this.mouseButtons |= Button.ADS;
+  };
+
+  private onMouseUp = (event: MouseEvent): void => {
+    if (event.button === 0) this.mouseButtons &= ~Button.Fire;
+    if (event.button === 2) this.mouseButtons &= ~Button.ADS;
+  };
+
+  private onContextMenu = (event: MouseEvent): void => {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest?.('.scene')) event.preventDefault();
+  };
+
   private onBlur = (): void => {
     this.keys.clear();
+    this.mouseButtons = 0;
   };
 
   private installDebugWindow(): void {

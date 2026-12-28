@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getAccessToken } from '../auth/api';
 import { GameSession, type GameSessionDebug } from '../net/game-client';
+import { getWeaponByNumericId } from '../combat/weapons';
 
 function fmt(v: number | undefined | null): string {
   if (v === undefined || v === null || !Number.isFinite(v)) return '—';
@@ -69,6 +70,18 @@ export function NetPanel({ authenticated }: { authenticated: boolean }) {
   const pos = debug?.displayedPos ?? null;
   const authPos = debug?.authoritativePos ?? null;
   const predPos = debug?.predictedPos ?? null;
+  const combat = debug?.combat;
+  const hud = combat?.hud;
+  const weapon = hud ? getWeaponByNumericId(hud.weaponNumericId) : undefined;
+  const hitText = combat && combat.hitMarker > 0
+    ? combat.hitKilled
+      ? '击杀!'
+      : combat.hitHeadshot
+        ? '爆头命中!'
+        : '命中!'
+    : combat && combat.damageFlash > 0
+      ? '受伤!'
+      : '—';
 
   return (
     <div className="net-panel" data-testid="net-panel">
@@ -99,7 +112,7 @@ export function NetPanel({ authenticated }: { authenticated: boolean }) {
               </button>
             )}
           </div>
-          <p className="hint">WASD 移动 · Shift 冲刺 · Space 跳跃</p>
+          <p className="hint">WASD 移动 · Shift 冲刺 · Space 跳跃 · 鼠标左键开火 · 右键开镜 · R 换弹 · Q/1/2 切枪</p>
           {error && (
             <p className="error" role="alert" data-testid="net-error">
               {error}
@@ -138,6 +151,25 @@ export function NetPanel({ authenticated }: { authenticated: boolean }) {
             <dd data-testid="net-corrections">
               {debug?.corrections ?? 0} 次（最近 {fmt(debug?.lastCorrection)} m） ·{' '}
               {debug?.entities ?? 0} 个实体
+            </dd>
+            <dt>武器 / 弹药</dt>
+            <dd data-testid="combat-weapon">
+              {hud
+                ? `${weapon?.name ?? `#${hud.weaponNumericId}`} · ${hud.ammo}/${hud.reserve}` +
+                  (hud.reloading ? ' · 换弹中' : '') +
+                  (hud.switching ? ' · 切枪中' : '') +
+                  (hud.ads ? ' · 开镜' : '')
+                : '—'}
+            </dd>
+            <dt>生命 / 护甲</dt>
+            <dd data-testid="combat-vitals">
+              {hud ? `${hud.dead ? '已阵亡' : '存活'} · HP ${hud.health} · 护甲 ${hud.armor}` : '—'}
+            </dd>
+            <dt>命中反馈</dt>
+            <dd data-testid="combat-hit">{hitText}</dd>
+            <dt>击杀 / 死亡</dt>
+            <dd data-testid="combat-score">
+              {hud ? `${hud.kills} / ${hud.deaths}` : '—'}
             </dd>
           </dl>
         </>

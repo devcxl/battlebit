@@ -57,6 +57,7 @@
 - 实体使用 Room 内稳定 `uint32` 槽位（最低空闲槽位复用，按 id 升序模拟）；确定性 RNG 使用房间种子（`GAME_SIM_SEED`，默认 1），同种子 + 同输入序列得到完全一致状态（可回放）。
 - 输入校验：协议输入不含位置/速度；拒绝 seq=0、重复/倒退 seq（`ErrStaleInput`，网关静默忽略）、非法移动轴向/NaN/Inf/未知按键位/俯仰超限/clientTick 异常跳变；每玩家输入令牌桶按 tick 时间补充（默认 burst 90、75/s），超速返回 `Error{RateLimited}` 并断开；服务端速度始终由物理参数裁剪，客户端无法超速或改位置。
 - 服务端默认配置：`GAME_MAP_PATH`（缺省自动定位 `shared/maps/training-400m/baked/collision.json`，容器镜像位于 `/app/shared/maps/...`）、`GAME_SIM_SEED`。断线/超时/超限路径会释放槽位并广播 `PlayerLeft`。
+- 战斗系统（T13）：`server/internal/combat` 与 `room` 的 `weapons_damage`/`projectiles_vehicles` 阶段实现权威武器状态机、投射物弹道、伤害/护甲/爆头/距离衰减、200ms 位姿历史延迟补偿与拒绝审计；战斗事件（`ShotFired`/`CombatDamage`/`BulletImpact`/`PlayerDied`/`Reload*`/`WeaponSwitched`）可靠广播。`game.Config.WeaponsPath` / `GAME_WEAPONS_PATH` 可覆盖 `shared/data/weapons.json`。详见 `docs/dev/combat.md`。
 - 兴趣管理与快照（T9）：`server/internal/aoi` 维护 64m 空间网格、AOI 128m（16m 滞回，144m 离开）、近距 ≤64m 20Hz / 远距 10Hz（`room.Config.AOI` 可配 `NearHz`/`FarHz`/`NearRadius`/`KeyframeInterval`）；自己、小队、据点、事件等常发实体通过 `room.Room.SetAlwaysSend` 占位接口注入，不因距离被裁剪。`server/internal/room` 在 `aoi_snapshot` 阶段按连接生成 keyframe/delta，`SnapshotAck`（类型 8）由网关可靠通道交给 `Room.ackSnapshot` 推进已确认基线/请求关键帧；无 ack 时退回关键帧以兼容旧客户端。带宽报告见 `docs/dev/aoi-report.md`。
 
 ## 5. 限制与超时（默认值，可配置）
