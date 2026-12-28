@@ -171,6 +171,15 @@ export function NetPanel({
               onSquadAction={(action, squadId) => {
                 sessionRef.current?.sendSquadRequest(action, squadId ?? '');
               }}
+              onChatSend={(channel, text) => {
+                sessionRef.current?.sendChat(channel, text);
+              }}
+              onPlaceMarker={(markerType, scope) => {
+                sessionRef.current?.placeMarker(markerType, scope);
+              }}
+              onDeleteMarker={(markerId) => {
+                sessionRef.current?.deleteMarker(markerId);
+              }}
             />
           )}
           {joined && (

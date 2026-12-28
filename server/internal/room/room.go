@@ -146,6 +146,13 @@ type Player struct {
 	hasClientTick    bool
 	tokens           float64
 	placeholder      bool
+
+	// T29 social state: per-channel chat token buckets and marker cooldown.
+	chatTokens     [3]float64
+	chatLastTick   [3]uint32
+	chatInit       bool
+	lastMarkerTick uint32
+	hasMarkerTick  bool
 }
 
 // placeholderSpec describes the deterministic motion of one placeholder entity.
@@ -221,6 +228,17 @@ type Room struct {
 	totalCombatRejects       uint64
 	totalShots               uint64
 	totalKills               uint64
+	// T29 social chat/marker authoritative state + audit.
+	chatRejectCounts    map[string]uint64
+	chatRejectLog       []ChatRejectRecord
+	chatTotal           uint64
+	pendingDirect       []directFrame
+	markers             []*Marker
+	nextMarkerID        uint32
+	markerDirty         bool
+	markerForceByPlayer map[uint32]bool
+	markerRejectCounts  map[string]uint64
+	markerRejectLog     []MarkerRejectRecord
 	// alwaysSendFn returns extra always-send entity IDs per listener (squad,
 	// capture points, events). Self is always included by the room.
 	alwaysSendFn func(listenerID uint32) []uint32
@@ -281,6 +299,9 @@ func New(cfg Config) (*Room, error) {
 		squadRejectCounts:       make(map[string]uint64),
 		destructionPending:      make(map[uint32]bool),
 		matchParticipants:       make(map[int64]*MatchParticipant),
+		chatRejectCounts:        make(map[string]uint64),
+		markerForceByPlayer:     make(map[uint32]bool),
+		markerRejectCounts:      make(map[string]uint64),
 	}
 	classesPath := normalized.ClassesPath
 	if classesPath == "" {
@@ -571,6 +592,8 @@ func (r *Room) Leave(playerID uint32) {
 	team := p.Team
 	wasCaptain := p.IsCaptain
 	r.cleanupSquadOnRemovalLocked(playerID)
+	r.removeMarkersOwnedByLocked(playerID, false)
+	delete(r.markerForceByPlayer, playerID)
 	delete(r.players, playerID)
 	delete(r.slots, playerID)
 	delete(r.snapStates, playerID)
@@ -830,6 +853,7 @@ func (r *Room) Step() []Outbound {
 		r.stageRulesLocked()
 	})
 	r.runStageLocked(StageAOISnapshot, func() {
+		r.expireMarkersLocked()
 		frames = r.buildOutboundLocked()
 		frames = append(frames, r.flushEventFramesLocked()...)
 	})
@@ -890,6 +914,8 @@ func (r *Room) buildOutboundLocked() []Outbound {
 	}
 	frames = r.appendDestructionFramesLocked(frames, real)
 	frames = r.appendSquadFramesLocked(frames, real)
+	frames = r.appendMarkerFramesLocked(frames, real)
+	frames = append(frames, r.flushDirectFramesLocked()...)
 	if r.rules != nil {
 		dueAll := r.forceMatchState || r.tick%r.cfg.MatchStateInterval == 0
 		for _, p := range real {
@@ -1362,6 +1388,25 @@ func (r *Room) Digest() string {
 		writeU32(uint32(len(d)))
 		h.Write([]byte(d))
 	}
+	// T29 social state (markers sorted by id; chat counters/audit).
+	writeU32(uint32(len(r.markers)))
+	for _, m := range r.markers {
+		writeU32(m.ID)
+		writeU32(m.OwnerID)
+		h.Write([]byte{m.Team})
+		h.Write([]byte(m.SquadID))
+		h.Write([]byte{0})
+		writeU32(m.Type)
+		writeU32(m.Scope)
+		for k := 0; k < 3; k++ {
+			writeF64(m.Pos[k])
+		}
+		writeF64(m.Yaw)
+		writeU32(m.CreatedTick)
+		writeU32(m.ExpireTick)
+	}
+	writeU64(r.chatTotal)
+	writeU32(uint32(r.nextMarkerID))
 	return hex.EncodeToString(h.Sum(nil))
 }
 

@@ -107,6 +107,9 @@ const (
 	EventVehicleDestroyed   EventKind = 30
 	EventVehicleDenied      EventKind = 31
 	EventVehicleSpawned     EventKind = 32
+	// T29 social events (targeted to the requesting player, append-only).
+	EventChatRejected   EventKind = 33
+	EventMarkerRejected EventKind = 34
 )
 
 // Event is a reliable event/control message.

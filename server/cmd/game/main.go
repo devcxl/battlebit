@@ -15,6 +15,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/game"
+	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
@@ -67,6 +68,20 @@ func main() {
 		}
 	}
 
+	chatCfg := simroom.ChatConfig{
+		MaxLength:     intEnv("GAME_CHAT_MAX_LENGTH", 0),
+		RateBurst:     floatEnv("GAME_CHAT_RATE_BURST", 0),
+		RatePerSecond: floatEnv("GAME_CHAT_RATE_PER_SEC", 0),
+	}
+	markerCfg := simroom.MarkerConfig{
+		TTLSeconds:    floatEnv("GAME_MARKER_TTL_SECONDS", 0),
+		CooldownTicks: uint32(nonNegativeIntEnv("GAME_MARKER_COOLDOWN_TICKS", 0)),
+		MaxPerPlayer:  nonNegativeIntEnv("GAME_MARKER_MAX_PER_PLAYER", 0),
+		MaxActive:     nonNegativeIntEnv("GAME_MARKER_MAX_ACTIVE", 0),
+		MaxRange:      floatEnv("GAME_MARKER_MAX_RANGE", 0),
+		StateInterval: uint32(nonNegativeIntEnv("GAME_MARKER_STATE_INTERVAL", 0)),
+	}
+
 	srv, err := game.NewServer(game.Config{
 		Verifier:               verifier,
 		Limits:                 limits,
@@ -83,6 +98,8 @@ func main() {
 		Rules:                  rulesCfg,
 		DestructionPath:        os.Getenv("GAME_DESTRUCTION_PATH"),
 		ClassesPath:            os.Getenv("GAME_CLASSES_PATH"),
+		RoomChat:               chatCfg,
+		RoomMarker:             markerCfg,
 		SimSeed:                int64Env("GAME_SIM_SEED", 1),
 		Placeholders:           nonNegativeIntEnv("GAME_PLACEHOLDERS", 0),
 		RoomPool:               roomPool,

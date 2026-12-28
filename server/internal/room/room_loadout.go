@@ -72,6 +72,11 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 		tokens: r.cfg.Input.Burst,
 		UserID: userID,
 	}
+	for i := 0; i < 3; i++ {
+		p.chatTokens[i] = r.cfg.Chat.RateBurst
+		p.chatLastTick[i] = r.tick
+	}
+	p.chatInit = true
 	p.history.Record(r.tick, pos)
 
 	if resolved != nil && resolved.Class != nil {
@@ -112,6 +117,7 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 			r.matchParticipants[userID] = &MatchParticipant{UserID: userID, Team: team, Class: classID}
 		}
 	}
+	r.markerForceByPlayer[slot] = true
 	return slot, nil
 }
 

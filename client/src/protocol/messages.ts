@@ -76,6 +76,8 @@ export enum EventKind {
   VehicleDestroyed = 30,
   VehicleDenied = 31,
   VehicleSpawned = 32,
+  ChatRejected = 33,
+  MarkerRejected = 34,
 }
 
 export interface Event {

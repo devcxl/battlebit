@@ -68,6 +68,13 @@ go build ./...
 - 预留 T28/T29 接口：`Room.SquadOf`/`SquadMembers`/`TeamSquads` 暴露小队 id/成员/队长结构。
 - E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:squad`（真实 Compose 栈，覆盖创建/加入/满员拒绝/成员 HUD/离开与跨客户端一致）。
 
+## 标记与文字聊天（T29 / Issue #80）
+
+- 文字聊天三频道（All 所有人 / Team 仅同队 / Squad 仅同小队）走可靠流：`ChatSend`（类型 19）→ 服务端权威校验（发送者/队伍/小队/时间由服务端填充、非空/控制字符/UTF-8、默认 ≤200 字符超长拒绝、Squad 频道须在队）→ 按频道隔离投递 `ChatMessage`（类型 20）；每玩家每频道独立 token bucket 限流（默认突发 3 / 1 条每秒，可配）；拒绝写入有界审计并向请求者单发 `EventChatRejected`，不断开连接。详见 `docs/dev/social.md`、`docs/dev/protocol.md` §5.9。
+- 世界标记：存活的队长与队员均可放置/删除标记（`MarkerRequest` 类型 21：类型敌情/地点/进攻/防守）、`MarkerState`（类型 22）按可见性个性化同步（Team 全队可见、Squad 仅同小队可见，敌方不可见）；服务端权威校验位置有限/地图范围/距玩家范围、默认 15s TTL、1s 冷却、每玩家 4 个上限（覆盖最旧）与房间总上限；离队/换队/断线/过期自动清理；`MarkerRejected`（类型 34）定向返回原因。
+- 客户端：`GameSession` 10Hz 暴露聊天/标记状态；`ChatHud`（频道切换/输入/消息滚动/错误限流提示）与 `MarkerHud`（类型/范围/快捷标记键默认 Z 可改键与中键/列表倒计时/删除）嵌入 `BattleHud`；Three.js `world-markers` 扩展 `ping` 标记（类型/拥有者/范围/倒计时/距离/过期移除）并在 `__worldDebug.getMarkerDebug()` 暴露 `pings`。
+- 测试：`server/internal/room/room_social_test.go`、`server/internal/game/social_test.go`、`client/src/ui/ChatHud.test.tsx`、`MarkerHud.test.tsx`、`client/src/render/world-markers.test.ts`、`client/src/protocol/social.test.ts`；真实 Compose 浏览器 E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:social`（覆盖登录→创建/加入小队→标点/队伍与小队可见性/Three 层同步/删除→三频道聊天隔离→超长/限流错误→洪泛后主通道正常）。
+
 ## 本地账号认证
 
 - 密码：Argon2id（PHC 格式存 `t_user_identity.password_hash`）；本地用户名只存 SHA-256 哈希。

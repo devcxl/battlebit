@@ -15,6 +15,8 @@ import {
   decodeSnapshotHeader,
   decodeSquadState,
   decodeVehiclesState,
+  decodeChatMessage,
+  decodeMarkerState,
   encodeHandshake,
   encodeInput,
   encodeLoadoutRequest,
@@ -22,14 +24,19 @@ import {
   encodeSnapshotAck,
   encodeSquadRequest,
   encodeVehicleCommand,
+  encodeChatSend,
+  encodeMarkerRequest,
+  MarkerAction,
   SnapshotAckFlags,
   SEAT_AUTO,
   VehicleAction,
   type AuthorityState,
+  type ChatMessage,
   type ClientInput,
   type DestructionState,
   type Event,
   type LoadoutState,
+  type MarkerState,
   type MatchState,
   type Snapshot,
   type SquadState,
@@ -92,6 +99,10 @@ export interface GameSessionDebug {
   loadout?: LoadoutState | null;
   squad?: SquadState | null;
   squadDenied?: SquadDeniedInfo | null;
+  chatMessages?: ChatMessage[];
+  chatRejected?: ChatRejectedInfo | null;
+  markers?: MarkerState | null;
+  markerRejected?: MarkerRejectedInfo | null;
   feed: FeedEntry[];
   audio?: SoundEventRouterDebug;
   roomId: string;
@@ -104,6 +115,19 @@ export interface GameSessionDebug {
 export interface SquadDeniedInfo {
   reason: string;
   action: number;
+  tick: number;
+}
+
+export interface ChatRejectedInfo {
+  reason: string;
+  channel: number;
+  tick: number;
+}
+
+export interface MarkerRejectedInfo {
+  reason: string;
+  action: number;
+  markerType: number;
   tick: number;
 }
 
@@ -170,6 +194,10 @@ export class GameSession {
   private playerClasses = new Map<number, string>();
   private squadState: SquadState | null = null;
   private squadDenied: SquadDeniedInfo | null = null;
+  private chatLog: ChatMessage[] = [];
+  private chatRejected: ChatRejectedInfo | null = null;
+  private markerState: MarkerState | null = null;
+  private markerRejected: MarkerRejectedInfo | null = null;
   private snapshotHistory = new Map<number, Snapshot>();
   private sentAt = new Map<number, number>();
   private latencyMs = 0;
@@ -269,6 +297,10 @@ export class GameSession {
     this.matchState = null;
     this.squadState = null;
     this.squadDenied = null;
+    this.chatLog = [];
+    this.chatRejected = null;
+    this.markerState = null;
+    this.markerRejected = null;
     this.feed.reset();
     this.vehiclesState = null;
     this.vehicleNotice = null;
@@ -542,6 +574,86 @@ export class GameSession {
     }
   }
 
+  /** 最近一次个性化世界标记状态（服务器按队伍/小队可见性裁剪）。 */
+  getMarkerState(): MarkerState | null {
+    return this.markerState;
+  }
+
+  /** 有界聊天历史（仅本次连接内存保留，最多 50 条）。 */
+  getChatMessages(): ChatMessage[] {
+    return this.chatLog.map((m) => ({ ...m }));
+  }
+
+  /** 发送文字聊天（服务端权威校验频道/长度/限流；拒绝通过 ChatRejected 事件返回）。 */
+  sendChat(channel: number, text: string): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try {
+      this.chatRejected = null;
+      this.ws.send(sendableBytes(encodeChatSend({ channel, text })));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** 发送通用标记请求（放置/删除；服务端权威校验位置/冷却/可见性）。 */
+  sendMarkerRequest(req: {
+    action: number;
+    markerType?: number;
+    scope?: number;
+    posX?: number;
+    posY?: number;
+    posZ?: number;
+    yaw?: number;
+    markerId?: number;
+  }): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try {
+      this.markerRejected = null;
+      this.ws.send(
+        sendableBytes(
+          encodeMarkerRequest({
+            action: req.action,
+            markerType: req.markerType ?? 0,
+            scope: req.scope ?? 0,
+            posX: req.posX ?? 0,
+            posY: req.posY ?? 0,
+            posZ: req.posZ ?? 0,
+            yaw: req.yaw ?? 0,
+            markerId: req.markerId ?? 0,
+          }),
+        ),
+      );
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** 在当前朝向前方放置标记（本地预测位置 + 朝向推算目标点）。 */
+  placeMarker(markerType: number, scope: number, distance = 12): boolean {
+    const pose = this.getLocalPose();
+    if (!pose) return false;
+    const x = pose.pos.x - Math.sin(pose.yaw) * distance;
+    const y = pose.pos.y;
+    const z = pose.pos.z - Math.cos(pose.yaw) * distance;
+    return this.sendMarkerRequest({
+      action: MarkerAction.Place,
+      markerType,
+      scope,
+      posX: x,
+      posY: y,
+      posZ: z,
+      yaw: pose.yaw,
+      markerId: 0,
+    });
+  }
+
+  /** 删除自己拥有的标记。 */
+  deleteMarker(markerId: number): boolean {
+    return this.sendMarkerRequest({ action: MarkerAction.Delete, markerId });
+  }
+
   /** 第一人称相机使用的本地玩家显示位姿（含预测平滑偏移）。 */
   getLocalPose(): {
     pos: Vec3;
@@ -594,6 +706,10 @@ export class GameSession {
       loadout: this.loadoutState,
       squad: this.squadState,
       squadDenied: this.squadDenied,
+      chatMessages: this.getChatMessages(),
+      chatRejected: this.chatRejected,
+      markers: this.markerState,
+      markerRejected: this.markerRejected,
       feed: this.feed.getEntries(),
       audio: this.audioRouter.getDebugState(),
       roomId: this.roomId,
@@ -694,6 +810,20 @@ export class GameSession {
         this.squadState = decodeSquadState(data);
         break;
       }
+      case MessageType.ChatMessage: {
+        const msg = decodeChatMessage(data);
+        this.chatLog.push(msg);
+        if (this.chatLog.length > 50) {
+          this.chatLog = this.chatLog.slice(this.chatLog.length - 50);
+        }
+        const selfId = this.combat.getLocalPlayerId() || this.predictor.playerId;
+        if (msg.senderId === selfId) this.chatRejected = null;
+        break;
+      }
+      case MessageType.MarkerState: {
+        this.markerState = decodeMarkerState(data);
+        break;
+      }
       case MessageType.Event: {
         const ev = decodeEvent(data);
         if (ev.kind === EventKind.PlayerJoined && this.combat.getLocalPlayerId() === 0) {
@@ -716,6 +846,11 @@ export class GameSession {
           }
         }
         const localId = this.combat.getLocalPlayerId() || this.predictor.playerId;
+        if (ev.kind === EventKind.ChatRejected && ev.actorId === localId) {
+          this.chatRejected = { reason: ev.text, channel: ev.param1, tick: ev.tick };
+        } else if (ev.kind === EventKind.MarkerRejected && ev.actorId === localId) {
+          this.markerRejected = { reason: ev.text, action: ev.param1, markerType: ev.param2, tick: ev.tick };
+        }
         if (ev.kind === EventKind.SquadRequestDenied && ev.actorId === localId) {
           this.squadDenied = { reason: ev.text, action: ev.param1, tick: ev.tick };
         } else if (
