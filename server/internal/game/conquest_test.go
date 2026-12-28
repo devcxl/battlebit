@@ -41,6 +41,9 @@ func TestGatewayConquestRespawnAndTicketSettlement(t *testing.T) {
 	if !sim.SetPlayerVitals(playerID, 0, 0) {
 		t.Fatal("SetPlayerVitals failed")
 	}
+	if err := sim.RequestMedicalAction(playerID, protocol.MedicalActionGiveUp, 0); err != nil {
+		t.Fatalf("give up: %v", err)
+	}
 	waitFor(t, 2*time.Second, func() bool {
 		res := sim.MatchResult()
 		return res.Status == rules.StatusRunning && res.BlueTickets == 1
@@ -86,6 +89,9 @@ func TestGatewayConquestRespawnAndTicketSettlement(t *testing.T) {
 	// Second death drains blue's last ticket and ends the match.
 	if !sim.SetPlayerVitals(playerID, 0, 0) {
 		t.Fatal("second SetPlayerVitals failed")
+	}
+	if err := sim.RequestMedicalAction(playerID, protocol.MedicalActionGiveUp, 0); err != nil {
+		t.Fatalf("second give up: %v", err)
 	}
 	waitFor(t, 3*time.Second, func() bool {
 		res := sim.MatchResult()

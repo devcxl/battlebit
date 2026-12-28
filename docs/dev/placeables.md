@@ -76,10 +76,10 @@
 
 详见 `docs/dev/protocol.md`。新增代码独立文件 `protocol/placeables.go` / `client/src/protocol/placeables.ts`，只追加编号/字段：
 
-- `MessageType.PlaceablesState = 25`（S→C 可靠，Protobuf）：`tick` + repeated `PlaceableState{id,kind,ownerId,team,posX/Y/Z,normalX/Y/Z,yaw,health,maxHealth,state,repairing}`。发送时机：新加入下一 tick、周期关键帧（300 tick）、放置/引爆/摧毁/清除/重置强制广播全部真人玩家。广播范围与 destruction 一致（可靠全房间；AOI 网格不因放置物变化；渲染层按需展示）。
-- `MessageType.PlaceablesCommand = 26`（C→S 可靠，Protobuf）：`action(0 Place/1 Detonate/2 RepairStart/3 RepairStop)`、`kind`、`targetId`。
+- `MessageType.PlaceablesState = 27`（S→C 可靠，Protobuf）：`tick` + repeated `PlaceableState{id,kind,ownerId,team,posX/Y/Z,normalX/Y/Z,yaw,health,maxHealth,state,repairing}`。发送时机：新加入下一 tick、周期关键帧（300 tick）、放置/引爆/摧毁/清除/重置强制广播全部真人玩家。广播范围与 destruction 一致（可靠全房间；AOI 网格不因放置物变化；渲染层按需展示）。
+- `MessageType.PlaceablesCommand = 28`（C→S 可靠，Protobuf）：`action(0 Place/1 Detonate/2 RepairStart/3 RepairStop)`、`kind`、`targetId`。
 - `DestructionState` 追加字段 6：`repeated RubbleBox placeable_rubble`（旧帧省略字段，既有 golden 字节不变）。
-- `EventKind` 追加：`PlaceablePlaced=42`（actor=拥有者、target=放置物 id、text=kind、param1=team、param2=maxHP、value=yaw、pos*=位置、dir*=法线）、`PlaceableDetonated=43`（actor=引爆者/拥有者、target=id、text=kind、param1=cause 0 远程/1 触发、param2=vehicleId、value=radius、pos*=爆心）、`PlaceableTriggered=44`（param1=vehicleId）、`PlaceableDestroyed=45`（actor=来源、target=id、value=伤害）、`PlaceableDamaged=46`（param1=剩余 HP、value=伤害）、`PlaceableRepairStarted=47`（param1=HP、param2=maxHP、value=rate）、`PlaceableRepairProgress=48`（param1=HP、param2=maxHP、value=ratio）、`PlaceableRepairCompleted=49`、`PlaceableCleared=50`（text=原因）、`PlaceableDenied=51`（text=原因、param1=action）。
+- `EventKind` 追加：`PlaceablePlaced=50`（actor=拥有者、target=放置物 id、text=kind、param1=team、param2=maxHP、value=yaw、pos*=位置、dir*=法线）、`PlaceableDetonated=51`（actor=引爆者/拥有者、target=id、text=kind、param1=cause 0 远程/1 触发、param2=vehicleId、value=radius、pos*=爆心）、`PlaceableTriggered=52`（param1=vehicleId）、`PlaceableDestroyed=53`（actor=来源、target=id、value=伤害）、`PlaceableDamaged=54`（param1=剩余 HP、value=伤害）、`PlaceableRepairStarted=55`（param1=HP、param2=maxHP、value=rate）、`PlaceableRepairProgress=56`（param1=HP、param2=maxHP、value=ratio）、`PlaceableRepairCompleted=57`、`PlaceableCleared=58`（text=原因）、`PlaceableDenied=59`（text=原因、param1=action）。
 - `shared/protocol/golden.json` 追加 `placeables_state`、`placeables_command`、`event_placeable_placed`、`event_placeable_denied`、`destruction_state_placeable_rubble`；既有向量字节保持不变，Go/TS 双端校验。
 
 ## 6. 客户端

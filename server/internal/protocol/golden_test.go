@@ -276,6 +276,45 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		},
 	}
 	squadRequest := SquadRequest{Action: SquadActionJoin, SquadID: "blue-1"}
+	medicalRequest := MedicalRequest{Action: MedicalActionRevive, TargetID: 9}
+	medicalState := MedicalState{
+		Tick: 1234, PlayerID: 7, Downed: true, Health: 0, MaxHealth: 100,
+		BleedingRemainingMs: 21500, Bandages: 19, MaxBandages: 20,
+		BandageCooldownMs: 500, Action: MedicalActionNone,
+		BeingRevivedBy: 9, ReviveProgress: 0.5,
+		DraggedBy: 11, MedicKitActive: true, MedicKitRemainingMs: 8000,
+		MedicKitCooldownMs: 12000, MedicKitPlaceCooldownMs: 3000,
+		Kits: []MedicalKitState{
+			{ID: 3, OwnerID: 11, Team: 1, PosX: 1.5, PosY: 0.5, PosZ: -2.25, Health: 80, MaxHealth: 100, RemainingMs: 15000, Radius: 5},
+		},
+		CanGiveUp: true,
+	}
+	eventDowned := Event{
+		Kind: EventPlayerDowned, Tick: 1240, ActorID: 3, TargetID: 7,
+		Param1: 121, Param2: 1, Value: 34,
+	}
+	eventRevived := Event{
+		Kind: EventPlayerRevived, Tick: 1260, ActorID: 9, TargetID: 7,
+		Param1: 19, Value: 50,
+	}
+	eventMedicalDenied := Event{
+		Kind: EventMedicalDenied, Tick: 1261, ActorID: 7, TargetID: 0,
+		Text: "downed", Param1: MedicalActionBandageSelf,
+	}
+	matchStateMed := MatchState{
+		Status: 1, BlueTickets: 498, RedTickets: 500, TimeRemainingMs: 9000, ElapsedMs: 1000, DurationMs: 10000,
+		Points: []CapturePointState{
+			{ID: "A", Owner: 1, SpawnLocked: true, PosX: 1, PosY: 2, PosZ: 3, Radius: 10, Name: "Harbor"},
+		},
+		Spawns: []SpawnOption{
+			{ID: "base", Kind: SpawnKindBase, Available: true, Name: "基地"},
+			{ID: "cp:A", Kind: SpawnKindControlPoint, Available: false, Locked: true, Reason: "spawn_locked", Name: "据点 A"},
+			{ID: "squad:9", Kind: SpawnKindSquadMember, Available: true, Name: "队友 #9"},
+			{ID: "beacon:demo-blue", Kind: SpawnKindBeacon, Available: false, Reason: "beacon_destroyed", Name: "信标 demo-blue"},
+			{ID: "vehicle:demo-blue", Kind: SpawnKindVehicle, Available: true, Name: "载具 demo-blue"},
+		},
+		Downed: true, BleedRemainingMs: 21500, Team: 1, Tick: 1234,
+	}
 	vehiclesState := VehiclesState{
 		Tick: 900,
 		Vehicles: []VehicleState{
@@ -471,6 +510,12 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "destruction_state", Kind: "destruction_state", Value: mustRaw(t, goldenDestructionValueFrom(destructionState)), EncodedHex: hex.EncodeToString(destructionBytes)},
 		{Name: "squad_state", Kind: "squad_state", Value: mustRaw(t, squadState), EncodedHex: hex.EncodeToString(EncodeSquadState(squadState))},
 		{Name: "squad_request", Kind: "squad_request", Value: mustRaw(t, squadRequest), EncodedHex: hex.EncodeToString(EncodeSquadRequest(squadRequest))},
+		{Name: "medical_request", Kind: "medical_request", Value: mustRaw(t, medicalRequest), EncodedHex: hex.EncodeToString(EncodeMedicalRequest(medicalRequest))},
+		{Name: "medical_state", Kind: "medical_state", Value: mustRaw(t, medicalState), EncodedHex: hex.EncodeToString(EncodeMedicalState(medicalState))},
+		{Name: "event_player_downed", Kind: "event", Value: mustRaw(t, eventDowned), EncodedHex: hex.EncodeToString(EncodeEvent(eventDowned))},
+		{Name: "event_player_revived", Kind: "event", Value: mustRaw(t, eventRevived), EncodedHex: hex.EncodeToString(EncodeEvent(eventRevived))},
+		{Name: "event_medical_denied", Kind: "event", Value: mustRaw(t, eventMedicalDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventMedicalDenied))},
+		{Name: "match_state_medical", Kind: "match_state", Value: mustRaw(t, matchStateMed), EncodedHex: hex.EncodeToString(EncodeMatchState(matchStateMed))},
 		{Name: "vehicles_state", Kind: "vehicles_state", Value: mustRaw(t, vehiclesState), EncodedHex: hex.EncodeToString(EncodeVehiclesState(vehiclesState))},
 		{Name: "vehicle_command", Kind: "vehicle_command", Value: mustRaw(t, vehicleCommand), EncodedHex: hex.EncodeToString(EncodeVehicleCommand(vehicleCommand))},
 		{Name: "event_vehicle_entered", Kind: "event", Value: mustRaw(t, eventVehicleEntered), EncodedHex: hex.EncodeToString(EncodeEvent(eventVehicleEntered))},
@@ -866,6 +911,36 @@ func TestGoldenVectors(t *testing.T) {
 				if got := EncodeSquadRequest(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
+			case "medical_request":
+				var v MedicalRequest
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeMedicalRequest(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeMedicalRequest(wantBytes)
+				if err != nil {
+					t.Fatalf("decode medical request: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded medical request = %+v, want %+v", dec, v)
+				}
+				if got := EncodeMedicalRequest(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "medical_state":
+				var v MedicalState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeMedicalState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeMedicalState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode medical state: %v", err)
+				}
+				assertMedicalStateEqual(t, dec, v)
+				if got := EncodeMedicalState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
 			case "vehicles_state":
 				var v VehiclesState
 				mustUnmarshal(t, vec.Value, &v)
@@ -1133,7 +1208,8 @@ func assertMatchStateEqual(t *testing.T, got, want MatchState) {
 		got.ElapsedMs != want.ElapsedMs || got.DurationMs != want.DurationMs ||
 		got.Winner != want.Winner || got.Reason != want.Reason ||
 		got.Dead != want.Dead || got.RespawnRemainingMs != want.RespawnRemainingMs ||
-		got.CanRespawn != want.CanRespawn || got.Team != want.Team || got.Tick != want.Tick {
+		got.CanRespawn != want.CanRespawn || got.Team != want.Team || got.Tick != want.Tick ||
+		got.Downed != want.Downed || got.BleedRemainingMs != want.BleedRemainingMs {
 		t.Fatalf("match state header = %+v, want %+v", got, want)
 	}
 	if len(got.Points) != len(want.Points) {
@@ -1203,6 +1279,29 @@ func assertSquadStateEqual(t *testing.T, got, want SquadState) {
 	for i := range want.Squads {
 		if got.Squads[i] != want.Squads[i] {
 			t.Fatalf("squad summary[%d] = %+v, want %+v", i, got.Squads[i], want.Squads[i])
+		}
+	}
+}
+
+func assertMedicalStateEqual(t *testing.T, got, want MedicalState) {
+	t.Helper()
+	if got.Tick != want.Tick || got.PlayerID != want.PlayerID || got.Downed != want.Downed ||
+		got.Dead != want.Dead || got.Health != want.Health || got.MaxHealth != want.MaxHealth ||
+		got.BleedingRemainingMs != want.BleedingRemainingMs || got.Bandages != want.Bandages ||
+		got.MaxBandages != want.MaxBandages || got.BandageCooldownMs != want.BandageCooldownMs ||
+		got.Action != want.Action || got.ActionTargetID != want.ActionTargetID ||
+		got.BeingRevivedBy != want.BeingRevivedBy || got.DraggedBy != want.DraggedBy ||
+		got.DraggingTargetID != want.DraggingTargetID || got.MedicKitActive != want.MedicKitActive ||
+		got.MedicKitRemainingMs != want.MedicKitRemainingMs || got.MedicKitCooldownMs != want.MedicKitCooldownMs ||
+		got.MedicKitPlaceCooldownMs != want.MedicKitPlaceCooldownMs || got.CanGiveUp != want.CanGiveUp {
+		t.Fatalf("medical state = %+v, want %+v", got, want)
+	}
+	if len(got.Kits) != len(want.Kits) {
+		t.Fatalf("medical state kits = %d, want %d", len(got.Kits), len(want.Kits))
+	}
+	for i := range want.Kits {
+		if got.Kits[i] != want.Kits[i] {
+			t.Fatalf("medical kit[%d] = %+v, want %+v", i, got.Kits[i], want.Kits[i])
 		}
 	}
 }

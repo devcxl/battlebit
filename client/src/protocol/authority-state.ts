@@ -24,6 +24,7 @@ export const AuthorityFlags = {
   Reloading: 1 << 4,
   Switching: 1 << 5,
   Riding: 1 << 6,
+  Downed: 1 << 7,
 } as const;
 
 export const EntityFlags = AuthorityFlags;

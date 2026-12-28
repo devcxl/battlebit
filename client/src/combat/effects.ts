@@ -103,6 +103,7 @@ export interface CombatHudState {
   health: number;
   armor: number;
   dead: boolean;
+  downed?: boolean;
   ammo: number;
   reserve: number;
   weaponNumericId: number;
@@ -219,6 +220,7 @@ export class CombatEffects {
     health: 100,
     armor: 0,
     dead: false,
+    downed: false,
     ammo: 0,
     reserve: 0,
     weaponNumericId: 0,
@@ -306,7 +308,8 @@ export class CombatEffects {
       ...this.hud,
       health: entity.health,
       armor: entity.armor,
-      dead: (entity.flags & AuthorityFlags.Dead) !== 0 || entity.health === 0,
+      dead: (entity.flags & AuthorityFlags.Dead) !== 0 || (entity.health === 0 && (entity.flags & AuthorityFlags.Downed) === 0),
+      downed: (entity.flags & AuthorityFlags.Downed) !== 0,
       ads: (entity.flags & AuthorityFlags.ADS) !== 0,
       reloading: (entity.flags & AuthorityFlags.Reloading) !== 0,
       switching: (entity.flags & AuthorityFlags.Switching) !== 0,
@@ -461,10 +464,34 @@ export class CombatEffects {
         }
         break;
       }
+      case EventKind.PlayerDowned: {
+        const headshot = (ev.param2 & 1) !== 0;
+        if (isLocalTarget) {
+          this.hud = { ...this.hud, downed: true, dead: false, health: 0 };
+          this.damageFlash = this.damageFlashDuration;
+        }
+        if (isLocalActor) {
+          this.hitMarker = this.hitMarkerDuration;
+          this.hitHeadshot = headshot;
+          this.hitKilled = true;
+        }
+        break;
+      }
+      case EventKind.PlayerRevived: {
+        if (isLocalTarget || isLocalActor) {
+          this.hud = {
+            ...this.hud,
+            downed: false,
+            dead: false,
+            health: isLocalTarget ? Math.round(ev.value) : this.hud.health,
+          };
+        }
+        break;
+      }
       case EventKind.PlayerDied: {
         const headshot = (ev.param2 & 1) !== 0;
         if (isLocalTarget) {
-          this.hud = { ...this.hud, dead: true, health: 0, deaths: this.hud.deaths + 1 };
+          this.hud = { ...this.hud, dead: true, downed: false, health: 0, deaths: this.hud.deaths + 1 };
           this.damageFlash = this.damageFlashDuration;
         }
         if (isLocalActor) {
@@ -512,6 +539,7 @@ export class CombatEffects {
           this.hud = {
             ...this.hud,
             dead: false,
+            downed: false,
             health: 100,
             armor: 0,
             reloading: false,

@@ -847,6 +847,196 @@
       "encodedHex": "1008021206626c75652d31"
     },
     {
+      "name": "medical_request",
+      "kind": "medical_request",
+      "value": {
+        "action": 3,
+        "targetId": 9
+      },
+      "encodedHex": "1908031009"
+    },
+    {
+      "name": "medical_state",
+      "kind": "medical_state",
+      "value": {
+        "tick": 1234,
+        "playerId": 7,
+        "downed": true,
+        "dead": false,
+        "health": 0,
+        "maxHealth": 100,
+        "bleedingRemainingMs": 21500,
+        "bandages": 19,
+        "maxBandages": 20,
+        "bandageCooldownMs": 500,
+        "action": 0,
+        "actionTargetId": 0,
+        "actionProgress": 0,
+        "beingRevivedBy": 9,
+        "reviveProgress": 0.5,
+        "draggedBy": 11,
+        "draggingTargetId": 0,
+        "medicKitActive": true,
+        "medicKitRemainingMs": 8000,
+        "medicKitCooldownMs": 12000,
+        "medicKitPlaceCooldownMs": 3000,
+        "kits": [
+          {
+            "id": 3,
+            "ownerId": 11,
+            "team": 1,
+            "posX": 1.5,
+            "posY": 0.5,
+            "posZ": -2.25,
+            "health": 80,
+            "maxHealth": 100,
+            "remainingMs": 15000,
+            "radius": 5
+          }
+        ],
+        "canGiveUp": true
+      },
+      "encodedHex": "1a08d20910071801306438fca7014013481450f403700979000000000000e03f80010b9001019801c03ea001e05da801b817b201310803100b180121000000000000f83f29000000000000e03f3100000000000002c038504064489875510000000000001440b80101"
+    },
+    {
+      "name": "event_player_downed",
+      "kind": "event",
+      "value": {
+        "kind": 42,
+        "tick": 1240,
+        "actorId": 3,
+        "targetId": 7,
+        "text": "",
+        "param1": 121,
+        "param2": 1,
+        "value": 34,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04082a10d8091803200730793801410000000000004140"
+    },
+    {
+      "name": "event_player_revived",
+      "kind": "event",
+      "value": {
+        "kind": 43,
+        "tick": 1260,
+        "actorId": 9,
+        "targetId": 7,
+        "text": "",
+        "param1": 19,
+        "param2": 0,
+        "value": 50,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04082b10ec09180920073013410000000000004940"
+    },
+    {
+      "name": "event_medical_denied",
+      "kind": "event",
+      "value": {
+        "kind": 49,
+        "tick": 1261,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "downed",
+        "param1": 2,
+        "param2": 0,
+        "value": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04083110ed0918072a06646f776e65643002"
+    },
+    {
+      "name": "match_state_medical",
+      "kind": "match_state",
+      "value": {
+        "status": 1,
+        "blueTickets": 498,
+        "redTickets": 500,
+        "timeRemainingMs": 9000,
+        "elapsedMs": 1000,
+        "durationMs": 10000,
+        "winner": 0,
+        "reason": "",
+        "points": [
+          {
+            "id": "A",
+            "owner": 1,
+            "progress": 0,
+            "progressTeam": 0,
+            "spawnLocked": true,
+            "posX": 1,
+            "posY": 2,
+            "posZ": 3,
+            "radius": 10,
+            "name": "Harbor"
+          }
+        ],
+        "spawns": [
+          {
+            "id": "base",
+            "kind": 0,
+            "available": true,
+            "locked": false,
+            "name": "基地"
+          },
+          {
+            "id": "cp:A",
+            "kind": 1,
+            "available": false,
+            "locked": true,
+            "reason": "spawn_locked",
+            "name": "据点 A"
+          },
+          {
+            "id": "squad:9",
+            "kind": 2,
+            "available": true,
+            "locked": false,
+            "name": "队友 #9"
+          },
+          {
+            "id": "beacon:demo-blue",
+            "kind": 3,
+            "available": false,
+            "locked": false,
+            "reason": "beacon_destroyed",
+            "name": "信标 demo-blue"
+          },
+          {
+            "id": "vehicle:demo-blue",
+            "kind": 4,
+            "available": true,
+            "locked": false,
+            "name": "载具 demo-blue"
+          }
+        ],
+        "dead": false,
+        "respawnRemainingMs": 0,
+        "canRespawn": false,
+        "team": 1,
+        "tick": 1234,
+        "downed": true,
+        "bleedRemainingMs": 21500
+      },
+      "encodedHex": "0a0801110000000000207f40190000000000407f4020a84628e80730904e4a330a01411001280131000000000000f03f3900000000000000404100000000000008404900000000000024405206486172626f7252100a046261736518013206e59fbae59cb052220a0463703a41100120012a0c737061776e5f6c6f636b65643208e68daee782b9204152180a0773717561643a39100218013209e9989fe58f8b20233952380a10626561636f6e3a64656d6f2d626c756510032a10626561636f6e5f64657374726f7965643210e4bfa1e6a0872064656d6f2d626c756552290a1176656869636c653a64656d6f2d626c7565100418013210e8bdbde585b72064656d6f2d626c7565700178d2098001018801fca701"
+    },
+    {
       "name": "vehicles_state",
       "kind": "vehicles_state",
       "value": {

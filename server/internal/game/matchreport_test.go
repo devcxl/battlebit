@@ -11,6 +11,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/game"
 	"github.com/devcxl/battlebit/server/internal/matches"
+	"github.com/devcxl/battlebit/server/internal/protocol"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
@@ -72,6 +73,9 @@ func TestGameReportsFinishedMatchWithRetry(t *testing.T) {
 	// Record one death for the participant so stats include deaths.
 	if !sim.SetPlayerVitals(playerID, 0, 0) {
 		t.Fatal("SetPlayerVitals failed")
+	}
+	if err := sim.RequestMedicalAction(playerID, protocol.MedicalActionGiveUp, 0); err != nil {
+		t.Fatalf("GiveUp: %v", err)
 	}
 
 	waitFor(t, 6*time.Second, func() bool {

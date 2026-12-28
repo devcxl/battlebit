@@ -133,6 +133,13 @@ func (r *Room) ApplyExplosion(center mapbake.Vec3, params destruction.ExplosionP
 }
 
 func (r *Room) applyExplosionLocked(center mapbake.Vec3, params destruction.ExplosionParams, actorID uint32) []protocol.Event {
+	return r.applyExplosionCoreLocked(center, params, nil, actorID)
+}
+
+// applyExplosionCoreLocked is applyExplosionLocked with an optional separate
+// attenuation profile for vehicles (C4/anti-vehicle mines supply their own
+// vehicleDamage while players/parts use the regular explosion damage).
+func (r *Room) applyExplosionCoreLocked(center mapbake.Vec3, params destruction.ExplosionParams, vehicleParams *destruction.ExplosionParams, actorID uint32) []protocol.Event {
 	if r.destruction == nil {
 		return nil
 	}
@@ -157,7 +164,7 @@ func (r *Room) applyExplosionLocked(center mapbake.Vec3, params destruction.Expl
 	}
 	halfH := r.cfg.Move.Height * 0.5
 	for _, p := range r.sortedPlayersLocked() {
-		if p.placeholder || p.Dead {
+		if p.placeholder || p.Dead || p.Downed {
 			continue
 		}
 		target := mapbake.Vec3{p.Move.Pos[0], p.Move.Pos[1] + halfH, p.Move.Pos[2]}
@@ -188,31 +195,24 @@ func (r *Room) applyExplosionLocked(center mapbake.Vec3, params destruction.Expl
 		}
 		events = append(events, ev)
 		r.pendingEvents = append(r.pendingEvents, ev)
-		if health == 0 && !p.Dead {
-			p.Dead = true
-			p.Weapon.Reloading = false
-			p.Weapon.Switching = false
-			p.Weapon.ADS = false
-			p.Weapon.FireTimer = 0
-			r.dismountOnDeathLocked(p)
-			r.clearOwnerC4Locked(p.ID, "owner_death")
-			r.totalKills++
-			dieEv := protocol.Event{
-				Kind: protocol.EventPlayerDied, Tick: r.tick, ActorID: actorID,
-				TargetID: p.ID, Param2: 2, Value: float64(total),
-			}
-			events = append(events, dieEv)
-			r.pendingEvents = append(r.pendingEvents, dieEv)
+		if health == 0 && !p.Dead && !p.Downed {
+			before := len(r.pendingEvents)
+			r.enterDownedLocked(p, actorID, 0, false, float64(total))
+			events = append(events, r.pendingEvents[before:]...)
 		}
 	}
 	// T32: anti-vehicle explosions damage vehicles in radius with the same
 	// deterministic falloff/LOS attenuation (RPG/C4/mine integration point).
+	vp := params
+	if vehicleParams != nil {
+		vp = *vehicleParams
+	}
 	for _, v := range r.sortedVehiclesLocked() {
 		if !v.Alive || v.Team == 0 {
 			continue
 		}
 		target := mapbake.Vec3{v.State.Pos[0], v.State.Pos[1] + v.Def.Physics.CollisionHeight*0.5, v.State.Pos[2]}
-		raw, _ := r.destruction.ExplosionAttenuation(center, target, params)
+		raw, _ := r.destruction.ExplosionAttenuation(center, target, vp)
 		if raw <= 0 {
 			continue
 		}

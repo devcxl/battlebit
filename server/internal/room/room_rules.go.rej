@@ -1,0 +1,9 @@
+diff a/server/internal/room/room_rules.go b/server/internal/room/room_rules.go	(rejected hunks)
+@@ -420,6 +421,7 @@ func (r *Room) respawnPlayerLocked(p *Player, opt SpawnOption) {
+ 		pos, yaw = r.baseSpawnPoseLocked(p.Team, p.ID, p.RespawnCount)
+ 	}
+ 	r.resetLoadoutStatsForRespawnLocked(p)
++	r.clearOwnerC4Locked(p.ID, "respawn")
+ 	p.Dead = false
+ 	p.RidingVehicle = 0
+ 	p.VehicleSeat = 0

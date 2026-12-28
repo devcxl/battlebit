@@ -457,6 +457,11 @@ test.describe('T24 placeables/fortifications browser + headless E2E', () => {
       });
       // Browser login → pick Engineer → join room.
       await page.goto('/?quality=low');
+      // Hide the debug overlay in the tiny 480x300 E2E viewport so it does not
+      // intercept UI clicks (tests use window.__worldDebug instead).
+      await page.addStyleTag({
+        content: '[data-testid="world-debug"]{display:none !important;}',
+      });
       await expect(page.getByTestId('api-health')).toHaveText('正常');
       await page.getByLabel('用户名').fill(username);
       await page.getByLabel('密码').fill(password);

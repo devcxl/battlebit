@@ -11,6 +11,7 @@ import {
   decodeHandshakeAck,
   decodeLoadoutState,
   decodeMatchState,
+  decodeMedicalState,
   decodePlaceablesState,
   decodeSnapshot,
   decodeSnapshotHeader,
@@ -22,6 +23,7 @@ import {
   encodeHandshake,
   encodeInput,
   encodeLoadoutRequest,
+  encodeMedicalRequest,
   encodePlaceablesCommand,
   encodeRespawnRequest,
   encodeSnapshotAck,
@@ -29,6 +31,7 @@ import {
   encodeToolCommand,
   encodeVehicleCommand,
   encodeChatSend,
+  MedicalAction,
   PlaceableAction,
   encodeMarkerRequest,
   MarkerAction,
@@ -47,6 +50,7 @@ import {
   type LoadoutState,
   type MarkerState,
   type MatchState,
+  type MedicalState,
   type PlaceablesCommand,
   type PlaceablesState,
   type Snapshot,
@@ -135,6 +139,7 @@ export interface GameSessionDebug {
   placeableNotice?: string | null;
   placeableSelection?: string;
   placeableRepairingTargetId?: number | null;
+  medical?: MedicalState | null;
 }
 
 const placeablesClientConfig = loadPlaceablesClientConfig();
@@ -217,6 +222,7 @@ export class GameSession {
   private snapshot: Snapshot | null = null;
   private matchState: MatchState | null = null;
   private loadoutState: LoadoutState | null = null;
+  private medicalState: MedicalState | null = null;
   private readonly initialLoadout: PlayerLoadout | null;
   private playerClasses = new Map<number, string>();
   private squadState: SquadState | null = null;
@@ -333,6 +339,7 @@ export class GameSession {
     this.status = 'connecting';
     this.error = null;
     this.matchState = null;
+    this.medicalState = null;
     this.squadState = null;
     this.squadDenied = null;
     this.chatLog = [];
@@ -726,6 +733,22 @@ export class GameSession {
     }
   }
 
+  /** 最近一次服务器下发的医疗/倒地状态（无则为 null）。 */
+  getMedicalState(): MedicalState | null {
+    return this.medicalState;
+  }
+
+  /** 发送医疗/倒地/拖拽/救起/医疗包操作请求（服务器权威裁决）。 */
+  sendMedicalRequest(action: number, targetId = 0): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try {
+      this.ws.send(sendableBytes(encodeMedicalRequest({ action, targetId })));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
   /** 最近一次服务器下发的小队状态（无则为 null）。 */
   getSquadState(): SquadState | null {
     return this.squadState;
@@ -873,6 +896,7 @@ export class GameSession {
       combat: this.combat.getState(),
       match: this.matchState,
       loadout: this.loadoutState,
+      medical: this.medicalState,
       squad: this.squadState,
       squadDenied: this.squadDenied,
       chatMessages: this.getChatMessages(),
@@ -998,6 +1022,10 @@ export class GameSession {
       }
       case MessageType.SquadState: {
         this.squadState = decodeSquadState(data);
+        break;
+      }
+      case MessageType.MedicalState: {
+        this.medicalState = decodeMedicalState(data);
         break;
       }
       case MessageType.ToolState: {
@@ -1321,7 +1349,13 @@ export class GameSession {
           if (slot1Pressed) this.requestSeat(0);
           if (slot2Pressed) this.requestSeat(1);
         }
-        if (firePressed && !riding && !this.combat.getState().hud.dead) {
+        if (
+          firePressed &&
+          !riding &&
+          !this.combat.getState().hud.dead &&
+          !this.combat.getState().hud.downed &&
+          !this.medicalState?.downed
+        ) {
           const st = this.predictor.getDisplayState();
           const cp = Math.cos(input.pitch);
           const dir = {
@@ -1404,6 +1438,12 @@ export class GameSession {
     moveX = Math.max(-1, Math.min(1, moveX + (this.virtualInput.moveX ?? 0)));
     moveZ = Math.max(-1, Math.min(1, moveZ + (this.virtualInput.moveZ ?? 0)));
     buttons |= this.virtualInput.buttons ?? 0;
+    // 倒地/阵亡期间本地限制移动与战斗输入（服务器仍权威拒绝并审计）。
+    if (this.medicalState?.downed || this.medicalState?.dead || this.combat.getState().hud.dead) {
+      moveX = 0;
+      moveZ = 0;
+      buttons = 0;
+    }
     this.input = { ...this.input, moveX, moveZ, buttons };
   }
 
@@ -1441,6 +1481,27 @@ export class GameSession {
     const tag = target?.tagName?.toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     this.keys.add(event.code);
+    if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      switch (event.code) {
+        case 'KeyF':
+          this.sendMedicalRequest(MedicalAction.DragToggle, 0);
+          break;
+        case 'KeyH':
+          this.sendMedicalRequest(MedicalAction.BandageSelf, 0);
+          break;
+        case 'KeyG':
+          this.sendMedicalRequest(MedicalAction.MedicKitUse, 0);
+          break;
+        case 'KeyP':
+          this.sendMedicalRequest(MedicalAction.MedicKitPlace, 0);
+          break;
+        case 'KeyX':
+          this.sendMedicalRequest(MedicalAction.GiveUp, 0);
+          break;
+        default:
+          break;
+      }
+    }
     if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
     if (event.repeat) return;
     if (event.code === 'KeyE') {

@@ -18,6 +18,9 @@ export const MatchStatus = {
 export const SpawnKind = {
   Base: 0,
   ControlPoint: 1,
+  SquadMember: 2,
+  Beacon: 3,
+  Vehicle: 4,
 } as const;
 
 export interface CapturePointState {
@@ -38,6 +41,8 @@ export interface SpawnOption {
   kind: number;
   available: boolean;
   locked: boolean;
+  reason?: string;
+  name?: string;
 }
 
 export interface MatchState {
@@ -56,6 +61,8 @@ export interface MatchState {
   canRespawn: boolean;
   team: number;
   tick: number;
+  downed?: boolean;
+  bleedRemainingMs?: number;
 }
 
 export interface RespawnRequest {
@@ -147,6 +154,8 @@ function encodeSpawnOption(s: SpawnOption): Uint8Array {
   w.uint32(2, s.kind);
   w.bool(3, s.available);
   w.bool(4, s.locked);
+  w.string(5, s.reason ?? '');
+  w.string(6, s.name ?? '');
   return w.finish();
 }
 
@@ -172,6 +181,14 @@ function decodeSpawnOption(data: Uint8Array): SpawnOption {
         expectWire(field, wire, WIRE_VARINT);
         out.locked = r.readVarint() !== 0;
         break;
+      case 5:
+        expectWire(field, wire, WIRE_BYTES);
+        out.reason = r.readString();
+        break;
+      case 6:
+        expectWire(field, wire, WIRE_BYTES);
+        out.name = r.readString();
+        break;
       default:
         r.skip(wire);
     }
@@ -196,6 +213,8 @@ export function encodeMatchState(s: MatchState): Uint8Array {
   w.bool(13, s.canRespawn);
   w.uint32(14, s.team);
   w.uint32(15, s.tick);
+  w.bool(16, Boolean(s.downed));
+  w.uint32(17, s.bleedRemainingMs ?? 0);
   return frame(MessageType.MatchState, w.finish());
 }
 
@@ -281,6 +300,14 @@ export function decodeMatchState(data: Uint8Array): MatchState {
       case 15:
         expectWire(field, wire, WIRE_VARINT);
         out.tick = r.readVarint();
+        break;
+      case 16:
+        expectWire(field, wire, WIRE_VARINT);
+        out.downed = r.readVarint() !== 0;
+        break;
+      case 17:
+        expectWire(field, wire, WIRE_VARINT);
+        out.bleedRemainingMs = r.readVarint();
         break;
       default:
         r.skip(wire);

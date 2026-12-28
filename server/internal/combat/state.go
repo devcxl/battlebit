@@ -37,6 +37,7 @@ type Reject struct {
 // Reject reason codes (used in audit counters/logs and tests).
 const (
 	RejectDead            = "dead"
+	RejectDowned          = "downed"
 	RejectFireCooldown    = "fire_cooldown"
 	RejectNoAmmo          = "no_ammo"
 	RejectReloading       = "fire_reloading"

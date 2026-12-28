@@ -9,6 +9,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/destruction"
+	"github.com/devcxl/battlebit/server/internal/medical"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
@@ -114,6 +115,11 @@ type Config struct {
 	// ClassesPath overrides shared/data/classes.json used by the five-class
 	// loadout system. Empty uses the repository default.
 	ClassesPath string
+	// MedicalPath overrides shared/data/medical.json used by the T20 medical
+	// system. Empty uses the repository default.
+	MedicalPath string
+	// Medical supplies per-field non-zero overrides on top of medical.json.
+	Medical medical.Config
 	// Rules supplies per-field non-zero overrides on top of rules.json/defaults
 	// (e.g. short match duration for headless integration tests).
 	Rules rules.Config

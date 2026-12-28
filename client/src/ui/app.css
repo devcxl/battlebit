@@ -204,6 +204,8 @@ body,
 .github-login {
   margin-top: 12px;
   width: 100%;
+}
+
 .debug-overlay {
   position: absolute;
   top: 24px;
@@ -660,7 +662,8 @@ body,
 }
 
 .battle-hud .respawn-panel .btn,
-.battle-hud .match-hud button {
+.battle-hud .match-hud button,
+.battle-hud .hud-match-panel button {
   pointer-events: auto;
 }
 
@@ -997,6 +1000,53 @@ body,
 }
 .hud-loadout-pending {
   color: #d6a43a;
+}
+
+/* T20 medical and downed HUD */
+.medical-hud {
+  border: 1px solid #2b3644;
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 8px 0;
+  background: rgba(15, 20, 26, 0.55);
+}
+.medical-hud h3,
+.medical-hud h4 {
+  margin: 0 0 6px;
+}
+.medical-downed {
+  border-left: 3px solid #ff6b6b;
+  padding-left: 8px;
+  margin: 6px 0;
+}
+.medical-progress {
+  height: 6px;
+  border-radius: 3px;
+  background: #1c2632;
+  overflow: hidden;
+  margin: 6px 0;
+}
+.medical-progress span {
+  display: block;
+  height: 100%;
+  background: #5c9ded;
+}
+.medical-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+.medical-kit {
+  border-top: 1px solid #2b3644;
+  margin-top: 8px;
+  padding-top: 6px;
+}
+.medical-kit ul {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 0;
+  font-size: 12px;
 }
 
 /* T16 match settlement and stats */

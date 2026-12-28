@@ -119,17 +119,26 @@ const (
 	EventVehicleGunFired          EventKind = 39
 	EventVehicleGunReloadStarted  EventKind = 40
 	EventVehicleGunReloadFinished EventKind = 41
-	// T24 placeables/fortifications events (append-only numbering after T32).
-	EventPlaceablePlaced          EventKind = 42
-	EventPlaceableDetonated       EventKind = 43
-	EventPlaceableTriggered       EventKind = 44
-	EventPlaceableDestroyed       EventKind = 45
-	EventPlaceableDamaged         EventKind = 46
-	EventPlaceableRepairStarted   EventKind = 47
-	EventPlaceableRepairProgress  EventKind = 48
-	EventPlaceableRepairCompleted EventKind = 49
-	EventPlaceableCleared         EventKind = 50
-	EventPlaceableDenied          EventKind = 51
+	// T20 medical/downed events (append-only numbering after T32).
+	EventPlayerDowned    EventKind = 42
+	EventPlayerRevived   EventKind = 43
+	EventBandageUsed     EventKind = 44
+	EventDragChanged     EventKind = 45
+	EventMedicalHeal     EventKind = 46
+	EventMedicKitPlaced  EventKind = 47
+	EventMedicKitRemoved EventKind = 48
+	EventMedicalDenied   EventKind = 49
+	// T24 placeables/fortifications events (append-only numbering after T20).
+	EventPlaceablePlaced          EventKind = 50
+	EventPlaceableDetonated       EventKind = 51
+	EventPlaceableTriggered       EventKind = 52
+	EventPlaceableDestroyed       EventKind = 53
+	EventPlaceableDamaged         EventKind = 54
+	EventPlaceableRepairStarted   EventKind = 55
+	EventPlaceableRepairProgress  EventKind = 56
+	EventPlaceableRepairCompleted EventKind = 57
+	EventPlaceableCleared         EventKind = 58
+	EventPlaceableDenied          EventKind = 59
 )
 
 // Event is a reliable event/control message.

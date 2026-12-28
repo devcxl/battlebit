@@ -50,9 +50,12 @@ const (
 	// T23 append-only engineer tool command/state messages (after T29).
 	MessageToolCommand MessageType = 23
 	MessageToolState   MessageType = 24
-	// T24 append-only placeables/fortifications state/command messages (after T23).
-	MessagePlaceablesState   MessageType = 25
-	MessagePlaceablesCommand MessageType = 26
+	// T20 append-only medical/downed request/state messages.
+	MessageMedicalRequest MessageType = 25
+	MessageMedicalState   MessageType = 26
+	// T24 append-only placeables/fortifications state/command messages (after T20).
+	MessagePlaceablesState   MessageType = 27
+	MessagePlaceablesCommand MessageType = 28
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

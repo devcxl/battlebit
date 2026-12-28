@@ -14,6 +14,10 @@ const (
 const (
 	SpawnKindBase         uint32 = 0
 	SpawnKindControlPoint uint32 = 1
+	// T20 appended spawn kinds.
+	SpawnKindSquadMember uint32 = 2
+	SpawnKindBeacon      uint32 = 3
+	SpawnKindVehicle     uint32 = 4
 )
 
 // CapturePointState is the replicated state of one Conquest control point.
@@ -51,11 +55,15 @@ type CapturePointState struct {
 //	2 kind uint32 (0 base, 1 control point)
 //	3 available bool
 //	4 locked bool
+//	5 reason string (T20: unavailable/locked reason)
+//	6 name string (T20: display label/hint)
 type SpawnOption struct {
 	ID        string `json:"id"`
 	Kind      uint32 `json:"kind"`
 	Available bool   `json:"available"`
 	Locked    bool   `json:"locked"`
+	Reason    string `json:"reason,omitempty"`
+	Name      string `json:"name,omitempty"`
 }
 
 // MatchState is the authoritative Conquest state sent to each player (match
@@ -95,6 +103,9 @@ type MatchState struct {
 	CanRespawn         bool                `json:"canRespawn"`
 	Team               uint32              `json:"team"`
 	Tick               uint32              `json:"tick"`
+	// T20 appended medical/downed state.
+	Downed           bool   `json:"downed,omitempty"`
+	BleedRemainingMs uint32 `json:"bleedRemainingMs,omitempty"`
 }
 
 // RespawnRequest asks the server to respawn the sender at spawnId.
@@ -227,6 +238,8 @@ func encodeSpawnOption(s SpawnOption) []byte {
 	payload = appendUint32Field(payload, 2, s.Kind)
 	payload = appendBoolField(payload, 3, s.Available)
 	payload = appendBoolField(payload, 4, s.Locked)
+	payload = appendStringField(payload, 5, s.Reason)
+	payload = appendStringField(payload, 6, s.Name)
 	return payload
 }
 
@@ -275,6 +288,19 @@ func decodeSpawnOption(data []byte) (SpawnOption, error) {
 				return s, err
 			}
 			s.Locked = v != 0
+		case 5, 6:
+			if err := expectWire(field, wire, wireBytes); err != nil {
+				return s, err
+			}
+			b, err := r.readBytes()
+			if err != nil {
+				return s, err
+			}
+			if field == 5 {
+				s.Reason = string(b)
+			} else {
+				s.Name = string(b)
+			}
 		default:
 			if err := r.skip(wire); err != nil {
 				return s, err
@@ -306,6 +332,8 @@ func EncodeMatchState(s MatchState) []byte {
 	payload = appendBoolField(payload, 13, s.CanRespawn)
 	payload = appendUint32Field(payload, 14, s.Team)
 	payload = appendUint32Field(payload, 15, s.Tick)
+	payload = appendBoolField(payload, 16, s.Downed)
+	payload = appendUint32Field(payload, 17, s.BleedRemainingMs)
 	return frame(MessageMatchState, payload)
 }
 
@@ -424,6 +452,24 @@ func DecodeMatchState(data []byte) (MatchState, error) {
 				return s, err
 			}
 			s.CanRespawn = v != 0
+		case 16:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return s, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return s, err
+			}
+			s.Downed = v != 0
+		case 17:
+			if err := expectWire(field, wire, wireVarint); err != nil {
+				return s, err
+			}
+			v, err := r.readVarint()
+			if err != nil {
+				return s, err
+			}
+			s.BleedRemainingMs = uint32(v)
 		default:
 			if err := r.skip(wire); err != nil {
 				return s, err

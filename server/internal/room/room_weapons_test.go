@@ -319,6 +319,9 @@ func TestRoomIllegalAttachmentsRejectedAuditedAndPending(t *testing.T) {
 		t.Fatalf("pending state = %+v ok=%v", pending, ok)
 	}
 	r.SetPlayerVitals(id, 0, 0)
+	if err := r.RequestMedicalAction(id, protocol.MedicalActionGiveUp, 0); err != nil {
+		t.Fatalf("GiveUp: %v", err)
+	}
 	for i := 0; i < 310; i++ {
 		r.Step()
 	}

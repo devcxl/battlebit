@@ -165,36 +165,37 @@ func TestRoomCombatProjectileArmorHeadshotDeath(t *testing.T) {
 		t.Fatalf("after headshot health = %d, want 31", st.Health)
 	}
 
-	// Kill with one more body shot (31 - 34 -> 0).
+	// Lethal damage downs the target instead of directly killing (T20).
 	events = shoot(0, 0)
 	kinds = eventKinds(events)
-	if kinds[protocol.EventPlayerDied] == 0 {
-		t.Fatalf("death event missing: %+v", events)
+	if kinds[protocol.EventPlayerDowned] == 0 {
+		t.Fatalf("downed event missing: %+v", events)
 	}
 	st, _ = r.CombatPlayerState(target)
-	if !st.Dead || st.Health != 0 {
-		t.Fatalf("target not dead: %+v", st)
+	ms, _ := r.MedicalStateForPlayer(target)
+	if st.Dead || !ms.Downed || st.Health != 0 {
+		t.Fatalf("target not downed: combat=%+v medical=%+v", st, ms)
 	}
 	if r.Stats().Kills != 1 {
 		t.Fatalf("kills = %d, want 1", r.Stats().Kills)
 	}
 
-	// Dead target firing is rejected and audited.
+	// Downed target firing is rejected with the downed reason and audited.
 	submit(t, r, target, protocol.ClientInput{Seq: 1, ClientTick: 1, Buttons: protocol.ButtonFire})
 	r.Step()
 	counts := r.CombatRejectCounts()
-	if counts[combat.RejectDead] == 0 {
-		t.Fatalf("dead reject not audited: %+v", counts)
+	if counts[combat.RejectDowned] == 0 {
+		t.Fatalf("downed reject not audited: %+v", counts)
 	}
 	log := r.CombatRejectLog()
-	foundDead := false
+	foundDowned := false
 	for _, rec := range log {
-		if rec.PlayerID == target && rec.Reason == combat.RejectDead {
-			foundDead = true
+		if rec.PlayerID == target && rec.Reason == combat.RejectDowned {
+			foundDowned = true
 		}
 	}
-	if !foundDead {
-		t.Fatalf("audit log missing dead reject: %+v", log)
+	if !foundDowned {
+		t.Fatalf("audit log missing downed reject: %+v", log)
 	}
 }
 

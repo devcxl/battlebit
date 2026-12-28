@@ -320,6 +320,16 @@ func (s *Session) handleInbound(in inbound) bool {
 				Gadget: req.Gadget, Armor: req.Armor, Attachments: req.Attachments,
 			})
 		}
+	case protocol.MessageMedicalRequest:
+		req, err := protocol.DecodeMedicalRequest(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid medical request")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Rejections are audited and returned as EventMedicalDenied.
+			_ = room.requestMedicalAction(s.playerID.Load(), req.Action, req.TargetID)
+		}
 	case protocol.MessageSquadRequest:
 		req, err := protocol.DecodeSquadRequest(in.data)
 		if err != nil {

@@ -11,6 +11,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/destruction"
+	"github.com/devcxl/battlebit/server/internal/medical"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
@@ -219,6 +220,8 @@ type RoomPool struct {
 	destructionPath string
 	destructionCfg  destruction.Config
 	classesPath     string
+	medicalPath     string
+	medicalCfg      medical.Config
 	simSeed         int64
 	placeholders    int
 	inputLimits     simroom.InputLimits
@@ -234,7 +237,7 @@ type RoomPool struct {
 	wg        sync.WaitGroup
 }
 
-func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, chatCfg simroom.ChatConfig, markerCfg simroom.MarkerConfig, reporter *matchReporter) (*RoomPool, error) {
+func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath, medicalPath string, medicalCfg medical.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, chatCfg simroom.ChatConfig, markerCfg simroom.MarkerConfig, reporter *matchReporter) (*RoomPool, error) {
 	normalized, err := cfg.normalize()
 	if err != nil {
 		return nil, err
@@ -261,6 +264,8 @@ func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rul
 		destructionPath: destructionPath,
 		destructionCfg:  destructionCfg,
 		classesPath:     classesPath,
+		medicalPath:     medicalPath,
+		medicalCfg:      medicalCfg,
 		simSeed:         seed,
 		placeholders:    placeholders,
 		inputLimits:     inputLimits,
@@ -283,7 +288,7 @@ func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rul
 func (p *RoomPool) createRoomLocked() (*Room, error) {
 	p.next++
 	name := fmt.Sprintf("%s-%d", p.cfg.IDPrefix, p.next)
-	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.weaponsPath, p.rulesPath, p.rulesCfg, p.destructionPath, p.destructionCfg, p.classesPath, p.simSeed+int64(p.next-1), p.placeholders, p.inputLimits, p.aoiConfig, p.chatConfig, p.markerConfig, p.reporter)
+	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.weaponsPath, p.rulesPath, p.rulesCfg, p.destructionPath, p.destructionCfg, p.classesPath, p.medicalPath, p.medicalCfg, p.simSeed+int64(p.next-1), p.placeholders, p.inputLimits, p.aoiConfig, p.chatConfig, p.markerConfig, p.reporter)
 	if err != nil {
 		return nil, fmt.Errorf("create room %s: %w", name, err)
 	}

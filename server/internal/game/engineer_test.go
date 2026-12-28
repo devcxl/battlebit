@@ -187,9 +187,9 @@ func TestGatewayEngineerRPGVariantFireHitAndRejectAudit(t *testing.T) {
 		})
 	}, "RPG shot and explosion events")
 	waitFor(t, 2*time.Second, func() bool {
-		st, ok := sim.CombatPlayerState(targetID)
-		return ok && st.Dead
-	}, "frag blast kills target")
+		ms, ok := sim.MedicalStateForPlayer(targetID)
+		return ok && ms.Downed && !ms.Dead
+	}, "frag blast downs target")
 	waitFor(t, 2*time.Second, func() bool {
 		return colEng.hasEvent(func(ev protocol.Event) bool {
 			return ev.Kind == protocol.EventCombatDamage && ev.ActorID == engID &&

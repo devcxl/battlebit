@@ -878,24 +878,8 @@ func (r *Room) detonatePlaceablesLocked(entries []*placeableEntry, actorID uint3
 	}
 	for _, d := range queued {
 		params := destruction.ExplosionParams{Radius: d.radius, Damage: d.damage}
-		r.applyExplosionLocked(d.center, params, actorID)
-		// Anti-vehicle/explosive damage to vehicles in radius using L/H armor via
-		// T30 ApplyVehicleDamage and the destruction LOS attenuation curve.
-		if r.destruction != nil {
-			vparams := destruction.ExplosionParams{Radius: d.radius, Damage: d.vehicleDamage}
-			vehicles := r.sortedVehiclesLocked()
-			for _, v := range vehicles {
-				if !v.Alive {
-					continue
-				}
-				target := mapbake.Vec3{v.State.Pos[0], v.State.Pos[1] + 0.8, v.State.Pos[2]}
-				raw, _ := r.destruction.ExplosionAttenuationIgnoring(d.center, target, vparams, "")
-				if raw < 1 {
-					continue
-				}
-				r.applyVehicleDamageLocked(v, actorID, raw, "explosive", d.kind)
-			}
-		}
+		vparams := destruction.ExplosionParams{Radius: d.radius, Damage: d.vehicleDamage}
+		r.applyExplosionCoreLocked(d.center, params, &vparams, actorID)
 	}
 	if len(queued) > 0 {
 		r.forcePlaceablesState = true

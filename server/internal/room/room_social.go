@@ -418,7 +418,7 @@ func (r *Room) RequestMarker(playerID uint32, req protocol.MarkerRequest) error 
 }
 
 func (r *Room) placeMarkerLocked(p *Player, req protocol.MarkerRequest) error {
-	if p.Dead {
+	if p.Dead || p.Downed {
 		return ErrMarkerDead
 	}
 	if req.MarkerType < protocol.MarkerTypeEnemy || req.MarkerType > protocol.MarkerTypeDefend {

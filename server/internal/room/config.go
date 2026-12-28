@@ -16,6 +16,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/engineer"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
+	"github.com/devcxl/battlebit/server/internal/medical"
 	"github.com/devcxl/battlebit/server/internal/placeables"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/vehicles"
@@ -276,6 +277,9 @@ type Config struct {
 	// ClassesPath optionally overrides shared/data/classes.json (five-class
 	// definitions, weapon pools, armor/gadgets/passives).
 	ClassesPath string
+	// MedicalPath optionally overrides shared/data/medical.json (T20 medical
+	// design parameters). Medical fields act as non-zero overrides on top.
+	MedicalPath string
 	// EngineerPath optionally overrides shared/data/engineer.json (T23 RPG-7
 	// variants and repair tool parameters).
 	EngineerPath string
@@ -294,6 +298,7 @@ type Config struct {
 	Input       InputLimits
 	Combat      combat.Config
 	Rules       rules.Config
+	Medical     medical.Config
 	Destruction destruction.Config
 	// Placeables supplies non-zero overrides on top of placeables.json/defaults.
 	Placeables placeables.Config
@@ -306,6 +311,9 @@ type Config struct {
 	// SquadStateInterval is the tick cadence for personalized SquadState
 	// frames (default 6 = 10Hz at 60Hz); membership changes force a send.
 	SquadStateInterval uint32
+	// MedicalStateInterval is the tick cadence for personalized MedicalState
+	// frames (default 6 = 10Hz at 60Hz); state changes force a send.
+	MedicalStateInterval uint32
 	// SquadMaxMembers overrides the per-squad cap (default 8).
 	SquadMaxMembers int
 	// Chat configures authoritative text chat validation/rate limits.
@@ -374,6 +382,26 @@ func (c Config) normalize() (Config, error) {
 		return c, fmt.Errorf("room.Rules: %w", err)
 	}
 	c.Rules = normalizedRules
+	medCfg := medical.DefaultConfig()
+	if c.MedicalPath != "" {
+		loaded, err := medical.LoadConfigFile(c.MedicalPath)
+		if err != nil {
+			return c, err
+		}
+		medCfg = loaded
+	} else if path := medical.FindConfigPath(); path != "" {
+		loaded, err := medical.LoadConfigFile(path)
+		if err != nil {
+			return c, fmt.Errorf("room medical config: %w", err)
+		}
+		medCfg = loaded
+	}
+	medCfg = medCfg.Overlay(c.Medical)
+	normalizedMedical, err := medCfg.Normalize()
+	if err != nil {
+		return c, fmt.Errorf("room.Medical: %w", err)
+	}
+	c.Medical = normalizedMedical
 	destCfg := destruction.DefaultConfig()
 	if c.DestructionPath != "" {
 		loaded, err := destruction.LoadConfigFile(c.DestructionPath)
@@ -455,6 +483,9 @@ func (c Config) normalize() (Config, error) {
 	}
 	if c.SquadStateInterval == 0 {
 		c.SquadStateInterval = 6
+	}
+	if c.MedicalStateInterval == 0 {
+		c.MedicalStateInterval = 6
 	}
 	if c.SquadMaxMembers <= 0 {
 		c.SquadMaxMembers = 8

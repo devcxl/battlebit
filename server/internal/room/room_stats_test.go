@@ -34,6 +34,9 @@ func TestMatchParticipantsCaptureDeathLeaveAndKill(t *testing.T) {
 	}
 	// Death transition records deaths for the victim's account.
 	r.SetPlayerVitals(blue, 0, 0)
+	if err := r.RequestMedicalAction(blue, protocol.MedicalActionGiveUp, 0); err != nil {
+		t.Fatalf("GiveUp: %v", err)
+	}
 	r.Step()
 	bp, _ = r.ParticipantStats(201)
 	if bp.Deaths != 1 {
@@ -68,6 +71,10 @@ func TestMatchParticipantsKillCredit(t *testing.T) {
 	for i := 0; i < 10; i++ {
 		r.Step()
 	}
+	if err := r.RequestMedicalAction(target, protocol.MedicalActionGiveUp, 0); err != nil {
+		t.Fatalf("GiveUp: %v", err)
+	}
+	r.Step()
 	sp, _ := r.ParticipantStats(301)
 	tp, _ := r.ParticipantStats(302)
 	if sp.Kills != 1 || sp.Score != scorePerKill {

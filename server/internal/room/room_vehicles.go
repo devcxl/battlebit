@@ -434,7 +434,7 @@ func (r *Room) RequestVehicleCommand(playerID uint32, cmd protocol.VehicleComman
 	}
 	switch cmd.Action {
 	case protocol.VehicleActionEnter:
-		if p.Dead {
+		if p.Dead || p.Downed {
 			return r.recordVehicleRejectLocked(playerID, cmd, "dead")
 		}
 		if p.RidingVehicle != 0 {
@@ -492,7 +492,7 @@ func (r *Room) RequestVehicleCommand(playerID uint32, cmd protocol.VehicleComman
 		r.removeOccupantLocked(v, p, "exit")
 		return nil
 	case protocol.VehicleActionSwitchSeat:
-		if p.Dead {
+		if p.Dead || p.Downed {
 			return r.recordVehicleRejectLocked(playerID, cmd, "dead")
 		}
 		if p.RidingVehicle == 0 {
@@ -703,20 +703,8 @@ func (r *Room) applyVehicleDamageLocked(v *vehicleEntry, attackerID uint32, rawD
 								Param2:   4, // bit2 marks fall damage
 								Value:    float64(dmg),
 							})
-							if h == 0 && !p.Dead {
-								p.Dead = true
-								p.Weapon.Reloading = false
-								p.Weapon.Switching = false
-								p.Weapon.ADS = false
-								p.Weapon.FireTimer = 0
-								r.pendingEvents = append(r.pendingEvents, protocol.Event{
-									Kind:     protocol.EventPlayerDied,
-									Tick:     r.tick,
-									ActorID:  attackerID,
-									TargetID: p.ID,
-									Param2:   4,
-									Value:    float64(dmg),
-								})
+							if h == 0 && !p.Dead && !p.Downed {
+								r.enterDownedLocked(p, attackerID, 0, false, float64(dmg))
 							}
 						}
 					}
