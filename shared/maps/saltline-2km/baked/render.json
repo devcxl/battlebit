@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "mapId": "saltline-2km",
-  "sourceHash": "fc60fc908a6035980776039016c10ea7cc3e32c3857091393522015d93ae7291",
-  "contentHash": "539a2236cd394efd5e4896b1306dc01f2b29e36995171e8de3c6db3be0dc1b2d",
+  "sourceHash": "38b84f9631464955ee61884314ec5a2ef31067882933a68d0f8e03c6b89d0531",
+  "contentHash": "a75e374d23a9dfe0e53a58d12860c1cf3e53fe56e5ab4de3c83080d9f79c12be",
   "terrain": {
     "size": 2048,
     "resolution": 2,
@@ -1058264,7 +1058264,10 @@
                 0.5
               ]
             }
-          ]
+          ],
+          "type": "barrier",
+          "weight": 2,
+          "debrisShape": "box"
         }
       ]
     },
@@ -1058414,7 +1058417,10 @@
                 4
               ]
             }
-          ]
+          ],
+          "type": "cover",
+          "weight": 12,
+          "debrisShape": "box"
         }
       ]
     },
@@ -1058492,7 +1058498,10 @@
                 1.25
               ]
             }
-          ]
+          ],
+          "type": "container",
+          "weight": 5,
+          "debrisShape": "box"
         }
       ]
     },
@@ -1058570,7 +1058579,10 @@
                 1.5
               ]
             }
-          ]
+          ],
+          "type": "crate",
+          "weight": 1,
+          "debrisShape": "box"
         }
       ]
     },
@@ -1058636,7 +1058648,10 @@
                 -4.6
               ]
             }
-          ]
+          ],
+          "type": "wall",
+          "weight": 1,
+          "debrisShape": "box"
         },
         {
           "id": "wall-south-left",
@@ -1058655,7 +1058670,9 @@
           },
           "collidable": true,
           "destructible": true,
-          "hp": 500
+          "hp": 500,
+          "type": "wall",
+          "weight": 1
         },
         {
           "id": "wall-south-right",
@@ -1058674,7 +1058691,9 @@
           },
           "collidable": true,
           "destructible": true,
-          "hp": 500
+          "hp": 500,
+          "type": "wall",
+          "weight": 1
         },
         {
           "id": "wall-east",
@@ -1058693,7 +1058712,9 @@
           },
           "collidable": true,
           "destructible": true,
-          "hp": 500
+          "hp": 500,
+          "type": "wall",
+          "weight": 1
         },
         {
           "id": "wall-west",
@@ -1058712,7 +1058733,10 @@
           },
           "collidable": true,
           "destructible": true,
-          "hp": 500
+          "hp": 500,
+          "type": "wall",
+          "critical": true,
+          "weight": 1
         },
         {
           "id": "roof",
@@ -1058730,7 +1058754,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "roof",
+          "weight": 0.5
         }
       ]
     },
@@ -1058785,7 +1058811,10 @@
                 0.4
               ]
             }
-          ]
+          ],
+          "type": "trunk",
+          "weight": 2,
+          "debrisShape": "box"
         },
         {
           "id": "canopy",
@@ -1058803,7 +1058832,9 @@
             ]
           },
           "collidable": false,
-          "destructible": false
+          "destructible": false,
+          "type": "canopy",
+          "weight": 0.5
         }
       ]
     },
@@ -1058869,7 +1058900,10 @@
                 -7.4
               ]
             }
-          ]
+          ],
+          "type": "wall",
+          "weight": 1.5,
+          "debrisShape": "box"
         },
         {
           "id": "wall-south-left",
@@ -1058888,7 +1058922,9 @@
           },
           "collidable": true,
           "destructible": true,
-          "hp": 700
+          "hp": 700,
+          "type": "wall",
+          "weight": 1.5
         },
         {
           "id": "wall-south-right",
@@ -1058907,7 +1058943,9 @@
           },
           "collidable": true,
           "destructible": true,
-          "hp": 700
+          "hp": 700,
+          "type": "wall",
+          "weight": 1.5
         },
         {
           "id": "wall-east",
@@ -1058926,7 +1058964,9 @@
           },
           "collidable": true,
           "destructible": true,
-          "hp": 700
+          "hp": 700,
+          "type": "wall",
+          "weight": 1.5
         },
         {
           "id": "wall-west",
@@ -1058945,7 +1058985,10 @@
           },
           "collidable": true,
           "destructible": true,
-          "hp": 700
+          "hp": 700,
+          "type": "wall",
+          "critical": true,
+          "weight": 1.5
         },
         {
           "id": "roof",
@@ -1058963,7 +1059006,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "roof",
+          "weight": 1
         }
       ]
     },
@@ -1058987,7 +1059032,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "column",
+          "weight": 1
         },
         {
           "id": "leg-ne",
@@ -1059005,7 +1059052,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "column",
+          "weight": 1
         },
         {
           "id": "leg-sw",
@@ -1059023,7 +1059072,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "column",
+          "weight": 1
         },
         {
           "id": "leg-se",
@@ -1059041,7 +1059092,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "column",
+          "weight": 1
         },
         {
           "id": "deck",
@@ -1059059,7 +1059112,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "platform",
+          "weight": 2
         },
         {
           "id": "rail-north",
@@ -1059077,7 +1059132,9 @@
             ]
           },
           "collidable": false,
-          "destructible": false
+          "destructible": false,
+          "type": "rail",
+          "weight": 0.5
         },
         {
           "id": "rail-south",
@@ -1059095,7 +1059152,9 @@
             ]
           },
           "collidable": false,
-          "destructible": false
+          "destructible": false,
+          "type": "rail",
+          "weight": 0.5
         },
         {
           "id": "roof",
@@ -1059113,7 +1059172,9 @@
             ]
           },
           "collidable": false,
-          "destructible": false
+          "destructible": false,
+          "type": "roof",
+          "weight": 1
         }
       ]
     }

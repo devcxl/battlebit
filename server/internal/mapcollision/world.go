@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"math"
 	"sort"
+	"sync"
 
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 )
@@ -23,8 +24,11 @@ type cellKey struct {
 	x, y, z int
 }
 
-// World is a queryable baked collision world.
+// World is a queryable baked collision world. Static boxes may be updated at
+// runtime (destroyed parts replaced by rubble) through RemoveBox/AddBox/
+// ReplaceBoxes; all queries observe the current box set.
 type World struct {
+	mu       sync.RWMutex
 	pkg      mapbake.CollisionPackage
 	samples  int // samples per side
 	size     float64
@@ -32,6 +36,7 @@ type World struct {
 	cellSize float64
 	boxes    []mapbake.StaticBox
 	grid     map[cellKey][]int
+	idIndex  map[string]int
 }
 
 // LoadCollision parses and validates a baked collision package.
@@ -78,8 +83,18 @@ func NewWorld(pkg mapbake.CollisionPackage) (*World, error) {
 		cellSize: cellSize,
 		boxes:    append([]mapbake.StaticBox(nil), pkg.StaticBoxes...),
 		grid:     make(map[cellKey][]int),
+		idIndex:  make(map[string]int, len(pkg.StaticBoxes)),
 	}
+	w.rebuildIndexLocked()
+	return w, nil
+}
+
+// rebuildIndexLocked rebuilds the spatial hash and id index from boxes.
+func (w *World) rebuildIndexLocked() {
+	w.grid = make(map[cellKey][]int)
+	w.idIndex = make(map[string]int, len(w.boxes))
 	for i, box := range w.boxes {
+		w.idIndex[box.ID] = i
 		minCell := w.cellOf(box.Min)
 		maxCell := w.cellOf(box.Max)
 		for cx := minCell.x; cx <= maxCell.x; cx++ {
@@ -91,7 +106,102 @@ func NewWorld(pkg mapbake.CollisionPackage) (*World, error) {
 			}
 		}
 	}
-	return w, nil
+}
+
+func validateDynamicBox(b mapbake.StaticBox) error {
+	if b.ID == "" {
+		return fmt.Errorf("dynamic box id is required")
+	}
+	for i := 0; i < 3; i++ {
+		if math.IsNaN(b.Min[i]) || math.IsInf(b.Min[i], 0) || math.IsNaN(b.Max[i]) || math.IsInf(b.Max[i], 0) {
+			return fmt.Errorf("box %q contains non-finite coordinate", b.ID)
+		}
+		if b.Min[i] > b.Max[i] {
+			return fmt.Errorf("box %q min[%d] > max[%d]", b.ID, i, i)
+		}
+	}
+	return nil
+}
+
+// RemoveBox removes the box with the given id from the collision world. It
+// returns false when the id is not present. The spatial hash is rebuilt
+// deterministically in the remaining baked order.
+func (w *World) RemoveBox(id string) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	idx, ok := w.idIndex[id]
+	if !ok {
+		return false
+	}
+	boxes := make([]mapbake.StaticBox, 0, len(w.boxes)-1)
+	boxes = append(boxes, w.boxes[:idx]...)
+	boxes = append(boxes, w.boxes[idx+1:]...)
+	w.boxes = boxes
+	w.rebuildIndexLocked()
+	return true
+}
+
+// AddBox appends a dynamic box (e.g. rubble) to the collision world. It fails
+// when a box with the same id already exists.
+func (w *World) AddBox(box mapbake.StaticBox) error {
+	if err := validateDynamicBox(box); err != nil {
+		return err
+	}
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if _, exists := w.idIndex[box.ID]; exists {
+		return fmt.Errorf("duplicate box id %q", box.ID)
+	}
+	w.boxes = append(w.boxes, box)
+	w.rebuildIndexLocked()
+	return nil
+}
+
+// BoxChange is one atomic collision-world update: remove then add boxes.
+type BoxChange struct {
+	RemoveIDs []string
+	Add       []mapbake.StaticBox
+}
+
+// ReplaceBoxes atomically removes boxes by id and appends new dynamic boxes.
+// All removals/additions are validated before any mutation.
+func (w *World) ReplaceBoxes(change BoxChange) error {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	removed := make(map[string]bool, len(change.RemoveIDs))
+	for _, id := range change.RemoveIDs {
+		if _, ok := w.idIndex[id]; !ok {
+			return fmt.Errorf("remove unknown box id %q", id)
+		}
+		if removed[id] {
+			return fmt.Errorf("duplicate remove id %q", id)
+		}
+		removed[id] = true
+	}
+	added := make(map[string]bool, len(change.Add))
+	for _, box := range change.Add {
+		if err := validateDynamicBox(box); err != nil {
+			return err
+		}
+		if _, exists := w.idIndex[box.ID]; exists && !removed[box.ID] {
+			return fmt.Errorf("duplicate box id %q", box.ID)
+		}
+		if added[box.ID] {
+			return fmt.Errorf("duplicate add box id %q", box.ID)
+		}
+		added[box.ID] = true
+	}
+	next := make([]mapbake.StaticBox, 0, len(w.boxes)-len(removed)+len(change.Add))
+	for _, box := range w.boxes {
+		if removed[box.ID] {
+			continue
+		}
+		next = append(next, box)
+	}
+	next = append(next, change.Add...)
+	w.boxes = next
+	w.rebuildIndexLocked()
+	return nil
 }
 
 func (w *World) cellOf(v mapbake.Vec3) cellKey {
@@ -137,17 +247,19 @@ func (w *World) ControlPoints() []mapbake.ControlPoint {
 // Bounds returns the baked world bounds.
 func (w *World) Bounds() mapbake.Box3 { return w.pkg.Bounds }
 
-// Boxes returns all static collision boxes in baked order.
+// Boxes returns all current collision boxes in deterministic order.
 func (w *World) Boxes() []mapbake.StaticBox {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
 	return append([]mapbake.StaticBox(nil), w.boxes...)
 }
 
 // Box returns the box with the given id, if present.
 func (w *World) Box(id string) (mapbake.StaticBox, bool) {
-	for _, b := range w.boxes {
-		if b.ID == id {
-			return b, true
-		}
+	w.mu.RLock()
+	defer w.mu.RUnlock()
+	if idx, ok := w.idIndex[id]; ok && idx >= 0 && idx < len(w.boxes) {
+		return w.boxes[idx], true
 	}
 	return mapbake.StaticBox{}, false
 }
@@ -193,6 +305,8 @@ func clamp(v, lo, hi float64) float64 {
 // QueryBoxes returns all static boxes overlapping the inclusive AABB [min,max],
 // ordered by baked index.
 func (w *World) QueryBoxes(min, max mapbake.Vec3) []mapbake.StaticBox {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
 	idxs := w.queryIndices(min, max)
 	out := make([]mapbake.StaticBox, 0, len(idxs))
 	for _, i := range idxs {

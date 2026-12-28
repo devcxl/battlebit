@@ -31,6 +31,8 @@ const (
 	// T14 append-only Conquest messages.
 	MessageMatchState     MessageType = 10
 	MessageRespawnRequest MessageType = 11
+	// T21 append-only destruction keyframe message.
+	MessageDestructionState MessageType = 12
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

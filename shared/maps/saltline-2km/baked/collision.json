@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "mapId": "saltline-2km",
-  "sourceHash": "fc60fc908a6035980776039016c10ea7cc3e32c3857091393522015d93ae7291",
-  "contentHash": "8ab51e764faaa37b3a2fb0ca85940aebb8dac93d4a3c35871ccd09a70eb3a24b",
+  "sourceHash": "38b84f9631464955ee61884314ec5a2ef31067882933a68d0f8e03c6b89d0531",
+  "contentHash": "53e6c107c2bb86bbc34cafd617b2cedd2e37d2cfa293d5940a5fa770b4052f81",
   "terrain": {
     "size": 2048,
     "resolution": 2,
@@ -1050670,7 +1050670,12 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "blue-base-warehouse/wall-south-left",
@@ -1050689,7 +1050694,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-warehouse/wall-south-right",
@@ -1050708,7 +1050716,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-warehouse/wall-east",
@@ -1050727,7 +1050738,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-warehouse/wall-west",
@@ -1050746,7 +1050760,11 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-warehouse/roof",
@@ -1050764,7 +1050782,10 @@
         247.39999999999998
       ],
       "destructible": false,
-      "material": "metal"
+      "material": "metal",
+      "partType": "roof",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-house/wall-north",
@@ -1050783,7 +1050804,12 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "blue-base-house/wall-south-left",
@@ -1050802,7 +1050828,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-house/wall-south-right",
@@ -1050821,7 +1050850,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-house/wall-east",
@@ -1050840,7 +1050872,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-house/wall-west",
@@ -1050859,7 +1050894,11 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-house/roof",
@@ -1050877,7 +1050916,10 @@
         290.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-bunker-1/body",
@@ -1050896,7 +1050938,12 @@
       ],
       "destructible": true,
       "hp": 600,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "cover",
+      "weight": 12,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 10
     },
     {
       "id": "blue-base-bunker-2/body",
@@ -1050915,7 +1050962,12 @@
       ],
       "destructible": true,
       "hp": 600,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "cover",
+      "weight": 12,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 10
     },
     {
       "id": "blue-base-tower-1/leg-nw",
@@ -1050933,7 +1050985,10 @@
         -231.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-tower-1/leg-ne",
@@ -1050951,7 +1051006,10 @@
         -231.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-tower-1/leg-sw",
@@ -1050969,7 +1051027,10 @@
         -228
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-tower-1/leg-se",
@@ -1050987,7 +1051048,10 @@
         -228
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-tower-1/deck",
@@ -1051005,7 +1051069,10 @@
         -227.8
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "platform",
+      "weight": 2,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-tower-2/leg-nw",
@@ -1051023,7 +1051090,10 @@
         -239.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-tower-2/leg-ne",
@@ -1051041,7 +1051111,10 @@
         -239.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-tower-2/leg-sw",
@@ -1051059,7 +1051132,10 @@
         -236
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-tower-2/leg-se",
@@ -1051077,7 +1051153,10 @@
         -236
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-tower-2/deck",
@@ -1051095,7 +1051174,10 @@
         -235.8
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "platform",
+      "weight": 2,
+      "damageMultiplier": 1
     },
     {
       "id": "blue-base-container-1/body",
@@ -1051114,7 +1051196,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "blue-base-container-2/body",
@@ -1051133,7 +1051220,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "blue-base-container-3/body",
@@ -1051152,7 +1051244,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "blue-base-barrier-1/body",
@@ -1051171,7 +1051268,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "blue-base-barrier-2/body",
@@ -1051190,7 +1051292,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "blue-base-barrier-3/body",
@@ -1051209,7 +1051316,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "blue-base-barrier-4/body",
@@ -1051228,7 +1051340,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "blue-base-crate-1/body",
@@ -1051247,7 +1051364,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "blue-base-crate-2/body",
@@ -1051266,7 +1051388,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "blue-base-crate-3/body",
@@ -1051285,7 +1051412,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "blue-base-crate-4/body",
@@ -1051304,7 +1051436,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "blue-base-tree-1/trunk",
@@ -1051323,7 +1051460,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "blue-base-tree-2/trunk",
@@ -1051342,7 +1051484,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "blue-base-tree-3/trunk",
@@ -1051361,7 +1051508,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "blue-base-tree-4/trunk",
@@ -1051380,7 +1051532,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "blue-base-tree-5/trunk",
@@ -1051399,7 +1051556,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "blue-base-tree-6/trunk",
@@ -1051418,7 +1051580,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "blue-base-tree-7/trunk",
@@ -1051437,7 +1051604,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "blue-base-tree-8/trunk",
@@ -1051456,7 +1051628,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "blue-base-tree-9/trunk",
@@ -1051475,7 +1051652,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "red-base-warehouse/wall-north",
@@ -1051494,7 +1051676,12 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "red-base-warehouse/wall-south-left",
@@ -1051513,7 +1051700,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-warehouse/wall-south-right",
@@ -1051532,7 +1051722,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-warehouse/wall-east",
@@ -1051551,7 +1051744,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-warehouse/wall-west",
@@ -1051570,7 +1051766,11 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-warehouse/roof",
@@ -1051588,7 +1051788,10 @@
         247.39999999999998
       ],
       "destructible": false,
-      "material": "metal"
+      "material": "metal",
+      "partType": "roof",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-house/wall-north",
@@ -1051607,7 +1051810,12 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "red-base-house/wall-south-left",
@@ -1051626,7 +1051834,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-house/wall-south-right",
@@ -1051645,7 +1051856,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-house/wall-east",
@@ -1051664,7 +1051878,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-house/wall-west",
@@ -1051683,7 +1051900,11 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-house/roof",
@@ -1051701,7 +1051922,10 @@
         290.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-bunker-1/body",
@@ -1051720,7 +1051944,12 @@
       ],
       "destructible": true,
       "hp": 600,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "cover",
+      "weight": 12,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 10
     },
     {
       "id": "red-base-bunker-2/body",
@@ -1051739,7 +1051968,12 @@
       ],
       "destructible": true,
       "hp": 600,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "cover",
+      "weight": 12,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 10
     },
     {
       "id": "red-base-tower-1/leg-nw",
@@ -1051757,7 +1051991,10 @@
         -231.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-tower-1/leg-ne",
@@ -1051775,7 +1052012,10 @@
         -231.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-tower-1/leg-sw",
@@ -1051793,7 +1052033,10 @@
         -228
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-tower-1/leg-se",
@@ -1051811,7 +1052054,10 @@
         -228
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-tower-1/deck",
@@ -1051829,7 +1052075,10 @@
         -227.8
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "platform",
+      "weight": 2,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-tower-2/leg-nw",
@@ -1051847,7 +1052096,10 @@
         -239.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-tower-2/leg-ne",
@@ -1051865,7 +1052117,10 @@
         -239.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-tower-2/leg-sw",
@@ -1051883,7 +1052138,10 @@
         -236
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-tower-2/leg-se",
@@ -1051901,7 +1052159,10 @@
         -236
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-tower-2/deck",
@@ -1051919,7 +1052180,10 @@
         -235.8
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "platform",
+      "weight": 2,
+      "damageMultiplier": 1
     },
     {
       "id": "red-base-container-1/body",
@@ -1051938,7 +1052202,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "red-base-container-2/body",
@@ -1051957,7 +1052226,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "red-base-container-3/body",
@@ -1051976,7 +1052250,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "red-base-barrier-1/body",
@@ -1051995,7 +1052274,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "red-base-barrier-2/body",
@@ -1052014,7 +1052298,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "red-base-barrier-3/body",
@@ -1052033,7 +1052322,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "red-base-barrier-4/body",
@@ -1052052,7 +1052346,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "red-base-crate-1/body",
@@ -1052071,7 +1052370,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "red-base-crate-2/body",
@@ -1052090,7 +1052394,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "red-base-crate-3/body",
@@ -1052109,7 +1052418,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "red-base-crate-4/body",
@@ -1052128,7 +1052442,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "red-base-tree-1/trunk",
@@ -1052147,7 +1052466,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "red-base-tree-2/trunk",
@@ -1052166,7 +1052490,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "red-base-tree-3/trunk",
@@ -1052185,7 +1052514,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "red-base-tree-4/trunk",
@@ -1052204,7 +1052538,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "red-base-tree-5/trunk",
@@ -1052223,7 +1052562,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "red-base-tree-6/trunk",
@@ -1052242,7 +1052586,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "red-base-tree-7/trunk",
@@ -1052261,7 +1052610,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "red-base-tree-8/trunk",
@@ -1052280,7 +1052634,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "red-base-tree-9/trunk",
@@ -1052299,7 +1052658,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-a-warehouse/wall-north",
@@ -1052318,7 +1052682,12 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-a-warehouse/wall-south-left",
@@ -1052337,7 +1052706,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-warehouse/wall-south-right",
@@ -1052356,7 +1052728,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-warehouse/wall-east",
@@ -1052375,7 +1052750,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-warehouse/wall-west",
@@ -1052394,7 +1052772,11 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-warehouse/roof",
@@ -1052412,7 +1052794,10 @@
         -441.59999999999997
       ],
       "destructible": false,
-      "material": "metal"
+      "material": "metal",
+      "partType": "roof",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-house/wall-north",
@@ -1052431,7 +1052816,12 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-a-house/wall-south-left",
@@ -1052450,7 +1052840,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-house/wall-south-right",
@@ -1052469,7 +1052862,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-house/wall-east",
@@ -1052488,7 +1052884,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-house/wall-west",
@@ -1052507,7 +1052906,11 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-house/roof",
@@ -1052525,7 +1052928,10 @@
         -378.6
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-bunker/body",
@@ -1052544,7 +1052950,12 @@
       ],
       "destructible": true,
       "hp": 600,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "cover",
+      "weight": 12,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 10
     },
     {
       "id": "cp-a-container-1/body",
@@ -1052563,7 +1052974,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-a-container-2/body",
@@ -1052582,7 +1052998,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-a-tower/leg-nw",
@@ -1052600,7 +1053021,10 @@
         -377.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-tower/leg-ne",
@@ -1052618,7 +1053042,10 @@
         -377.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-tower/leg-sw",
@@ -1052636,7 +1053063,10 @@
         -374
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-tower/leg-se",
@@ -1052654,7 +1053084,10 @@
         -374
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-tower/deck",
@@ -1052672,7 +1053105,10 @@
         -373.8
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "platform",
+      "weight": 2,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-a-barrier-1/body",
@@ -1052691,7 +1053127,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-a-barrier-2/body",
@@ -1052710,7 +1053151,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-a-barrier-3/body",
@@ -1052729,7 +1053175,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-a-barrier-4/body",
@@ -1052748,7 +1053199,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-a-crate-1/body",
@@ -1052767,7 +1053223,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-a-crate-2/body",
@@ -1052786,7 +1053247,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-a-crate-3/body",
@@ -1052805,7 +1053271,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-a-tree-1/trunk",
@@ -1052824,7 +1053295,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-a-tree-2/trunk",
@@ -1052843,7 +1053319,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-a-tree-3/trunk",
@@ -1052862,7 +1053343,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-a-tree-4/trunk",
@@ -1052881,7 +1053367,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-a-tree-5/trunk",
@@ -1052900,7 +1053391,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-a-tree-6/trunk",
@@ -1052919,7 +1053415,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-a-tree-7/trunk",
@@ -1052938,7 +1053439,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-a-tree-8/trunk",
@@ -1052957,7 +1053463,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-b-house-1/wall-north",
@@ -1052976,7 +1053487,12 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-b-house-1/wall-south-left",
@@ -1052995,7 +1053511,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-b-house-1/wall-south-right",
@@ -1053014,7 +1053533,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-b-house-1/wall-east",
@@ -1053033,7 +1053555,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-b-house-1/wall-west",
@@ -1053052,7 +1053577,11 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-b-house-1/roof",
@@ -1053070,7 +1053599,10 @@
         98.39999999999999
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-b-house-2/wall-north",
@@ -1053089,7 +1053621,12 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-b-house-2/wall-south-left",
@@ -1053108,7 +1053645,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-b-house-2/wall-south-right",
@@ -1053127,7 +1053667,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-b-house-2/wall-east",
@@ -1053146,7 +1053689,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-b-house-2/wall-west",
@@ -1053165,7 +1053711,11 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-b-house-2/roof",
@@ -1053183,7 +1053733,10 @@
         155.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-b-bunker-1/body",
@@ -1053202,7 +1053755,12 @@
       ],
       "destructible": true,
       "hp": 600,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "cover",
+      "weight": 12,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 10
     },
     {
       "id": "cp-b-bunker-2/body",
@@ -1053221,7 +1053779,12 @@
       ],
       "destructible": true,
       "hp": 600,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "cover",
+      "weight": 12,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 10
     },
     {
       "id": "cp-b-container-1/body",
@@ -1053240,7 +1053803,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-b-barrier-1/body",
@@ -1053259,7 +1053827,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-b-barrier-2/body",
@@ -1053278,7 +1053851,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-b-barrier-3/body",
@@ -1053297,7 +1053875,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-b-barrier-4/body",
@@ -1053316,7 +1053899,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-b-crate-1/body",
@@ -1053335,7 +1053923,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-b-crate-2/body",
@@ -1053354,7 +1053947,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-b-crate-3/body",
@@ -1053373,7 +1053971,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-b-tree-1/trunk",
@@ -1053392,7 +1053995,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-b-tree-2/trunk",
@@ -1053411,7 +1054019,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-b-tree-3/trunk",
@@ -1053430,7 +1054043,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-b-tree-4/trunk",
@@ -1053449,7 +1054067,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-b-tree-5/trunk",
@@ -1053468,7 +1054091,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-b-tree-6/trunk",
@@ -1053487,7 +1054115,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-b-tree-7/trunk",
@@ -1053506,7 +1054139,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-b-tree-8/trunk",
@@ -1053525,7 +1054163,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-c-warehouse/wall-north",
@@ -1053544,7 +1054187,12 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-c-warehouse/wall-south-left",
@@ -1053563,7 +1054211,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-warehouse/wall-south-right",
@@ -1053582,7 +1054233,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-warehouse/wall-east",
@@ -1053601,7 +1054255,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-warehouse/wall-west",
@@ -1053620,7 +1054277,11 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-warehouse/roof",
@@ -1053638,7 +1054299,10 @@
         -173.6
       ],
       "destructible": false,
-      "material": "metal"
+      "material": "metal",
+      "partType": "roof",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-house/wall-north",
@@ -1053657,7 +1054321,12 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-c-house/wall-south-left",
@@ -1053676,7 +1054345,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-house/wall-south-right",
@@ -1053695,7 +1054367,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-house/wall-east",
@@ -1053714,7 +1054389,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-house/wall-west",
@@ -1053733,7 +1054411,11 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-house/roof",
@@ -1053751,7 +1054433,10 @@
         -247.6
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-tower/leg-nw",
@@ -1053769,7 +1054454,10 @@
         -263.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-tower/leg-ne",
@@ -1053787,7 +1054475,10 @@
         -263.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-tower/leg-sw",
@@ -1053805,7 +1054496,10 @@
         -260
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-tower/leg-se",
@@ -1053823,7 +1054517,10 @@
         -260
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-tower/deck",
@@ -1053841,7 +1054538,10 @@
         -259.8
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "platform",
+      "weight": 2,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-c-bunker/body",
@@ -1053860,7 +1054560,12 @@
       ],
       "destructible": true,
       "hp": 600,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "cover",
+      "weight": 12,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 10
     },
     {
       "id": "cp-c-container-1/body",
@@ -1053879,7 +1054584,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-c-container-2/body",
@@ -1053898,7 +1054608,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-c-barrier-1/body",
@@ -1053917,7 +1054632,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-c-barrier-2/body",
@@ -1053936,7 +1054656,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-c-barrier-3/body",
@@ -1053955,7 +1054680,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-c-barrier-4/body",
@@ -1053974,7 +1054704,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-c-crate-1/body",
@@ -1053993,7 +1054728,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-c-crate-2/body",
@@ -1054012,7 +1054752,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-c-crate-3/body",
@@ -1054031,7 +1054776,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-c-tree-1/trunk",
@@ -1054050,7 +1054800,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-c-tree-2/trunk",
@@ -1054069,7 +1054824,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-c-tree-3/trunk",
@@ -1054088,7 +1054848,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-c-tree-4/trunk",
@@ -1054107,7 +1054872,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-c-tree-5/trunk",
@@ -1054126,7 +1054896,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-c-tree-6/trunk",
@@ -1054145,7 +1054920,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-c-tree-7/trunk",
@@ -1054164,7 +1054944,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-c-tree-8/trunk",
@@ -1054183,7 +1054968,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-d-house-1/wall-north",
@@ -1054202,7 +1054992,12 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-d-house-1/wall-south-left",
@@ -1054221,7 +1055016,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-house-1/wall-south-right",
@@ -1054240,7 +1055038,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-house-1/wall-east",
@@ -1054259,7 +1055060,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-house-1/wall-west",
@@ -1054278,7 +1055082,11 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-house-1/roof",
@@ -1054296,7 +1055104,10 @@
         511.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-house-2/wall-north",
@@ -1054315,7 +1055126,12 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-d-house-2/wall-south-left",
@@ -1054334,7 +1055150,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-house-2/wall-south-right",
@@ -1054353,7 +1055172,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-house-2/wall-east",
@@ -1054372,7 +1055194,10 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-house-2/wall-west",
@@ -1054391,7 +1055216,11 @@
       ],
       "destructible": true,
       "hp": 500,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-house-2/roof",
@@ -1054409,7 +1055238,10 @@
         462.4
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-tower-1/leg-nw",
@@ -1054427,7 +1055259,10 @@
         440.6
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-tower-1/leg-ne",
@@ -1054445,7 +1055280,10 @@
         440.6
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-tower-1/leg-sw",
@@ -1054463,7 +1055301,10 @@
         444
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-tower-1/leg-se",
@@ -1054481,7 +1055322,10 @@
         444
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-tower-1/deck",
@@ -1054499,7 +1055343,10 @@
         444.2
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "platform",
+      "weight": 2,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-d-bunker/body",
@@ -1054518,7 +1055365,12 @@
       ],
       "destructible": true,
       "hp": 600,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "cover",
+      "weight": 12,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 10
     },
     {
       "id": "cp-d-container-1/body",
@@ -1054537,7 +1055389,12 @@
       ],
       "destructible": true,
       "hp": 320,
-      "material": "metal"
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-d-barrier-1/body",
@@ -1054556,7 +1055413,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-d-barrier-2/body",
@@ -1054575,7 +1055437,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-d-barrier-3/body",
@@ -1054594,7 +1055461,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-d-barrier-4/body",
@@ -1054613,7 +1055485,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-d-crate-1/body",
@@ -1054632,7 +1055509,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-d-crate-2/body",
@@ -1054651,7 +1055533,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-d-crate-3/body",
@@ -1054670,7 +1055557,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-d-tree-1/trunk",
@@ -1054689,7 +1055581,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-d-tree-2/trunk",
@@ -1054708,7 +1055605,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-d-tree-3/trunk",
@@ -1054727,7 +1055629,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-d-tree-4/trunk",
@@ -1054746,7 +1055653,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-d-tree-5/trunk",
@@ -1054765,7 +1055677,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-d-tree-6/trunk",
@@ -1054784,7 +1055701,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-d-tree-7/trunk",
@@ -1054803,7 +1055725,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-d-tree-8/trunk",
@@ -1054822,7 +1055749,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-e-warehouse-1/wall-north",
@@ -1054841,7 +1055773,12 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-e-warehouse-1/wall-south-left",
@@ -1054860,7 +1055797,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-warehouse-1/wall-south-right",
@@ -1054879,7 +1055819,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-warehouse-1/wall-east",
@@ -1054898,7 +1055841,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-warehouse-1/wall-west",
@@ -1054917,7 +1055863,11 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-warehouse-1/roof",
@@ -1054935,7 +1055885,10 @@
         392.4
       ],
       "destructible": false,
-      "material": "metal"
+      "material": "metal",
+      "partType": "roof",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-warehouse-2/wall-north",
@@ -1054954,7 +1055907,12 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-e-warehouse-2/wall-south-left",
@@ -1054973,7 +1055931,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-warehouse-2/wall-south-right",
@@ -1054992,7 +1055953,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-warehouse-2/wall-east",
@@ -1055011,7 +1055975,10 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-warehouse-2/wall-west",
@@ -1055030,7 +1055997,11 @@
       ],
       "destructible": true,
       "hp": 700,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1.5,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-warehouse-2/roof",
@@ -1055048,7 +1056019,10 @@
         462.4
       ],
       "destructible": false,
-      "material": "metal"
+      "material": "metal",
+      "partType": "roof",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-tower-1/leg-nw",
@@ -1055066,7 +1056040,10 @@
         380.6
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-tower-1/leg-ne",
@@ -1055084,7 +1056061,10 @@
         380.6
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-tower-1/leg-sw",
@@ -1055102,7 +1056082,10 @@
         384
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-tower-1/leg-se",
@@ -1055120,7 +1056103,10 @@
         384
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-tower-1/deck",
@@ -1055138,7 +1056124,10 @@
         384.2
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "platform",
+      "weight": 2,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-tower-2/leg-nw",
@@ -1055156,7 +1056145,10 @@
         372.6
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-tower-2/leg-ne",
@@ -1055174,7 +1056166,10 @@
         372.6
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-tower-2/leg-sw",
@@ -1055192,7 +1056187,10 @@
         376
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-tower-2/leg-se",
@@ -1055210,7 +1056208,10 @@
         376
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "column",
+      "weight": 1,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-tower-2/deck",
@@ -1055228,7 +1056229,10 @@
         376.2
       ],
       "destructible": false,
-      "material": "wood"
+      "material": "wood",
+      "partType": "platform",
+      "weight": 2,
+      "damageMultiplier": 1
     },
     {
       "id": "cp-e-bunker-1/body",
@@ -1055247,7 +1056251,12 @@
       ],
       "destructible": true,
       "hp": 600,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "cover",
+      "weight": 12,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 10
     },
     {
       "id": "cp-e-bunker-2/body",
@@ -1055266,7 +1056275,12 @@
       ],
       "destructible": true,
       "hp": 600,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "cover",
+      "weight": 12,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 10
     },
     {
       "id": "cp-e-barrier-1/body",
@@ -1055285,7 +1056299,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-e-barrier-2/body",
@@ -1055304,7 +1056323,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-e-barrier-3/body",
@@ -1055323,7 +1056347,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-e-barrier-4/body",
@@ -1055342,7 +1056371,12 @@
       ],
       "destructible": true,
       "hp": 220,
-      "material": "concrete"
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
     },
     {
       "id": "cp-e-crate-1/body",
@@ -1055361,7 +1056395,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-e-crate-2/body",
@@ -1055380,7 +1056419,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-e-crate-3/body",
@@ -1055399,7 +1056443,12 @@
       ],
       "destructible": true,
       "hp": 150,
-      "material": "wood"
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
     },
     {
       "id": "cp-e-tree-1/trunk",
@@ -1055418,7 +1056467,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-e-tree-2/trunk",
@@ -1055437,7 +1056491,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-e-tree-3/trunk",
@@ -1055456,7 +1056515,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-e-tree-4/trunk",
@@ -1055475,7 +1056539,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-e-tree-5/trunk",
@@ -1055494,7 +1056563,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-e-tree-6/trunk",
@@ -1055513,7 +1056587,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-e-tree-7/trunk",
@@ -1055532,7 +1056611,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     },
     {
       "id": "cp-e-tree-8/trunk",
@@ -1055551,7 +1056635,12 @@
       ],
       "destructible": true,
       "hp": 120,
-      "material": "wood"
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
     }
   ],
   "controlPoints": [

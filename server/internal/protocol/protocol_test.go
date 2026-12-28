@@ -257,3 +257,49 @@ func TestSnapshotAckRoundTripAndHeader(t *testing.T) {
 		t.Fatal("SnapshotHeader must reject wrong message type")
 	}
 }
+
+func TestDestructionStateRoundTripAndValidation(t *testing.T) {
+	st := DestructionState{
+		Tick:       42,
+		PartStates: []uint8{0, 1, 2, 3, 1},
+		PartHP:     []uint32{500, 320, 0, 0, 210},
+		Rubble: []RubbleBox{
+			{ID: "rubble/a/0", InstanceID: "a", MinX: -1, MinY: 0, MinZ: -2, MaxX: 1, MaxY: 0.6, MaxZ: 2},
+		},
+	}
+	wire, err := EncodeDestructionState(st)
+	if err != nil {
+		t.Fatalf("encode: %v", err)
+	}
+	if MessageTypeOf(wire) != MessageDestructionState {
+		t.Fatalf("message type = %d, want %d", MessageTypeOf(wire), MessageDestructionState)
+	}
+	dec, err := DecodeDestructionState(wire)
+	if err != nil {
+		t.Fatalf("decode: %v", err)
+	}
+	if dec.Tick != st.Tick || len(dec.PartStates) != 5 || len(dec.PartHP) != 5 || len(dec.Rubble) != 1 {
+		t.Fatalf("decoded = %+v", dec)
+	}
+	for i := range st.PartStates {
+		if dec.PartStates[i] != st.PartStates[i] || dec.PartHP[i] != st.PartHP[i] {
+			t.Fatalf("part %d = (%d,%d), want (%d,%d)", i, dec.PartStates[i], dec.PartHP[i], st.PartStates[i], st.PartHP[i])
+		}
+	}
+	re, err := EncodeDestructionState(dec)
+	if err != nil || hex.EncodeToString(re) != hex.EncodeToString(wire) {
+		t.Fatalf("re-encode mismatch err=%v", err)
+	}
+	if _, err := EncodeDestructionState(DestructionState{PartStates: []uint8{1}}); err == nil {
+		t.Fatal("mismatched partStates/partHP must fail")
+	}
+	if _, err := EncodeDestructionState(DestructionState{PartStates: []uint8{4}, PartHP: []uint32{1}}); err == nil {
+		t.Fatal("invalid part state value must fail")
+	}
+	if _, err := DecodeDestructionState(wire[:len(wire)-3]); err == nil {
+		t.Fatal("truncated frame must fail")
+	}
+	if _, err := DecodeDestructionState(append([]byte{byte(MessageEvent)}, wire[1:]...)); err == nil {
+		t.Fatal("wrong message type must fail")
+	}
+}

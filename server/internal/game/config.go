@@ -7,6 +7,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/auth"
+	"github.com/devcxl/battlebit/server/internal/destruction"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
@@ -106,9 +107,15 @@ type Config struct {
 	WeaponsPath string
 	// RulesPath overrides shared/data/rules.json used by Conquest rules.
 	RulesPath string
+	// DestructionPath overrides shared/data/destruction.json used by the
+	// destruction/collapse system. Empty uses the repository default.
+	DestructionPath string
 	// Rules supplies per-field non-zero overrides on top of rules.json/defaults
 	// (e.g. short match duration for headless integration tests).
 	Rules rules.Config
+	// Destruction supplies per-field non-zero overrides on top of
+	// destruction.json/defaults.
+	Destruction destruction.Config
 	// SimSeed seeds the deterministic room simulation. Default 1.
 	SimSeed int64
 	// RoomInputLimits overrides per-player room input validation limits.

@@ -6,6 +6,7 @@ import (
 	"sort"
 
 	"github.com/devcxl/battlebit/server/internal/combat"
+	"github.com/devcxl/battlebit/server/internal/destruction"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 )
@@ -318,6 +319,13 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 		PosY:    hit.Point[1],
 		PosZ:    hit.Point[2],
 	})
+	if hit.Kind == "world" && hit.Surface == "box" && hit.WorldBoxID != "" && r.destruction != nil {
+		if w, ok := r.combatCfg.Registry.WeaponByID(proj.WeaponID); ok && w != nil {
+			raw := combat.RawDamage(w, hit.Distance, false)
+			changes := r.destruction.ApplyDamage(hit.WorldBoxID, raw, destruction.DamageProjectile, proj.OwnerID, r.tick)
+			r.emitDestructionChangesLocked(changes)
+		}
+	}
 }
 
 func (r *Room) flushEventFramesLocked() []Outbound {

@@ -8,3 +8,4 @@ export * from './protobuf';
 export * from './messages';
 export * from './match-state';
 export * from './voice';
+export * from './destruction-state';

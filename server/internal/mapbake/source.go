@@ -123,6 +123,12 @@ func validatePrefabLibrary(lib *PrefabLibrary) error {
 			if part.Destructible && part.HP <= 0 {
 				return fmt.Errorf("prefab %q part %q: destructible part requires hp > 0", p.ID, part.ID)
 			}
+			if part.Weight < 0 || !isFinite(part.Weight) {
+				return fmt.Errorf("prefab %q part %q: weight must be a finite non-negative number", p.ID, part.ID)
+			}
+			if part.DamageMultiplier < 0 || !isFinite(part.DamageMultiplier) {
+				return fmt.Errorf("prefab %q part %q: damageMultiplier must be a finite non-negative number", p.ID, part.ID)
+			}
 			for j, d := range part.Debris {
 				if err := validateBox(d); err != nil {
 					return fmt.Errorf("prefab %q part %q debris[%d]: %w", p.ID, part.ID, j, err)

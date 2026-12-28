@@ -45,9 +45,9 @@ go run ./cmd/map-tool hashes --source ../shared/maps/saltline-2km/source.json
 
 CI（`.github/workflows/ci.yml`）除 `go test ./...` 固定哈希门禁外，分别 verify 两张地图。当前固定哈希：
 
-- `sourceHash`: `fc60fc908a6035980776039016c10ea7cc3e32c3857091393522015d93ae7291`
-- `collision.contentHash`: `8ab51e764faaa37b3a2fb0ca85940aebb8dac93d4a3c35871ccd09a70eb3a24b`
-- `render.contentHash`: `539a2236cd394efd5e4896b1306dc01f2b29e36995171e8de3c6db3be0dc1b2d`
+- `sourceHash`: `38b84f9631464955ee61884314ec5a2ef31067882933a68d0f8e03c6b89d0531`
+- `collision.contentHash`: `53e6c107c2bb86bbc34cafd617b2cedd2e37d2cfa293d5940a5fa770b4052f81`
+- `render.contentHash`: `a75e374d23a9dfe0e53a58d12860c1cf3e53fe56e5ab4de3c83080d9f79c12be`
 
 ## 服务端 Room 配置
 

@@ -77,6 +77,10 @@ const (
 	// T14 Conquest events (append-only numbering).
 	EventMatchEnded    EventKind = 17
 	EventRespawnDenied EventKind = 18
+	// T21 destruction events (append-only numbering). EventPartDestroyed (9)
+	// is reused for part destruction.
+	EventPartDamaged        EventKind = 19
+	EventStructureCollapsed EventKind = 20
 )
 
 // Event is a reliable event/control message.

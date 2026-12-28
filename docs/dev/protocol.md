@@ -69,6 +69,7 @@
 | 9 | `VoiceFrame` | 位压缩小包头 + Opus 载荷 | 双向 | WebTransport datagram（WS 回退为二进制消息） |
 | 10 | `MatchState` | Protobuf | S → C（按玩家个性化） | 可靠流（默认 10Hz + 状态变化强制） |
 | 11 | `RespawnRequest` | Protobuf | C → S | 可靠流 |
+| 12 | `DestructionState` | Protobuf | S → C | 可靠流（关键帧/新加入/请求/坍塌） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -275,6 +276,8 @@ per updated entity:
 | 16 | ReloadFinished（T13） |
 | 17 | MatchEnded（T14） |
 | 18 | RespawnDenied（T14） |
+| 19 | PartDamaged（T21） |
+| 20 | StructureCollapsed（T21） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
@@ -333,9 +336,33 @@ T14 Conquest 事件语义（均为可靠广播，append-only）：
 
 服务端由房间 `RequestRespawn` 裁决；冷却中/被 spawn lock/无效点/非死亡/对局已结束均被拒绝并通过 `EventRespawnDenied` + 房间审计记录，不改变连接错误码。详见 `docs/dev/rules.md`。
 
+### 5.5 `DestructionState`（类型 12，Protobuf，S → C，T21）与破坏事件
+
+服务端权威破坏状态全量关键帧（append-only，同协议版本 1）。字段按编号升序、默认值省略：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `tick` | 1 | uint32 | 状态对应服务器 tick |
+| `partCount` | 2 | uint32 | 部件数量（等于碰撞包 `staticBoxes` 数量，索引即稳定顺序） |
+| `partStates` | 3 | bytes | 每位 2bit LSB-first 打包：0 完好 / 1 受损 / 2 被毁 / 3 废墟；长度 `ceil(partCount/4)` |
+| `partHP` | 4 | bytes | 每部件小端 uint32 当前 HP，长度 `4*partCount` |
+| `rubble` | 5 | repeated `RubbleBox` | 已生成简化废墟碰撞盒：`1 id string`、`2 instanceId string`、`3..8 minX/minY/minZ/maxX/maxY/maxZ double` |
+
+发送时机：新玩家加入的下一个 tick、`SnapshotAck` 请求关键帧（`flags` bit0）、周期关键帧（`keyframes` 默认 300 tick，配置 `shared/data/destruction.json`）以及坍塌时强制广播所有连接。
+
+可靠破坏事件（与 `Event` 同一条事件类型 4，append-only）：
+
+| 事件 | 字段 |
+| --- | --- |
+| `PartDamaged`（19） | `tick`；`actorId` 伤害来源（0 环境）；`text` 稳定部件 id `"<instanceId>/<partId>"`；`param1` 部件索引；`param2` 剩余 HP；`value` 本次伤害；`pos*` 部件中心 |
+| `PartDestroyed`（9） | `tick`；`actorId`；`text` 部件 id；`param1` 部件索引；`param2`=0；`value` 本次伤害；`pos*` 部件中心 |
+| `StructureCollapsed`（20） | `tick`；`actorId`；`text` 实例 id；`param1` 坍塌原因（1=受损比例达阈值，2=关键承重件被毁）；`param2` 生成的废墟盒数量；`value` 坍塌时受损比例 |
+
+客户端通过增量事件更新部件 HP/毁坏/坍塌；关键帧携带全量位图+HP+废墟盒保证新加入/丢包恢复一致。AOI 空间网格不因破坏改变。详见 `docs/dev/destruction.md`。
+
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T21 `DestructionState`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。
