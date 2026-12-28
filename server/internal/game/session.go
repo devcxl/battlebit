@@ -317,7 +317,7 @@ func (s *Session) handleInbound(in inbound) bool {
 			// LoadoutState{accepted=false,reason=...}; no disconnect.
 			_ = room.requestLoadout(s.playerID.Load(), classes.Loadout{
 				ClassID: req.ClassID, Primary: req.Primary, Secondary: req.Secondary,
-				Gadget: req.Gadget, Armor: req.Armor,
+				Gadget: req.Gadget, Armor: req.Armor, Attachments: req.Attachments,
 			})
 		}
 	case protocol.MessageError:
@@ -386,7 +386,7 @@ func (s *Server) acceptHandshake(tr transport, firstFrame []byte) (*Session, boo
 
 	loadout := classes.Loadout{
 		ClassID: req.ClassID, Primary: req.Primary, Secondary: req.Secondary,
-		Gadget: req.Gadget, Armor: req.Armor,
+		Gadget: req.Gadget, Armor: req.Armor, Attachments: req.Attachments,
 	}
 	sess, roomID, queued, queuePos, rejectCode, rejectMsg := s.reserveSession(tr, claims, req.RoomID, loadout)
 	if sess == nil {

@@ -259,7 +259,10 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 		if !ok || victim.Dead {
 			return
 		}
-		weapon, _ := r.combatCfg.Registry.WeaponByID(proj.WeaponID)
+		weapon := proj.Weapon
+		if weapon == nil {
+			weapon, _ = r.combatCfg.Registry.WeaponByID(proj.WeaponID)
+		}
 		res := combat.ApplyDamageWithReduction(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor, victim.ArmorReduction)
 		victim.Health = res.NewHealth
 		victim.Armor = res.NewArmor
@@ -320,7 +323,11 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 		PosZ:    hit.Point[2],
 	})
 	if hit.Kind == "world" && hit.Surface == "box" && hit.WorldBoxID != "" && r.destruction != nil {
-		if w, ok := r.combatCfg.Registry.WeaponByID(proj.WeaponID); ok && w != nil {
+		w := proj.Weapon
+		if w == nil {
+			w, _ = r.combatCfg.Registry.WeaponByID(proj.WeaponID)
+		}
+		if w != nil {
 			raw := combat.RawDamage(w, hit.Distance, false)
 			changes := r.destruction.ApplyDamage(hit.WorldBoxID, raw, destruction.DamageProjectile, proj.OwnerID, r.tick)
 			r.emitDestructionChangesLocked(changes)

@@ -33,7 +33,7 @@ func (r *Room) joinWithLoadout(l classes.Loadout, legacy bool) (uint32, error) {
 	if legacy || l.Empty() {
 		return r.joinLocked(nil)
 	}
-	resolved, err := r.classReg.Resolve(l, r.combatCfg.Registry)
+	resolved, err := r.classReg.Resolve(l, r.combatCfg.Registry, r.combatCfg.Attachments)
 	if err != nil {
 		return 0, err
 	}
@@ -168,14 +168,18 @@ func (r *Room) applyResolvedStatsLocked(p *Player, resolved classes.Resolved) {
 	if p.MoveSpeedMultiplier <= 0 {
 		p.MoveSpeedMultiplier = 1
 	}
-	loadoutWeapons := make([]string, 0, 2)
-	if resolved.Loadout.Primary != "" {
-		loadoutWeapons = append(loadoutWeapons, resolved.Loadout.Primary)
+	effective := make([]*combat.Weapon, 0, 2)
+	if resolved.EffectivePrimary != nil {
+		effective = append(effective, resolved.EffectivePrimary)
+	} else if resolved.Primary != nil {
+		effective = append(effective, resolved.Primary)
 	}
-	if resolved.Loadout.Secondary != "" {
-		loadoutWeapons = append(loadoutWeapons, resolved.Loadout.Secondary)
+	if resolved.EffectiveSecondary != nil {
+		effective = append(effective, resolved.EffectiveSecondary)
+	} else if resolved.Second != nil {
+		effective = append(effective, resolved.Second)
 	}
-	p.Weapon = combat.NewWeaponState(r.combatCfg.Registry, loadoutWeapons)
+	p.Weapon = combat.NewWeaponStateWithWeapons(effective)
 	p.Weapon.SetPassiveModifiers(
 		def.Passives.ReloadSpeedMultiplier,
 		def.Passives.ADSSpeedMultiplier,
@@ -185,7 +189,7 @@ func (r *Room) applyResolvedStatsLocked(p *Player, resolved classes.Resolved) {
 
 func (r *Room) resetLoadoutStatsForRespawnLocked(p *Player) {
 	if p.HasPendingLoadout {
-		if resolved, err := r.classReg.Resolve(p.PendingLoadout, r.combatCfg.Registry); err == nil {
+		if resolved, err := r.classReg.Resolve(p.PendingLoadout, r.combatCfg.Registry, r.combatCfg.Attachments); err == nil {
 			p.ExplicitLoadout = true
 			p.Loadout = resolved.Loadout
 			p.ClassID = resolved.Class.ID
@@ -194,7 +198,7 @@ func (r *Room) resetLoadoutStatsForRespawnLocked(p *Player) {
 		}
 	}
 	if p.ExplicitLoadout {
-		if resolved, err := r.classReg.Resolve(p.Loadout, r.combatCfg.Registry); err == nil {
+		if resolved, err := r.classReg.Resolve(p.Loadout, r.combatCfg.Registry, r.combatCfg.Attachments); err == nil {
 			r.applyResolvedStatsLocked(p, resolved)
 			return
 		}
@@ -259,7 +263,7 @@ func (r *Room) RequestLoadout(playerID uint32, req classes.Loadout) error {
 	if !ok || p.placeholder {
 		return ErrUnknownPlayer
 	}
-	resolved, err := r.classReg.Resolve(req, r.combatCfg.Registry)
+	resolved, err := r.classReg.Resolve(req, r.combatCfg.Registry, r.combatCfg.Attachments)
 	if err != nil {
 		reason := validationReason(err)
 		r.recordLoadoutRejectLocked(playerID, req, reason)
@@ -291,17 +295,19 @@ func (r *Room) loadoutStateLocked(p *Player) protocol.LoadoutState {
 		IsCaptain:           p.IsCaptain,
 		PlayerID:            p.ID,
 		Applied:             !p.HasPendingLoadout,
+		Attachments:         p.Loadout.Attachments,
 	}
 	if st.MoveSpeedMultiplier <= 0 {
 		st.MoveSpeedMultiplier = 1
 	}
 	if p.HasPendingLoadout {
-		if resolved, err := r.classReg.Resolve(p.PendingLoadout, r.combatCfg.Registry); err == nil {
+		if resolved, err := r.classReg.Resolve(p.PendingLoadout, r.combatCfg.Registry, r.combatCfg.Attachments); err == nil {
 			st.ClassID = resolved.Class.ID
 			st.Primary = resolved.Loadout.Primary
 			st.Secondary = resolved.Loadout.Secondary
 			st.Gadget = resolved.Loadout.Gadget
 			st.Armor = resolved.Loadout.Armor
+			st.Attachments = resolved.Loadout.Attachments
 			st.Bandages = uint32(resolved.Class.Bandages)
 			st.MaxArmor = uint32(resolved.Armor.MaxArmor)
 			st.MaxHealth = uint32(resolved.Class.BaseHealth)
@@ -326,7 +332,7 @@ func (r *Room) ValidateLoadout(l classes.Loadout) error {
 	if l.Empty() {
 		return nil
 	}
-	_, err := r.classReg.Resolve(l, r.combatCfg.Registry)
+	_, err := r.classReg.Resolve(l, r.combatCfg.Registry, r.combatCfg.Attachments)
 	return err
 }
 

@@ -99,6 +99,7 @@ export class GatewayClient {
           secondary: loadout?.secondary ?? '',
           gadget: loadout?.gadget ?? '',
           armor: loadout?.armor ?? '',
+          attachments: loadout?.attachments ?? '',
         });
         sendBytes(ws, frame);
       };

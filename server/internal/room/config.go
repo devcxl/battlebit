@@ -156,6 +156,8 @@ type Config struct {
 	World *mapcollision.World
 	// WeaponsPath optionally overrides shared/data/weapons.json.
 	WeaponsPath string
+	// AttachmentsPath optionally overrides shared/data/attachments.json.
+	AttachmentsPath string
 	// RulesPath optionally loads shared/data/rules.json for Conquest rules.
 	// Rules fields act as non-zero overrides on top of the file/defaults.
 	RulesPath string
@@ -213,6 +215,9 @@ func (c Config) normalize() (Config, error) {
 	}
 	if c.WeaponsPath != "" && c.Combat.WeaponsPath == "" && c.Combat.Registry == nil {
 		c.Combat.WeaponsPath = c.WeaponsPath
+	}
+	if c.AttachmentsPath != "" && c.Combat.AttachmentsPath == "" && c.Combat.Attachments == nil {
+		c.Combat.AttachmentsPath = c.AttachmentsPath
 	}
 	combatCfg, err := c.Combat.Normalize()
 	if err != nil {

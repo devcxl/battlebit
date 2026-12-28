@@ -204,6 +204,7 @@ describe('room join handshake extensions', () => {
       secondary: '',
       gadget: '',
       armor: '',
+      attachments: '',
     };
     expect(decodeHandshake(encodeHandshake(req))).toEqual(req);
 
@@ -289,6 +290,7 @@ describe('T17 five-class loadout protocol', () => {
       secondary: 'm9',
       gadget: 'medic_kit',
       armor: 'standard',
+      attachments: '',
     };
     expect(decodeHandshake(encodeHandshake(req))).toEqual(req);
 
@@ -298,6 +300,7 @@ describe('T17 five-class loadout protocol', () => {
       secondary: 'm9',
       gadget: 'heavy_ammo_kit',
       armor: 'heavy',
+      attachments: '',
     };
     const reqWire = encodeLoadoutRequest(loadoutReq);
     expect(reqWire[0]).toBe(MessageType.LoadoutRequest);
@@ -319,6 +322,7 @@ describe('T17 five-class loadout protocol', () => {
       isCaptain: true,
       playerId: 7,
       applied: false,
+      attachments: '',
     };
     const stateWire = encodeLoadoutState(state);
     expect(stateWire[0]).toBe(MessageType.LoadoutState);
@@ -329,5 +333,55 @@ describe('T17 five-class loadout protocol', () => {
     expect(MessageType.LoadoutState).toBe(14);
     expect(ErrorCode.InvalidLoadout).toBe(9);
     expect(EventKind.PlayerLoadoutChanged).toBe(21);
+  });
+});
+
+describe('T18 attachment selection protocol', () => {
+  it('round-trips appended attachment fields for handshake, request and state', () => {
+    const req: Handshake = {
+      version: PROTOCOL_VERSION,
+      accessToken: 'test-access-token',
+      clientVersion: '0.2.0',
+      capabilities: 0,
+      nonce: 0,
+      roomId: 'room-1',
+      classId: 'assault',
+      primary: 'm4a1',
+      secondary: 'm9',
+      gadget: 'sledge_hammer',
+      armor: 'heavy',
+      attachments: 'primary=extended_mag,primary=red_dot,secondary=laser_sight',
+    };
+    expect(decodeHandshake(encodeHandshake(req))).toEqual(req);
+
+    const loadoutReq = {
+      classId: 'assault',
+      primary: 'm4a1',
+      secondary: 'm9',
+      gadget: 'sledge_hammer',
+      armor: 'heavy',
+      attachments: 'primary=suppressor',
+    };
+    expect(decodeLoadoutRequest(encodeLoadoutRequest(loadoutReq))).toEqual(loadoutReq);
+
+    const state = {
+      accepted: true,
+      reason: '',
+      classId: 'assault',
+      primary: 'm4a1',
+      secondary: 'm9',
+      gadget: 'sledge_hammer',
+      armor: 'heavy',
+      bandages: 6,
+      maxArmor: 50,
+      maxHealth: 100,
+      moveSpeedMultiplier: 1,
+      damageReduction: 0.12,
+      isCaptain: false,
+      playerId: 8,
+      applied: true,
+      attachments: 'primary=extended_mag,primary=red_dot,secondary=laser_sight',
+    };
+    expect(decodeLoadoutState(encodeLoadoutState(state))).toEqual(state);
   });
 });

@@ -30,6 +30,11 @@ const (
 	ReasonWeaponNotAllowed = "weapon_not_allowed"
 	ReasonInvalidGadget    = "invalid_gadget"
 	ReasonInvalidArmor     = "invalid_armor"
+	// T18 attachment validation reasons (mirrors combat.AttachmentError reasons).
+	ReasonInvalidAttachmentSelection = combat.AttachmentReasonInvalidSelection
+	ReasonUnknownAttachment          = combat.AttachmentReasonUnknown
+	ReasonDuplicateAttachmentSlot    = combat.AttachmentReasonDuplicateSlot
+	ReasonAttachmentNotCompatible    = combat.AttachmentReasonNotCompatible
 )
 
 // ValidationError carries a machine-readable reason and a readable message.
@@ -54,6 +59,9 @@ type Loadout struct {
 	Secondary string `json:"secondary"`
 	Gadget    string `json:"gadget"`
 	Armor     string `json:"armor"`
+	// Attachments is the canonical attachment selection string
+	// "primary=id,primary=id2,secondary=id" (empty = no attachments).
+	Attachments string `json:"attachments,omitempty"`
 }
 
 // Empty reports whether no loadout fields were provided (legacy join path).
@@ -62,7 +70,8 @@ func (l Loadout) Empty() bool {
 		strings.TrimSpace(l.Primary) == "" &&
 		strings.TrimSpace(l.Secondary) == "" &&
 		strings.TrimSpace(l.Gadget) == "" &&
-		strings.TrimSpace(l.Armor) == ""
+		strings.TrimSpace(l.Armor) == "" &&
+		strings.TrimSpace(l.Attachments) == ""
 }
 
 // ArmorOption describes a class-specific armor choice. MaxArmor feeds the
@@ -296,12 +305,17 @@ type Resolved struct {
 	Armor   ArmorOption
 	Primary *combat.Weapon
 	Second  *combat.Weapon
+	// Effective (base + attachment modifiers) weapon configs and canonical ids.
+	EffectivePrimary     *combat.Weapon
+	EffectiveSecondary   *combat.Weapon
+	PrimaryAttachments   []string
+	SecondaryAttachments []string
 }
 
 // Resolve fills class defaults and validates every slot against the class pool
 // and the weapon registry. Empty loadout fields use class defaults; an
 // unknown/illegal non-empty value is rejected with a stable reason.
-func (c *Catalog) Resolve(l Loadout, weapons *combat.Registry) (Resolved, error) {
+func (c *Catalog) Resolve(l Loadout, weapons *combat.Registry, attachmentRegs ...*combat.AttachmentRegistry) (Resolved, error) {
 	if c == nil {
 		return Resolved{}, &ValidationError{Reason: ReasonInvalidClass, Message: "class catalog unavailable"}
 	}
@@ -367,7 +381,124 @@ func (c *Catalog) Resolve(l Loadout, weapons *combat.Registry) (Resolved, error)
 	}
 	res.Armor = armor
 	res.Loadout.Armor = armor.ID
+
+	// T18 attachments: parse canonical selection, validate per weapon slot
+	// (unknown id, duplicate attachment slot, weapon/category compatibility)
+	// and compute server-authoritative effective weapon parameters.
+	var attReg *combat.AttachmentRegistry
+	for _, reg := range attachmentRegs {
+		if reg != nil {
+			attReg = reg
+			break
+		}
+	}
+	selection, err := combat.ParseAttachmentSelection(l.Attachments)
+	if err != nil {
+		return Resolved{}, attachmentValidationError(err)
+	}
+	if len(selection.Primary) > 0 || len(selection.Secondary) > 0 {
+		if attReg == nil {
+			return Resolved{}, &ValidationError{Reason: ReasonInvalidAttachmentSelection, Message: "attachment registry unavailable"}
+		}
+	}
+	res.EffectivePrimary = primary
+	res.EffectiveSecondary = secondary
+	if attReg != nil {
+		effPrimary, primaryIDs, err := attReg.EffectiveWeapon(primary, selection.Primary)
+		if err != nil {
+			return Resolved{}, attachmentValidationError(err)
+		}
+		effSecondary, secondaryIDs, err := attReg.EffectiveWeapon(secondary, selection.Secondary)
+		if err != nil {
+			return Resolved{}, attachmentValidationError(err)
+		}
+		res.EffectivePrimary = effPrimary
+		res.EffectiveSecondary = effSecondary
+		res.PrimaryAttachments = primaryIDs
+		res.SecondaryAttachments = secondaryIDs
+	}
+	res.Loadout.Attachments = combat.FormatAttachmentSelection(res.PrimaryAttachments, res.SecondaryAttachments)
 	return res, nil
+}
+
+func attachmentValidationError(err error) *ValidationError {
+	var aerr *combat.AttachmentError
+	if errors.As(err, &aerr) {
+		return &ValidationError{Reason: aerr.Reason, Message: aerr.Message}
+	}
+	return &ValidationError{Reason: ReasonInvalidAttachmentSelection, Message: err.Error()}
+}
+
+// ValidateWeaponCatalog cross-checks the weapon data table against the class
+// catalog: every weapon's allowedClasses must equal the classes whose primary
+// pool allows its category (all classes for secondary pistols), every primary
+// weapon must be usable by at least one class, and every class default weapon
+// must exist and be legal for that class.
+func (c *Catalog) ValidateWeaponCatalog(reg *combat.Registry) error {
+	if c == nil || reg == nil {
+		return errors.New("classes: catalog or weapon registry unavailable")
+	}
+	allowed := func(w *combat.Weapon) []string {
+		if w.Slot == "secondary" {
+			out := make([]string, 0, len(c.Classes))
+			for _, def := range c.Classes {
+				out = append(out, def.ID)
+			}
+			return out
+		}
+		var out []string
+		for _, def := range c.Classes {
+			if contains(def.WeaponCategories, w.Category) || contains(def.AllowedWeapons, w.ID) {
+				out = append(out, def.ID)
+			}
+		}
+		return out
+	}
+	sameSet := func(a, b []string) bool {
+		if len(a) != len(b) {
+			return false
+		}
+		seen := make(map[string]bool, len(a))
+		for _, x := range a {
+			if seen[x] {
+				return false
+			}
+			seen[x] = true
+		}
+		for _, x := range b {
+			if !seen[x] {
+				return false
+			}
+		}
+		return true
+	}
+	for i := range reg.Weapons {
+		w := &reg.Weapons[i]
+		want := allowed(w)
+		if len(want) == 0 {
+			return fmt.Errorf("classes: weapon %q (%s) is not usable by any class", w.ID, w.Category)
+		}
+		if !sameSet(w.AllowedClasses, want) {
+			return fmt.Errorf("classes: weapon %q allowedClasses=%v, want %v derived from classes.json", w.ID, w.AllowedClasses, want)
+		}
+	}
+	for _, def := range c.Classes {
+		primary, ok := reg.WeaponByID(def.DefaultPrimary)
+		if !ok {
+			return fmt.Errorf("classes: %s defaultPrimary %q unknown", def.ID, def.DefaultPrimary)
+		}
+		if !def.AllowsPrimary(primary) {
+			return fmt.Errorf("classes: %s defaultPrimary %q not allowed by class pool", def.ID, def.DefaultPrimary)
+		}
+		secondary, ok := reg.WeaponByID(def.DefaultSecondary)
+		if !ok {
+			return fmt.Errorf("classes: %s defaultSecondary %q unknown", def.ID, def.DefaultSecondary)
+		}
+		if secondary.Slot != "secondary" || secondary.Category != "pistol" {
+			return fmt.Errorf("classes: %s defaultSecondary %q is not a secondary pistol", def.ID, def.DefaultSecondary)
+		}
+	}
+	return nil
 }
 
 func contains(list []string, want string) bool {

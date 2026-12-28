@@ -4,6 +4,7 @@
 package combat
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -60,33 +61,86 @@ type Weapon struct {
 	Recoil                Recoil         `json:"recoil"`
 	ArmorDamageMultiplier float64        `json:"armorDamageMultiplier"`
 	HeadshotMultiplier    float64        `json:"headshotMultiplier"`
+	LightArmorDamage      float64        `json:"lightArmorDamage"` // L-Armor (light vehicles) damage design parameter
+	HeavyArmorDamage      float64        `json:"heavyArmorDamage"` // H-Armor (APC/tank) damage design parameter
+	SoundSpread           float64        `json:"soundSpread"`      // muzzle sound radius multiplier (1.0 default)
+	LargeCaliber          bool           `json:"largeCaliber,omitempty"`
 	Falloff               []FalloffPoint `json:"falloff"`
+	// Provenance / tunable annotations (T18 schema requirement).
+	AllowedClasses   []string `json:"allowedClasses"`
+	Source           string   `json:"source"`
+	DesignParameters []string `json:"designParameters"`
+	Notes            string   `json:"notes"`
+}
+
+// UnlockPolicy documents that every weapon/attachment is unlocked by default;
+// the game has no level, currency or inventory progression.
+type UnlockPolicy struct {
+	Enabled            bool   `json:"enabled"`
+	AllDefaultUnlocked bool   `json:"allDefaultUnlocked"`
+	Note               string `json:"note,omitempty"`
 }
 
 // Registry is the immutable weapon table loaded from shared/data/weapons.json.
 type Registry struct {
-	FormatVersion  int      `json:"formatVersion"`
-	Comment        string   `json:"comment,omitempty"`
-	DefaultLoadout []string `json:"defaultLoadout"`
-	Weapons        []Weapon `json:"weapons"`
-	byID           map[string]*Weapon
-	byNumeric      map[uint32]*Weapon
+	FormatVersion       int          `json:"formatVersion"`
+	Comment             string       `json:"comment,omitempty"`
+	OfficialWeaponCount int          `json:"officialWeaponCount"`
+	Unlocks             UnlockPolicy `json:"unlocks"`
+	DefaultLoadout      []string     `json:"defaultLoadout"`
+	Weapons             []Weapon     `json:"weapons"`
+	byID                map[string]*Weapon
+	byNumeric           map[uint32]*Weapon
 }
 
-// LoadRegistry parses and validates a weapon registry JSON document.
+// StandardWeaponCategories is the canonical nine-category BattleBit catalog.
+var StandardWeaponCategories = []string{"ar", "carbine", "pdw", "smg", "lsg", "lmg", "dmr", "sniper", "pistol"}
+
+// OfficialWeaponCount is the required number of T18 official weapons (excluding
+// the two T13 compatibility trial weapons).
+const OfficialWeaponCount = 47
+
+// ExpectedCategoryCounts maps each of the nine categories to its official
+// weapon count (sums to 47; model manifest ids 100-146).
+var ExpectedCategoryCounts = map[string]int{
+	"ar": 13, "carbine": 2, "pdw": 3, "smg": 6, "lsg": 2, "lmg": 2, "dmr": 5, "sniper": 7, "pistol": 7,
+}
+
+// ValidClassIDs are the five playable class ids used by allowedClasses.
+var ValidClassIDs = []string{"assault", "medic", "engineer", "support", "recon"}
+
+var audioSlotByCategory = map[string]string{
+	"ar": "weapon_fire_rifle", "carbine": "weapon_fire_carbine", "pdw": "weapon_fire_pdw",
+	"smg": "weapon_fire_smg", "lsg": "weapon_fire_lsg", "lmg": "weapon_fire_lmg",
+	"dmr": "weapon_fire_dmr", "sniper": "weapon_fire_sniper", "pistol": "weapon_fire_pistol",
+}
+
+// LoadRegistry parses and validates a weapon registry JSON document. Unknown
+// fields (including any legacy unlock/level/currency/inventory field) are
+// rejected by the strict decoder.
 func LoadRegistry(data []byte) (*Registry, error) {
 	var reg Registry
-	if err := json.Unmarshal(data, &reg); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(data))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&reg); err != nil {
 		return nil, fmt.Errorf("combat: decode weapons: %w", err)
 	}
 	if reg.FormatVersion != FormatVersion {
 		return nil, fmt.Errorf("combat: unsupported weapons formatVersion %d", reg.FormatVersion)
 	}
+	if reg.Unlocks.Enabled || !reg.Unlocks.AllDefaultUnlocked {
+		return nil, errors.New("combat: weapons must all be unlocked by default (unlocks.enabled=false, allDefaultUnlocked=true)")
+	}
 	if len(reg.Weapons) == 0 {
 		return nil, errors.New("combat: weapons registry is empty")
 	}
+	if reg.OfficialWeaponCount != OfficialWeaponCount {
+		return nil, fmt.Errorf("combat: officialWeaponCount = %d, want %d", reg.OfficialWeaponCount, OfficialWeaponCount)
+	}
 	reg.byID = make(map[string]*Weapon, len(reg.Weapons))
 	reg.byNumeric = make(map[uint32]*Weapon, len(reg.Weapons))
+	official := 0
+	catCounts := make(map[string]int)
 	for i := range reg.Weapons {
 		w := &reg.Weapons[i]
 		if w.ID == "" {
@@ -105,8 +159,27 @@ func LoadRegistry(data []byte) (*Registry, error) {
 			return nil, fmt.Errorf("combat: weapon %q: %w", w.ID, err)
 		}
 		sort.Slice(w.Falloff, func(a, b int) bool { return w.Falloff[a].Distance < w.Falloff[b].Distance })
+		if err := validateWeaponMetadata(w); err != nil {
+			return nil, fmt.Errorf("combat: weapon %q: %w", w.ID, err)
+		}
+		if !isTrialWeapon(w) {
+			official++
+			catCounts[w.Category]++
+			if err := validateWeaponFacts(w); err != nil {
+				return nil, fmt.Errorf("combat: weapon %q: %w", w.ID, err)
+			}
+		}
 		reg.byID[w.ID] = w
 		reg.byNumeric[w.NumericID] = w
+	}
+	if official != OfficialWeaponCount {
+		return nil, fmt.Errorf("combat: official weapon count = %d, want %d", official, OfficialWeaponCount)
+	}
+	for _, cat := range StandardWeaponCategories {
+		want := ExpectedCategoryCounts[cat]
+		if got := catCounts[cat]; got != want {
+			return nil, fmt.Errorf("combat: category %q weapon count = %d, want %d", cat, got, want)
+		}
 	}
 	if len(reg.DefaultLoadout) == 0 {
 		reg.DefaultLoadout = []string{reg.Weapons[0].ID}
@@ -117,6 +190,98 @@ func LoadRegistry(data []byte) (*Registry, error) {
 		}
 	}
 	return &reg, nil
+}
+
+func isTrialWeapon(w *Weapon) bool {
+	return w != nil && w.NumericID < 100
+}
+
+func validateWeaponMetadata(w *Weapon) error {
+	if !containsString(StandardWeaponCategories, w.Category) {
+		return fmt.Errorf("unknown category %q", w.Category)
+	}
+	wantSlot := "primary"
+	if w.Category == "pistol" {
+		wantSlot = "secondary"
+	}
+	if w.Slot != wantSlot {
+		return fmt.Errorf("slot %q does not match category %q", w.Slot, w.Category)
+	}
+	if w.AudioSlot != audioSlotByCategory[w.Category] {
+		return fmt.Errorf("audioSlot %q does not match category %q audio slot %q", w.AudioSlot, w.Category, audioSlotByCategory[w.Category])
+	}
+	if w.Source == "" || w.Notes == "" || len(w.DesignParameters) == 0 {
+		return errors.New("source/notes/designParameters provenance annotations are required")
+	}
+	if len(w.AllowedClasses) == 0 {
+		return errors.New("allowedClasses is required")
+	}
+	seen := make(map[string]bool)
+	for _, c := range w.AllowedClasses {
+		if !containsString(ValidClassIDs, c) {
+			return fmt.Errorf("unknown allowed class %q", c)
+		}
+		if seen[c] {
+			return fmt.Errorf("duplicate allowed class %q", c)
+		}
+		seen[c] = true
+	}
+	if w.Category == "pistol" && len(w.AllowedClasses) != len(ValidClassIDs) {
+		return errors.New("pistols must be allowed for all five classes")
+	}
+	return nil
+}
+
+func validateWeaponFacts(w *Weapon) error {
+	// Headshot multipliers follow the facts baseline:
+	// SMG and non-large-caliber pistols x1.2, sniper x1.9, everything else x1.5.
+	wantHeadshot := 1.5
+	switch w.Category {
+	case "smg":
+		wantHeadshot = 1.2
+	case "pistol":
+		if !w.LargeCaliber {
+			wantHeadshot = 1.2
+		}
+	case "sniper":
+		wantHeadshot = 1.9
+	}
+	if math.Abs(w.HeadshotMultiplier-wantHeadshot) > 1e-9 {
+		return fmt.Errorf("headshotMultiplier = %v, want %v for category %s (largeCaliber=%v)", w.HeadshotMultiplier, wantHeadshot, w.Category, w.LargeCaliber)
+	}
+	switch w.Category {
+	case "sniper", "dmr":
+		if w.Gravity <= 0 {
+			return fmt.Errorf("gravity must be > 0 for %s (ballistic drop enabled)", w.Category)
+		}
+	default:
+		if w.Gravity != 0 {
+			return fmt.Errorf("gravity = %v, want 0 (no drop) for category %s", w.Gravity, w.Category)
+		}
+	}
+	if w.Category == "sniper" {
+		last := w.Falloff[len(w.Falloff)-1].Multiplier
+		if last <= w.Falloff[0].Multiplier || last <= 1.0 {
+			return fmt.Errorf("sniper falloff must increase damage at long range (got first=%v last=%v)", w.Falloff[0].Multiplier, last)
+		}
+	}
+	if w.Category == "dmr" {
+		for _, p := range w.Falloff {
+			if p.Multiplier < 0.8 {
+				return fmt.Errorf("dmr falloff must be nearly flat (multiplier %v < 0.8)", p.Multiplier)
+			}
+		}
+	}
+	return nil
+}
+
+func containsString(list []string, want string) bool {
+	for _, item := range list {
+		if item == want {
+			return true
+		}
+	}
+	return false
 }
 
 func validateWeapon(w *Weapon) error {
@@ -144,14 +309,26 @@ func validateWeapon(w *Weapon) error {
 	if w.Spread.Hip < 0 || w.Spread.ADS < 0 {
 		return errors.New("spread must not be negative")
 	}
-	if w.ArmorDamageMultiplier <= 0 {
+	if w.ArmorDamageMultiplier <= 0 || !finite(w.ArmorDamageMultiplier) {
 		return errors.New("armorDamageMultiplier must be positive")
 	}
-	if w.HeadshotMultiplier <= 0 {
+	if w.HeadshotMultiplier <= 0 || !finite(w.HeadshotMultiplier) {
 		return errors.New("headshotMultiplier must be positive")
+	}
+	if w.LightArmorDamage < 0 || !finite(w.LightArmorDamage) || w.HeavyArmorDamage < 0 || !finite(w.HeavyArmorDamage) {
+		return errors.New("lightArmorDamage/heavyArmorDamage must not be negative")
+	}
+	if w.SoundSpread <= 0 || !finite(w.SoundSpread) {
+		return errors.New("soundSpread must be positive")
+	}
+	if w.Recoil.Pitch < 0 || w.Recoil.Yaw < 0 || !finite(w.Recoil.Pitch) || !finite(w.Recoil.Yaw) {
+		return errors.New("recoil must not be negative")
 	}
 	if len(w.Falloff) == 0 {
 		return errors.New("falloff curve is empty")
+	}
+	if w.Falloff[0].Multiplier <= 0 {
+		return errors.New("falloff first multiplier must be positive")
 	}
 	for i, p := range w.Falloff {
 		if p.Distance < 0 || !finite(p.Distance) || p.Multiplier < 0 || !finite(p.Multiplier) {
@@ -226,6 +403,11 @@ type Config struct {
 	Registry *Registry
 	// WeaponsPath overrides the default weapons.json location.
 	WeaponsPath string
+	// Attachments is an already-loaded attachment table; when nil,
+	// AttachmentsPath or shared/data/attachments.json is loaded.
+	Attachments *AttachmentRegistry
+	// AttachmentsPath overrides the default attachments.json location.
+	AttachmentsPath string
 
 	// MaxRewindMs bounds lag compensation and the pose history window (default 200ms).
 	MaxRewindMs float64
@@ -278,6 +460,24 @@ func (c Config) Normalize() (Config, error) {
 		}
 		c.Registry = reg
 		c.WeaponsPath = path
+	}
+	if c.Attachments == nil {
+		path := c.AttachmentsPath
+		if path == "" {
+			path = DefaultAttachmentsPath()
+		}
+		if path == "" {
+			return c, errors.New("combat: default attachments configuration not found")
+		}
+		att, err := LoadAttachmentRegistryFile(path)
+		if err != nil {
+			return c, err
+		}
+		c.Attachments = att
+		c.AttachmentsPath = path
+	}
+	if err := c.Attachments.ValidateAgainst(c.Registry); err != nil {
+		return c, err
 	}
 	if c.MaxRewindMs == 0 {
 		c.MaxRewindMs = d.MaxRewindMs
