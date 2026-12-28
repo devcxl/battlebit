@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { AuthorityFlags, type MatchState } from '../protocol';
+import { AuthorityFlags, MarkerScope, MarkerType, type MarkerState, type MatchState } from '../protocol';
 import type { RenderEntity } from './interpolation';
 
-export type WorldMarkerKind = 'nameplate' | 'controlPoint' | 'squad';
+export type WorldMarkerKind = 'nameplate' | 'controlPoint' | 'squad' | 'ping';
 
 export interface WorldMarkerPos {
   x: number;
@@ -23,6 +23,10 @@ export interface WorldMarker {
   progress?: number;
   spawnLocked?: boolean;
   distance?: number;
+  markerType?: number;
+  markerScope?: number;
+  expireTick?: number;
+  remainingSeconds?: number;
 }
 
 export interface SquadMarkerInput {
@@ -39,6 +43,7 @@ export interface ComputeWorldMarkersOptions {
   match?: MatchState | null;
   origin?: WorldMarkerPos | null;
   squadMarkers?: SquadMarkerInput[];
+  markerState?: MarkerState | null;
 }
 
 const TEAM_BLUE = 1;
@@ -58,6 +63,25 @@ function ownerName(owner: number): string {
 
 function distance2D(a: WorldMarkerPos, b: WorldMarkerPos): number {
   return Math.hypot(a.x - b.x, a.z - b.z);
+}
+
+export function markerTypeName(type: number): string {
+  switch (type) {
+    case MarkerType.Enemy:
+      return '敌情';
+    case MarkerType.Location:
+      return '地点';
+    case MarkerType.Attack:
+      return '进攻';
+    case MarkerType.Defend:
+      return '防守';
+    default:
+      return '标记';
+  }
+}
+
+export function markerScopeName(scope: number): string {
+  return scope === MarkerScope.Squad ? '小队' : '队伍';
 }
 
 /**
@@ -136,6 +160,32 @@ export function computeWorldMarkers(options: ComputeWorldMarkersOptions): WorldM
     });
   }
 
+  // T29 authoritative world markers (pings): server already filters by team /
+  // squad visibility; the client also hides locally expired markers.
+  const markerState = options.markerState ?? null;
+  if (markerState) {
+    for (const marker of markerState.markers) {
+      if (marker.expireTick <= markerState.tick) continue;
+      const remainingTicks = Math.max(0, marker.expireTick - markerState.tick);
+      const remainingSeconds = Math.max(0, Math.ceil(remainingTicks / 60));
+      const pos = { x: marker.posX, y: marker.posY + 1.2, z: marker.posZ };
+      markers.push({
+        key: `ping:${marker.id}`,
+        kind: 'ping',
+        id: String(marker.id),
+        pos,
+        text: `${markerTypeName(marker.type)} · 玩家#${marker.ownerId}`,
+        subtext: `${markerScopeName(marker.scope)}${marker.squadId && marker.scope === MarkerScope.Squad ? ` ${marker.squadId}` : ''} · ${remainingSeconds}s`,
+        team: marker.team,
+        markerType: marker.type,
+        markerScope: marker.scope,
+        expireTick: marker.expireTick,
+        remainingSeconds,
+        distance: origin ? distance2D(origin, pos) : undefined,
+      });
+    }
+  }
+
   return markers;
 }
 
@@ -201,6 +251,9 @@ function signatureOf(marker: WorldMarker): string {
     marker.armor ?? '',
     marker.progress ?? '',
     marker.spawnLocked ? '1' : '0',
+    marker.markerType ?? '',
+    marker.markerScope ?? '',
+    marker.remainingSeconds ?? '',
   ].join('|');
 }
 
@@ -214,6 +267,7 @@ const MARKER_SCALE: Record<WorldMarkerKind, [number, number]> = {
   nameplate: [2.5, 0.62],
   controlPoint: [2.9, 1.0],
   squad: [2.0, 0.55],
+  ping: [2.4, 0.72],
 };
 
 export interface WorldMarkersDebug {
@@ -221,6 +275,7 @@ export interface WorldMarkersDebug {
   nameplates: number;
   controlPoints: number;
   squads: number;
+  pings: number;
   created: number;
   removed: number;
   textureUpdates: number;
@@ -307,11 +362,13 @@ export class WorldMarkersView {
     let nameplates = 0;
     let controlPoints = 0;
     let squads = 0;
+    let pings = 0;
     const entries: WorldMarkersDebug['entries'] = [];
     for (const [key, entry] of this.entries) {
       const kind = entry.sprite.userData.markerKind as WorldMarkerKind;
       if (kind === 'nameplate') nameplates += 1;
       else if (kind === 'controlPoint') controlPoints += 1;
+      else if (kind === 'ping') pings += 1;
       else squads += 1;
       entries.push({
         key,
@@ -329,6 +386,7 @@ export class WorldMarkersView {
       nameplates,
       controlPoints,
       squads,
+      pings,
       created: this.created,
       removed: this.removed,
       textureUpdates: this.textureUpdates,

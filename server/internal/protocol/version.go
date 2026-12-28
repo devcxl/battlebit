@@ -42,9 +42,17 @@ const (
 	// T30 append-only vehicle state/command messages (17/18 after T17/T27).
 	MessageVehiclesState  MessageType = 17
 	MessageVehicleCommand MessageType = 18
-	// T24 append-only placeables state/command messages (19/20 after T30).
-	MessagePlaceablesState   MessageType = 19
-	MessagePlaceablesCommand MessageType = 20
+	// T29 append-only social chat/marker messages (after T27 numbering).
+	MessageChatSend      MessageType = 19
+	MessageChatMessage   MessageType = 20
+	MessageMarkerRequest MessageType = 21
+	MessageMarkerState   MessageType = 22
+	// T23 append-only engineer tool command/state messages (after T29).
+	MessageToolCommand MessageType = 23
+	MessageToolState   MessageType = 24
+	// T24 append-only placeables/fortifications state/command messages (after T23).
+	MessagePlaceablesState   MessageType = 25
+	MessagePlaceablesCommand MessageType = 26
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

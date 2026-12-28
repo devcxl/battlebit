@@ -417,4 +417,32 @@ describe('256-player event flood performance budget', () => {
     expect(ctx.createdBuffers.length).toBeLessThanOrEqual(buffersBefore + 2);
     expect(elapsedMs).toBeLessThan(1500);
   });
+
+  it('maps M134 gun fire and reload events to vehicle_weapon/weapon_reload slots', () => {
+    const fire = mapServerEventToSounds(
+      ev({
+        kind: EventKind.VehicleGunFired,
+        actorId: 7,
+        targetId: 3,
+        text: 'm134_left',
+        param1: 2,
+        param2: 399,
+        posX: 5,
+        posY: 2,
+        posZ: -3,
+      }),
+      { localPlayerId: 7 },
+    );
+    expect(fire).toHaveLength(1);
+    expect(fire[0].key).toBe('vehicle_weapon');
+    expect(fire[0].position).toEqual({ x: 5, y: 2, z: -3 });
+    const reload = mapServerEventToSounds(
+      ev({ kind: EventKind.VehicleGunReloadStarted, actorId: 7, targetId: 3 }),
+      { localPlayerId: 7 },
+    );
+    expect(reload[0]?.key).toBe('weapon_reload');
+    expect(
+      mapServerEventToSounds(ev({ kind: EventKind.VehicleGunReloadFinished, actorId: 7, targetId: 3 })),
+    ).toEqual([]);
+  });
 });

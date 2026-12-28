@@ -194,6 +194,7 @@ export class EntitiesRenderer {
   private readonly matrix = new THREE.Matrix4();
   private readonly position = new THREE.Vector3();
   private readonly quaternion = new THREE.Quaternion();
+  private readonly euler = new THREE.Euler();
   private readonly scale = new THREE.Vector3(1, 1, 1);
   private readonly up = new THREE.Vector3(0, 1, 0);
   private readonly color = new THREE.Color();
@@ -537,8 +538,14 @@ export class EntitiesRenderer {
     model: BakedModel | null,
   ): void {
     this.position.set(position.x, position.y, position.z);
-    // 协议 yaw=0 朝 -Z；几何正面沿 -Z 构建，直接使用 yaw。
-    this.quaternion.setFromAxisAngle(this.up, yaw);
+    // 协议 yaw=0 朝 -Z；几何正面沿 -Z 构建，直接使用 yaw。载具额外应用
+    // 飞行姿态（pitch 为低头正角，roll 为倾斜角）。
+    if (layer.kind === 'vehicle') {
+      this.euler.set(-(entity.pitch ?? 0), yaw, entity.roll ?? 0, 'YXZ');
+      this.quaternion.setFromEuler(this.euler);
+    } else {
+      this.quaternion.setFromAxisAngle(this.up, yaw);
+    }
     this.scale.setScalar(1);
     this.matrix.compose(this.position, this.quaternion, this.scale);
     layer.mesh.setMatrixAt(index, this.matrix);

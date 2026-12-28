@@ -72,6 +72,11 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 		tokens: r.cfg.Input.Burst,
 		UserID: userID,
 	}
+	for i := 0; i < 3; i++ {
+		p.chatTokens[i] = r.cfg.Chat.RateBurst
+		p.chatLastTick[i] = r.tick
+	}
+	p.chatInit = true
 	p.history.Record(r.tick, pos)
 
 	if resolved != nil && resolved.Class != nil {
@@ -82,6 +87,7 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 	} else {
 		r.initLegacyLoadoutLocked(p)
 	}
+	r.initPlayerToolLocked(p)
 	// Assign a captain per team deterministically (any class may be captain).
 	if !r.hasCaptainLocked(team) {
 		p.IsCaptain = true
@@ -114,6 +120,7 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 			r.matchParticipants[userID] = &MatchParticipant{UserID: userID, Team: team, Class: classID}
 		}
 	}
+	r.markerForceByPlayer[slot] = true
 	return slot, nil
 }
 
@@ -162,6 +169,7 @@ func (r *Room) initLegacyLoadoutLocked(p *Player) {
 		Gadget:    gadget,
 		Armor:     "none",
 	}
+	p.Tool = PlayerTool{}
 	p.Weapon.SetPassiveModifiers(1, 1, 1)
 }
 
@@ -202,6 +210,7 @@ func (r *Room) applyResolvedStatsLocked(p *Player, resolved classes.Resolved) {
 		def.Passives.ADSSpeedMultiplier,
 		def.Passives.SwitchSpeedMultiplier,
 	)
+	r.initPlayerToolLocked(p)
 }
 
 func (r *Room) resetLoadoutStatsForRespawnLocked(p *Player) {
@@ -317,6 +326,7 @@ func (r *Room) loadoutStateLocked(p *Player) protocol.LoadoutState {
 	if st.MoveSpeedMultiplier <= 0 {
 		st.MoveSpeedMultiplier = 1
 	}
+	var resolvedForStats *classes.Resolved
 	if p.HasPendingLoadout {
 		if resolved, err := r.classReg.Resolve(p.PendingLoadout, r.combatCfg.Registry, r.combatCfg.Attachments); err == nil {
 			st.ClassID = resolved.Class.ID
@@ -331,7 +341,19 @@ func (r *Room) loadoutStateLocked(p *Player) protocol.LoadoutState {
 			st.MoveSpeedMultiplier = resolved.Class.MoveSpeedMultiplier
 			st.DamageReduction = resolved.Armor.DamageReduction
 			st.Applied = false
+			resolvedForStats = &resolved
 		}
+	}
+	if resolvedForStats == nil && p.ExplicitLoadout {
+		if resolved, err := r.classReg.Resolve(p.Loadout, r.combatCfg.Registry, r.combatCfg.Attachments); err == nil {
+			resolvedForStats = &resolved
+		}
+	}
+	if resolvedForStats != nil {
+		st.EffectiveStats = combat.MarshalEffectiveStats(
+			resolvedForStats.EffectivePrimary,
+			resolvedForStats.EffectiveSecondary,
+		)
 	}
 	if reason, rejected := r.loadoutRejected[p.ID]; rejected {
 		st.Accepted = false

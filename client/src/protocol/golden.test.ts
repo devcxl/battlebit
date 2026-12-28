@@ -63,6 +63,24 @@ import {
   encodePlaceablesCommand,
   type PlaceablesState,
   type PlaceablesCommand,
+  decodeToolCommand,
+  encodeToolCommand,
+  decodeToolState,
+  encodeToolState,
+  type ToolCommand,
+  type ToolState,
+  decodeChatSend,
+  encodeChatSend,
+  decodeChatMessage,
+  encodeChatMessage,
+  type ChatSend,
+  type ChatMessage,
+  decodeMarkerRequest,
+  encodeMarkerRequest,
+  decodeMarkerState,
+  encodeMarkerState,
+  type MarkerRequest,
+  type MarkerState,
 } from './index';
 
 interface GoldenVector {
@@ -242,6 +260,22 @@ describe('shared protocol golden vectors', () => {
           expect(bytesToHex(encodeSnapshotAck(dec))).toBe(vec.encodedHex);
           break;
         }
+        case 'tool_command': {
+          const v = vec.value as ToolCommand;
+          expect(bytesToHex(encodeToolCommand(v))).toBe(vec.encodedHex);
+          const dec = decodeToolCommand(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeToolCommand(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'tool_state': {
+          const v = vec.value as ToolState;
+          expect(bytesToHex(encodeToolState(v))).toBe(vec.encodedHex);
+          const dec = decodeToolState(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeToolState(dec))).toBe(vec.encodedHex);
+          break;
+        }
         case 'voice_frame': {
           const gv = vec.value as {
             channel: number;
@@ -316,6 +350,38 @@ describe('shared protocol golden vectors', () => {
           const dec = decodeSquadRequest(wantBytes);
           expect(dec).toEqual(v);
           expect(bytesToHex(encodeSquadRequest(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'chat_send': {
+          const v = vec.value as ChatSend;
+          expect(bytesToHex(encodeChatSend(v))).toBe(vec.encodedHex);
+          const dec = decodeChatSend(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeChatSend(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'chat_message': {
+          const v = vec.value as ChatMessage;
+          expect(bytesToHex(encodeChatMessage(v))).toBe(vec.encodedHex);
+          const dec = decodeChatMessage(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeChatMessage(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'marker_request': {
+          const v = vec.value as MarkerRequest;
+          expect(bytesToHex(encodeMarkerRequest(v))).toBe(vec.encodedHex);
+          const dec = decodeMarkerRequest(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeMarkerRequest(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'marker_state': {
+          const v = vec.value as MarkerState;
+          expect(bytesToHex(encodeMarkerState(v))).toBe(vec.encodedHex);
+          const dec = decodeMarkerState(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeMarkerState(dec))).toBe(vec.encodedHex);
           break;
         }
         case 'destruction_state': {

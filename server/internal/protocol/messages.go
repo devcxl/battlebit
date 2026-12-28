@@ -107,17 +107,29 @@ const (
 	EventVehicleDestroyed   EventKind = 30
 	EventVehicleDenied      EventKind = 31
 	EventVehicleSpawned     EventKind = 32
-	// T24 placeables/fortifications events (append-only numbering after T30).
-	EventPlaceablePlaced          EventKind = 33
-	EventPlaceableDetonated       EventKind = 34
-	EventPlaceableTriggered       EventKind = 35
-	EventPlaceableDestroyed       EventKind = 36
-	EventPlaceableDamaged         EventKind = 37
-	EventPlaceableRepairStarted   EventKind = 38
-	EventPlaceableRepairProgress  EventKind = 39
-	EventPlaceableRepairCompleted EventKind = 40
-	EventPlaceableCleared         EventKind = 41
-	EventPlaceableDenied          EventKind = 42
+	// T29 social events (targeted to the requesting player, append-only).
+	EventChatRejected   EventKind = 33
+	EventMarkerRejected EventKind = 34
+	// T23 engineer toolchain events (append-only numbering after T29).
+	EventRPGExploded        EventKind = 35
+	EventAmmoVariantChanged EventKind = 36
+	EventRepairState        EventKind = 37
+	EventToolDenied         EventKind = 38
+	// T32 append-only helicopter M134 events (after T23 numbering).
+	EventVehicleGunFired          EventKind = 39
+	EventVehicleGunReloadStarted  EventKind = 40
+	EventVehicleGunReloadFinished EventKind = 41
+	// T24 placeables/fortifications events (append-only numbering after T32).
+	EventPlaceablePlaced          EventKind = 42
+	EventPlaceableDetonated       EventKind = 43
+	EventPlaceableTriggered       EventKind = 44
+	EventPlaceableDestroyed       EventKind = 45
+	EventPlaceableDamaged         EventKind = 46
+	EventPlaceableRepairStarted   EventKind = 47
+	EventPlaceableRepairProgress  EventKind = 48
+	EventPlaceableRepairCompleted EventKind = 49
+	EventPlaceableCleared         EventKind = 50
+	EventPlaceableDenied          EventKind = 51
 )
 
 // Event is a reliable event/control message.

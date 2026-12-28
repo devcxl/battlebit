@@ -47,6 +47,10 @@ const truckLocal = {
   y: 0,
   z: 0,
   yaw: 0,
+  verticalSpeed: 0,
+  pitch: 0,
+  roll: 0,
+  weapons: [],
   driver: true,
   occupants: [
     { seat: 0, playerId: 7 },
@@ -101,6 +105,66 @@ describe('VehicleHud', () => {
     expect(screen.getByTestId('vehicle-prompt').textContent).toContain('按 E 上车');
     fireEvent.click(screen.getByTestId('vehicle-enter'));
     expect(onEnter).toHaveBeenCalledWith(9);
+  });
+
+  it('renders helicopter altitude/vertical speed and M134 ammo/heat for door gunners', () => {
+    const heliLocal = {
+      ...truckLocal,
+      type: 'helicopter',
+      seat: 2,
+      seatCount: 8,
+      driver: false,
+      y: 12.5,
+      verticalSpeed: 2.4,
+      weapons: [
+        {
+          seat: 2,
+          slot: 'm134_left',
+          ammo: 320,
+          reserve: 800,
+          heat: 0.42,
+          overheated: false,
+          reloading: false,
+        },
+        {
+          seat: 3,
+          slot: 'm134_right',
+          ammo: 400,
+          reserve: 800,
+          heat: 0,
+          overheated: false,
+          reloading: false,
+        },
+      ],
+    };
+    const { rerender } = render(<VehicleHud debug={baseDebug({ localVehicle: heliLocal })} />);
+    const status = screen.getByTestId('vehicle-status').textContent ?? '';
+    expect(status).toContain('座位 3/8');
+    expect(status).toContain('高度 12.5 m');
+    expect(status).toContain('垂直 2.4 m/s');
+    const gun = screen.getByTestId('vehicle-gun').textContent ?? '';
+    expect(gun).toContain('M134 弹药 320');
+    expect(gun).toContain('备弹 800');
+    expect(gun).toContain('热量 42%');
+    expect(screen.getByTestId('vehicle-seat-2').textContent).toContain('左舱门 M134');
+    expect(screen.getByTestId('vehicle-gun-hints').textContent).toContain('左键开火');
+
+    rerender(
+      <VehicleHud
+        debug={baseDebug({
+          localVehicle: {
+            ...heliLocal,
+            weapons: [
+              { ...heliLocal.weapons[0], heat: 1, overheated: true, reloading: true },
+              heliLocal.weapons[1],
+            ],
+          },
+        })}
+      />,
+    );
+    const hot = screen.getByTestId('vehicle-gun').textContent ?? '';
+    expect(hot).toContain('过热');
+    expect(hot).toContain('换弹中');
   });
 
   it('shows denial notices and renders nothing when no vehicle context exists', () => {

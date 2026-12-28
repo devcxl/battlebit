@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "mapId": "training-400m",
-  "sourceHash": "ad229a0e54f39aa7acc8605b888192ea59fa857f45e8c1fd1c86b7570599c66f",
-  "contentHash": "62cbb4f2d7707bc7c9d69fce8deebc88e168ae02db83a2d9f58a281630846bcf",
+  "sourceHash": "684337ea967ec614c3909a48d19802af4294e945f7f8a5dc2fcf08148d9c2f1c",
+  "contentHash": "4967fe36043110ee3a910c505c038c19b98dab4884024d5739496734b9cf4b04",
   "terrain": {
     "size": 400,
     "resolution": 2,
@@ -41968,6 +41968,30 @@
       ],
       "yawDeg": 270,
       "cooldownSeconds": 180
+    },
+    {
+      "id": "blue-heli-1",
+      "team": "blue",
+      "vehicle": "helicopter",
+      "position": [
+        -165,
+        0,
+        -165
+      ],
+      "yawDeg": 90,
+      "cooldownSeconds": 240
+    },
+    {
+      "id": "red-heli-1",
+      "team": "red",
+      "vehicle": "helicopter",
+      "position": [
+        165,
+        0,
+        165
+      ],
+      "yawDeg": 270,
+      "cooldownSeconds": 240
     }
   ]
 }

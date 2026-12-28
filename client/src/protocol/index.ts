@@ -13,3 +13,5 @@ export * from './vehicles';
 export * from './placeables';
 export * from './loadout';
 export * from './squad-state';
+export * from './social';
+export * from './engineer';

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { AuthorityFlags, MatchStatus, type MatchState } from '../protocol';
+import { AuthorityFlags, MarkerScope, MarkerType, MatchStatus, type MarkerState, type MatchState } from '../protocol';
 import { SnapshotInterpolator, type RenderEntity } from './interpolation';
 import { computeWorldMarkers, WorldMarkersView } from './world-markers';
 
@@ -206,6 +206,97 @@ describe('WorldMarkersView', () => {
     const squad = view.group.getObjectByName('marker:squad:alpha') as THREE.Sprite;
     expect(squad.position.y).toBeCloseTo(2);
     expect(view.getDebug()).toMatchObject({ controlPoints: 1, squads: 1 });
+    view.dispose();
+  });
+});
+
+describe('T29 world marker pings', () => {
+  function markerState(overrides: Partial<MarkerState> = {}): MarkerState {
+    return {
+      tick: 100,
+      markers: [
+        {
+          id: 7,
+          ownerId: 3,
+          team: 1,
+          squadId: 'blue-1',
+          type: MarkerType.Enemy,
+          scope: MarkerScope.Team,
+          posX: 10,
+          posY: 1,
+          posZ: -4,
+          yaw: 0.5,
+          createdTick: 90,
+          expireTick: 100 + 15 * 60,
+        },
+        {
+          id: 8,
+          ownerId: 4,
+          team: 1,
+          squadId: 'blue-1',
+          type: MarkerType.Attack,
+          scope: MarkerScope.Squad,
+          posX: 20,
+          posY: 0,
+          posZ: 5,
+          yaw: 0,
+          createdTick: 100,
+          expireTick: 100,
+        },
+      ],
+      ...overrides,
+    };
+  }
+
+  it('computes ping markers with type/owner/scope/TTL/distance and drops expired', () => {
+    const markers = computeWorldMarkers({
+      entities: [],
+      localTeam: 1,
+      origin: { x: 0, y: 0, z: 0 },
+      markerState: markerState(),
+    });
+    expect(markers).toHaveLength(1);
+    const ping = markers[0];
+    expect(ping.kind).toBe('ping');
+    expect(ping.key).toBe('ping:7');
+    expect(ping.text).toContain('敌情');
+    expect(ping.text).toContain('玩家#3');
+    expect(ping.subtext).toContain('队伍');
+    expect(ping.subtext).toContain('15s');
+    expect(ping.pos).toEqual({ x: 10, y: 2.2, z: -4 });
+    expect(ping.distance).toBeCloseTo(Math.hypot(10, 4));
+    expect(ping.markerType).toBe(MarkerType.Enemy);
+    expect(ping.markerScope).toBe(MarkerScope.Team);
+    expect(ping.expireTick).toBe(100 + 15 * 60);
+  });
+
+  it('syncs ping sprites into Three layer on add/update/expire/remove and reports pings debug', () => {
+    const view = new WorldMarkersView({ textureFactory: () => new THREE.Texture() });
+    const state = markerState();
+    view.update(computeWorldMarkers({ entities: [], localTeam: 1, markerState: state }));
+    let debug = view.getDebug();
+    expect(debug.pings).toBe(1);
+    expect(debug.active).toBe(1);
+    const sprite = view.group.getObjectByName('marker:ping:7') as THREE.Sprite;
+    expect(sprite).toBeDefined();
+    expect(sprite.position.x).toBeCloseTo(10);
+    expect(sprite.position.y).toBeCloseTo(2.2);
+
+    // Server tick advances -> remaining seconds change -> texture/signature refresh, same sprite.
+    const next = markerState({ tick: 100 + 60 });
+    view.update(computeWorldMarkers({ entities: [], localTeam: 1, markerState: next }));
+    debug = view.getDebug();
+    expect(debug.pings).toBe(1);
+    expect(debug.created).toBe(1);
+    expect(debug.textureUpdates).toBeGreaterThanOrEqual(1);
+
+    // Marker expires or is removed -> sprite removed.
+    view.update(computeWorldMarkers({ entities: [], localTeam: 1, markerState: markerState({ tick: 100 + 15 * 60 }) }));
+    debug = view.getDebug();
+    expect(debug.pings).toBe(0);
+    expect(debug.active).toBe(0);
+    expect(debug.removed).toBe(1);
+    expect(view.group.getObjectByName('marker:ping:7')).toBeUndefined();
     view.dispose();
   });
 });

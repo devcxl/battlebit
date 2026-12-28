@@ -35,4 +35,37 @@ describe('vehicle data-driven rendering (T35/T36 models)', () => {
       renderer.dispose();
     }
   });
+
+  it('routes helicopter vehicle entities to the baked vehicle:helicopter layer', () => {
+    const renderer = new EntitiesRenderer();
+    try {
+      const heli: RenderEntity = {
+        id: 0x40000002,
+        pos: { x: 0, y: 12.5, z: -10 },
+        yaw: 0.5,
+        pitch: 0.2,
+        roll: -0.1,
+        vel: { x: 0, y: 2, z: -6 },
+        team: 1,
+        health: 350,
+        armor: 0,
+        anim: ENTITY_ANIM_VEHICLE,
+        flags: 0,
+        vehicleType: 'helicopter',
+      };
+      renderer.update([heli]);
+      const stats = renderer.getStats();
+      expect(stats.vehicles).toBe(1);
+      expect(stats.vehicleBatches).toBe(1);
+      const info = renderer.getModelInfo();
+      expect(info.vehicleLayers.helicopter.fallback).toBe(false);
+      expect(info.vehicleLayers.helicopter.name).toContain('helicopter');
+      const layers = renderer.getLayerInfo().filter((l) => l.kind === 'vehicle');
+      const heliLayer = layers.find((l) => l.id === 'helicopter')!;
+      expect(heliLayer.active).toBe(1);
+      expect(heliLayer.fallback).toBe(false);
+    } finally {
+      renderer.dispose();
+    }
+  });
 });

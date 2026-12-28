@@ -927,107 +927,152 @@
       "encodedHex": "04081a108507180720012a05747275636b"
     },
     {
-      "name": "placeables_state",
-      "kind": "placeables_state",
+      "name": "tool_command_select_variant",
+      "kind": "tool_command",
       "value": {
-        "tick": 950,
-        "placeables": [
+        "action": 0,
+        "variant": "tandem",
+        "targetId": 0,
+        "targetKind": 0,
+        "targetText": ""
+      },
+      "encodedHex": "17120674616e64656d"
+    },
+    {
+      "name": "tool_command_repair",
+      "kind": "tool_command",
+      "value": {
+        "action": 1,
+        "variant": "",
+        "targetId": 4,
+        "targetKind": 0,
+        "targetText": ""
+      },
+      "encodedHex": "1708011804"
+    },
+    {
+      "name": "tool_state",
+      "kind": "tool_state",
+      "value": {
+        "accepted": true,
+        "reason": "",
+        "toolId": "rpg7",
+        "variant": "heat",
+        "variants": [
           {
-            "id": 1,
-            "kind": "c4",
-            "ownerId": 7,
-            "team": 1,
-            "posX": 12.5,
-            "posY": 0.25,
-            "posZ": -4.75,
-            "normalX": 0,
-            "normalY": 1,
-            "normalZ": 0,
-            "yaw": 0.5,
-            "health": 20,
-            "maxHealth": 20,
-            "state": 0,
-            "repairing": false
+            "id": "heat",
+            "ammo": 1,
+            "reserve": 5
           },
           {
-            "id": 2,
-            "kind": "sandbag",
-            "ownerId": 9,
-            "team": 2,
-            "posX": -10,
-            "posY": 0,
-            "posZ": 8,
-            "normalX": 0,
-            "normalY": 1,
-            "normalZ": 0,
-            "yaw": -1.25,
-            "health": 200,
-            "maxHealth": 350,
-            "state": 0,
-            "repairing": true
+            "id": "frag",
+            "ammo": 1,
+            "reserve": 5
           },
           {
-            "id": 3,
-            "kind": "large_hesco_wall",
-            "ownerId": 9,
-            "team": 2,
-            "posX": -14,
-            "posY": 0,
-            "posZ": 12,
-            "normalX": 0,
-            "normalY": 1,
-            "normalZ": 0,
-            "yaw": 2.5,
-            "health": 0,
-            "maxHealth": 600,
-            "state": 1,
-            "repairing": false
+            "id": "tandem",
+            "ammo": 1,
+            "reserve": 2
           }
-        ]
+        ],
+        "cooldown": 1.5,
+        "repairing": false,
+        "targetId": 0,
+        "targetHealth": 0,
+        "targetMaxHealth": 0
       },
-      "encodedHex": "1308b607123b0801120263341807200129000000000000294031000000000000d03f3900000000000013c049000000000000f03f59000000000000e03f60146814123b0802120773616e64626167180920022900000000000024c039000000000000204049000000000000f03f59000000000000f4bf60c80168de0278011241080312106c617267655f686573636f5f77616c6c18092002290000000000002cc039000000000000284049000000000000f03f59000000000000044068d8047001"
+      "encodedHex": "1808011a04727067372204686561742a0a0a0468656174100118052a0a0a0466726167100118052a0c0a0674616e64656d1001180231000000000000f83f"
     },
     {
-      "name": "placeables_command",
-      "kind": "placeables_command",
+      "name": "tool_state_repair",
+      "kind": "tool_state",
       "value": {
-        "action": 2,
-        "kind": "sandbag",
-        "targetId": 2
+        "accepted": true,
+        "reason": "",
+        "toolId": "repair_tool",
+        "variant": "",
+        "variants": [],
+        "cooldown": 0,
+        "repairing": true,
+        "targetId": 4,
+        "targetHealth": 223,
+        "targetMaxHealth": 300
       },
-      "encodedHex": "140802120773616e646261671802"
+      "encodedHex": "1808011a0b7265706169725f746f6f6c3801400448df0150ac02"
     },
     {
-      "name": "event_placeable_placed",
+      "name": "event_rpg_exploded",
       "kind": "event",
       "value": {
-        "kind": 33,
-        "tick": 951,
-        "actorId": 7,
-        "targetId": 1,
-        "text": "c4",
-        "param1": 1,
-        "param2": 20,
-        "value": 0.5,
-        "posX": 12.5,
-        "posY": 0.25,
-        "posZ": -4.75,
-        "dirX": 0,
-        "dirY": 1,
-        "dirZ": 0
-      },
-      "encodedHex": "04082110b707180720012a0263343001381441000000000000e03f49000000000000294051000000000000d03f5900000000000013c069000000000000f03f"
-    },
-    {
-      "name": "event_placeable_denied",
-      "kind": "event",
-      "value": {
-        "kind": 42,
-        "tick": 952,
+        "kind": 35,
+        "tick": 902,
         "actorId": 7,
         "targetId": 0,
-        "text": "limit_reached",
-        "param1": 0,
+        "text": "heat",
+        "param1": 200,
+        "param2": 0,
+        "value": 6,
+        "posX": 1.5,
+        "posY": 1.2,
+        "posZ": -12.5,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04082310860718072a046865617430c80141000000000000184049000000000000f83f51333333333333f33f5900000000000029c0"
+    },
+    {
+      "name": "event_ammo_variant_changed",
+      "kind": "event",
+      "value": {
+        "kind": 36,
+        "tick": 903,
+        "actorId": 7,
+        "targetId": 0,
+        "text": "tandem",
+        "param1": 2,
+        "param2": 1,
+        "value": 2,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04082410870718072a0674616e64656d30023801410000000000000040"
+    },
+    {
+      "name": "event_repair_state",
+      "kind": "event",
+      "value": {
+        "kind": 37,
+        "tick": 904,
+        "actorId": 7,
+        "targetId": 4,
+        "text": "vehicle:4",
+        "param1": 223,
+        "param2": 300,
+        "value": 23,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "040825108807180720042a0976656869636c653a3430df0138ac02410000000000003740"
+    },
+    {
+      "name": "event_tool_denied",
+      "kind": "event",
+      "value": {
+        "kind": 38,
+        "tick": 905,
+        "actorId": 7,
+        "targetId": 4,
+        "text": "cooldown",
+        "param1": 1,
         "param2": 0,
         "value": 0,
         "posX": 0,
@@ -1037,34 +1082,186 @@
         "dirY": 0,
         "dirZ": 0
       },
-      "encodedHex": "04082a10b80718072a0d6c696d69745f72656163686564"
+      "encodedHex": "040826108907180720042a08636f6f6c646f776e3001"
     },
     {
-      "name": "destruction_state_placeable_rubble",
-      "kind": "destruction_state",
+      "name": "chat_send",
+      "kind": "chat_send",
       "value": {
-        "tick": 558,
-        "partStates": [
-          0
-        ],
-        "partHP": [
-          500
-        ],
-        "rubble": [],
-        "placeableRubble": [
+        "channel": 1,
+        "text": "need medic at B"
+      },
+      "encodedHex": "130801120f6e656564206d656469632061742042"
+    },
+    {
+      "name": "chat_message",
+      "kind": "chat_message",
+      "value": {
+        "tick": 1235,
+        "channel": 2,
+        "senderId": 7,
+        "text": "push A now",
+        "team": 1,
+        "squadId": "blue-1",
+        "timestampMs": 1704067200123
+      },
+      "encodedHex": "1408d30910021807220a707573682041206e6f7728013206626c75652d3138fbe8c792cc31"
+    },
+    {
+      "name": "marker_request_place",
+      "kind": "marker_request",
+      "value": {
+        "action": 0,
+        "markerType": 3,
+        "scope": 1,
+        "posX": 12.5,
+        "posY": 1.25,
+        "posZ": -33.5,
+        "yaw": 0.75,
+        "markerId": 0
+      },
+      "encodedHex": "151003180121000000000000294029000000000000f43f310000000000c040c039000000000000e83f"
+    },
+    {
+      "name": "marker_request_delete",
+      "kind": "marker_request",
+      "value": {
+        "action": 1,
+        "markerType": 0,
+        "scope": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "yaw": 0,
+        "markerId": 9
+      },
+      "encodedHex": "1508014009"
+    },
+    {
+      "name": "marker_state",
+      "kind": "marker_state",
+      "value": {
+        "tick": 1236,
+        "markers": [
           {
-            "id": "rubble/placeable/2",
-            "instanceId": "placeable/2",
-            "minX": -1.2,
-            "minY": 0,
-            "minZ": -0.45,
-            "maxX": 1.2,
-            "maxY": 0.385,
-            "maxZ": 0.45
+            "id": 9,
+            "ownerId": 7,
+            "team": 1,
+            "squadId": "blue-1",
+            "type": 1,
+            "scope": 0,
+            "posX": -4,
+            "posY": 0.5,
+            "posZ": 8,
+            "yaw": -1.5,
+            "createdTick": 1200,
+            "expireTick": 2100
+          },
+          {
+            "id": 10,
+            "ownerId": 9,
+            "team": 1,
+            "squadId": "blue-1",
+            "type": 4,
+            "scope": 1,
+            "posX": 1.5,
+            "posY": 0,
+            "posZ": 2.5,
+            "yaw": 0.25,
+            "createdTick": 1210,
+            "expireTick": 2110
           }
         ]
       },
-      "encodedHex": "0c08ae0410011a01002204f4010000324e0a12727562626c652f706c61636561626c652f32120b706c61636561626c652f3219333333333333f3bf29cdccccccccccdcbf31333333333333f33f39a4703d0ad7a3d83f41cdccccccccccdc3f"
+      "encodedHex": "1608d409123a0809100718012206626c75652d3128013900000000000010c041000000000000e03f49000000000000204051000000000000f8bf58b00960b4101233080a100918012206626c75652d312804300139000000000000f83f49000000000000044051000000000000d03f58ba0960be10"
+    },
+    {
+      "name": "vehicles_state_helicopter",
+      "kind": "vehicles_state",
+      "value": {
+        "tick": 902,
+        "vehicles": [
+          {
+            "id": 3,
+            "type": "helicopter",
+            "team": 1,
+            "posX": 10,
+            "posY": 12.5,
+            "posZ": -20,
+            "yaw": 0.75,
+            "speed": 5.5,
+            "health": 320,
+            "maxHealth": 350,
+            "alive": true,
+            "seats": [
+              {
+                "seat": 0,
+                "playerId": 7
+              },
+              {
+                "seat": 2,
+                "playerId": 42
+              }
+            ],
+            "seatCount": 8,
+            "verticalSpeed": 1.5,
+            "pitch": 0.2,
+            "roll": -0.1,
+            "weapons": [
+              {
+                "seat": 2,
+                "slot": "m134_left",
+                "ammo": 399,
+                "reserve": 800,
+                "heat": 0.012,
+                "overheated": false,
+                "reloading": false
+              },
+              {
+                "seat": 3,
+                "slot": "m134_right",
+                "ammo": 400,
+                "reserve": 800,
+                "heat": 0,
+                "overheated": true,
+                "reloading": true
+              }
+            ]
+          }
+        ]
+      },
+      "encodedHex": "1108860712a7010803120a68656c69636f7074657218012100000000000024402900000000000029403100000000000034c039000000000000e83f41000000000000164048c00250de0258016202100762040802102a680871000000000000f83f799a9999999999c93f81019a9999999999b9bf8a011c080212096d3133345f6c656674188f0320a00629fa7e6abc7493883f8a01180803120a6d3133345f726967687418900320a00630013801"
+    },
+    {
+      "name": "vehicle_command_gun_fire",
+      "kind": "vehicle_command",
+      "value": {
+        "action": 3,
+        "vehicleId": 3,
+        "seat": 2
+      },
+      "encodedHex": "12080310031802"
+    },
+    {
+      "name": "event_vehicle_gun_fired",
+      "kind": "event",
+      "value": {
+        "kind": 39,
+        "tick": 903,
+        "actorId": 7,
+        "targetId": 3,
+        "text": "m134_left",
+        "param1": 2,
+        "param2": 399,
+        "value": 850,
+        "posX": 8.5,
+        "posY": 13.2,
+        "posZ": -20.5,
+        "dirX": -1,
+        "dirY": 0.05,
+        "dirZ": 0
+      },
+      "encodedHex": "040827108707180720032a096d3133345f6c6566743002388f03410000000000908a40490000000000002140516666666666662a405900000000008034c061000000000000f0bf699a9999999999a93f"
     }
   ]
 }

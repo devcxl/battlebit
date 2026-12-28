@@ -346,6 +346,43 @@ func (s *Session) handleInbound(in inbound) bool {
 			// EventVehicleDenied; they never disconnect the session.
 			_ = room.requestVehicleCommand(s.playerID.Load(), cmd)
 		}
+	case protocol.MessageToolCommand:
+		cmd, err := protocol.DecodeToolCommand(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid tool command")
+			return false
+		}
+		if err := protocol.ValidateToolCommand(cmd); err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid tool command")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Rejections are audited and returned via EventToolDenied/ToolState;
+			// the connection is never disconnected for illegal tool requests.
+			_ = room.requestToolCommand(s.playerID.Load(), cmd)
+		}
+	case protocol.MessageChatSend:
+		req, err := protocol.DecodeChatSend(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid chat send")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Chat rejections are audited by the room and returned as
+			// targeted EventChatRejected; they never disconnect the session.
+			_ = room.requestChat(s.playerID.Load(), req.Channel, req.Text)
+		}
+	case protocol.MessageMarkerRequest:
+		req, err := protocol.DecodeMarkerRequest(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid marker request")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Marker rejections are audited by the room and returned as targeted
+			// EventMarkerRejected; they never disconnect the session.
+			_ = room.requestMarker(s.playerID.Load(), req)
+		}
 	case protocol.MessagePlaceablesCommand:
 		cmd, err := protocol.DecodePlaceablesCommand(in.data)
 		if err != nil {

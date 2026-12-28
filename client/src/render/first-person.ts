@@ -16,6 +16,8 @@ export interface LocalPlayerPose {
   sprinting?: boolean;
   /** Optional eye height override (vehicles use a lower seated eye height). */
   eyeHeight?: number;
+  /** Optional camera roll (radians) for vehicle flight views. */
+  roll?: number;
 }
 
 export interface FirstPersonCameraPose {
@@ -49,7 +51,7 @@ export function applyFirstPersonPose(
   const pose = computeFirstPersonCameraPose(state, eyeHeight);
   camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
   camera.rotation.order = 'YXZ';
-  camera.rotation.set(pose.pitch, pose.yaw, 0, 'YXZ');
+  camera.rotation.set(pose.pitch, pose.yaw, state.roll ?? 0, 'YXZ');
   camera.updateMatrixWorld();
   return pose;
 }

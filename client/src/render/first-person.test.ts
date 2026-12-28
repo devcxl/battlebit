@@ -30,6 +30,20 @@ describe('first-person camera', () => {
     expect(down.pitch).toBeCloseTo(-FIRST_PERSON_PITCH_LIMIT, 6);
   });
 
+  it('applies optional flight roll while preserving yaw/pitch', () => {
+    const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 100);
+    const pose = applyFirstPersonPose(camera, {
+      pos: { x: 1, y: 12, z: -3 },
+      yaw: 0.5,
+      pitch: 0.1,
+      roll: 0.25,
+      eyeHeight: 0.95,
+    });
+    expect(pose.position[1]).toBeCloseTo(12.95);
+    expect(camera.rotation.y).toBeCloseTo(0.5);
+    expect(camera.rotation.z).toBeCloseTo(0.25);
+  });
+
   it('applies protocol yaw convention (yaw=0 faces -Z, +yaw toward -X)', () => {
     const camera = new THREE.PerspectiveCamera(60, 16 / 9, 0.1, 100);
     applyFirstPersonPose(camera, { pos: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0 });

@@ -126,6 +126,10 @@ type Config struct {
 	RoomInputLimits simroom.InputLimits
 	// RoomAOI overrides room interest management/snapshot settings.
 	RoomAOI aoi.Config
+	// RoomChat overrides room chat validation/rate limits (T29).
+	RoomChat simroom.ChatConfig
+	// RoomMarker overrides room marker TTL/cooldown/limit settings (T29).
+	RoomMarker simroom.MarkerConfig
 	// Placeholders spawns deterministic non-session placeholder entities in
 	// each pool room for the T12 256-entity render wind tunnel.
 	Placeholders int

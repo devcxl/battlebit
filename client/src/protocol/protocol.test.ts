@@ -431,4 +431,37 @@ describe('T18 attachment selection protocol', () => {
     };
     expect(decodeLoadoutState(encodeLoadoutState(state))).toEqual(state);
   });
+
+  it('round-trips T19 effectiveStats appended field 17 and omits it when empty', () => {
+    const base = {
+      accepted: true,
+      reason: '',
+      classId: 'assault',
+      primary: 'm4a1',
+      secondary: 'm9',
+      gadget: 'sledge_hammer',
+      armor: 'heavy',
+      bandages: 6,
+      maxArmor: 50,
+      maxHealth: 100,
+      moveSpeedMultiplier: 1,
+      damageReduction: 0.12,
+      isCaptain: false,
+      playerId: 8,
+      applied: true,
+      attachments: 'primary=red_dot',
+    };
+    const emptyWire = encodeLoadoutState(base);
+    const decodedEmpty = decodeLoadoutState(emptyWire);
+    expect(decodedEmpty).toEqual(base);
+    expect('effectiveStats' in decodedEmpty).toBe(false);
+    // Old golden vectors without field 17 stay byte-identical.
+    expect(encodeLoadoutState(decodedEmpty)).toEqual(emptyWire);
+
+    const effectiveStats = '{"primary":{"id":"m4a1","numericId":110,"damage":30}}';
+    const withStats = { ...base, effectiveStats };
+    const wire = encodeLoadoutState(withStats);
+    expect(decodeLoadoutState(wire)).toEqual(withStats);
+    expect(wire.length).toBeGreaterThan(emptyWire.length);
+  });
 });

@@ -3,7 +3,9 @@ import {
   VEHICLE_ENTER_RANGE,
   findLocalVehicle,
   findNearVehicle,
+  localGunState,
   nextFreeSeat,
+  vehicleSeatLabel,
   summarizeLocalVehicle,
   vehicleSeatCount,
   vehicleTypeLabel,
@@ -30,6 +32,10 @@ function state(): VehiclesState {
           { seat: 2, playerId: 42 },
         ],
         seatCount: 6,
+        verticalSpeed: 0,
+        pitch: 0,
+        roll: 0,
+        weapons: [],
       },
       {
         id: 2,
@@ -45,6 +51,10 @@ function state(): VehiclesState {
         alive: true,
         seats: [],
         seatCount: 9,
+        verticalSpeed: 0,
+        pitch: 0,
+        roll: 0,
+        weapons: [],
       },
       {
         id: 3,
@@ -60,6 +70,10 @@ function state(): VehiclesState {
         alive: false,
         seats: [],
         seatCount: 6,
+        verticalSpeed: 0,
+        pitch: 0,
+        roll: 0,
+        weapons: [],
       },
     ],
   };
@@ -85,6 +99,7 @@ describe('vehicle state helpers', () => {
     ]);
     expect(vehicleSeatCount(s.vehicles[1])).toBe(9);
     expect(vehicleTypeLabel('truck')).toBe('运输卡车');
+    expect(vehicleTypeLabel('helicopter')).toBe('直升机');
   });
 
   it('finds nearest alive vehicle within interaction range only', () => {
@@ -104,5 +119,45 @@ describe('vehicle state helpers', () => {
     expect(nextFreeSeat(truck, 5)).toBe(1);
     const full = { ...truck, seats: [0, 1, 2, 3, 4, 5].map((seat) => ({ seat, playerId: seat + 1 })) };
     expect(nextFreeSeat(full, 0)).toBeNull();
+  });
+
+  it('extracts local M134 gun state and helicopter seat labels', () => {
+    const heliState: VehiclesState = {
+      tick: 120,
+      vehicles: [
+        {
+          id: 9,
+          type: 'helicopter',
+          team: 1,
+          posX: 0,
+          posY: 12,
+          posZ: 0,
+          yaw: 0,
+          speed: 0,
+          health: 350,
+          maxHealth: 350,
+          alive: true,
+          seats: [{ seat: 2, playerId: 7 }],
+          seatCount: 8,
+          verticalSpeed: 1.5,
+          pitch: 0.1,
+          roll: 0,
+          weapons: [
+            { seat: 2, slot: 'm134_left', ammo: 320, reserve: 800, heat: 0.3, overheated: false, reloading: false },
+            { seat: 3, slot: 'm134_right', ammo: 400, reserve: 800, heat: 0, overheated: false, reloading: false },
+          ],
+        },
+      ],
+    };
+    const summary = summarizeLocalVehicle(heliState, 7)!;
+    expect(summary.type).toBe('helicopter');
+    expect(summary.verticalSpeed).toBe(1.5);
+    expect(summary.y).toBe(12);
+    expect(localGunState(summary)?.slot).toBe('m134_left');
+    expect(localGunState(summary)?.ammo).toBe(320);
+    expect(localGunState(null)).toBeNull();
+    expect(vehicleSeatLabel('helicopter', 2)).toContain('左舱门 M134');
+    expect(vehicleSeatLabel('helicopter', 3)).toContain('右舱门 M134');
+    expect(vehicleSeatLabel('truck', 2)).toBe('3号位');
   });
 });

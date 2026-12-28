@@ -100,11 +100,14 @@ func (r *Room) recordCombatRejectLocked(playerID uint32, rej combat.Reject) {
 func (r *Room) stageCombatLocked() {
 	reg := r.combatCfg.Registry
 	for _, p := range r.sortedPlayersLocked() {
-		if p.placeholder {
+		if p.placeholder || p.RidingVehicle != 0 {
+			// Vehicle occupants use mounted guns (handled in the vehicle stage)
+			// and do not fire their personal weapon while seated.
 			continue
 		}
 		alive := !p.Dead
-		actions, rejects := combat.StepWeapon(reg, r.combatCfg, &p.Weapon, p.currentInput.Buttons, r.dt, alive)
+		buttons := r.stepEngineerToolLocked(p, p.currentInput.Buttons, r.dt, alive)
+		actions, rejects := combat.StepWeapon(reg, r.combatCfg, &p.Weapon, buttons, r.dt, alive)
 		for _, rej := range rejects {
 			r.recordCombatRejectLocked(p.ID, rej)
 		}
@@ -238,6 +241,29 @@ func (r *Room) stageProjectilesLocked() {
 				Alive:  true,
 			})
 		}
+		if len(proj.VehicleTargets) > 0 {
+			vids := make([]uint32, 0, len(proj.VehicleTargets))
+			for vid := range proj.VehicleTargets {
+				vids = append(vids, vid)
+			}
+			sort.Slice(vids, func(i, j int) bool { return vids[i] < vids[j] })
+			for _, vid := range vids {
+				pose := proj.VehicleTargets[vid]
+				ov, ok := r.vehicleByID[vid]
+				if !ok || !ov.Alive {
+					continue
+				}
+				targets = append(targets, combat.Target{
+					ID:        vid,
+					Team:      pose.Team,
+					Pos:       pose.Pos,
+					Radius:    pose.Radius,
+					Height:    pose.Height,
+					Alive:     true,
+					VehicleID: vid,
+				})
+			}
+		}
 		hit, alive := combat.StepProjectile(r.world, proj, targets, r.combatCfg, r.dt)
 		if alive {
 			kept = append(kept, proj)
@@ -254,10 +280,36 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 		surfaceCode = 2
 	} else if hit.Kind == "player" {
 		surfaceCode = 1
+	} else if hit.Kind == "vehicle" {
+		surfaceCode = 3
 	}
 	impactFlags := uint32(0)
 	if hit.Headshot {
 		impactFlags |= 1
+	}
+	if hit.Kind == "vehicle" {
+		ov := r.vehicleByID[hit.VehicleID]
+		if ov != nil && ov.Alive {
+			weapon := proj.Weapon
+			if weapon == nil {
+				weapon, _ = r.combatCfg.Registry.WeaponByID(proj.WeaponID)
+			}
+			raw := combat.RawDamage(weapon, hit.Distance, false)
+			_, _ = r.applyVehicleDamageLocked(ov, proj.OwnerID, raw, "small_arms", proj.WeaponID)
+		}
+		r.pendingEvents = append(r.pendingEvents, protocol.Event{
+			Kind:     protocol.EventBulletImpact,
+			Tick:     r.tick,
+			ActorID:  proj.OwnerID,
+			TargetID: hit.VehicleID,
+			Text:     "vehicle",
+			Param1:   3,
+			Value:    hit.Distance,
+			PosX:     hit.Point[0],
+			PosY:     hit.Point[1],
+			PosZ:     hit.Point[2],
+		})
+		return
 	}
 	if hit.Kind == "player" {
 		victim, ok := r.players[hit.TargetID]

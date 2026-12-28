@@ -580,6 +580,58 @@ func (s *State) ExplosionAttenuationIgnoring(center, target mapbake.Vec3, params
 	return damage * mult, occluded
 }
 
+// Occluded reports whether the world blocks line of sight from origin to
+// target (binary static-box test, terrain ignored; shared with explosions).
+func (s *State) Occluded(origin, target mapbake.Vec3) bool {
+	if s == nil {
+		return false
+	}
+	return s.occludedLocked(origin, target, "")
+}
+
+// ExplosionLOSMultiplier returns the configured LOS occlusion damage penalty.
+func (s *State) ExplosionLOSMultiplier() float64 {
+	if s == nil {
+		return 0.35
+	}
+	if s.cfg.Explosion.LosBlockedMultiplier <= 0 {
+		return 0.35
+	}
+	return s.cfg.Explosion.LosBlockedMultiplier
+}
+
+// RepairPart restores HP to a damaged destructible part (T23 repair tool).
+// Destroyed/rubble/intact parts are rejected (returns false). Restored parts
+// at full HP return to PartIntact.
+func (s *State) RepairPart(partID string, amount int) (Part, bool) {
+	idx, ok := s.partIndex[partID]
+	if !ok || amount <= 0 {
+		return Part{}, false
+	}
+	if int(idx) >= len(s.parts) {
+		return Part{}, false
+	}
+	p := &s.parts[idx]
+	if !p.Destructible || p.State != PartDamaged || p.HP <= 0 || p.MaxHP <= 0 || p.HP >= p.MaxHP {
+		return Part{}, false
+	}
+	inst := s.instances[p.InstanceID]
+	if inst != nil && inst.Collapsed {
+		return Part{}, false
+	}
+	p.HP += amount
+	if p.HP >= p.MaxHP {
+		p.HP = p.MaxHP
+		p.State = PartIntact
+	}
+	return *p, true
+}
+
+// PartCenter returns the world-space center of a part box.
+func PartCenter(p Part) mapbake.Vec3 {
+	return partCenter(p)
+}
+
 func (s *State) explosionParams(params ExplosionParams) (radius, damage float64) {
 	radius = params.Radius
 	if radius <= 0 {

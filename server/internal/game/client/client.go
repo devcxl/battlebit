@@ -127,10 +127,24 @@ func (c *Client) SendVehicleCommand(ctx context.Context, cmd protocol.VehicleCom
 	return c.tr.SendReliable(ctx, protocol.EncodeVehicleCommand(cmd))
 }
 
-// SendPlaceablesCommand requests a placeable place/detonate/repair action
-// (T24).
+// SendToolCommand sends an engineer tool command (variant select / repair).
+func (c *Client) SendToolCommand(ctx context.Context, cmd protocol.ToolCommand) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeToolCommand(cmd))
+}
+
+// SendPlaceablesCommand requests a placeable place/detonate/repair action (T24).
 func (c *Client) SendPlaceablesCommand(ctx context.Context, cmd protocol.PlaceablesCommand) error {
 	return c.tr.SendReliable(ctx, protocol.EncodePlaceablesCommand(cmd))
+}
+
+// SendChatSend sends a text chat message request (T29).
+func (c *Client) SendChatSend(ctx context.Context, req protocol.ChatSend) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeChatSend(req))
+}
+
+// SendMarkerRequest sends a marker place/delete request (T29).
+func (c *Client) SendMarkerRequest(ctx context.Context, req protocol.MarkerRequest) error {
+	return c.tr.SendReliable(ctx, protocol.EncodeMarkerRequest(req))
 }
 
 // SendReliable sends a raw protocol frame on the reliable channel.

@@ -893,7 +893,7 @@ func (r *Room) detonatePlaceablesLocked(entries []*placeableEntry, actorID uint3
 				if raw < 1 {
 					continue
 				}
-				r.applyVehicleDamageLocked(v.ID, actorID, raw, d.kind)
+				r.applyVehicleDamageLocked(v, actorID, raw, "explosive", d.kind)
 			}
 		}
 	}

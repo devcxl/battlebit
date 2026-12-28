@@ -888,6 +888,91 @@ body,
   font-size: 12px;
   margin: 6px 0;
 }
+/* T19 full weapon/attachment browser and effective stats */
+.loadout-weapon-browser,
+.loadout-attachments,
+.loadout-effective {
+  margin: 8px 0;
+  font-size: 12px;
+}
+.loadout-weapon-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: flex-end;
+  margin-bottom: 6px;
+}
+.loadout-weapon-filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.loadout-weapon-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid #2b3644;
+  border-radius: 4px;
+}
+.loadout-weapon-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+  font-size: 11px;
+  padding: 4px 6px;
+}
+.loadout-weapon-option.active {
+  border-color: #5b8def;
+  font-weight: 700;
+}
+.loadout-weapon-option.blocked,
+.loadout-attachment-option.blocked {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.loadout-weapon-meta,
+.loadout-weapon-classes {
+  color: #9aa7b5;
+  font-size: 10px;
+}
+.loadout-weapon-reason,
+.loadout-attachment-reason {
+  display: block;
+  color: #e07b7b;
+  font-size: 10px;
+  margin-top: 2px;
+}
+.loadout-attachment-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 3px 0 6px;
+}
+.loadout-attachment-slot-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.loadout-effective dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 2px 10px;
+  font-size: 11px;
+  margin: 4px 0;
+}
+.loadout-stat-row {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+}
+.loadout-stat-row dt {
+  color: #9aa7b5;
+}
 .hud-class {
   display: flex;
   align-items: center;
@@ -1059,3 +1144,111 @@ body,
   background: #0b1015;
   color: #e8eef5;
 }
+/* T29 social HUD: chat (All/Team/Squad) + world markers. */
+.hud-social {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(340px, 36vw);
+  pointer-events: auto;
+  text-shadow: none;
+}
+.social-panel {
+  background: rgba(15, 20, 26, 0.82);
+  border: 1px solid #2a3644;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+.social-panel h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: #8ea0b3;
+}
+.social-panel .btn {
+  font-size: 11px;
+  padding: 3px 7px;
+}
+.social-panel .btn.active {
+  border-color: #5c9ded;
+  color: #ffffff;
+  background: #1f3a5c;
+}
+.chat-channels,
+.marker-types,
+.marker-scopes,
+.marker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  margin-bottom: 5px;
+}
+.chat-messages {
+  list-style: none;
+  margin: 0 0 5px;
+  padding: 4px 6px;
+  max-height: 120px;
+  overflow-y: auto;
+  background: rgba(8, 12, 16, 0.6);
+  border-radius: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.chat-messages .chat-time {
+  color: #8ea0b3;
+  font-size: 10px;
+}
+.chat-messages .chat-channel-tag {
+  color: #8fb8ef;
+}
+.chat-messages li.self .chat-text {
+  color: #cfe4ff;
+}
+.chat-input-row {
+  display: flex;
+  gap: 4px;
+}
+.chat-input-row input {
+  flex: 1;
+  min-width: 0;
+  background: #0d141c;
+  color: #e8eef5;
+  border: 1px solid #2a3644;
+  border-radius: 5px;
+  padding: 4px 6px;
+  font-size: 12px;
+}
+.marker-shortcut {
+  color: #8ea0b3;
+  font-size: 11px;
+}
+.marker-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  max-height: 110px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.marker-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px;
+}
+
+.vehicle-gun,
+.vehicle-hints {
+  margin: 4px 0;
+  font-size: 12px;
+  color: #cbd5e1;
+}
+.vehicle-gun {
+  color: #fbbf24;}

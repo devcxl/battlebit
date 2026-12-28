@@ -93,7 +93,7 @@
 | `duplicate_attachment_slot` | 同一武器同一附件槽位重复选择（含重复同一附件） |
 | `attachment_not_compatible` | 附件不兼容该武器类别/武器 id（含副武器手枪装握把/枪托/下挂） |
 
-- **协议与客户端**：`Loadout.Attachments` 在握手（Handshake 字段 12）、`LoadoutRequest`（字段 6）与 `LoadoutState`（字段 16）以 append-only 字符串字段传输；服务器返回规范化字符串（按 `primary=`/`secondary=` 与附件 id 字典序排序）。客户端 `LoadoutPanel` 仅允许为该兵种合法武器选择兼容附件，本地校验并保存到 `localStorage`，提交后以服务器 `LoadoutState` 为准（`accepted=false` + `reason` 展示拒绝原因）。
+- **协议与客户端**：`Loadout.Attachments` 在握手（Handshake 字段 12）、`LoadoutRequest`（字段 6）与 `LoadoutState`（字段 16）以 append-only 字符串字段传输；服务器返回规范化字符串（按 `primary=`/`secondary=` 与附件 id 字典序排序）。T19 起 `LoadoutState` 字段 17 `effectiveStats` 下发服务器计算的有效武器参数 JSON（`combat.MarshalEffectiveStats`），客户端 `LoadoutPanel` 优先展示该服务器权威数值并对比本地预览差异。客户端 `LoadoutPanel` 仅允许为该兵种合法武器选择兼容附件，本地校验并保存到 `localStorage`，提交后以服务器 `LoadoutState` 为准（`accepted=false` + `reason` 展示拒绝原因）。完整 UI 流程/一致性/E2E 见 `docs/dev/loadout-ui.md`。
 
 ## 4. 测试与验证
 

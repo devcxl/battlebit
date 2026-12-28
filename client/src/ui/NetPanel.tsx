@@ -4,6 +4,7 @@ import { GameSession } from '../net/game-client';
 import { getWeaponByNumericId } from '../combat/weapons';
 import { BattleHud } from './BattleHud';
 import { VehicleHud } from './VehicleHud';
+import { EngineerHud } from './EngineerHud';
 import { PlaceablesHud } from './PlaceablesHud';
 import { LoadoutPanel } from './LoadoutPanel';
 import { MatchSettlement } from './MatchSettlement';
@@ -116,6 +117,7 @@ export function NetPanel({
         <>
           <LoadoutPanel
             compact
+            serverState={debug?.loadout ?? null}
             heading={joined ? '兵种与配装（重生前可更改）' : '兵种与配装（进入服务器前选择）'}
             onChange={(loadout) => {
               if (joined) sessionRef.current?.sendLoadout(loadout);
@@ -154,7 +156,7 @@ export function NetPanel({
             )}
           </div>
           <p className="hint">
-            WASD 移动/驾驶 · Shift 冲刺 · Space 跳跃/手刹 · E 上下车 · Q/1-6 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · G 放置 · C 引爆 C4 · F 修复工事 · 点击场景锁定鼠标视角
+            WASD 移动/驾驶/前倾偏航 · Shift 冲刺 · Space 跳跃/手刹/上升 · C 直升机下降 · E 上下车 · Q/1-8 切枪/切座 · 左键开火 · 右键开镜 · R 换弹 · G 放置 · C 引爆 C4 · F 修复工事 · 点击场景锁定鼠标视角
           </p>
           {error && (
             <p className="error" role="alert" data-testid="net-error">
@@ -171,6 +173,15 @@ export function NetPanel({
               onSquadAction={(action, squadId) => {
                 sessionRef.current?.sendSquadRequest(action, squadId ?? '');
               }}
+              onChatSend={(channel, text) => {
+                sessionRef.current?.sendChat(channel, text);
+              }}
+              onPlaceMarker={(markerType, scope) => {
+                sessionRef.current?.placeMarker(markerType, scope);
+              }}
+              onDeleteMarker={(markerId) => {
+                sessionRef.current?.deleteMarker(markerId);
+              }}
             />
           )}
           {joined && (
@@ -181,6 +192,11 @@ export function NetPanel({
                 onExit={() => sessionRef.current?.requestVehicleExit()}
                 onSwitchSeat={(seat) => sessionRef.current?.requestSeat(seat)}
                 onCycleSeat={() => sessionRef.current?.requestCycleSeat()}
+              />
+              <EngineerHud
+                debug={debug}
+                onSelectVariant={(variant) => sessionRef.current?.selectRPGVariant(variant)}
+                onRepairVehicle={(vehicleId) => sessionRef.current?.requestRepairVehicle(vehicleId)}
               />
               <PlaceablesHud
                 debug={debug}
