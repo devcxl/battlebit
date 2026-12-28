@@ -29,6 +29,12 @@ go build ./...
 - 真实浏览器 E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:voice`（假麦克风设备）。
 - RNNoise 许可：BSD-3-Clause，经 `@shiguredo/rnnoise-wasm`（Apache-2.0）分发并动态加载 WASM。
 
+## 战斗系统（T13）
+
+- 服务端权威闭环：`shared/data/weapons.json` 数据驱动武器参数（伤害/射速/弹药/换弹/ADS/切枪/初速/生命周期/重力/后坐散布/护甲与爆头倍率/距离衰减曲线）；`server/internal/combat` + `room` 实现射速/弹药/换弹/切枪/ADS/存活校验与审计、服务器投射物与地图/玩家碰撞、护甲先扣/爆头/距离衰减、按 RTT 回溯约 200ms 位姿历史的延迟补偿、击杀/伤害事件与死亡/重生占位。
+- 客户端仅视觉回显（不预测弹道）：`client/src/combat/` 事件驱动开火/后坐/枪口/曳光/命中反馈与固定容量弹孔池，`client/src/render/combat-effects-view.ts` 提供 Three.js 池化表现层，`NetPanel` 显示武器/弹药/生命/护甲/命中/击杀 HUD，并复用 T37 音频引擎。
+- 协议 append-only：输入按钮位追加武器槽位，`Event` 追加位置/方向字段与 `CombatDamage`/`BulletImpact`/`ReloadFinished` 事件，快照标志位追加 Dead/ADS/Reloading/Switching；详见 `docs/dev/combat.md`、`docs/dev/protocol.md`。
+
 ## 本地账号认证
 
 - 密码：Argon2id（PHC 格式存 `t_user_identity.password_hash`）；本地用户名只存 SHA-256 哈希。

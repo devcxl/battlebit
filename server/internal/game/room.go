@@ -43,11 +43,12 @@ type botState struct {
 	seq      uint32
 }
 
-func newRoom(tmpl RoomTemplate, name, mapPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
+func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
 	sim, err := simroom.New(simroom.Config{
 		Name:         name,
 		Seed:         seed,
 		MapPath:      mapPath,
+		WeaponsPath:  weaponsPath,
 		Placeholders: placeholders,
 		Input:        inputLimits,
 		AOI:          aoiCfg,

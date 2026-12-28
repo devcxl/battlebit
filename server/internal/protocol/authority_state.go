@@ -6,6 +6,21 @@ import "fmt"
 const (
 	AuthorityFlagGrounded  uint16 = 1 << 0
 	AuthorityFlagSprinting uint16 = 1 << 1
+	// Appended T13 combat flags (shared by AuthorityState and Snapshot entities).
+	AuthorityFlagDead      uint16 = 1 << 2
+	AuthorityFlagADS       uint16 = 1 << 3
+	AuthorityFlagReloading uint16 = 1 << 4
+	AuthorityFlagSwitching uint16 = 1 << 5
+)
+
+// Snapshot EntityState.Flags uses the same bit definitions as AuthorityState.
+const (
+	EntityFlagGrounded  = AuthorityFlagGrounded
+	EntityFlagSprinting = AuthorityFlagSprinting
+	EntityFlagDead      = AuthorityFlagDead
+	EntityFlagADS       = AuthorityFlagADS
+	EntityFlagReloading = AuthorityFlagReloading
+	EntityFlagSwitching = AuthorityFlagSwitching
 )
 
 // AuthorityState is the authoritative movement state of one player together

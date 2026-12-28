@@ -59,6 +59,7 @@ func main() {
 		RoomName:          getenv("GAME_ROOM_NAME", "room-1"),
 		WebTransportPath:  getenv("GAME_WT_PATH", "/webtransport"),
 		MapPath:           os.Getenv("GAME_MAP_PATH"),
+		WeaponsPath:       os.Getenv("GAME_WEAPONS_PATH"),
 		SimSeed:           int64Env("GAME_SIM_SEED", 1),
 		Placeholders:      nonNegativeIntEnv("GAME_PLACEHOLDERS", 0),
 		RoomPool:          roomPool,

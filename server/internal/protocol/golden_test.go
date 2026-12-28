@@ -88,6 +88,11 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		Yaw: math.Pi / 2, Pitch: 20 * math.Pi / 180,
 		Buttons: ButtonSprint | ButtonJump,
 	}
+	inputCombat := ClientInput{
+		Seq: 3, ClientTick: 180, MoveX: 0, MoveZ: 0,
+		Yaw: -0.05, Pitch: 0.01,
+		Buttons: ButtonFire | ButtonADS | ButtonReload | ButtonSwitchWeapon | ButtonWeaponSlot2,
+	}
 	handshake := Handshake{
 		Version: 1, AccessToken: "test-access-token", ClientVersion: "0.2.0",
 		Capabilities: 7, Nonce: 42,
@@ -118,6 +123,11 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		Param1: 47, Param2: 3, Value: 12.5,
 	}
 	eventChat := Event{Kind: EventChat, Tick: 12346, ActorID: 42, Text: "hello 世界"}
+	eventImpact := Event{
+		Kind: EventBulletImpact, Tick: 12347, ActorID: 42, TargetID: 7,
+		Text: "player", Param1: 1, Param2: 1, Value: 12.5,
+		PosX: 1.5, PosY: 1.4, PosZ: -100.25,
+	}
 	errMsg := ErrorMessage{Code: ErrorProtocolVersionMismatch, Message: "protocol version mismatch"}
 	snapshotAck := SnapshotAck{Tick: 101, Flags: SnapshotAckFlagKeyframeRequest}
 	authority := AuthorityState{
@@ -166,8 +176,10 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "error_message", Kind: "error", Value: mustRaw(t, errMsg), EncodedHex: hex.EncodeToString(EncodeErrorMessage(errMsg))},
 		{Name: "event_shot_fired", Kind: "event", Value: mustRaw(t, eventShot), EncodedHex: hex.EncodeToString(EncodeEvent(eventShot))},
 		{Name: "event_chat", Kind: "event", Value: mustRaw(t, eventChat), EncodedHex: hex.EncodeToString(EncodeEvent(eventChat))},
+		{Name: "event_bullet_impact", Kind: "event", Value: mustRaw(t, eventImpact), EncodedHex: hex.EncodeToString(EncodeEvent(eventImpact))},
 		{Name: "input_move_forward", Kind: "input", Value: mustRaw(t, inputForward), EncodedHex: hex.EncodeToString(EncodeInput(inputForward))},
 		{Name: "input_look_around", Kind: "input", Value: mustRaw(t, inputLook), EncodedHex: hex.EncodeToString(EncodeInput(inputLook))},
+		{Name: "input_combat_actions", Kind: "input", Value: mustRaw(t, inputCombat), EncodedHex: hex.EncodeToString(EncodeInput(inputCombat))},
 		{Name: "snapshot_keyframe", Kind: "snapshot_keyframe", Value: mustRaw(t, keyframe), EncodedHex: hex.EncodeToString(EncodeSnapshot(keyframe))},
 		{Name: "authority_state", Kind: "authority_state", Value: mustRaw(t, authority), EncodedHex: hex.EncodeToString(EncodeAuthorityState(authority))},
 		{
@@ -462,7 +474,9 @@ func assertEventEqual(t *testing.T, got, want Event) {
 	t.Helper()
 	if got.Kind != want.Kind || got.Tick != want.Tick || got.ActorID != want.ActorID ||
 		got.TargetID != want.TargetID || got.Text != want.Text ||
-		got.Param1 != want.Param1 || got.Param2 != want.Param2 || got.Value != want.Value {
+		got.Param1 != want.Param1 || got.Param2 != want.Param2 || got.Value != want.Value ||
+		got.PosX != want.PosX || got.PosY != want.PosY || got.PosZ != want.PosZ ||
+		got.DirX != want.DirX || got.DirY != want.DirY || got.DirZ != want.DirZ {
 		t.Fatalf("event = %+v, want %+v", got, want)
 	}
 }

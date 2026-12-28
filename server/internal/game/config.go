@@ -100,6 +100,9 @@ type Config struct {
 	// When empty, each room template resolves its own Map -> MapPath (or
 	// RoomTemplate.MapPath), e.g. shared/maps/<map>/baked/collision.json.
 	MapPath string
+	// WeaponsPath overrides shared/data/weapons.json used by the room combat
+	// subsystem. Empty uses the repository default.
+	WeaponsPath string
 	// SimSeed seeds the deterministic room simulation. Default 1.
 	SimSeed int64
 	// RoomInputLimits overrides per-player room input validation limits.

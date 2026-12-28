@@ -1,0 +1,459 @@
+import {
+  AuthorityFlags,
+  EventKind,
+  type Event,
+  type Snapshot,
+  type EntityState,
+} from '../protocol';
+import type { WeaponConfig } from './weapons';
+
+export interface Vec3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+export interface DecalSlot {
+  active: boolean;
+  x: number;
+  y: number;
+  z: number;
+  kind: string;
+  serial: number;
+}
+
+/**
+ * Fixed-capacity ring pool for bullet impact decals. Slots are reused in
+ * order; the pool never grows beyond capacity.
+ */
+export class DecalPool {
+  readonly capacity: number;
+  private readonly slots: DecalSlot[];
+  private cursor = 0;
+  spawned = 0;
+  reuses = 0;
+
+  constructor(capacity = 32) {
+    if (!Number.isFinite(capacity) || capacity < 1) {
+      throw new Error(`DecalPool capacity must be >= 1, got ${String(capacity)}`);
+    }
+    this.capacity = Math.floor(capacity);
+    this.slots = Array.from({ length: this.capacity }, () => ({
+      active: false,
+      x: 0,
+      y: 0,
+      z: 0,
+      kind: '',
+      serial: 0,
+    }));
+  }
+
+  spawn(position: Vec3, kind = 'impact'): DecalSlot {
+    const slot = this.slots[this.cursor];
+    if (slot.active) {
+      this.reuses += 1;
+    }
+    this.cursor = (this.cursor + 1) % this.capacity;
+    slot.active = true;
+    slot.x = position.x;
+    slot.y = position.y;
+    slot.z = position.z;
+    slot.kind = kind;
+    this.spawned += 1;
+    slot.serial = this.spawned;
+    return { ...slot };
+  }
+
+  activeCount(): number {
+    let n = 0;
+    for (const s of this.slots) if (s.active) n += 1;
+    return n;
+  }
+
+  getSlots(): DecalSlot[] {
+    return this.slots.map((s) => ({ ...s }));
+  }
+
+  clear(): void {
+    for (const s of this.slots) {
+      s.active = false;
+      s.x = 0;
+      s.y = 0;
+      s.z = 0;
+      s.kind = '';
+      s.serial = 0;
+    }
+    this.cursor = 0;
+    this.reuses = 0;
+  }
+}
+
+export interface TracerState {
+  id: number;
+  origin: Vec3;
+  direction: Vec3;
+  length: number;
+  ttl: number;
+  maxTtl: number;
+  local: boolean;
+}
+
+export interface CombatHudState {
+  health: number;
+  armor: number;
+  dead: boolean;
+  ammo: number;
+  reserve: number;
+  weaponNumericId: number;
+  reloading: boolean;
+  switching: boolean;
+  ads: boolean;
+  kills: number;
+  deaths: number;
+}
+
+export interface CombatEffectsState {
+  recoilPitch: number;
+  recoilYaw: number;
+  muzzleFlash: number;
+  hitMarker: number;
+  hitHeadshot: boolean;
+  hitKilled: boolean;
+  damageFlash: number;
+  tracers: TracerState[];
+  decalCapacity: number;
+  decalActive: number;
+  decalSpawned: number;
+  decalReuses: number;
+  hud: CombatHudState;
+}
+
+export interface CombatEffectsOptions {
+  maxDecals?: number;
+  maxTracers?: number;
+  tracerLength?: number;
+  recoilRecovery?: number;
+  muzzleFlashDuration?: number;
+  tracerDuration?: number;
+  hitMarkerDuration?: number;
+  damageFlashDuration?: number;
+  sound?: (slotId: string, options?: { position?: Vec3; volume?: number }) => void;
+  weaponAudioSlot?: (numericId: number) => string;
+}
+
+function defaultWeaponAudioSlot(): string {
+  return 'weapon_fire_rifle';
+}
+
+function normalizeDirection(direction: Vec3): Vec3 {
+  const len = Math.hypot(direction.x, direction.y, direction.z);
+  if (!Number.isFinite(len) || len < 1e-9) {
+    return { x: 0, y: 0, z: -1 };
+  }
+  return { x: direction.x / len, y: direction.y / len, z: direction.z / len };
+}
+
+/**
+ * Client-side visual echo for authoritative combat. It never simulates
+ * projectile trajectories, collision or damage: local fire produces instant
+ * visual recoil/muzzle/tracer feedback only; decals, hit markers, HUD ammo and
+ * damage state come from server events/snapshots.
+ */
+export class CombatEffects {
+  readonly decals: DecalPool;
+  readonly maxTracers: number;
+  readonly tracerLength: number;
+  readonly recoilRecovery: number;
+  readonly muzzleFlashDuration: number;
+  readonly tracerDuration: number;
+  readonly hitMarkerDuration: number;
+  readonly damageFlashDuration: number;
+
+  private readonly sound?: CombatEffectsOptions['sound'];
+  private readonly weaponAudioSlot: (numericId: number) => string;
+
+  private localPlayerId = 0;
+  private recoilPitch = 0;
+  private recoilYaw = 0;
+  private muzzleFlash = 0;
+  private hitMarker = 0;
+  private hitHeadshot = false;
+  private hitKilled = false;
+  private damageFlash = 0;
+  private tracers: TracerState[] = [];
+  private nextTracerId = 1;
+  private fireCount = 0;
+  lastMuzzlePosition: Vec3 | null = null;
+  lastFireDirection: Vec3 | null = null;
+
+  private hud: CombatHudState = {
+    health: 100,
+    armor: 0,
+    dead: false,
+    ammo: 0,
+    reserve: 0,
+    weaponNumericId: 0,
+    reloading: false,
+    switching: false,
+    ads: false,
+    kills: 0,
+    deaths: 0,
+  };
+
+  constructor(options: CombatEffectsOptions = {}) {
+    this.decals = new DecalPool(options.maxDecals ?? 32);
+    this.maxTracers = Math.max(1, Math.floor(options.maxTracers ?? 32));
+    this.tracerLength = options.tracerLength ?? 80;
+    this.recoilRecovery = options.recoilRecovery ?? 12;
+    this.muzzleFlashDuration = options.muzzleFlashDuration ?? 0.045;
+    this.tracerDuration = options.tracerDuration ?? 0.06;
+    this.hitMarkerDuration = options.hitMarkerDuration ?? 0.18;
+    this.damageFlashDuration = options.damageFlashDuration ?? 0.25;
+    this.sound = options.sound;
+    this.weaponAudioSlot = options.weaponAudioSlot ?? defaultWeaponAudioSlot;
+  }
+
+  setLocalPlayerId(id: number): void {
+    this.localPlayerId = id;
+  }
+
+  getLocalPlayerId(): number {
+    return this.localPlayerId;
+  }
+
+  initializeLocalWeapon(weapon: WeaponConfig): void {
+    this.hud = {
+      ...this.hud,
+      weaponNumericId: weapon.numericId,
+      ammo: weapon.magazineSize,
+      reserve: weapon.reserveAmmo,
+      reloading: false,
+      switching: false,
+      ads: false,
+      dead: false,
+    };
+  }
+
+  syncLocalEntity(entity: EntityState): void {
+    const us = this.localPlayerId;
+    if (us === 0 || entity.id !== us) return;
+    this.hud = {
+      ...this.hud,
+      health: entity.health,
+      armor: entity.armor,
+      dead: (entity.flags & AuthorityFlags.Dead) !== 0 || entity.health === 0,
+      ads: (entity.flags & AuthorityFlags.ADS) !== 0,
+      reloading: (entity.flags & AuthorityFlags.Reloading) !== 0,
+      switching: (entity.flags & AuthorityFlags.Switching) !== 0,
+    };
+  }
+
+  syncSnapshot(snapshot: Snapshot): void {
+    const us = this.localPlayerId;
+    if (us === 0) return;
+    const self = snapshot.entities.find((e) => e.id === us);
+    if (self) this.syncLocalEntity(self);
+  }
+
+  /**
+   * Immediate local visual feedback for a fire button press. Only visual
+   * recoil, muzzle flash and tracer are triggered; no damage, hit marker,
+   * decal, ammo decrement or ballistics prediction happens here.
+   */
+  onLocalFire(origin: Vec3, direction: Vec3, weapon?: WeaponConfig): void {
+    const dir = normalizeDirection(direction);
+    this.fireCount += 1;
+    const recoilPitch = weapon?.recoil.pitch ?? 0.012;
+    const recoilYaw = weapon?.recoil.yaw ?? 0.006;
+    this.recoilPitch += recoilPitch;
+    this.recoilYaw += (this.fireCount % 2 === 0 ? 1 : -1) * recoilYaw;
+    this.muzzleFlash = this.muzzleFlashDuration;
+    this.lastMuzzlePosition = { ...origin };
+    this.lastFireDirection = { ...dir };
+    this.addTracer(origin, dir, true);
+    this.emitSound(weapon?.audioSlot ?? 'weapon_fire_rifle', { position: origin, volume: 0.85 });
+  }
+
+  onServerEvent(ev: Event): void {
+    const isLocalActor = this.localPlayerId !== 0 && ev.actorId === this.localPlayerId;
+    const isLocalTarget = this.localPlayerId !== 0 && ev.targetId === this.localPlayerId;
+    switch (ev.kind) {
+      case EventKind.ShotFired: {
+        const origin = { x: ev.posX ?? 0, y: ev.posY ?? 0, z: ev.posZ ?? 0 };
+        const dir = normalizeDirection({
+          x: ev.dirX ?? 0,
+          y: ev.dirY ?? 0,
+          z: ev.dirZ ?? -1,
+        });
+        this.addTracer(origin, dir, isLocalActor);
+        if (!isLocalActor) {
+          // Remote shots flash/sound at their authoritative muzzle position.
+          this.muzzleFlash = this.muzzleFlashDuration;
+          this.lastMuzzlePosition = origin;
+          this.lastFireDirection = dir;
+          this.emitSound(this.weaponAudioSlot(ev.param1), { position: origin, volume: 0.75 });
+        }
+        if (isLocalActor) {
+          this.hud = { ...this.hud, ammo: ev.param2 };
+          this.muzzleFlash = Math.max(this.muzzleFlash, this.muzzleFlashDuration * 0.6);
+          this.lastMuzzlePosition = origin;
+          this.lastFireDirection = dir;
+        }
+        break;
+      }
+      case EventKind.BulletImpact: {
+        const surface = ev.param1;
+        if (surface === 0) {
+          this.decals.spawn({ x: ev.posX ?? 0, y: ev.posY ?? 0, z: ev.posZ ?? 0 }, ev.text || 'impact');
+        }
+        if (isLocalActor && ev.targetId !== 0 && surface === 1) {
+          this.hitMarker = this.hitMarkerDuration;
+          this.hitHeadshot = (ev.param2 & 1) !== 0;
+        }
+        break;
+      }
+      case EventKind.CombatDamage: {
+        const headshot = (ev.param2 & 1) !== 0;
+        if (isLocalActor) {
+          this.hitMarker = this.hitMarkerDuration;
+          this.hitHeadshot = headshot;
+          this.emitSound('hit_marker', { volume: 0.9 });
+        }
+        if (isLocalTarget) {
+          this.damageFlash = this.damageFlashDuration;
+          this.emitSound('damage_taken', { volume: 0.8 });
+        }
+        break;
+      }
+      case EventKind.PlayerDied: {
+        const headshot = (ev.param2 & 1) !== 0;
+        if (isLocalTarget) {
+          this.hud = { ...this.hud, dead: true, health: 0, deaths: this.hud.deaths + 1 };
+          this.damageFlash = this.damageFlashDuration;
+        }
+        if (isLocalActor) {
+          this.hud = { ...this.hud, kills: this.hud.kills + 1 };
+          this.hitMarker = this.hitMarkerDuration;
+          this.hitHeadshot = headshot;
+          this.hitKilled = true;
+        }
+        break;
+      }
+      case EventKind.ReloadStarted: {
+        if (isLocalActor) {
+          this.hud = { ...this.hud, reloading: true };
+          this.emitSound('weapon_reload', { volume: 0.7 });
+        }
+        break;
+      }
+      case EventKind.ReloadFinished: {
+        if (isLocalActor) {
+          this.hud = {
+            ...this.hud,
+            reloading: false,
+            ammo: ev.param2,
+            reserve: Math.max(0, Math.round(ev.value)),
+          };
+        }
+        break;
+      }
+      case EventKind.WeaponSwitched: {
+        if (isLocalActor) {
+          this.recoilPitch = 0;
+          this.recoilYaw = 0;
+          this.hud = {
+            ...this.hud,
+            switching: false,
+            weaponNumericId: ev.param1,
+            ammo: ev.param2,
+            reserve: Math.max(0, Math.round(ev.value)),
+          };
+        }
+        break;
+      }
+      case EventKind.PlayerSpawned: {
+        if (isLocalActor) {
+          this.hud = {
+            ...this.hud,
+            dead: false,
+            health: 100,
+            armor: 0,
+            reloading: false,
+            switching: false,
+            ads: false,
+          };
+          this.damageFlash = 0;
+          this.hitMarker = 0;
+          this.hitKilled = false;
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  update(dt: number): void {
+    if (dt <= 0) return;
+    this.muzzleFlash = Math.max(0, this.muzzleFlash - dt);
+    this.hitMarker = Math.max(0, this.hitMarker - dt);
+    this.damageFlash = Math.max(0, this.damageFlash - dt);
+    if (this.hitMarker === 0) this.hitKilled = false;
+    const decay = Math.exp(-this.recoilRecovery * dt);
+    this.recoilPitch *= decay;
+    this.recoilYaw *= decay;
+    if (Math.abs(this.recoilPitch) < 1e-5) this.recoilPitch = 0;
+    if (Math.abs(this.recoilYaw) < 1e-5) this.recoilYaw = 0;
+    if (this.tracers.length > 0) {
+      for (const t of this.tracers) t.ttl -= dt;
+      this.tracers = this.tracers.filter((t) => t.ttl > 0);
+    }
+  }
+
+  getState(): CombatEffectsState {
+    return {
+      recoilPitch: this.recoilPitch,
+      recoilYaw: this.recoilYaw,
+      muzzleFlash: this.muzzleFlash,
+      hitMarker: this.hitMarker,
+      hitHeadshot: this.hitHeadshot,
+      hitKilled: this.hitKilled,
+      damageFlash: this.damageFlash,
+      tracers: this.tracers.map((t) => ({
+        ...t,
+        origin: { ...t.origin },
+        direction: { ...t.direction },
+      })),
+      decalCapacity: this.decals.capacity,
+      decalActive: this.decals.activeCount(),
+      decalSpawned: this.decals.spawned,
+      decalReuses: this.decals.reuses,
+      hud: { ...this.hud },
+    };
+  }
+
+  private addTracer(origin: Vec3, direction: Vec3, local: boolean): void {
+    const tracer: TracerState = {
+      id: this.nextTracerId++,
+      origin: { ...origin },
+      direction: { ...direction },
+      length: this.tracerLength,
+      ttl: this.tracerDuration,
+      maxTtl: this.tracerDuration,
+      local,
+    };
+    this.tracers.push(tracer);
+    if (this.tracers.length > this.maxTracers) {
+      this.tracers.splice(0, this.tracers.length - this.maxTracers);
+    }
+  }
+
+  private emitSound(slotId: string, options?: { position?: Vec3; volume?: number }): void {
+    if (!this.sound) return;
+    try {
+      this.sound(slotId, options);
+    } catch {
+      // Audio failures must never break combat presentation.
+    }
+  }
+}

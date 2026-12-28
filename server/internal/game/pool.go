@@ -200,6 +200,7 @@ type RoomPool struct {
 	now   func() time.Time
 
 	mapPath      string
+	weaponsPath  string
 	simSeed      int64
 	placeholders int
 	inputLimits  simroom.InputLimits
@@ -211,7 +212,7 @@ type RoomPool struct {
 	wg        sync.WaitGroup
 }
 
-func newRoomPool(cfg RoomPoolConfig, mapPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*RoomPool, error) {
+func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*RoomPool, error) {
 	normalized, err := cfg.normalize()
 	if err != nil {
 		return nil, err
@@ -232,6 +233,7 @@ func newRoomPool(cfg RoomPoolConfig, mapPath string, seed int64, placeholders in
 		rooms:        make(map[string]*Room),
 		now:          time.Now,
 		mapPath:      normalized.Template.MapPath,
+		weaponsPath:  weaponsPath,
 		simSeed:      seed,
 		placeholders: placeholders,
 		inputLimits:  inputLimits,
@@ -251,7 +253,7 @@ func newRoomPool(cfg RoomPoolConfig, mapPath string, seed int64, placeholders in
 func (p *RoomPool) createRoomLocked() (*Room, error) {
 	p.next++
 	name := fmt.Sprintf("%s-%d", p.cfg.IDPrefix, p.next)
-	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.simSeed+int64(p.next-1), p.placeholders, p.inputLimits, p.aoiConfig)
+	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.weaponsPath, p.simSeed+int64(p.next-1), p.placeholders, p.inputLimits, p.aoiConfig)
 	if err != nil {
 		return nil, fmt.Errorf("create room %s: %w", name, err)
 	}

@@ -11,6 +11,7 @@ import (
 	"runtime"
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
+	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 )
@@ -151,9 +152,12 @@ type Config struct {
 	MapPath string
 	// World overrides MapPath when non-nil (used by tests/custom maps).
 	World *mapcollision.World
+	// WeaponsPath optionally overrides shared/data/weapons.json.
+	WeaponsPath string
 
-	Move  MoveConfig
-	Input InputLimits
+	Move   MoveConfig
+	Input  InputLimits
+	Combat combat.Config
 
 	// Placeholders spawns deterministic non-session placeholder entities
 	// (used by the T12 256-entity render benchmark / wind tunnel). They are
@@ -191,6 +195,14 @@ func (c Config) normalize() (Config, error) {
 	if c.Input.Burst < 1 || c.Input.PerSecond <= 0 || c.Input.QueueCap < 1 {
 		return c, errors.New("room: invalid input limits")
 	}
+	if c.WeaponsPath != "" && c.Combat.WeaponsPath == "" && c.Combat.Registry == nil {
+		c.Combat.WeaponsPath = c.WeaponsPath
+	}
+	combatCfg, err := c.Combat.Normalize()
+	if err != nil {
+		return c, fmt.Errorf("room.Combat: %w", err)
+	}
+	c.Combat = combatCfg
 	if c.StateAckInterval == 0 {
 		c.StateAckInterval = 3
 	}

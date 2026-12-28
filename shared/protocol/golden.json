@@ -107,7 +107,13 @@
         "text": "",
         "param1": 47,
         "param2": 3,
-        "value": 12.5
+        "value": 12.5,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
       },
       "encodedHex": "04080510b960182a2007302f3803410000000000002940"
     },
@@ -122,9 +128,36 @@
         "text": "hello 世界",
         "param1": 0,
         "param2": 0,
-        "value": 0
+        "value": 0,
+        "posX": 0,
+        "posY": 0,
+        "posZ": 0,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
       },
       "encodedHex": "04080b10ba60182a2a0c68656c6c6f20e4b896e7958c"
+    },
+    {
+      "name": "event_bullet_impact",
+      "kind": "event",
+      "value": {
+        "kind": 15,
+        "tick": 12347,
+        "actorId": 42,
+        "targetId": 7,
+        "text": "player",
+        "param1": 1,
+        "param2": 1,
+        "value": 12.5,
+        "posX": 1.5,
+        "posY": 1.4,
+        "posZ": -100.25,
+        "dirX": 0,
+        "dirY": 0,
+        "dirZ": 0
+      },
+      "encodedHex": "04080f10bb60182a20072a06706c617965723001380141000000000000294049000000000000f83f51666666666666f63f5900000000001059c0"
     },
     {
       "name": "input_move_forward",
@@ -153,6 +186,20 @@
         "buttons": 260
       },
       "encodedHex": "05020000007800000040c10040c39c0401"
+    },
+    {
+      "name": "input_combat_actions",
+      "kind": "input",
+      "value": {
+        "seq": 3,
+        "clientTick": 180,
+        "moveX": 0,
+        "moveZ": 0,
+        "yaw": -0.05,
+        "pitch": 0.01,
+        "buttons": 2147
+      },
+      "encodedHex": "0503000000b40000000000f6fdd2806308"
     },
     {
       "name": "snapshot_keyframe",

@@ -18,7 +18,14 @@ import { MessageType } from './version';
 export const AuthorityFlags = {
   Grounded: 1 << 0,
   Sprinting: 1 << 1,
+  // Appended T13 combat flags (shared by AuthorityState and Snapshot entities).
+  Dead: 1 << 2,
+  ADS: 1 << 3,
+  Reloading: 1 << 4,
+  Switching: 1 << 5,
 } as const;
+
+export const EntityFlags = AuthorityFlags;
 
 export interface AuthorityState {
   tick: number;
