@@ -11,5 +11,6 @@ FROM alpine:3.22
 RUN apk add --no-cache ca-certificates
 COPY --from=build /out/service /usr/local/bin/service
 COPY shared/maps /app/shared/maps
+COPY shared/data /app/shared/data
 WORKDIR /app
 ENTRYPOINT ["/usr/local/bin/service"]

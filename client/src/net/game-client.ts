@@ -1,6 +1,7 @@
 import {
   Button,
   EventKind,
+  MAX_PITCH,
   MessageType,
   PROTOCOL_VERSION,
   decodeAuthorityState,
@@ -29,6 +30,7 @@ import type { CollisionWorld, Vec3 } from './collision';
 import { loadDefaultCollisionWorld } from './default-world';
 import { FIXED_DT, type MoveConfig, type PlayerMoveState } from './movement';
 import { MovementPredictor } from './predictor';
+import { EventFeed, type FeedEntry } from './event-feed';
 
 export type GameSessionStatus = 'idle' | 'connecting' | 'connected' | 'closed' | 'error';
 
@@ -52,6 +54,8 @@ export interface GameSessionDebug {
   lastCorrection: number;
   combat: CombatEffectsState;
   match: MatchState | null;
+  feed: FeedEntry[];
+  roomId: string;
 }
 
 export interface VirtualInput {
@@ -70,6 +74,7 @@ export interface GameSessionOptions {
   clientVersion?: string;
   attachKeyboard?: boolean;
   effects?: CombatEffects;
+  roomId?: string;
 }
 
 function sendableBytes(data: Uint8Array): ArrayBuffer {
@@ -93,10 +98,12 @@ export class GameSession {
   readonly world: CollisionWorld;
   readonly predictor: MovementPredictor;
   readonly combat: CombatEffects;
+  readonly feed = new EventFeed(8);
   readonly url: string;
 
   private readonly token: string;
   private readonly clientVersion: string;
+  private readonly roomId: string;
   private readonly attachKeyboardEnabled: boolean;
   private ws: WebSocket | null = null;
   private status: GameSessionStatus = 'idle';
@@ -115,6 +122,8 @@ export class GameSession {
   private prevButtons = 0;
   private combatInitialized = false;
   private input: VirtualInput = { moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0 };
+  private virtualInput: Partial<VirtualInput> = {};
+  private pointerLocked = false;
   private connectResolve: (() => void) | null = null;
   private connectReject: ((err: Error) => void) | null = null;
   private keyboardAttached = false;
@@ -130,6 +139,7 @@ export class GameSession {
     this.world = options.world ?? loadDefaultCollisionWorld();
     this.predictor = new MovementPredictor(this.world, { config: options.config });
     this.clientVersion = options.clientVersion ?? 'battlebit-client-t8';
+    this.roomId = options.roomId ?? '';
     this.attachKeyboardEnabled = options.attachKeyboard ?? true;
     this.combat =
       options.effects ??
@@ -161,6 +171,7 @@ export class GameSession {
     }
     this.status = 'connecting';
     this.error = null;
+    this.feed.reset();
     return new Promise<void>((resolve, reject) => {
       this.connectResolve = resolve;
       this.connectReject = reject;
@@ -184,6 +195,7 @@ export class GameSession {
                 clientVersion: this.clientVersion,
                 capabilities: 0,
                 nonce: 0,
+                roomId: this.roomId,
               }),
             ),
           );
@@ -247,7 +259,12 @@ export class GameSession {
   }
 
   setVirtualInput(partial: Partial<VirtualInput>): void {
+    this.virtualInput = { ...this.virtualInput, ...partial };
     this.input = { ...this.input, ...partial };
+  }
+
+  getFeed(): FeedEntry[] {
+    return this.feed.getEntries();
   }
 
   /** 订阅解码后的完整合并快照（keyframe 或 delta 合并结果）。 */
@@ -349,6 +366,8 @@ export class GameSession {
       lastCorrection: this.predictor.lastCorrection,
       combat: this.combat.getState(),
       match: this.matchState,
+      feed: this.feed.getEntries(),
+      roomId: this.roomId,
     };
   }
 
@@ -428,6 +447,7 @@ export class GameSession {
           }
         }
         this.combat.onServerEvent(ev);
+        this.feed.apply(ev, this.combat.getLocalPlayerId());
         break;
       }
       case MessageType.DestructionState: {
@@ -606,6 +626,11 @@ export class GameSession {
     if (k.has('Digit1')) buttons |= Button.WeaponSlot1;
     if (k.has('Digit2')) buttons |= Button.WeaponSlot2;
     buttons |= this.mouseButtons;
+    // Virtual input is additive so tests/automation can drive movement and
+    // firing without relying on real keyboard/mouse hardware events.
+    moveX = Math.max(-1, Math.min(1, moveX + (this.virtualInput.moveX ?? 0)));
+    moveZ = Math.max(-1, Math.min(1, moveZ + (this.virtualInput.moveZ ?? 0)));
+    buttons |= this.virtualInput.buttons ?? 0;
     this.input = { ...this.input, moveX, moveZ, buttons };
   }
 
@@ -615,6 +640,8 @@ export class GameSession {
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('mousedown', this.onMouseDown);
     window.addEventListener('mouseup', this.onMouseUp);
+    window.addEventListener('mousemove', this.onMouseMove);
+    document.addEventListener('pointerlockchange', this.onPointerLockChange);
     window.addEventListener('contextmenu', this.onContextMenu);
     window.addEventListener('blur', this.onBlur);
     this.keyboardAttached = true;
@@ -626,9 +653,12 @@ export class GameSession {
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('mousedown', this.onMouseDown);
     window.removeEventListener('mouseup', this.onMouseUp);
+    window.removeEventListener('mousemove', this.onMouseMove);
+    document.removeEventListener('pointerlockchange', this.onPointerLockChange);
     window.removeEventListener('contextmenu', this.onContextMenu);
     window.removeEventListener('blur', this.onBlur);
     this.keyboardAttached = false;
+    this.pointerLocked = false;
     this.keys.clear();
     this.mouseButtons = 0;
   }
@@ -649,8 +679,38 @@ export class GameSession {
     const target = event.target as HTMLElement | null;
     const tag = target?.tagName?.toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (target?.closest?.('.panel')) return;
     if (event.button === 0) this.mouseButtons |= Button.Fire;
     if (event.button === 2) this.mouseButtons |= Button.ADS;
+    if (
+      event.button === 0 &&
+      target instanceof HTMLCanvasElement &&
+      typeof target.requestPointerLock === 'function' &&
+      typeof document !== 'undefined' &&
+      document.pointerLockElement !== target
+    ) {
+      try {
+        target.requestPointerLock();
+      } catch {
+        // Pointer lock is optional (headless/embedded browsers may reject it).
+      }
+    }
+  };
+
+  private onMouseMove = (event: MouseEvent): void => {
+    if (!this.pointerLocked) return;
+    const sensitivity = 0.0022;
+    const yaw = this.input.yaw - event.movementX * sensitivity;
+    const pitch = Math.max(
+      -MAX_PITCH,
+      Math.min(MAX_PITCH, this.input.pitch - event.movementY * sensitivity),
+    );
+    this.input = { ...this.input, yaw, pitch };
+  };
+
+  private onPointerLockChange = (): void => {
+    if (typeof document === 'undefined') return;
+    this.pointerLocked = document.pointerLockElement instanceof HTMLCanvasElement;
   };
 
   private onMouseUp = (event: MouseEvent): void => {

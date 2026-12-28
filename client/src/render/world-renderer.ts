@@ -17,6 +17,11 @@ import { WorldStore } from '../state/world-store';
 import { EntitiesRenderer } from './entities-renderer';
 import { SnapshotInterpolator } from './interpolation';
 import {
+  WorldMarkersView,
+  computeWorldMarkers,
+  type WorldMarkersDebug,
+} from './world-markers';
+import {
   AutoQualityController,
   DynamicResolutionController,
   QUALITY_CONFIGS,
@@ -173,6 +178,7 @@ export interface WorldDebugApi {
     triangles: number;
     active: number;
   }>;
+  getMarkerDebug(): WorldMarkersDebug;
   /** 破坏表现调试/状态查询（T22）。 */
   getDestruction(): DestructionDebugSummary;
   getDestructionPart(partId: string): DestructionPartStatus | null;
@@ -365,6 +371,7 @@ export class WorldRenderer {
   // T12: 占位实体渲染、快照插值、画质/后处理/第一人称/基准
   private readonly entitiesRenderer!: EntitiesRenderer;
   private readonly interpolator!: SnapshotInterpolator;
+  private readonly markersView!: WorldMarkersView;
   private readonly weaponLayer!: WeaponLayer;
   private readonly destructionView!: DestructionView;
   private session: GameSession | null = null;
@@ -481,6 +488,8 @@ export class WorldRenderer {
       this.entitiesRenderer = new EntitiesRenderer();
       this.scene.add(this.entitiesRenderer.group);
       this.interpolator = new SnapshotInterpolator();
+      this.markersView = new WorldMarkersView();
+      this.scene.add(this.markersView.group);
       this.weaponLayer = new WeaponLayer({
         fov: this.camera.fov,
         aspect: width / height,
@@ -1019,6 +1028,7 @@ export class WorldRenderer {
         };
       },
       getModelLayerInfo: () => this.entitiesRenderer.getLayerInfo(),
+      getMarkerDebug: () => this.markersView.getDebug(),
       getDestruction: () => this.destructionView.getSummary(),
       getDestructionPart: (partId) => this.destructionView.getPartStatus(partId),
       getDestructionRubbleBoxes: () => this.destructionView.getRubbleBoxes(),
@@ -1072,6 +1082,25 @@ export class WorldRenderer {
     });
   }
 
+  private syncWorldMarkers(
+    sampled: ReturnType<SnapshotInterpolator['sampleTick']>,
+    localId: number | null,
+    _now: number,
+  ): void {
+    const match = this.session?.getMatchState() ?? null;
+    const localPose = this.session?.getLocalPose() ?? null;
+    const localEntity = localId !== null ? sampled.find((e) => e.id === localId) ?? null : null;
+    const origin = localPose?.pos ?? localEntity?.pos ?? null;
+    const markers = computeWorldMarkers({
+      entities: sampled,
+      localId,
+      localTeam: match?.team ?? 0,
+      match,
+      origin,
+    });
+    this.markersView.update(markers);
+  }
+
   private loop = (): void => {
     if (this.disposed) return;
     this.frameHandle = requestAnimationFrame(this.loop);
@@ -1108,6 +1137,7 @@ export class WorldRenderer {
       this.entitiesRenderer.update(entities, {
         elapsedSeconds: this.benchmarkElapsedMs / 1000,
       });
+      this.markersView.update([]);
       this.benchmarkElapsedMs += Math.max(rawFrameMs, 0);
     } else {
       const sampled = this.interpolator.sampleAt(now);
@@ -1116,6 +1146,7 @@ export class WorldRenderer {
         hideLocalId: this.firstPersonEnabled ? localId : null,
         elapsedSeconds: now / 1000,
       });
+      this.syncWorldMarkers(sampled, localId, now);
     }
     this.destructionView.update(dt);
     this.frameIndex += 1;
@@ -1246,6 +1277,7 @@ export class WorldRenderer {
     this.weaponLayer.dispose();
     this.entitiesRenderer.dispose();
     this.destructionView.dispose();
+    this.markersView.dispose();
     disposeBuiltWorld(this.built);
     this.renderer.dispose();
     this.renderer.domElement.remove();

@@ -1,0 +1,211 @@
+import * as THREE from 'three';
+import { AuthorityFlags, MatchStatus, type MatchState } from '../protocol';
+import { SnapshotInterpolator, type RenderEntity } from './interpolation';
+import { computeWorldMarkers, WorldMarkersView } from './world-markers';
+
+function entity(id: number, x: number, z: number, team: number, extra: Partial<RenderEntity> = {}): RenderEntity {
+  return {
+    id,
+    pos: { x, y: 0, z },
+    yaw: 0,
+    pitch: 0,
+    vel: { x: 0, y: 0, z: 0 },
+    team,
+    health: 100,
+    armor: 0,
+    anim: 0,
+    flags: 1,
+    ...extra,
+  };
+}
+
+function match(overrides: Partial<MatchState> = {}): MatchState {
+  return {
+    status: MatchStatus.Running,
+    blueTickets: 500,
+    redTickets: 500,
+    timeRemainingMs: 60000,
+    elapsedMs: 0,
+    durationMs: 60000,
+    winner: 0,
+    reason: '',
+    points: [
+      {
+        id: 'A',
+        name: 'Alpha',
+        owner: 1,
+        progress: 0.5,
+        progressTeam: 1,
+        spawnLocked: true,
+        posX: 0,
+        posY: 0,
+        posZ: 0,
+        radius: 18,
+      },
+    ],
+    spawns: [],
+    dead: false,
+    respawnRemainingMs: 0,
+    canRespawn: false,
+    team: 1,
+    tick: 10,
+    ...overrides,
+  };
+}
+
+describe('computeWorldMarkers', () => {
+  it('hides the local entity and exposes team/health/armor nameplates', () => {
+    const markers = computeWorldMarkers({
+      entities: [
+        entity(1, 0, 0, 1),
+        entity(2, 10, 4, 1, { health: 64, armor: 25 }),
+        entity(3, -8, 2, 2, { health: 30 }),
+        entity(4, 4, 4, 2, { health: 0, flags: AuthorityFlags.Dead }),
+      ],
+      localId: 1,
+      localTeam: 1,
+      origin: { x: 0, y: 0, z: 0 },
+    });
+    const nameplates = markers.filter((m) => m.kind === 'nameplate');
+    expect(nameplates.map((m) => m.id)).toEqual(['2', '3', '4']);
+    const mate = nameplates[0];
+    expect(mate.text).toContain('队友');
+    expect(mate.subtext).toContain('蓝队');
+    expect(mate.subtext).toContain('HP 64');
+    expect(mate.subtext).toContain('甲 25');
+    expect(mate.pos.y).toBeCloseTo(2.05);
+    expect(mate.distance).toBeCloseTo(Math.hypot(10, 4));
+    const enemy = nameplates[1];
+    expect(enemy.text).toContain('敌人');
+    expect(enemy.subtext).toContain('红队');
+    expect(nameplates[2].subtext).toContain('阵亡');
+  });
+
+  it('builds control-point markers with owner/progress/spawn lock/distance and squad placeholders', () => {
+    const markers = computeWorldMarkers({
+      entities: [],
+      match: match(),
+      origin: { x: 30, y: 0, z: 40 },
+      squadMarkers: [{ id: 'beacon', pos: { x: 5, y: 1, z: 5 }, text: '小队信标' }],
+    });
+    const cp = markers.find((m) => m.kind === 'controlPoint');
+    expect(cp).toMatchObject({ id: 'A', team: 1, progress: 0.5, spawnLocked: true });
+    expect(cp?.text).toContain('A');
+    expect(cp?.text).toContain('Alpha');
+    expect(cp?.subtext).toContain('蓝方');
+    expect(cp?.subtext).toContain('50%');
+    expect(cp?.subtext).toContain('重生锁定');
+    expect(cp?.pos.y).toBeCloseTo(3.6);
+    expect(cp?.distance).toBeCloseTo(50);
+    const squad = markers.find((m) => m.kind === 'squad');
+    expect(squad?.text).toBe('小队信标');
+    expect(squad?.key).toBe('squad:beacon');
+  });
+
+  it('follows T12 interpolated entity positions across snapshots', () => {
+    const interp = new SnapshotInterpolator({ tickRate: 60, interpolationDelayMs: 0 });
+    const snapshot = (tick: number, x: number) => ({
+      tick,
+      removed: [],
+      entities: [
+        { id: 1, pos: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, vel: { x: 0, y: 0, z: 0 }, health: 100, armor: 0, team: 1, anim: 0, flags: 1 },
+        { id: 2, pos: { x, y: 0, z: 0 }, yaw: 0, pitch: 0, vel: { x: 5, y: 0, z: 0 }, health: 100, armor: 0, team: 2, anim: 0, flags: 1 },
+      ],
+    });
+    interp.pushSnapshot(snapshot(100, 10), 1000);
+    interp.pushSnapshot(snapshot(106, 40), 1100);
+    const sampled = interp.sampleTick(103);
+    const marker = computeWorldMarkers({ entities: sampled, localId: 1, localTeam: 1 }).find((m) => m.kind === 'nameplate');
+    // 3 ticks into a 6-tick span: x = 10 + (40-10)*0.5 = 25
+    expect(marker?.pos.x).toBeCloseTo(25);
+    expect(marker?.id).toBe('2');
+  });
+});
+
+describe('WorldMarkersView', () => {
+  function fakeTexture(): THREE.Texture {
+    const tex = new THREE.Texture();
+    tex.needsUpdate = false;
+    return tex;
+  }
+
+  it('creates, updates positions and removes Sprites on AOI enter/leave', () => {
+    const textures: THREE.Texture[] = [];
+    const view = new WorldMarkersView({
+      textureFactory: () => {
+        const t = fakeTexture();
+        textures.push(t);
+        return t;
+      },
+    });
+    const markers = computeWorldMarkers({
+      entities: [entity(2, 10, 4, 2), entity(3, -8, 2, 1)],
+      localId: 1,
+      localTeam: 1,
+      match: match(),
+    });
+    view.update(markers);
+    let debug = view.getDebug();
+    expect(debug.active).toBe(3);
+    expect(debug.nameplates).toBe(2);
+    expect(debug.controlPoints).toBe(1);
+    expect(debug.created).toBe(3);
+    expect(view.group.children).toHaveLength(3);
+    const sprite = view.group.getObjectByName('marker:nameplate:2') as THREE.Sprite;
+    expect(sprite.position.x).toBeCloseTo(10);
+    expect(sprite.position.z).toBeCloseTo(4);
+
+    // Position updates with the interpolated entity; no React/store traffic.
+    view.update(
+      computeWorldMarkers({
+        entities: [entity(2, 15, 4, 2)],
+        localId: 1,
+        localTeam: 1,
+        match: match(),
+      }),
+    );
+    debug = view.getDebug();
+    expect(debug.active).toBe(2);
+    expect(debug.removed).toBe(1);
+    const moved = view.group.getObjectByName('marker:nameplate:2') as THREE.Sprite;
+    expect(moved.position.x).toBeCloseTo(15);
+    expect(view.group.getObjectByName('marker:nameplate:3')).toBeUndefined();
+    expect(view.group.children).toHaveLength(2);
+
+    // Team/health change triggers a texture refresh, not a new sprite.
+    view.update(
+      computeWorldMarkers({
+        entities: [entity(2, 15, 4, 2, { health: 42 })],
+        localId: 1,
+        localTeam: 1,
+        match: match(),
+      }),
+    );
+    debug = view.getDebug();
+    expect(debug.created).toBe(3);
+    expect(debug.textureUpdates).toBe(1);
+    expect(debug.active).toBe(2);
+
+    view.update([]);
+    expect(view.getDebug().active).toBe(0);
+    expect(view.group.children).toHaveLength(0);
+    view.dispose();
+  });
+
+  it('positions control-point marker sprites above the point and supports squad placeholder', () => {
+    const view = new WorldMarkersView({ textureFactory: fakeTexture });
+    const markers = computeWorldMarkers({
+      entities: [],
+      match: match(),
+      squadMarkers: [{ id: 'alpha', pos: { x: 1, y: 2, z: 3 }, text: 'A 小队' }],
+    });
+    view.update(markers);
+    const cp = view.group.getObjectByName('marker:cp:A') as THREE.Sprite;
+    expect(cp.position.x).toBeCloseTo(0);
+    expect(cp.position.y).toBeCloseTo(3.6);
+    const squad = view.group.getObjectByName('marker:squad:alpha') as THREE.Sprite;
+    expect(squad.position.y).toBeCloseTo(2);
+    expect(view.getDebug()).toMatchObject({ controlPoints: 1, squads: 1 });
+    view.dispose();
+  });
+});
