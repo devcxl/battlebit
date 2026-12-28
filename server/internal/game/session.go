@@ -320,6 +320,17 @@ func (s *Session) handleInbound(in inbound) bool {
 				Gadget: req.Gadget, Armor: req.Armor,
 			})
 		}
+	case protocol.MessageSquadRequest:
+		req, err := protocol.DecodeSquadRequest(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid squad request")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Squad rejections are audited by the room and returned as
+			// EventSquadRequestDenied; they never disconnect the session.
+			_ = room.requestSquad(s.playerID.Load(), req.Action, req.SquadID)
+		}
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.
 	default:

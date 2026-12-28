@@ -63,6 +63,10 @@ export enum EventKind {
   PartDamaged = 19,
   StructureCollapsed = 20,
   PlayerLoadoutChanged = 21,
+  SquadJoined = 22,
+  SquadLeft = 23,
+  SquadLeaderChanged = 24,
+  SquadRequestDenied = 25,
 }
 
 export interface Event {

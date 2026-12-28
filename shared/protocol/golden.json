@@ -719,6 +719,72 @@
         ]
       },
       "encodedHex": "0c08ad0410061a02e4012218f4010000400100000000000000000000d2000000960000002a480a10727562626c652f686f7573652d312f301207686f7573652d311900000000000018c02900000000000014c031000000000000184039000000000000f83f410000000000001440"
+    },
+    {
+      "name": "squad_state",
+      "kind": "squad_state",
+      "value": {
+        "tick": 1234,
+        "squadId": "blue-1",
+        "team": 1,
+        "leaderId": 7,
+        "members": [
+          {
+            "playerId": 7,
+            "team": 1,
+            "leader": true,
+            "alive": true,
+            "downed": false,
+            "health": 100,
+            "posX": 12.5,
+            "posY": 0.5,
+            "posZ": -33.25,
+            "yaw": 0.75,
+            "classId": "medic"
+          },
+          {
+            "playerId": 9,
+            "team": 1,
+            "leader": false,
+            "alive": false,
+            "downed": true,
+            "health": 0,
+            "posX": -4,
+            "posY": 1,
+            "posZ": 8,
+            "yaw": -1.5,
+            "classId": "assault"
+          }
+        ],
+        "squads": [
+          {
+            "id": "blue-1",
+            "team": 1,
+            "leaderId": 7,
+            "memberCount": 2,
+            "maxMembers": 8,
+            "full": false
+          },
+          {
+            "id": "blue-2",
+            "team": 1,
+            "leaderId": 11,
+            "memberCount": 8,
+            "maxMembers": 8,
+            "full": true
+          }
+        ]
+      },
+      "encodedHex": "0f08d2091206626c75652d31180120072a350807100118012001306439000000000000294041000000000000e03f490000000000a040c051000000000000e83f5a056d656469632a330809100128013900000000000010c041000000000000f03f49000000000000204051000000000000f8bf5a0761737361756c7432100a06626c75652d31100118072002280832120a06626c75652d321001180b200828083001"
+    },
+    {
+      "name": "squad_request",
+      "kind": "squad_request",
+      "value": {
+        "action": 2,
+        "squadId": "blue-1"
+      },
+      "encodedHex": "1008021206626c75652d31"
     }
   ]
 }
