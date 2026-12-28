@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
+	"github.com/devcxl/battlebit/server/internal/destruction"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
@@ -200,14 +201,16 @@ type RoomPool struct {
 	queue []*queueEntry
 	now   func() time.Time
 
-	mapPath      string
-	weaponsPath  string
-	rulesPath    string
-	rulesCfg     rules.Config
-	simSeed      int64
-	placeholders int
-	inputLimits  simroom.InputLimits
-	aoiConfig    aoi.Config
+	mapPath         string
+	weaponsPath     string
+	rulesPath       string
+	rulesCfg        rules.Config
+	destructionPath string
+	destructionCfg  destruction.Config
+	simSeed         int64
+	placeholders    int
+	inputLimits     simroom.InputLimits
+	aoiConfig       aoi.Config
 
 	closed    bool
 	stopCh    chan struct{}
@@ -215,7 +218,7 @@ type RoomPool struct {
 	wg        sync.WaitGroup
 }
 
-func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*RoomPool, error) {
+func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*RoomPool, error) {
 	normalized, err := cfg.normalize()
 	if err != nil {
 		return nil, err
@@ -232,18 +235,20 @@ func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rul
 		return nil, fmt.Errorf("map %q: baked collision package not found", normalized.Template.Map)
 	}
 	p := &RoomPool{
-		cfg:          normalized,
-		rooms:        make(map[string]*Room),
-		now:          time.Now,
-		mapPath:      normalized.Template.MapPath,
-		weaponsPath:  weaponsPath,
-		rulesPath:    rulesPath,
-		rulesCfg:     rulesCfg,
-		simSeed:      seed,
-		placeholders: placeholders,
-		inputLimits:  inputLimits,
-		aoiConfig:    aoiCfg,
-		stopCh:       make(chan struct{}),
+		cfg:             normalized,
+		rooms:           make(map[string]*Room),
+		now:             time.Now,
+		mapPath:         normalized.Template.MapPath,
+		weaponsPath:     weaponsPath,
+		rulesPath:       rulesPath,
+		rulesCfg:        rulesCfg,
+		destructionPath: destructionPath,
+		destructionCfg:  destructionCfg,
+		simSeed:         seed,
+		placeholders:    placeholders,
+		inputLimits:     inputLimits,
+		aoiConfig:       aoiCfg,
+		stopCh:          make(chan struct{}),
 	}
 	for i := 0; i < normalized.Template.InitialRooms; i++ {
 		if _, err := p.createRoomLocked(); err != nil {
@@ -258,7 +263,7 @@ func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rul
 func (p *RoomPool) createRoomLocked() (*Room, error) {
 	p.next++
 	name := fmt.Sprintf("%s-%d", p.cfg.IDPrefix, p.next)
-	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.weaponsPath, p.rulesPath, p.rulesCfg, p.simSeed+int64(p.next-1), p.placeholders, p.inputLimits, p.aoiConfig)
+	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.weaponsPath, p.rulesPath, p.rulesCfg, p.destructionPath, p.destructionCfg, p.simSeed+int64(p.next-1), p.placeholders, p.inputLimits, p.aoiConfig)
 	if err != nil {
 		return nil, fmt.Errorf("create room %s: %w", name, err)
 	}

@@ -14,6 +14,7 @@ export enum MessageType {
   Voice = 9,
   MatchState = 10,
   RespawnRequest = 11,
+  DestructionState = 12,
 }
 
 export enum ErrorCode {

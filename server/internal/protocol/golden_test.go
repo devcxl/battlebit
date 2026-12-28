@@ -196,6 +196,32 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		Tick:               1234,
 	}
 	respawnReq := RespawnRequest{SpawnID: "cp:A"}
+	eventPartDamaged := Event{
+		Kind: EventPartDamaged, Tick: 555, ActorID: 7,
+		Text: "house-1/wall-east", Param1: 3, Param2: 320, Value: 180,
+		PosX: 6, PosY: 2.5, PosZ: 0,
+	}
+	eventPartDestroyed := Event{
+		Kind: EventPartDestroyed, Tick: 556, ActorID: 7,
+		Text: "house-1/wall-east", Param1: 3, Param2: 0, Value: 320,
+		PosX: 6, PosY: 2.5, PosZ: 0,
+	}
+	eventCollapsed := Event{
+		Kind: EventStructureCollapsed, Tick: 557, ActorID: 7,
+		Text: "house-1", Param1: uint32(1), Param2: 2, Value: 0.6,
+	}
+	destructionState := DestructionState{
+		Tick:       557,
+		PartStates: []uint8{0, 1, 2, 3, 1, 0},
+		PartHP:     []uint32{500, 320, 0, 0, 210, 150},
+		Rubble: []RubbleBox{
+			{ID: "rubble/house-1/0", InstanceID: "house-1", MinX: -6, MinY: 0, MinZ: -5, MaxX: 6, MaxY: 1.5, MaxZ: 5},
+		},
+	}
+	destructionBytes, err := EncodeDestructionState(destructionState)
+	if err != nil {
+		t.Fatalf("encode destruction state: %v", err)
+	}
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
@@ -222,7 +248,36 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "voice_frame_squad", Kind: "voice_frame", Value: mustRaw(t, voiceSquad), EncodedHex: hex.EncodeToString(voiceSquadBytes)},
 		{Name: "match_state", Kind: "match_state", Value: mustRaw(t, matchState), EncodedHex: hex.EncodeToString(EncodeMatchState(matchState))},
 		{Name: "respawn_request", Kind: "respawn_request", Value: mustRaw(t, respawnReq), EncodedHex: hex.EncodeToString(EncodeRespawnRequest(respawnReq))},
+		{Name: "event_part_damaged", Kind: "event", Value: mustRaw(t, eventPartDamaged), EncodedHex: hex.EncodeToString(EncodeEvent(eventPartDamaged))},
+		{Name: "event_part_destroyed", Kind: "event", Value: mustRaw(t, eventPartDestroyed), EncodedHex: hex.EncodeToString(EncodeEvent(eventPartDestroyed))},
+		{Name: "event_structure_collapsed", Kind: "event", Value: mustRaw(t, eventCollapsed), EncodedHex: hex.EncodeToString(EncodeEvent(eventCollapsed))},
+		{Name: "destruction_state", Kind: "destruction_state", Value: mustRaw(t, goldenDestructionValueFrom(destructionState)), EncodedHex: hex.EncodeToString(destructionBytes)},
 	}
+}
+
+// goldenDestructionValue mirrors DestructionState with a numeric array for
+// partStates (Go marshals []uint8 as base64 otherwise).
+type goldenDestructionValue struct {
+	Tick       uint32      `json:"tick"`
+	PartStates []uint32    `json:"partStates"`
+	PartHP     []uint32    `json:"partHP"`
+	Rubble     []RubbleBox `json:"rubble"`
+}
+
+func goldenDestructionValueFrom(st DestructionState) goldenDestructionValue {
+	states := make([]uint32, len(st.PartStates))
+	for i, s := range st.PartStates {
+		states[i] = uint32(s)
+	}
+	return goldenDestructionValue{Tick: st.Tick, PartStates: states, PartHP: st.PartHP, Rubble: st.Rubble}
+}
+
+func (g goldenDestructionValue) toState() DestructionState {
+	states := make([]uint8, len(g.PartStates))
+	for i, s := range g.PartStates {
+		states[i] = uint8(s)
+	}
+	return DestructionState{Tick: g.Tick, PartStates: states, PartHP: g.PartHP, Rubble: g.Rubble}
 }
 
 // goldenVoiceValue mirrors VoiceFrame with a hex payload so the shared JSON
@@ -505,6 +560,29 @@ func TestGoldenVectors(t *testing.T) {
 				if got := EncodeRespawnRequest(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
+			case "destruction_state":
+				var gv goldenDestructionValue
+				mustUnmarshal(t, vec.Value, &gv)
+				v := gv.toState()
+				got, err := EncodeDestructionState(v)
+				if err != nil {
+					t.Fatalf("encode destruction state: %v", err)
+				}
+				if !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeDestructionState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertDestructionStateEqual(t, dec, v)
+				gotAgain, err := EncodeDestructionState(dec)
+				if err != nil {
+					t.Fatalf("re-encode destruction state: %v", err)
+				}
+				if !bytes.Equal(gotAgain, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", gotAgain, wantBytes)
+				}
 			default:
 				t.Fatalf("unknown golden kind %q", vec.Kind)
 			}
@@ -629,6 +707,32 @@ func assertSnapshotApprox(t *testing.T, got, want Snapshot) {
 		assertVecApprox(t, fmt.Sprintf("entity[%d].vel", i), g.Vel, w.Vel)
 		if !approx(g.Yaw, w.Yaw) || !approx(g.Pitch, w.Pitch) {
 			t.Fatalf("entity[%d] angles = (%f,%f), want (%f,%f)", i, g.Yaw, g.Pitch, w.Yaw, w.Pitch)
+		}
+	}
+}
+
+func assertDestructionStateEqual(t *testing.T, got, want DestructionState) {
+	t.Helper()
+	if got.Tick != want.Tick {
+		t.Fatalf("destruction tick = %d, want %d", got.Tick, want.Tick)
+	}
+	if len(got.PartStates) != len(want.PartStates) || len(got.PartHP) != len(want.PartHP) {
+		t.Fatalf("destruction parts = %d/%d, want %d/%d", len(got.PartStates), len(got.PartHP), len(want.PartStates), len(want.PartHP))
+	}
+	for i := range want.PartStates {
+		if got.PartStates[i] != want.PartStates[i] || got.PartHP[i] != want.PartHP[i] {
+			t.Fatalf("destruction part[%d] = (%d,%d), want (%d,%d)", i, got.PartStates[i], got.PartHP[i], want.PartStates[i], want.PartHP[i])
+		}
+	}
+	if len(got.Rubble) != len(want.Rubble) {
+		t.Fatalf("destruction rubble = %d, want %d", len(got.Rubble), len(want.Rubble))
+	}
+	for i := range want.Rubble {
+		g, w := got.Rubble[i], want.Rubble[i]
+		if g.ID != w.ID || g.InstanceID != w.InstanceID ||
+			!approx(g.MinX, w.MinX) || !approx(g.MinY, w.MinY) || !approx(g.MinZ, w.MinZ) ||
+			!approx(g.MaxX, w.MaxX) || !approx(g.MaxY, w.MaxY) || !approx(g.MaxZ, w.MaxZ) {
+			t.Fatalf("destruction rubble[%d] = %+v, want %+v", i, g, w)
 		}
 	}
 }

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
+	"github.com/devcxl/battlebit/server/internal/destruction"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
@@ -44,17 +45,19 @@ type botState struct {
 	seq      uint32
 }
 
-func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
+func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
 	sim, err := simroom.New(simroom.Config{
-		Name:         name,
-		Seed:         seed,
-		MapPath:      mapPath,
-		WeaponsPath:  weaponsPath,
-		RulesPath:    rulesPath,
-		Rules:        rulesCfg,
-		Placeholders: placeholders,
-		Input:        inputLimits,
-		AOI:          aoiCfg,
+		Name:            name,
+		Seed:            seed,
+		MapPath:         mapPath,
+		WeaponsPath:     weaponsPath,
+		RulesPath:       rulesPath,
+		Rules:           rulesCfg,
+		DestructionPath: destructionPath,
+		Destruction:     destructionCfg,
+		Placeholders:    placeholders,
+		Input:           inputLimits,
+		AOI:             aoiCfg,
 	})
 	if err != nil {
 		return nil, err

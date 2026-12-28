@@ -36,6 +36,9 @@ import {
   encodeRespawnRequest,
   type MatchState,
   type RespawnRequest,
+  decodeDestructionState,
+  encodeDestructionState,
+  type DestructionState,
 } from './index';
 
 interface GoldenVector {
@@ -257,6 +260,29 @@ describe('shared protocol golden vectors', () => {
           const dec = decodeRespawnRequest(wantBytes);
           expect(dec).toEqual(v);
           expect(bytesToHex(encodeRespawnRequest(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'destruction_state': {
+          const v = vec.value as DestructionState;
+          expect(bytesToHex(encodeDestructionState(v))).toBe(vec.encodedHex);
+          const dec = decodeDestructionState(wantBytes);
+          expect(dec.tick).toBe(v.tick);
+          expect(dec.partStates).toEqual(v.partStates);
+          expect(dec.partHP).toEqual(v.partHP);
+          expect(dec.rubble.length).toBe(v.rubble.length);
+          for (let i = 0; i < v.rubble.length; i += 1) {
+            const g = dec.rubble[i];
+            const w = v.rubble[i];
+            expect(g.id).toBe(w.id);
+            expect(g.instanceId).toBe(w.instanceId);
+            expectApprox(g.minX, w.minX, `rubble[${i}].minX`);
+            expectApprox(g.minY, w.minY, `rubble[${i}].minY`);
+            expectApprox(g.minZ, w.minZ, `rubble[${i}].minZ`);
+            expectApprox(g.maxX, w.maxX, `rubble[${i}].maxX`);
+            expectApprox(g.maxY, w.maxY, `rubble[${i}].maxY`);
+            expectApprox(g.maxZ, w.maxZ, `rubble[${i}].maxZ`);
+          }
+          expect(bytesToHex(encodeDestructionState(dec))).toBe(vec.encodedHex);
           break;
         }
         default:

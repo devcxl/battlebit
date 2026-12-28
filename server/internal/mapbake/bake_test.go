@@ -15,14 +15,14 @@ import (
 // `go run ./cmd/map-tool bake --source ../shared/maps/training-400m/source.json`
 // and update these expected hashes in the same commit.
 const (
-	expectedLegacySourceHash    = "746128ea75cfb9749716ce5406f91ce441affe8ae2d925220ddcc8826ca55d99"
-	expectedLegacyCollisionHash = "c72eb33cd665b6dbdf7475248e53460c63add1afdf166e128544023df268b356"
-	expectedLegacyRenderHash    = "2b61ad720901ac368f49a26b32c8bb2a65e823d9516c3e04ac95bf23faf7ff45"
+	expectedLegacySourceHash    = "c0946e444aca31cd3f0d052067c3d8b43692baba718a1e78de1ec835cff0815b"
+	expectedLegacyCollisionHash = "30c1edd3fcc7825556ae15b8e3a89d238e8525481b71e54d9c65c47f6317c988"
+	expectedLegacyRenderHash    = "3ddab808ee26478b0f7858c23f3b6edb0d17be1cbb361cfb52f1ee7318a68655"
 
 	// Hash gate constants for shared/maps/saltline-2km/source.json + prefabs-2km.json.
-	expectedSaltlineSourceHash    = "fc60fc908a6035980776039016c10ea7cc3e32c3857091393522015d93ae7291"
-	expectedSaltlineCollisionHash = "8ab51e764faaa37b3a2fb0ca85940aebb8dac93d4a3c35871ccd09a70eb3a24b"
-	expectedSaltlineRenderHash    = "539a2236cd394efd5e4896b1306dc01f2b29e36995171e8de3c6db3be0dc1b2d"
+	expectedSaltlineSourceHash    = "38b84f9631464955ee61884314ec5a2ef31067882933a68d0f8e03c6b89d0531"
+	expectedSaltlineCollisionHash = "53e6c107c2bb86bbc34cafd617b2cedd2e37d2cfa293d5940a5fa770b4052f81"
+	expectedSaltlineRenderHash    = "a75e374d23a9dfe0e53a58d12860c1cf3e53fe56e5ab4de3c83080d9f79c12be"
 )
 
 func sharedMapsDir() string {
@@ -585,5 +585,57 @@ func TestLoadRejectsUnknownPrefabAndBadFormat(t *testing.T) {
 	srcPath = writeTempMap(t, source, testPrefabLibrary(), nil)
 	if _, err := LoadSourceFile(srcPath); err == nil {
 		t.Fatal("expected error for non-divisible terrain size/resolution")
+	}
+}
+
+func TestBakedDestructionMetadata(t *testing.T) {
+	_, legacy := bakeLegacy(t)
+	var cratePart, pillarPart *StaticBox
+	for i := range legacy.Collision.StaticBoxes {
+		b := &legacy.Collision.StaticBoxes[i]
+		switch b.ID {
+		case "crate-1/body":
+			cratePart = b
+		case "pillar-a-1/body":
+			pillarPart = b
+		}
+	}
+	if cratePart == nil || pillarPart == nil {
+		t.Fatal("missing crate/pillar static boxes")
+	}
+	if cratePart.PartType != "crate" || cratePart.Weight != 1 || cratePart.DamageMultiplier != 1 ||
+		cratePart.DebrisShape != "box" || cratePart.DebrisCount != 8 || cratePart.Critical {
+		t.Fatalf("crate destruction metadata = %+v", cratePart)
+	}
+	if pillarPart.PartType != "column" || pillarPart.Weight != 3 {
+		t.Fatalf("pillar destruction metadata = %+v", pillarPart)
+	}
+	var cratePrefab *PrefabDef
+	for i := range legacy.Render.Prefabs {
+		if legacy.Render.Prefabs[i].ID == "crate-3x1.5x3" {
+			cratePrefab = &legacy.Render.Prefabs[i]
+			break
+		}
+	}
+	if cratePrefab == nil || len(cratePrefab.Parts) == 0 {
+		t.Fatal("missing crate prefab in render package")
+	}
+	part := cratePrefab.Parts[0]
+	if part.Type != "crate" || part.Weight != 1 || part.DebrisShape != "box" || len(part.Debris) != 8 {
+		t.Fatalf("render crate part = %+v", part)
+	}
+
+	_, salt := bakeSaltline(t)
+	critical := 0
+	for _, b := range salt.Collision.StaticBoxes {
+		if b.Critical {
+			critical++
+			if !b.Destructible || b.HP <= 0 {
+				t.Fatalf("critical part %s must be destructible with hp", b.ID)
+			}
+		}
+	}
+	if critical == 0 {
+		t.Fatal("saltline should mark load-bearing critical parts")
 	}
 }

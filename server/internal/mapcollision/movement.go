@@ -22,6 +22,8 @@ type MoveResult struct {
 // A maxStep of 0 disables step-up. Typical player values are DefaultRadius,
 // DefaultHeight, DefaultMaxStep (0.4m).
 func (w *World) MoveBox(pos mapbake.Vec3, halfWidth, height float64, delta mapbake.Vec3, maxStep float64) MoveResult {
+	w.mu.RLock()
+	defer w.mu.RUnlock()
 	res := MoveResult{Position: pos}
 	if halfWidth <= 0 || height <= 0 {
 		return res

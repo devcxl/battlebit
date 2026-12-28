@@ -49,7 +49,7 @@
 
 - 开火时生成 `combat.Projectile`：起点为脚底 + `EyeHeight`（默认 1.4m），方向由 `yaw/pitch`（`yaw=0` 朝 `-Z`，正 `pitch` 向上）叠加确定性散布；初速取 `muzzleVelocity`，生命周期/射程取 `lifetime`/`maxRange`。
 - 每个 tick 按 `ProjectileSubstep`（默认 0.01s）积分：`vy -= 9.81 * gravity * h`，然后对子步线段做碰撞检测。`gravity=0` 为直线；>0 产生可配置下坠（狙击/DMR 后续启用）。
-- **世界碰撞**：调用 `mapcollision.World.Raycast`（高度场 + 静态盒体空间哈希），命中立即结束并广播 `BulletImpact`（surface：0 世界/1 玩家/2 过期，`text` 记录 terrain/box/player）。
+- **世界碰撞**：调用 `mapcollision.World.Raycast`（高度场 + 静态盒体空间哈希），命中立即结束并广播 `BulletImpact`（surface：0 世界/1 玩家/2 过期，`text` 记录 terrain/box/player）。命中 `box` 时会调用 T21 破坏系统：按武器 `RawDamage`（含距离衰减、不含爆头）与 `shared/data/destruction.json` 材质/部件倍率扣减部件 HP，产生 `PartDamaged`/`PartDestroyed`/`StructureCollapsed` 可靠事件；部件被毁/坍塌会动态移除碰撞盒体并加入废墟盒体（见 `docs/dev/destruction.md`）。
 - **玩家碰撞**：开火瞬间为所有敌方存活玩家捕获目标位姿（经延迟补偿回溯），生成时固定，保证飞行期间判定公平且确定；子弹沿子步线段检测玩家 AABB（半径来自 `MoveConfig.Radius`、高来自 `MoveConfig.Height`），AABB 顶部 `HeadHeight`（默认 0.25m）区域判定为头部，其余为身体。同队/已死亡目标跳过。
 - **终止**：命中玩家、命中世界、生命周期耗尽或达到 `maxRange` 后移除；每个 tick 继续广播 `ShotFired`（起始位置/方向/剩余弹药）、`CombatDamage`、`BulletImpact`，击杀时广播 `PlayerDied`。
 

@@ -12,6 +12,7 @@ import (
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/combat"
+	"github.com/devcxl/battlebit/server/internal/destruction"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/rules"
@@ -158,11 +159,15 @@ type Config struct {
 	// RulesPath optionally loads shared/data/rules.json for Conquest rules.
 	// Rules fields act as non-zero overrides on top of the file/defaults.
 	RulesPath string
+	// DestructionPath optionally overrides shared/data/destruction.json.
+	// Destruction fields act as non-zero overrides on top of the file/defaults.
+	DestructionPath string
 
-	Move   MoveConfig
-	Input  InputLimits
-	Combat combat.Config
-	Rules  rules.Config
+	Move        MoveConfig
+	Input       InputLimits
+	Combat      combat.Config
+	Rules       rules.Config
+	Destruction destruction.Config
 	// MatchStateInterval is the tick cadence for personalized MatchState
 	// frames (default 6 = 10Hz at 60Hz); state changes also force a send.
 	MatchStateInterval uint32
@@ -225,6 +230,26 @@ func (c Config) normalize() (Config, error) {
 		return c, fmt.Errorf("room.Rules: %w", err)
 	}
 	c.Rules = normalizedRules
+	destCfg := destruction.DefaultConfig()
+	if c.DestructionPath != "" {
+		loaded, err := destruction.LoadConfigFile(c.DestructionPath)
+		if err != nil {
+			return c, err
+		}
+		destCfg = loaded
+	} else if path := destruction.FindConfigPath(); path != "" {
+		loaded, err := destruction.LoadConfigFile(path)
+		if err != nil {
+			return c, fmt.Errorf("room destruction config: %w", err)
+		}
+		destCfg = loaded
+	}
+	destCfg = destCfg.Overlay(c.Destruction)
+	normalizedDest, err := destCfg.Normalize()
+	if err != nil {
+		return c, fmt.Errorf("room.Destruction: %w", err)
+	}
+	c.Destruction = normalizedDest
 	if c.MatchStateInterval == 0 {
 		c.MatchStateInterval = 6
 	}

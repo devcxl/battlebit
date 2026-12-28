@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "mapId": "training-400m",
-  "sourceHash": "746128ea75cfb9749716ce5406f91ce441affe8ae2d925220ddcc8826ca55d99",
-  "contentHash": "2b61ad720901ac368f49a26b32c8bb2a65e823d9516c3e04ac95bf23faf7ff45",
+  "sourceHash": "c0946e444aca31cd3f0d052067c3d8b43692baba718a1e78de1ec835cff0815b",
+  "contentHash": "3ddab808ee26478b0f7858c23f3b6edb0d17be1cbb361cfb52f1ee7318a68655",
   "terrain": {
     "size": 400,
     "resolution": 2,
@@ -41417,7 +41417,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "building",
+          "weight": 10
         }
       ]
     },
@@ -41441,7 +41443,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "cover",
+          "weight": 2
         }
       ]
     },
@@ -41567,7 +41571,10 @@
                 2
               ]
             }
-          ]
+          ],
+          "type": "cover",
+          "weight": 2,
+          "debrisShape": "box"
         }
       ]
     },
@@ -41693,7 +41700,10 @@
                 1.5
               ]
             }
-          ]
+          ],
+          "type": "crate",
+          "weight": 1,
+          "debrisShape": "box"
         }
       ]
     },
@@ -41717,7 +41727,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "column",
+          "weight": 3
         }
       ]
     },
@@ -41741,7 +41753,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "platform",
+          "weight": 4
         }
       ]
     },
@@ -41765,7 +41779,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "stairs",
+          "weight": 1
         }
       ]
     },
@@ -41789,7 +41805,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "wall",
+          "weight": 4
         }
       ]
     },
@@ -41813,7 +41831,9 @@
             ]
           },
           "collidable": true,
-          "destructible": false
+          "destructible": false,
+          "type": "wall",
+          "weight": 4
         }
       ]
     }
