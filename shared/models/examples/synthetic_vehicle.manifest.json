@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "battlebit.model-manifest/v1",
+  "source": {
+    "kind": "synthetic_fixture",
+    "gameVersion": "synthetic-1.0"
+  },
+  "model": {
+    "name": "synthetic_vehicle",
+    "type": "vehicle",
+    "file": "synthetic_vehicle.json",
+    "sha256": "c468a867378b5474603470d38b04afd7bbe195ab2947be3676048f670af54b33",
+    "schemaVersion": "battlebit.model/v1",
+    "vertices": 8,
+    "triangles": 6,
+    "lodCount": 2
+  },
+  "changes": [
+    {
+      "rule": "synthetic_fixture",
+      "summary": "synthetic vehicle fixture authored for T35 model pipeline tests"
+    }
+  ],
+  "compliance": {
+    "rawGameAssetsIncluded": false,
+    "riskNotice": "Transforms reduce similarity but do not guarantee non-infringement; raw game assets are never committed or distributed. Legal review is required before public release or commercialization."
+  }
+}

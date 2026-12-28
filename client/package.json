@@ -5,7 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "bake:models": "node --experimental-strip-types scripts/bake-models.ts",
+    "bake:models:check": "node --experimental-strip-types scripts/bake-models.ts --check",
+    "build": "npm run bake:models && tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest",

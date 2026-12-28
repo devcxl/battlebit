@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import syntheticWeaponRaw from '../../../shared/models/examples/synthetic_weapon.json';
+import type { BakedBundle, ModelDocument } from '../models/types';
+import { createModelCatalog } from '../models/catalog';
+import { validateModelDocument } from '../models/validate';
+import { bakeModel } from '../models/vat-baker';
 import {
   FIRST_PERSON_EYE_HEIGHT,
   FIRST_PERSON_PITCH_LIMIT,
@@ -99,8 +104,88 @@ describe('first-person weapon layer isolation', () => {
       layer.setAspect(4 / 3);
       expect(layer.camera.fov).toBe(70);
       expect(layer.camera.aspect).toBeCloseTo(4 / 3);
+      // Weapon stays within the dedicated layer's near/far range while aiming.
+      layer.setAiming(true);
+      expect(-layer.mesh.position.z).toBeGreaterThan(layer.camera.near);
+      expect(-layer.mesh.position.z).toBeLessThan(layer.camera.far);
     } finally {
       layer.dispose();
+    }
+  });
+
+  it('loads the first-person weapon model from baked JSON model data', () => {
+    const layer = new WeaponLayer({ fov: 60 });
+    try {
+      expect(layer.usingFallback).toBe(false);
+      expect(layer.modelName).toBe('synthetic_weapon');
+      expect(layer.geometry.getAttribute('position').count).toBe(8);
+      expect(layer.geometry.getIndex()?.count).toBe(18);
+      expect(layer.mesh.material).toBe(layer.material);
+      expect(layer.material.color.r).toBeCloseTo(0.2, 5);
+      expect(layer.material.color.g).toBeCloseTo(0.22, 5);
+      expect(layer.material.color.b).toBeCloseTo(0.25, 5);
+      expect(layer.getModelInfo()).toEqual({
+        name: 'synthetic_weapon',
+        fallback: false,
+        vertexCount: 8,
+        triangleCount: 6,
+      });
+    } finally {
+      layer.dispose();
+    }
+  });
+
+  it('renders a replaced weapon fixture model and falls back when missing', () => {
+    const replacement = JSON.parse(JSON.stringify(syntheticWeaponRaw)) as ModelDocument;
+    replacement.meshes[0].positions = replacement.meshes[0].positions.map((p) => [
+      p[0] + 0.5,
+      p[1],
+      p[2],
+    ]);
+    replacement.materials[0].baseColorFactor = [0.7, 0.3, 0.1, 1];
+    const baked = bakeModel(validateModelDocument(replacement), {
+      source: {
+        registryKey: 'weapon',
+        manifest: 'examples/replaced_weapon.manifest.json',
+        model: 'examples/replaced_weapon.json',
+        modelSha256: 'b'.repeat(64),
+      },
+    });
+    const bundle: BakedBundle = {
+      schemaVersion: 'battlebit.model-baked-bundle/v1',
+      generator: 'test',
+      models: { weapon: baked },
+    };
+    const dataDriven = new WeaponLayer({ catalog: createModelCatalog(bundle) });
+    try {
+      expect(dataDriven.usingFallback).toBe(false);
+      expect(dataDriven.geometry.getAttribute('position').getX(0)).toBeCloseTo(-0.06 + 0.5, 5);
+      expect(dataDriven.material.color.r).toBeCloseTo(0.7, 5);
+    } finally {
+      dataDriven.dispose();
+    }
+
+    const fallback = new WeaponLayer({
+      catalog: createModelCatalog({ schemaVersion: 'bad', models: {} }),
+    });
+    const worldScene = new THREE.Scene();
+    try {
+      expect(fallback.usingFallback).toBe(true);
+      expect(fallback.geometry.getAttribute('position').count).toBeGreaterThan(0);
+      expect(fallback.material.depthTest).toBe(true);
+      expect(fallback.modelErrors.some((message) => message.includes('weapon'))).toBe(true);
+      expect(isWeaponLayerIsolated(fallback, worldScene)).toBe(true);
+      const calls: string[] = [];
+      const fakeRenderer = {
+        autoClear: true,
+        clearDepth: () => calls.push('clearDepth'),
+        render: () => calls.push('render'),
+      };
+      const result = fallback.render(fakeRenderer as unknown as THREE.WebGLRenderer, 60);
+      expect(calls).toEqual(['clearDepth', 'render']);
+      expect(result.clearDepth).toBe(true);
+    } finally {
+      fallback.dispose();
     }
   });
 });
