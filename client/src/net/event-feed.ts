@@ -1,0 +1,177 @@
+import { EventKind, type Event } from '../protocol';
+
+export type FeedKind = 'kill' | 'capture' | 'match' | 'spawn' | 'denied' | 'system';
+
+export interface FeedEntry {
+  id: number;
+  kind: FeedKind;
+  text: string;
+  tick: number;
+  actorId: number;
+  targetId: number;
+  weaponNumericId: number;
+  headshot: boolean;
+  team: number;
+  important: boolean;
+}
+
+export interface FeedInput {
+  kind: FeedKind;
+  text: string;
+  tick: number;
+  actorId?: number;
+  targetId?: number;
+  weaponNumericId?: number;
+  headshot?: boolean;
+  team?: number;
+  important?: boolean;
+}
+
+function teamLabel(team: number): string {
+  if (team === 1) return '蓝队';
+  if (team === 2) return '红队';
+  return '中立';
+}
+
+function playerLabel(id: number): string {
+  return id > 0 ? `玩家#${id}` : '未知玩家';
+}
+
+function reasonLabel(reason: string): string {
+  switch (reason) {
+    case 'tickets_depleted':
+      return '票数耗尽';
+    case 'time_limit':
+      return '时间到';
+    case 'time_limit_tie':
+      return '时间到平局';
+    case 'overtime_tickets':
+      return '加时决胜';
+    case 'cooldown':
+      return '重生冷却中';
+    case 'spawn_locked':
+      return '重生点被锁定';
+    case 'invalid_spawn':
+      return '无效重生点';
+    case 'not_dead':
+      return '未阵亡';
+    case 'match_finished':
+      return '对局已结束';
+    default:
+      return reason || '未知原因';
+  }
+}
+
+export function eventToFeedEntry(event: Event, localPlayerId: number): Omit<FeedEntry, 'id'> | null {
+  switch (event.kind) {
+    case EventKind.PlayerDied: {
+      const headshot = (event.param2 & 1) !== 0;
+      const killer = event.actorId === localPlayerId ? '你' : playerLabel(event.actorId);
+      const victim = event.targetId === localPlayerId ? '你' : playerLabel(event.targetId);
+      return {
+        kind: 'kill',
+        text: `${killer} 击杀了 ${victim}${headshot ? '（爆头）' : ''}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: event.targetId,
+        weaponNumericId: event.param1,
+        headshot,
+        team: 0,
+        important: event.actorId === localPlayerId || event.targetId === localPlayerId,
+      };
+    }
+    case EventKind.CaptureProgress: {
+      const team = event.param1 || event.actorId;
+      return {
+        kind: 'capture',
+        text: `${teamLabel(team)}占领了据点 ${event.text}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
+        weaponNumericId: 0,
+        headshot: false,
+        team,
+        important: true,
+      };
+    }
+    case EventKind.MatchEnded: {
+      const winner = event.actorId;
+      const result = winner === 0 ? '平局' : `${teamLabel(winner)}获胜`;
+      return {
+        kind: 'match',
+        text: `对局结束：${result} · ${reasonLabel(event.text)}（蓝 ${event.param1} / 红 ${event.param2}）`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
+        weaponNumericId: 0,
+        headshot: false,
+        team: winner,
+        important: true,
+      };
+    }
+    case EventKind.RespawnDenied: {
+      return {
+        kind: 'denied',
+        text: `重生被拒绝：${reasonLabel(event.text)}`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: true,
+      };
+    }
+    case EventKind.PlayerSpawned: {
+      if (event.actorId !== localPlayerId) return null;
+      return {
+        kind: 'spawn',
+        text: `已在 ${event.text || 'base'} 重生`,
+        tick: event.tick,
+        actorId: event.actorId,
+        targetId: 0,
+        weaponNumericId: 0,
+        headshot: false,
+        team: 0,
+        important: false,
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+/** Bounded ring of recent server events for the HUD kill feed/announcements. */
+export class EventFeed {
+  readonly max: number;
+  private entries: FeedEntry[] = [];
+  private nextId = 1;
+
+  constructor(max = 8) {
+    this.max = Math.max(1, Math.floor(max));
+  }
+
+  apply(event: Event, localPlayerId = 0): FeedEntry | null {
+    const mapped = eventToFeedEntry(event, localPlayerId);
+    if (!mapped) return null;
+    return this.push(mapped);
+  }
+
+  push(input: Omit<FeedEntry, 'id'>): FeedEntry {
+    const entry: FeedEntry = { ...input, id: this.nextId++ };
+    this.entries.push(entry);
+    if (this.entries.length > this.max) {
+      this.entries = this.entries.slice(this.entries.length - this.max);
+    }
+    return entry;
+  }
+
+  getEntries(): FeedEntry[] {
+    return this.entries.map((e) => ({ ...e }));
+  }
+
+  reset(): void {
+    this.entries = [];
+    this.nextId = 1;
+  }
+}

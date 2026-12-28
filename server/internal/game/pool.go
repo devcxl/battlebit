@@ -152,6 +152,17 @@ func (c RoomPoolConfig) normalize() (RoomPoolConfig, error) {
 	if c.Template.Bots > 1024 {
 		return c, errors.New("room bots must not exceed 1024")
 	}
+	// Legacy 400m map is only allowed as a <=32-player isolated debug room.
+	// Official 128v128 (256-player) pool must use the 2km saltline map.
+	if c.Template.Mode == conquest256Mode && c.Template.Map != officialConquestMap {
+		return c, fmt.Errorf("mode %q requires map %q, got %q", conquest256Mode, officialConquestMap, c.Template.Map)
+	}
+	if c.Template.Map == legacyDebugMap && c.Template.MaxPlayers > legacyDebugMaxPlayers {
+		return c, fmt.Errorf("debug map %q supports at most %d players, got %d", legacyDebugMap, legacyDebugMaxPlayers, c.Template.MaxPlayers)
+	}
+	if c.Template.MaxPlayers > legacyDebugMaxPlayers && c.Template.Map != officialConquestMap {
+		return c, fmt.Errorf("rooms above %d players must use official map %q, got %q", legacyDebugMaxPlayers, officialConquestMap, c.Template.Map)
+	}
 	if c.Template.FullPolicy != FullPolicyQueue && c.Template.FullPolicy != FullPolicyNewRoom {
 		return c, fmt.Errorf("unknown full policy %q", c.Template.FullPolicy)
 	}

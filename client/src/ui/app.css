@@ -27,6 +27,8 @@ body,
   position: relative;
   margin: 48px;
   max-width: 420px;
+  max-height: calc(100% - 96px);
+  overflow-y: auto;
   padding: 24px;
   border-radius: 12px;
   background: rgba(15, 20, 26, 0.82);
@@ -455,4 +457,330 @@ body,
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+/* T15 tactical HUD overlay (DOM layer; world markers live in Three.js). */
+.battle-hud {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 20;
+  font-size: 13px;
+  color: #e8eef5;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+.battle-hud .hud-top {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: min(760px, 90vw);
+}
+
+.battle-hud .hud-objectives {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(15, 20, 26, 0.72);
+  border: 1px solid #2a3644;
+  pointer-events: none;
+}
+
+.battle-hud .hud-objectives h3 {
+  margin: 0 4px 0 0;
+  font-size: 12px;
+  color: #8ea0b3;
+}
+
+.battle-hud .hud-objectives ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: 10px;
+}
+
+.battle-hud .hud-objectives li {
+  min-width: 108px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.battle-hud .hud-point-head {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 11px;
+}
+
+.battle-hud .hud-lock {
+  color: #ff8d8d;
+}
+
+.battle-hud .hud-progress {
+  height: 5px;
+  border-radius: 3px;
+  background: #1c2632;
+  overflow: hidden;
+}
+
+.battle-hud .hud-progress span {
+  display: block;
+  height: 100%;
+  background: #5c9ded;
+}
+
+.battle-hud .hud-point-pct {
+  font-size: 10px;
+  color: #8ea0b3;
+}
+
+.battle-hud .hud-match-panel {
+  pointer-events: none;
+  background: rgba(15, 20, 26, 0.72);
+  border: 1px solid #2a3644;
+  border-radius: 10px;
+  padding: 8px 12px;
+  max-width: 620px;
+}
+
+.battle-hud .hud-match-panel .match-hud {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.battle-hud .hud-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.battle-hud .hud-crosshair {
+  position: relative;
+  width: 0;
+  height: 0;
+  --gap: 10px;
+  --len: 9px;
+  --crosshair-color: #d1e7ff;
+}
+
+.battle-hud .hud-crosshair .ch-line {
+  position: absolute;
+  background: var(--crosshair-color);
+}
+
+.battle-hud .hud-crosshair .ch-top,
+.battle-hud .hud-crosshair .ch-bottom {
+  width: 2px;
+  height: var(--len);
+  left: -1px;
+}
+
+.battle-hud .hud-crosshair .ch-top {
+  bottom: var(--gap);
+}
+
+.battle-hud .hud-crosshair .ch-bottom {
+  top: var(--gap);
+}
+
+.battle-hud .hud-crosshair .ch-left,
+.battle-hud .hud-crosshair .ch-right {
+  height: 2px;
+  width: var(--len);
+  top: -1px;
+}
+
+.battle-hud .hud-crosshair .ch-left {
+  right: var(--gap);
+}
+
+.battle-hud .hud-crosshair .ch-right {
+  left: var(--gap);
+}
+
+.battle-hud .hud-crosshair .ch-dot {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  left: -1px;
+  top: -1px;
+  background: var(--crosshair-color);
+}
+
+.battle-hud .hud-crosshair .ch-hit {
+  position: absolute;
+  left: 14px;
+  top: -22px;
+  font-size: 12px;
+  color: #ffb347;
+  white-space: nowrap;
+}
+
+.battle-hud .hud-crosshair.kill .ch-hit {
+  color: #ff4d4d;
+}
+
+.battle-hud .hud-crosshair.hit .ch-line {
+  background: var(--crosshair-color);
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.7);
+}
+
+.battle-hud .hud-crosshair .ch-damage-ring {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  left: -60px;
+  top: -60px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 77, 77, 0.65);
+}
+
+.battle-hud .hud-announcement {
+  position: absolute;
+  top: 24%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: rgba(15, 20, 26, 0.82);
+  border: 1px solid #5c9ded;
+  font-size: 14px;
+}
+
+.battle-hud .respawn-panel .btn,
+.battle-hud .match-hud button {
+  pointer-events: auto;
+}
+
+.battle-hud .hud-bottom {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(15, 20, 26, 0.78);
+  border: 1px solid #2a3644;
+  pointer-events: none;
+}
+
+.battle-hud .hud-vitals {
+  min-width: 180px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.battle-hud .hud-bar-row {
+  display: grid;
+  grid-template-columns: 30px 1fr 28px;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.battle-hud .hud-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: #1c2632;
+  overflow: hidden;
+}
+
+.battle-hud .hud-bar span {
+  display: block;
+  height: 100%;
+}
+
+.battle-hud .hud-bar.health span {
+  background: linear-gradient(90deg, #43c36a, #8de0a8);
+}
+
+.battle-hud .hud-bar.armor span {
+  background: linear-gradient(90deg, #3b82f6, #93c5fd);
+}
+
+.battle-hud .hud-weapon {
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  padding: 0 10px;
+  border-left: 1px solid #2a3644;
+  border-right: 1px solid #2a3644;
+}
+
+.battle-hud .hud-weapon-name {
+  font-size: 12px;
+  color: #b9c6d4;
+}
+
+.battle-hud .hud-ammo {
+  font-size: 18px;
+}
+
+.battle-hud .hud-flags {
+  display: flex;
+  gap: 6px;
+  font-size: 11px;
+  color: #ffd479;
+}
+
+.battle-hud .hud-score {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 3px;
+  font-size: 12px;
+  min-width: 110px;
+}
+
+.battle-hud .hud-feed {
+  position: absolute;
+  right: 24px;
+  bottom: 120px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 320px;
+  font-size: 12px;
+}
+
+.battle-hud .hud-feed li {
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(15, 20, 26, 0.72);
+  border-left: 3px solid #526378;
+}
+
+.battle-hud .hud-feed li.important {
+  border-left-color: #ffb347;
+}
+
+.battle-hud .hud-debug-meta {
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  transform: translateX(-50%);
+  font-size: 10px;
+  color: #8ea0b3;
+  opacity: 0.7;
 }

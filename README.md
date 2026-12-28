@@ -41,6 +41,13 @@ go build ./...
 - 协议 append-only：新增 `MatchState`（类型 10，个性化对局/据点/出生点/重生倒计时，默认 10Hz + 状态变化强制）与 `RespawnRequest`（类型 11），事件追加 `MatchEnded=17`/`RespawnDenied=18`；Go/TS 编解码与 `shared/protocol/golden.json` 同步，详见 `docs/dev/protocol.md`。
 - 客户端：`NetPanel` 内嵌独立 `MatchHud` 组件显示票数/倒计时/据点进度与归属/重生锁定/对局结果/死亡倒计时/出生点按钮；Headless 客户端与 loadtest 支持重生请求与结算事件，真实网关集成测试驱动对局直到结算（`server/internal/game/conquest_test.go`）。
 
+## 基础 HUD 与旧 400m 调试房可玩闭环（T15 / Issue #67）
+
+- React 基础 HUD（`client/src/ui/BattleHud.tsx` + `hud-model.ts` + 既有 `MatchHud`）：血量/护甲条、武器名/弹药/换弹/切枪/开镜、动态准星与命中/爆头/击杀/受伤反馈、据点进度/归属/spawn lock、双方票数与计时、击杀/死亡/得分、击杀/占点/结算播报；全部经 `useThrottledSessionDebug` 以 10Hz 采样服务器快照/事件（React 不接高频快照），可隐藏/显示且不影响其他面板。
+- Three.js 世界空间标记/名牌（`client/src/render/world-markers.ts`）：队友/敌人/载具名牌（队伍色/HP/护甲/阵亡）、据点标记（归属/进度/spawn lock/距离）与小队标记占位；使用 T12 插值后的实体位姿，AOI 增删同步创建/移除 Sprite，不写 React 状态；`window.__worldDebug.getMarkerDebug()` 可查。
+- 调试房隔离：`debug-400m` 预设 `training-400m`/`conquest`/最多 32 人；官方 256 预设 `conquest-256` 仅允许 `saltline-2km`（配置校验拒绝旧图混入 256 池/调试房超 32 人，测试见 `server/internal/game/pool_validation_test.go`）；修复 `server/Dockerfile` 补齐 `shared/data`，Compose 栈可正常启动对局。
+- E2E：`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e:playable`（真实 Compose 栈，需设置短对局时长如 `GAME_MATCH_DURATION_SECONDS=75`）覆盖登录→列表→进房→移动/射击→占点→世界标记→32 人容量/第 33 人排队→对局结算。详见 `docs/dev/playable-loop.md`。
+
 ## 本地账号认证
 
 - 密码：Argon2id（PHC 格式存 `t_user_identity.password_hash`）；本地用户名只存 SHA-256 哈希。

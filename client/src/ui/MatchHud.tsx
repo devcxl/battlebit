@@ -1,42 +1,12 @@
 import { MatchStatus, SpawnKind, type MatchState } from '../protocol';
 
-function teamLabel(team: number): string {
-  if (team === 1) return '蓝队';
-  if (team === 2) return '红队';
-  return '中立';
-}
-
-function ownerLabel(owner: number): string {
-  if (owner === 1) return '蓝方';
-  if (owner === 2) return '红方';
-  return '中立';
-}
-
-function reasonLabel(reason: string): string {
-  switch (reason) {
-    case 'tickets_depleted':
-      return '票数耗尽';
-    case 'time_limit':
-      return '时间到，票数高者胜';
-    case 'time_limit_tie':
-      return '时间到，票数相同平局';
-    case 'overtime_tickets':
-      return '加时票数决胜';
-    default:
-      return reason || '—';
-  }
-}
-
-function formatTickets(v: number): string {
-  return Number.isFinite(v) ? (Math.abs(v - Math.round(v)) < 1e-6 ? String(Math.round(v)) : v.toFixed(1)) : '—';
-}
-
-function formatClock(ms: number): string {
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  const m = Math.floor(total / 60);
-  const s = total % 60;
-  return `${m}:${s.toString().padStart(2, '0')}`;
-}
+import {
+  formatClock,
+  formatTickets,
+  ownerLabel,
+  reasonLabel,
+  teamLabel,
+} from './hud-model';
 
 function spawnLabel(id: string, kind: number): string {
   if (kind === SpawnKind.Base || id === 'base') return '基地出生点';
