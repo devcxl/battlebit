@@ -125,6 +125,9 @@ type Player struct {
 	RespawnReadyTick uint32
 	RespawnCount     uint32
 
+	// T16 account identity (0 for placeholders/bots).
+	UserID int64
+
 	pending []protocol.ClientInput
 	// currentInput is the input selected for the current/next movement stage.
 	currentInput     protocol.ClientInput
@@ -210,6 +213,10 @@ type Room struct {
 	alwaysSendFn func(listenerID uint32) []uint32
 	snapStates   map[uint32]*snapshotState
 
+	// T16 per-account match participants (accumulated even after Leave so a
+	// finished match includes players who disconnected mid-match).
+	matchParticipants map[int64]*MatchParticipant
+
 	accepted uint64
 	rejected uint64
 
@@ -259,6 +266,7 @@ func New(cfg Config) (*Room, error) {
 		squadForceByPlayer:      make(map[uint32]bool),
 		squadRejectCounts:       make(map[string]uint64),
 		destructionPending:      make(map[uint32]bool),
+		matchParticipants:       make(map[int64]*MatchParticipant),
 	}
 	classesPath := normalized.ClassesPath
 	if classesPath == "" {
@@ -474,14 +482,25 @@ func (r *Room) AddHook(stage Stage, fn func(*Room)) func() {
 // Join allocates the lowest free stable uint32 slot and spawns the player in
 // its deterministic team spawn zone with the legacy T13 trial loadout.
 func (r *Room) Join() (uint32, error) {
-	return r.joinWithLoadout(classes.Loadout{}, false)
+	return r.joinWithUserAndLoadout(0, classes.Loadout{}, false)
 }
 
 // JoinWithLoadout validates the requested five-class loadout and spawns the
 // player with its class armor/health/bandages/passives/weapon pool. An empty
 // loadout is treated as the legacy Join path.
 func (r *Room) JoinWithLoadout(l classes.Loadout) (uint32, error) {
-	return r.joinWithLoadout(l, false)
+	return r.joinWithUserAndLoadout(0, l, false)
+}
+
+// JoinWithUser allocates a player entity linked to an account id and records
+// the account as a match participant for T16 reporting.
+func (r *Room) JoinWithUser(userID int64) (uint32, error) {
+	return r.joinWithUserAndLoadout(userID, classes.Loadout{}, false)
+}
+
+// JoinWithUserAndLoadout combines account identity with a five-class loadout.
+func (r *Room) JoinWithUserAndLoadout(userID int64, l classes.Loadout) (uint32, error) {
+	return r.joinWithUserAndLoadout(userID, l, false)
 }
 
 func (r *Room) spawnPositionLocked(team uint8, slot uint32) mapbake.Vec3 {

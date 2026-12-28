@@ -295,6 +295,21 @@ func (s *Service) Authenticate(ctx context.Context, accessToken string) (UserVie
 	return viewFromProfile(profile), nil
 }
 
+// ProfileByUserID returns the public profile view for an active account.
+func (s *Service) ProfileByUserID(ctx context.Context, userID int64) (UserView, error) {
+	if userID <= 0 {
+		return UserView{}, ErrNotFound
+	}
+	profile, err := s.store.FindUserProfile(ctx, userID)
+	if errors.Is(err, ErrNotFound) {
+		return UserView{}, ErrNotFound
+	}
+	if err != nil {
+		return UserView{}, err
+	}
+	return viewFromProfile(profile), nil
+}
+
 func (s *Service) authenticateSession(ctx context.Context, accessToken string) (*Profile, int64, error) {
 	claims, err := s.tokens.Verify(accessToken)
 	if err != nil {

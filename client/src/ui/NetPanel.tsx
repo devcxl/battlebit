@@ -4,6 +4,7 @@ import { GameSession } from '../net/game-client';
 import { getWeaponByNumericId } from '../combat/weapons';
 import { BattleHud } from './BattleHud';
 import { LoadoutPanel } from './LoadoutPanel';
+import { MatchSettlement } from './MatchSettlement';
 import { useThrottledSessionDebug } from './use-throttled-debug';
 import {
   classShortLabel,
@@ -168,6 +169,13 @@ export function NetPanel({
               onSquadAction={(action, squadId) => {
                 sessionRef.current?.sendSquadRequest(action, squadId ?? '');
               }}
+            />
+          )}
+          {joined && (
+            <MatchSettlement
+              match={debug?.match ?? null}
+              hud={hud ? { kills: hud.kills, deaths: hud.deaths, score: hud.kills * 100 } : null}
+              localPlayerId={debug?.playerId ?? 0}
             />
           )}
           <dl data-testid="net-debug">
