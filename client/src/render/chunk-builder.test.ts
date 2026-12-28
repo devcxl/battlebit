@@ -7,10 +7,12 @@ import {
   LARGE_MAP_CHUNK_THRESHOLD,
   TERRAIN_TILE_CHUNK_SPAN,
 } from './chunk-builder';
-import { loadDefaultWorldPackage } from './world-loader';
 import { loadWorldPackageById } from './map-registry';
 import { computeFrameStats, RENDER_BUDGET } from './stats';
 import { validateWorldPackage, type RenderPackage } from './world-package';
+import { loadTrainingWorldPackageForTests } from '../test/world-fixtures';
+
+const loadDefaultWorldPackage = loadTrainingWorldPackageForTests;
 
 function makeTinyPackage(): RenderPackage {
   const heights = Array.from({ length: 9 }, () => 0);

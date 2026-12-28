@@ -13,7 +13,7 @@ export interface ModelCatalog {
   errors: string[];
 }
 
-function emptyCatalog(errors: string[]): ModelCatalog {
+export function createEmptyModelCatalog(errors: string[] = []): ModelCatalog {
   return {
     errors,
     get: () => null,
@@ -30,13 +30,13 @@ function emptyCatalog(errors: string[]): ModelCatalog {
 export function createModelCatalog(raw: unknown): ModelCatalog {
   const errors: string[] = [];
   if (!isPlainObject(raw)) {
-    return emptyCatalog(['baked bundle is not an object']);
+    return createEmptyModelCatalog(['baked bundle is not an object']);
   }
   if (raw.schemaVersion !== 'battlebit.model-baked-bundle/v1') {
-    return emptyCatalog([`unsupported baked bundle schemaVersion: ${String(raw.schemaVersion)}`]);
+    return createEmptyModelCatalog([`unsupported baked bundle schemaVersion: ${String(raw.schemaVersion)}`]);
   }
   if (!isPlainObject(raw.models)) {
-    return emptyCatalog(['baked bundle has no models map']);
+    return createEmptyModelCatalog(['baked bundle has no models map']);
   }
   const models = new Map<string, BakedModel>();
   try {

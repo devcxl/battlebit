@@ -41,6 +41,25 @@ export class ApiError extends Error {
 let accessToken: string | null = null;
 let refreshInFlight: Promise<SessionResponse | null> | null = null;
 
+export const AUTH_SESSION_HINT_KEY = 'battlebit.auth.hasSession';
+
+function hasSessionHint(): boolean {
+  try {
+    return globalThis.localStorage?.getItem(AUTH_SESSION_HINT_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function setSessionHint(hasSession: boolean): void {
+  try {
+    if (hasSession) globalThis.localStorage?.setItem(AUTH_SESSION_HINT_KEY, '1');
+    else globalThis.localStorage?.removeItem(AUTH_SESSION_HINT_KEY);
+  } catch {
+    // Storage can be unavailable (private mode / sandbox); refresh still works when called explicitly.
+  }
+}
+
 export function setAccessToken(token: string | null): void {
   accessToken = token;
 }
@@ -118,6 +137,7 @@ export async function login(username: string, password: string): Promise<Session
   const data: unknown = await res.json();
   if (!isSession(data)) throw new ApiError(500, 'invalid response');
   setAccessToken(data.accessToken);
+  setSessionHint(true);
   return data;
 }
 
@@ -126,19 +146,23 @@ async function doRefresh(): Promise<SessionResponse | null> {
     const res = await request('/api/auth/refresh', { method: 'POST' });
     if (res.status === 401 || res.status === 403) {
       setAccessToken(null);
+      setSessionHint(false);
       return null;
     }
     if (!res.ok) throw await toApiError(res);
     const data: unknown = await res.json();
     if (!isSession(data)) {
       setAccessToken(null);
+      setSessionHint(false);
       return null;
     }
     setAccessToken(data.accessToken);
+    setSessionHint(true);
     return data;
   } catch (err) {
     if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
       setAccessToken(null);
+      setSessionHint(false);
       return null;
     }
     throw err;
@@ -146,6 +170,12 @@ async function doRefresh(): Promise<SessionResponse | null> {
 }
 
 export function refreshSession(): Promise<SessionResponse | null> {
+  // Expected-anonymous first visits must not POST /api/auth/refresh (browser
+  // logs a red 401 console error even though fetch handles it). We only try
+  // refresh when a previous login/refresh in this browser recorded a hint.
+  if (!hasSessionHint()) {
+    return Promise.resolve(null);
+  }
   if (!refreshInFlight) {
     refreshInFlight = doRefresh().finally(() => {
       refreshInFlight = null;
@@ -157,7 +187,11 @@ export function refreshSession(): Promise<SessionResponse | null> {
 export async function logout(): Promise<void> {
   const res = await request('/api/auth/logout', { method: 'POST' });
   setAccessToken(null);
-  if (!res.ok) throw await toApiError(res);
+  if (!res.ok) {
+    if (res.status === 401) setSessionHint(false);
+    throw await toApiError(res);
+  }
+  setSessionHint(false);
 }
 
 export async function fetchMe(): Promise<User> {
@@ -193,6 +227,7 @@ export async function exchangeOAuthCode(code: string): Promise<SessionResponse> 
   const data: unknown = await res.json();
   if (!isSession(data)) throw new ApiError(500, 'invalid response');
   setAccessToken(data.accessToken);
+  setSessionHint(true);
   return data;
 }
 

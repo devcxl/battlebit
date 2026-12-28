@@ -115,6 +115,18 @@ server/cmd/map-tool/             # bake / verify / hashes CLI
 - `controlPoints` / `spawnZones` / `vehicleSpawns` 一并输出，便于调试叠加层定位。
 - 本包只描述静态世界；可破坏部件的运行时状态（位图/坍塌/废墟）由服务端权威同步，碎块不参与碰撞。
 
+## 客户端紧凑加载产物（#164）
+
+客户端不再把 `baked/render.json` / `baked/collision.json` 以 `?raw` 打进 JS chunk：
+`client/scripts/build-client-data.mjs`（`npm run data:build --workspace client`）在构建前生成：
+
+- `client/public/maps/<map>/render.meta.json`、`collision.meta.json`：去掉 `terrain.heights` 的紧凑 JSON，保留原始 `sourceHash`/`contentHash`；
+- `client/public/maps/<map>/terrain.bin.gz`：渲染/碰撞共用高度场，BBT1 格式（int16 行差分、1mm scale、gzip）；
+- `client/public/maps/<map>/source.order.json`：破坏位图实例顺序；
+- `client/public/models/models.baked.json.gz`：compact JSON + gzip 的模型包。
+
+`shared/maps/<map>/baked/*.json` 与上面的哈希门禁/服务器碰撞包保持原样；紧凑产物只是客户端派生缓存（已 gitignore）。格式、缓存预压缩与预算门禁详见 `docs/dev/client-loading-budget.md`。
+
 ## 碰撞查询接口（`server/internal/mapcollision`）
 
 `LoadCollision(data)` / `NewWorld(pkg)` 后提供：

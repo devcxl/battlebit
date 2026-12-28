@@ -4,12 +4,16 @@
   "version": "0.3.0",
   "type": "module",
   "scripts": {
+    "data:build": "node scripts/build-client-data.mjs",
+    "predev": "npm run data:build",
     "dev": "vite",
     "bake:models": "node --experimental-strip-types scripts/bake-models.ts",
     "bake:models:check": "node --experimental-strip-types scripts/bake-models.ts --check",
-    "build": "npm run bake:models && tsc && vite build",
+    "prebuild": "npm run data:build",
+    "build": "npm run bake:models && npm run data:build && tsc && vite build && node scripts/precompress.mjs",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
+    "pretest": "npm run data:build",
     "test": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:audio": "playwright test --config playwright.audio.config.ts",
@@ -26,7 +30,9 @@
     "test:e2e:recon": "playwright test --config playwright.recon.config.ts",
     "test:e2e:beacon": "playwright test --config playwright.beacon.config.ts",
     "test:e2e:apc": "playwright test --config playwright.apc.config.ts",
-    "test:e2e:m4": "playwright test --config playwright.m4.config.ts"
+    "test:e2e:m4": "playwright test --config playwright.m4.config.ts",
+    "perf:budget": "node scripts/perf-budget.mjs",
+    "perf:loading": "node scripts/loading-budget.mjs"
   },
   "dependencies": {
     "@shiguredo/rnnoise-wasm": "^2025.1.5",

@@ -29,7 +29,10 @@ export function AudioControls() {
     };
     (window as unknown as { __battlebitAudio?: AudioDebugApi }).__battlebitAudio = api;
     const unsubscribe = engine.subscribe(setState);
-    void engine.start();
+    // Audio assets (50 WAVs) are intentionally NOT fetched on page load.
+    // `engine.unlock()` starts loading key slots from the first user gesture;
+    // remaining slots follow asynchronously. Individual plays also lazy-load
+    // their slot and fall back to procedural synthesis if fetching fails.
     return () => {
       unsubscribe();
       const target = window as unknown as { __battlebitAudio?: AudioDebugApi };

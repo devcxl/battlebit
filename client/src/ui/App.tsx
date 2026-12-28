@@ -48,6 +48,14 @@ import {
   type User,
 } from '../auth/api';
 import { ModelPreviewPanel } from './ModelPreviewPanel';
+import {
+  WorldLoadingOverlay,
+  WorldLoadWarning,
+  createInitialWorldLoadState,
+  type WorldLoadState,
+} from './WorldLoadingOverlay';
+import { createEmptyModelCatalog, type ModelCatalog } from '../models/catalog';
+import { loadDefaultModelCatalog } from '../models/default-catalog';
 
 type HealthState = 'checking' | 'ok' | 'unavailable';
 type AuthState =
@@ -61,6 +69,16 @@ export interface JoinUiState {
   roomLabel?: string;
   queuePosition?: number;
   message?: string;
+}
+
+function markPerformance(name: string): void {
+  try {
+    if (typeof performance !== 'undefined' && typeof performance.mark === 'function') {
+      performance.mark(name);
+    }
+  } catch {
+    // Performance marks are diagnostic only.
+  }
 }
 
 function callbackRedirectUri(): string {
@@ -122,6 +140,28 @@ export function App() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  const [worldLoad, setWorldLoad] = useState<WorldLoadState>(() => createInitialWorldLoadState());
+  const [loadAttempt, setLoadAttempt] = useState(0);
+
+  useEffect(() => {
+    let raf1 = 0;
+    let raf2 = 0;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const markInteractive = () => markPerformance('battlebit:interactive');
+    if (typeof requestAnimationFrame === 'function') {
+      raf1 = requestAnimationFrame(() => {
+        raf2 = requestAnimationFrame(markInteractive);
+      });
+    } else {
+      timer = setTimeout(markInteractive, 0);
+    }
+    return () => {
+      if (raf1 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf1);
+      if (raf2 && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(raf2);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
 
   const [identities, setIdentities] = useState<IdentityInfo[]>([]);
   const [identitiesLoading, setIdentitiesLoading] = useState(false);
@@ -257,14 +297,67 @@ export function App() {
   useEffect(() => {
     let cancelled = false;
     let renderer: WorldRenderer | undefined;
+    const controller = new AbortController();
     const debugQuery = parseDebugQuery(window.location.search);
+    let lastProgress = -1;
+    const report = (progress: number, label: string) => {
+      if (cancelled) return;
+      const clamped = Math.min(Math.max(progress, 0), 1);
+      const rounded = Math.round(clamped * 100);
+      if (rounded === lastProgress) return;
+      lastProgress = rounded;
+      setWorldLoad((current) => ({
+        ...current,
+        phase: 'loading',
+        progress: clamped,
+        label,
+        error: null,
+      }));
+    };
+
+    store.update({
+      ...createInitialWorldUiState(),
+      status: 'loading',
+      mapId: renderMapId,
+    });
+    store.flushNow();
+    setWorldLoad({ ...createInitialWorldLoadState() });
+
     async function initWorld() {
+      let modelWarning: string | null = null;
       try {
-        const [pkg, sourceOrder] = await Promise.all([
-          loadWorldPackageById(renderMapId),
-          loadMapSourceOrderById(renderMapId).catch(() => null),
-        ]);
+        const mapPromise = loadWorldPackageById(renderMapId, {
+          signal: controller.signal,
+          onProgress: (fraction, label) => report(0.05 + fraction * 0.55, label),
+        });
+        const sourcePromise = loadMapSourceOrderById(renderMapId).catch(() => null);
+        const modelPromise = loadDefaultModelCatalog({
+          signal: controller.signal,
+          onProgress: (fraction) => report(0.6 + fraction * 0.28, '加载模型数据'),
+        }).then(
+          (catalog) => catalog,
+          (err) => {
+            if (controller.signal.aborted) return null;
+            modelWarning = `模型数据加载失败，已使用占位模型：${
+              err instanceof Error ? err.message : String(err)
+            }`;
+            console.warn(modelWarning);
+            return null;
+          },
+        );
+        const pkg = await mapPromise;
+        const [sourceOrder, loadedCatalog] = await Promise.all([sourcePromise, modelPromise]);
         if (cancelled || !mountRef.current) return;
+        // Yield one frame so the loading overlay paints and initial controls
+        // stay responsive before the synchronous Three.js world build.
+        await new Promise<void>((resolve) => {
+          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
+          else setTimeout(resolve, 0);
+        });
+        if (cancelled || !mountRef.current) return;
+        report(0.9, '构建渲染场景');
+        const modelCatalog: ModelCatalog =
+          loadedCatalog ?? createEmptyModelCatalog([modelWarning ?? '模型数据加载失败']);
         renderer = new WorldRenderer(mountRef.current, pkg, {
           store,
           commandBus: bus,
@@ -272,17 +365,35 @@ export function App() {
           debug: debugQuery.enabled,
           debugLayers: debugQuery.layers,
           sourceOrder,
+          modelCatalog,
         });
         rendererRef.current = renderer;
         if (activeSessionRef.current) {
           renderer.attachSession(activeSessionRef.current);
           if (wantFirstPersonRef.current) renderer.setFirstPerson(true);
         }
+        report(1, '世界就绪');
+        setWorldLoad({
+          phase: 'ready',
+          progress: 1,
+          label: '世界就绪',
+          error: null,
+          warning: modelWarning,
+        });
+        markPerformance('battlebit:world-ready');
       } catch (err) {
         if (cancelled) return;
+        const message = err instanceof Error ? err.message : String(err);
+        setWorldLoad({
+          phase: 'error',
+          progress: 0,
+          label: '加载失败',
+          error: message,
+          warning: null,
+        });
         store.update({
           status: 'error',
-          error: err instanceof Error ? err.message : String(err),
+          error: message,
           stats: null,
           presetId: '',
           presets: [],
@@ -299,10 +410,11 @@ export function App() {
     void initWorld();
     return () => {
       cancelled = true;
+      controller.abort();
       rendererRef.current = null;
       renderer?.dispose();
     };
-  }, [store, bus, renderMapId]);
+  }, [store, bus, renderMapId, loadAttempt]);
 
   useEffect(() => {
     let cancelled = false;
@@ -622,6 +734,11 @@ export function App() {
   return (
     <main className={`shell ${joined ? 'in-room' : 'lobby'}`}>
       <div className="scene" ref={mountRef} data-testid="scene-mount" />
+      <WorldLoadingOverlay
+        state={worldLoad}
+        mapLabel={getMapDefinition(renderMapId)?.label}
+        onRetry={() => setLoadAttempt((attempt) => attempt + 1)}
+      />
 
       {!joined && (
         <section className="panel lobby-panel" data-testid="lobby-panel">
@@ -676,6 +793,12 @@ export function App() {
               </dd>
             )}
           </dl>
+          {worldLoad.warning && (
+            <WorldLoadWarning
+              message={worldLoad.warning}
+              onRetry={() => setLoadAttempt((attempt) => attempt + 1)}
+            />
+          )}
 
           {auth.status === 'checking' && (
             <p className="muted" data-testid="auth-checking">

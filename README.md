@@ -22,6 +22,12 @@ go test ./...
 go build ./...
 ```
 
+## 客户端加载与包体预算（#164）
+
+- 地图/模型/音频按需加载：`npm run build` 会先生成 `client/public/` 下紧凑地图/模型资产（BBT1 高度场 + gzip）并输出 `.br`/`.gz` 预压缩 sidecar；首屏不再包含 15 MB 地图或 50 个 WAV，匿名首屏不再触发 `/api/auth/refresh` 401 噪音。
+- 门禁：`npm run perf:budget`（dist ≤15 MiB、入口关键传输 ≤1.5 MiB gzip 等，CI 执行）；运行时加载预算 `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run perf:loading -- --base <url>`。
+- 数据格式、拆分/预压缩/Caddy 缓存、前后数据与未验证项见 `docs/dev/client-loading-budget.md`。
+
 ## 对局结算与战绩（T16）
 
 - `game` 在对局结束时带服务令牌异步上报 `POST /internal/matches`（失败指数退避重试、`matchId` 幂等）；`api` 写入 `t_match_record`/`t_match_participant`（迁移 000002）。

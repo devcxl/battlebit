@@ -1,6 +1,10 @@
-import trainingSource from '../../../shared/maps/training-400m/source.json';
-import { loadDefaultWorldPackage, fetchWorldPackage } from './world-loader';
-import { validateWorldPackage, type RenderPackage } from './world-package';
+import {
+  fetchCompactWorldPackage,
+  fetchWorldPackage,
+  type WorldLoadProgressOptions,
+} from './world-loader';
+import { fetchGzipJson } from './compact-data';
+import type { RenderPackage } from './world-package';
 import type { MapSourceOrder, SourceInstanceOrder } from '../destruction/map-data';
 
 /**
@@ -17,9 +21,16 @@ export interface MapDefinition {
   defaultMode: string;
   /** 是否属于官方 128v128 房间池；旧 400m 仅作调试房。 */
   official: boolean;
-  load: () => Promise<RenderPackage>;
+  load: (options?: WorldLoadProgressOptions) => Promise<RenderPackage>;
   /** 源实例顺序（用于对齐服务端破坏位图索引：source.instances × prefab.parts）。 */
   loadSourceOrder?: () => Promise<MapSourceOrder>;
+}
+
+function mapAssetBase(mapId: string): string {
+  const base = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
+    ? import.meta.env.BASE_URL
+    : '/';
+  return `${base.replace(/\/$/, '')}/maps/${mapId}`;
 }
 
 /** 无 ?map 时的默认渲染地图：与官方房间模板（saltline-2km）一致。 */
@@ -33,8 +44,8 @@ export const AVAILABLE_MAPS: MapDefinition[] = [
     recommendedPlayers: 32,
     defaultMode: 'conquest',
     official: false,
-    load: async () => loadDefaultWorldPackage(),
-    loadSourceOrder: async () => parseSourceOrder(trainingSource),
+    load: (options) => loadCompactWorldPackage('training-400m', options),
+    loadSourceOrder: async () => loadCompactSourceOrder('training-400m'),
   },
   {
     id: 'saltline-2km',
@@ -43,18 +54,39 @@ export const AVAILABLE_MAPS: MapDefinition[] = [
     recommendedPlayers: 256,
     defaultMode: 'conquest-256',
     official: true,
-    load: async () => {
-      const mod = await import(
-        '../../../shared/maps/saltline-2km/baked/render.json?raw'
-      );
-      return validateWorldPackage(JSON.parse(mod.default));
-    },
-    loadSourceOrder: async () => {
-      const mod = await import('../../../shared/maps/saltline-2km/source.json?raw');
-      return parseSourceOrder(JSON.parse(mod.default));
-    },
+    load: (options) => loadCompactWorldPackage('saltline-2km', options),
+    loadSourceOrder: async () => loadCompactSourceOrder('saltline-2km'),
   },
 ];
+
+const packageCache = new Map<string, Promise<RenderPackage>>();
+
+function loadCompactWorldPackage(
+  mapId: string,
+  options: WorldLoadProgressOptions = {},
+): Promise<RenderPackage> {
+  const cached = packageCache.get(mapId);
+  if (cached) {
+    options.onProgress?.(1, '地图就绪');
+    return cached;
+  }
+  const pending = fetchCompactWorldPackage(mapAssetBase(mapId), options).catch((err) => {
+    packageCache.delete(mapId);
+    throw err;
+  });
+  packageCache.set(mapId, pending);
+  return pending;
+}
+
+async function loadCompactSourceOrder(mapId: string): Promise<MapSourceOrder> {
+  const raw = await fetchGzipJson(`${mapAssetBase(mapId)}/source.order.json`);
+  return parseSourceOrder(raw);
+}
+
+/** Test helper: clear cached compact packages (e.g. failure/retry tests). */
+export function clearMapPackageCacheForTests(): void {
+  packageCache.clear();
+}
 
 function parseSourceOrder(raw: unknown): MapSourceOrder {
   const obj = raw as { id?: unknown; instances?: Array<{ id?: unknown; prefab?: unknown }> };
@@ -73,13 +105,16 @@ export function getMapDefinition(mapId: string): MapDefinition | undefined {
   return AVAILABLE_MAPS.find((map) => map.id === mapId);
 }
 
-/** 按地图 id 加载并校验烘焙渲染包。 */
-export async function loadWorldPackageById(mapId: string): Promise<RenderPackage> {
+/** 按地图 id 加载并校验烘焙渲染包（紧凑资产按需加载，不进入首屏 JS）。 */
+export async function loadWorldPackageById(
+  mapId: string,
+  options?: WorldLoadProgressOptions,
+): Promise<RenderPackage> {
   const def = getMapDefinition(mapId);
   if (!def) {
     throw new Error(`未知地图: ${mapId}（可选: ${AVAILABLE_MAPS.map((m) => m.id).join(', ')}）`);
   }
-  return def.load();
+  return def.load(options);
 }
 
 /** 按地图 id 加载源实例顺序（对齐破坏位图索引；无则返回 null）。 */

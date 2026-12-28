@@ -161,6 +161,7 @@ function jsonResponse(body: unknown, status = 200) {
 type FetchCall = { url: string; init?: RequestInit };
 
 function stubAuthenticatedFetch(calls: FetchCall[] = []) {
+  localStorage.setItem('battlebit.auth.hasSession', '1');
   const user = { id: '1', nickname: 'NickOne', preferredClass: '' };
   vi.stubGlobal(
     'fetch',
@@ -305,6 +306,7 @@ describe('App local auth UI', () => {
   });
 
   it('restores a session by refreshing on mount', async () => {
+    localStorage.setItem('battlebit.auth.hasSession', '1');
     const calls: FetchCall[] = [];
     const user = { id: '2', nickname: 'Restored', preferredClass: 'Medic' };
     vi.stubGlobal(
