@@ -58,7 +58,7 @@ func NewServer(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	rm, err := newRoom(normalized.RoomName, normalized.MapPath, normalized.SimSeed, normalized.RoomInputLimits, normalized.RoomAOI)
+	rm, err := newRoom(normalized.RoomName, normalized.MapPath, normalized.SimSeed, normalized.Placeholders, normalized.RoomInputLimits, normalized.RoomAOI)
 	if err != nil {
 		return nil, err
 	}

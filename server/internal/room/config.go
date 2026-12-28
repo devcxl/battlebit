@@ -155,6 +155,12 @@ type Config struct {
 	Move  MoveConfig
 	Input InputLimits
 
+	// Placeholders spawns deterministic non-session placeholder entities
+	// (used by the T12 256-entity render benchmark / wind tunnel). They are
+	// replicated in snapshots/AOI exactly like player entities but accept no
+	// inputs and emit no authority state to clients.
+	Placeholders int
+
 	TickRate         int
 	StateAckInterval uint32 // ticks between authority state frames per player
 	// SnapshotInterval is retained for backward compatibility; AOI snapshot
@@ -173,6 +179,9 @@ func (c Config) normalize() (Config, error) {
 	}
 	if c.TickRate < 1 || c.TickRate > 240 {
 		return c, fmt.Errorf("room: tick rate %d out of range", c.TickRate)
+	}
+	if c.Placeholders < 0 || c.Placeholders > 1024 {
+		return c, fmt.Errorf("room: placeholder count %d out of range", c.Placeholders)
 	}
 	c.Move = c.Move.normalize()
 	if err := c.Move.validate(); err != nil {

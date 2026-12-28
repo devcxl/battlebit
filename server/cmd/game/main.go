@@ -44,6 +44,7 @@ func main() {
 		WebTransportPath:  getenv("GAME_WT_PATH", "/webtransport"),
 		MapPath:           os.Getenv("GAME_MAP_PATH"),
 		SimSeed:           int64Env("GAME_SIM_SEED", 1),
+		Placeholders:      nonNegativeIntEnv("GAME_PLACEHOLDERS", 0),
 	})
 	if err != nil {
 		log.Fatalf("init game server: %v", err)
@@ -134,6 +135,19 @@ func intEnv(key string, fallback int) int {
 	}
 	n, err := strconv.Atoi(v)
 	if err != nil || n <= 0 {
+		log.Printf("invalid %s=%q, using %d", key, v, fallback)
+		return fallback
+	}
+	return n
+}
+
+func nonNegativeIntEnv(key string, fallback int) int {
+	v := strings.TrimSpace(os.Getenv(key))
+	if v == "" {
+		return fallback
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 {
 		log.Printf("invalid %s=%q, using %d", key, v, fallback)
 		return fallback
 	}
