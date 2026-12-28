@@ -19,6 +19,7 @@ import {
   setAccessToken,
   type User,
 } from '../auth/api';
+import { AudioControls } from '../audio/AudioControls';
 
 type HealthState = 'checking' | 'ok' | 'unavailable';
 type AuthState =
@@ -295,6 +296,7 @@ export function App() {
         </div>
 
         <NetPanel authenticated={auth.status === 'authenticated'} />
+        <AudioControls />
       </section>
 
       {world.status === 'ready' && (

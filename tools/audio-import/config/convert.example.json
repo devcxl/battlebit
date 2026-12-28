@@ -1,0 +1,18 @@
+{
+  "trimStartSeconds": 0.05,
+  "trimEndSeconds": 1.0,
+  "tailThresholdDb": -45,
+  "tailPaddingMs": 20,
+  "pitchSemitones": -2,
+  "eq": [
+    { "type": "highpass", "frequency": 80, "q": 0.7 },
+    { "type": "peak", "frequency": 2200, "gainDb": 3.5, "q": 1.1 },
+    { "type": "highshelf", "frequency": 6000, "gainDb": -2, "q": 0.7 }
+  ],
+  "normalizeRmsDb": -18,
+  "maxPeakDb": -1,
+  "fadeInMs": 5,
+  "fadeOutMs": 30,
+  "targetSampleRate": 22050,
+  "rename": "weapon_fire_example.wav"
+}
