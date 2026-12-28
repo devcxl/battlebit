@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/devcxl/battlebit/server/internal/auth"
+	"github.com/devcxl/battlebit/server/internal/matches"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
@@ -22,6 +23,8 @@ type Config struct {
 	AllowedOrigins []string
 	RateLimits     auth.RateLimitConfig
 	OAuthMock      *auth.MockGitHub
+	// Matches persists game-reported match records and serves player stats.
+	Matches *matches.Service
 
 	// ServersGameURL is the internal game service base URL (e.g.
 	// http://game:8081). GET /api/servers proxies GET /internal/rooms with the
@@ -137,17 +140,29 @@ func NewRouter(health HealthChecker, opts ...RouterOption) *gin.Engine {
 	})
 
 	// Internal service endpoints (game -> api) are authenticated with the
-	// shared service token header. /internal/matches is a gated placeholder
-	// until match reporting lands in a later milestone.
-	router.POST("/internal/matches", func(c *gin.Context) {
-		if !servicetoken.CheckRequest(c.Request, cfg.ServiceToken) {
-			c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid service token"})
-			return
+	// shared service token header (or Authorization: Bearer service token).
+	if cfg.Matches != nil {
+		h := newMatchHandler(cfg.Matches, cfg.Auth)
+		router.POST("/internal/matches", func(c *gin.Context) {
+			if !servicetoken.CheckRequest(c.Request, cfg.ServiceToken) {
+				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid service token"})
+				return
+			}
+			c.Next()
+		}, h.record)
+		if cfg.Auth != nil {
+			router.GET("/api/me/stats", h.myStats)
+			router.GET("/api/players/:id/stats", h.playerStats)
 		}
-		c.Next()
-	}, func(c *gin.Context) {
-		c.JSON(http.StatusNotImplemented, gin.H{"error": "not_implemented"})
-	})
+	} else {
+		router.POST("/internal/matches", func(c *gin.Context) {
+			if !servicetoken.CheckRequest(c.Request, cfg.ServiceToken) {
+				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid service token"})
+				return
+			}
+			c.JSON(http.StatusServiceUnavailable, gin.H{"error": "matches_unavailable"})
+		})
+	}
 
 	if cfg.Auth != nil {
 		h := authHandler

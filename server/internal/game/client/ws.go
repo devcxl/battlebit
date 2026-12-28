@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -14,7 +15,11 @@ import (
 // DialWebSocket connects to the gateway's WebSocket fallback, performs the
 // first-frame Handshake and returns an authenticated client.
 func DialWebSocket(ctx context.Context, url string, opts Options) (*Client, error) {
-	conn, _, err := websocket.Dial(ctx, url, nil)
+	var dialOpts *websocket.DialOptions
+	if opts.TLSConfig != nil {
+		dialOpts = &websocket.DialOptions{HTTPClient: &http.Client{Transport: &http.Transport{TLSClientConfig: opts.TLSConfig}}}
+	}
+	conn, _, err := websocket.Dial(ctx, url, dialOpts)
 	if err != nil {
 		return nil, fmt.Errorf("dial websocket: %w", err)
 	}

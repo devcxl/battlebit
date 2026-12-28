@@ -13,6 +13,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/api"
 	"github.com/devcxl/battlebit/server/internal/auth"
 	"github.com/devcxl/battlebit/server/internal/db"
+	"github.com/devcxl/battlebit/server/internal/matches"
 	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
@@ -46,11 +47,12 @@ func main() {
 		log.Fatalf("init jwt: %v", err)
 	}
 	workerID, _ := strconv.ParseInt(getenv("SNOWFLAKE_WORKER_ID", "0"), 10, 64)
+	ids := auth.NewSnowflake(workerID)
 	service, err := auth.NewService(
 		auth.NewMySQLStore(database),
 		auth.DefaultPasswordHasher(),
 		tokenManager,
-		auth.NewSnowflake(workerID),
+		ids,
 		refreshTTL,
 	)
 	if err != nil {
@@ -108,6 +110,7 @@ func main() {
 
 	cfg := api.Config{
 		Auth:            service,
+		Matches:         matches.NewService(matches.NewMySQLStore(database), ids),
 		RefreshTTL:      refreshTTL,
 		CookieSecure:    boolEnv("COOKIE_SECURE", true),
 		AllowedOrigins:  splitList(os.Getenv("CORS_ALLOWED_ORIGINS")),

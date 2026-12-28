@@ -1,8 +1,10 @@
 package game
 
 import (
+	"fmt"
 	"math"
 	"sort"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -10,6 +12,7 @@ import (
 	"github.com/devcxl/battlebit/server/internal/aoi"
 	"github.com/devcxl/battlebit/server/internal/classes"
 	"github.com/devcxl/battlebit/server/internal/destruction"
+	"github.com/devcxl/battlebit/server/internal/matches"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 	"github.com/devcxl/battlebit/server/internal/rules"
@@ -39,6 +42,11 @@ type Room struct {
 	tickStats  *tickHistogram
 	txBytes    atomic.Uint64
 	txMessages atomic.Uint64
+
+	reporter      *matchReporter
+	matchStartMu  sync.Mutex
+	matchStarted  time.Time
+	matchReported bool
 }
 
 type botState struct {
@@ -46,7 +54,7 @@ type botState struct {
 	seq      uint32
 }
 
-func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*Room, error) {
+func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config, reporter *matchReporter) (*Room, error) {
 	sim, err := simroom.New(simroom.Config{
 		Name:            name,
 		Seed:            seed,
@@ -76,6 +84,7 @@ func newRoom(tmpl RoomTemplate, name, mapPath, weaponsPath, rulesPath string, ru
 		stopCh:     make(chan struct{}),
 		doneCh:     make(chan struct{}),
 		tickStats:  newTickHistogram(4096),
+		reporter:   reporter,
 	}
 	for i := 0; i < tmpl.Bots; i++ {
 		id, err := sim.Join()
@@ -119,6 +128,7 @@ func (r *Room) tickLoop() {
 			}
 			frames := r.sim.Step()
 			r.dispatch(frames)
+			r.checkMatchReport()
 			r.tickStats.record(time.Since(start))
 		}
 	}
@@ -223,14 +233,15 @@ func (r *Room) reserve(s *Session, loadout classes.Loadout, hasLoadout bool) (bo
 	if r.closed || len(r.members) >= r.maxPlayers {
 		return false, nil
 	}
+	uid, _ := strconv.ParseInt(s.UserID(), 10, 64)
 	var (
 		id  uint32
 		err error
 	)
 	if hasLoadout {
-		id, err = r.sim.JoinWithLoadout(loadout)
+		id, err = r.sim.JoinWithUserAndLoadout(uid, loadout)
 	} else {
-		id, err = r.sim.Join()
+		id, err = r.sim.JoinWithUser(uid)
 	}
 	if err != nil {
 		return false, err
@@ -239,8 +250,63 @@ func (r *Room) reserve(s *Session, loadout classes.Loadout, hasLoadout bool) (bo
 	r.members[id] = s
 	r.joined[id] = false
 	r.emptySince = time.Time{}
+	r.matchStartMu.Lock()
+	if r.matchStarted.IsZero() {
+		r.matchStarted = time.Now()
+	}
+	r.matchStartMu.Unlock()
 	r.ensureStartedLocked()
 	return true, nil
+}
+
+// checkMatchReport enqueues the finished match report once per room. It never
+// blocks the tick goroutine; delivery/retries happen in matchReporter.
+func (r *Room) checkMatchReport() {
+	if r.reporter == nil {
+		return
+	}
+	res := r.sim.MatchResult()
+	if res.Status != rules.StatusFinished {
+		return
+	}
+	r.matchStartMu.Lock()
+	if r.matchReported {
+		r.matchStartMu.Unlock()
+		return
+	}
+	r.matchReported = true
+	started := r.matchStarted
+	r.matchStartMu.Unlock()
+	if started.IsZero() {
+		started = time.Now()
+	}
+	ended := time.Now()
+	participants := r.sim.MatchParticipants()
+	report := matches.MatchReport{
+		MatchID:      fmt.Sprintf("%s-%d", r.name, started.UTC().UnixMilli()),
+		Map:          r.mapName,
+		Mode:         r.mode,
+		Winner:       uint8(res.Winner),
+		Reason:       res.Reason,
+		BlueTickets:  res.BlueTickets,
+		RedTickets:   res.RedTickets,
+		DurationMs:   int64(math.Round(res.ElapsedSeconds * 1000)),
+		StartedAt:    started.UTC(),
+		EndedAt:      ended.UTC(),
+		Participants: make([]matches.ParticipantReport, 0, len(participants)),
+	}
+	for _, p := range participants {
+		report.Participants = append(report.Participants, matches.ParticipantReport{
+			UserID:   p.UserID,
+			Team:     p.Team,
+			Class:    p.Class,
+			Kills:    p.Kills,
+			Deaths:   p.Deaths,
+			Score:    p.Score,
+			Captures: p.Captures,
+		})
+	}
+	r.reporter.Submit(report)
 }
 
 func (r *Room) hasSpace() bool {

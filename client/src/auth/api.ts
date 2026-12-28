@@ -296,3 +296,68 @@ export function errorText(err: unknown): string {
   if (err instanceof Error && err.message) return err.message;
   return 'request failed';
 }
+
+export interface MatchStatsSummary {
+  matches: number;
+  wins: number;
+  losses: number;
+  draws: number;
+  winRate: number;
+  kills: number;
+  deaths: number;
+  kd: number;
+  score: number;
+  captures: number;
+}
+
+export interface RecentMatch {
+  matchId: string;
+  map: string;
+  mode: string;
+  winner: number;
+  reason: string;
+  result: 'win' | 'loss' | 'draw' | string;
+  blueTickets: number;
+  redTickets: number;
+  durationMs: number;
+  startedAt: string;
+  endedAt: string;
+  team: number;
+  class: string;
+  kills: number;
+  deaths: number;
+  score: number;
+  captures: number;
+}
+
+export interface PlayerStats {
+  userId: string;
+  nickname: string;
+  summary: MatchStatsSummary;
+  recentMatches: RecentMatch[];
+}
+
+function isPlayerStats(value: unknown): value is PlayerStats {
+  if (!value || typeof value !== 'object') return false;
+  const s = value as Record<string, unknown>;
+  if (typeof s.userId !== 'string' || typeof s.nickname !== 'string') return false;
+  if (!s.summary || typeof s.summary !== 'object') return false;
+  if (!Array.isArray(s.recentMatches)) return false;
+  return true;
+}
+
+async function fetchStats(path: string, requireAuth: boolean): Promise<PlayerStats> {
+  const res = requireAuth ? await requestWithRefresh(path) : await request(path);
+  if (!res.ok) throw await toApiError(res);
+  const data: unknown = await res.json();
+  if (!isPlayerStats(data)) throw new ApiError(500, 'invalid response');
+  return data;
+}
+
+export function fetchMyStats(): Promise<PlayerStats> {
+  return fetchStats('/api/me/stats', true);
+}
+
+export function fetchPlayerStats(userId: string): Promise<PlayerStats> {
+  return fetchStats(`/api/players/${encodeURIComponent(userId)}/stats`, false);
+}

@@ -188,11 +188,11 @@ func TestInternalMatchesRequiresServiceToken(t *testing.T) {
 	}
 
 	req := httptest.NewRequest(http.MethodPost, "/internal/matches", nil)
-	req.Header.Set(servicetoken.Header, "shared-secret")
+	req.Header.Set("Authorization", "Bearer shared-secret")
 	rec = httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
-	if rec.Code != http.StatusNotImplemented {
-		t.Fatalf("with token status = %d, want 501 placeholder", rec.Code)
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("with service token but no match service status = %d, want 503", rec.Code)
 	}
 }
 
