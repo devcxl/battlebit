@@ -57,6 +57,12 @@ import {
   encodeVehicleCommand,
   type VehiclesState,
   type VehicleCommand,
+  decodeToolCommand,
+  encodeToolCommand,
+  decodeToolState,
+  encodeToolState,
+  type ToolCommand,
+  type ToolState,
   decodeChatSend,
   encodeChatSend,
   decodeChatMessage,
@@ -246,6 +252,22 @@ describe('shared protocol golden vectors', () => {
           const dec = decodeSnapshotAck(wantBytes);
           expect(dec).toEqual(v);
           expect(bytesToHex(encodeSnapshotAck(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'tool_command': {
+          const v = vec.value as ToolCommand;
+          expect(bytesToHex(encodeToolCommand(v))).toBe(vec.encodedHex);
+          const dec = decodeToolCommand(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeToolCommand(dec))).toBe(vec.encodedHex);
+          break;
+        }
+        case 'tool_state': {
+          const v = vec.value as ToolState;
+          expect(bytesToHex(encodeToolState(v))).toBe(vec.encodedHex);
+          const dec = decodeToolState(wantBytes);
+          expect(dec).toEqual(v);
+          expect(bytesToHex(encodeToolState(dec))).toBe(vec.encodedHex);
           break;
         }
         case 'voice_frame': {

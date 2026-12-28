@@ -25,6 +25,8 @@ export enum MessageType {
   ChatMessage = 20,
   MarkerRequest = 21,
   MarkerState = 22,
+  ToolCommand = 23,
+  ToolState = 24,
 }
 
 export enum ErrorCode {

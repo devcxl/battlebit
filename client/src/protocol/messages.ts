@@ -78,6 +78,10 @@ export enum EventKind {
   VehicleSpawned = 32,
   ChatRejected = 33,
   MarkerRejected = 34,
+  RPGExploded = 35,
+  AmmoVariantChanged = 36,
+  RepairState = 37,
+  ToolDenied = 38,
 }
 
 export interface Event {

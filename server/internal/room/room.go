@@ -14,11 +14,13 @@ import (
 	"github.com/devcxl/battlebit/server/internal/classes"
 	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/destruction"
+	"github.com/devcxl/battlebit/server/internal/engineer"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
 	"github.com/devcxl/battlebit/server/internal/mapcollision"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	"github.com/devcxl/battlebit/server/internal/rules"
 	"github.com/devcxl/battlebit/server/internal/squad"
+	"github.com/devcxl/battlebit/server/internal/vehicles"
 )
 
 const (
@@ -123,6 +125,8 @@ type Player struct {
 	// T30 vehicle riding state (0 = on foot).
 	RidingVehicle uint32
 	VehicleSeat   uint32
+	// T23 engineer tool state (RPG-7 variants ammo/cooldown or repair tool).
+	Tool PlayerTool
 	// lastControlInput holds the most recently received real client input for
 	// vehicle control hold-over across low client input rates.
 	lastControlInput protocol.ClientInput
@@ -222,6 +226,14 @@ type Room struct {
 	vehicleRejectCounts      map[string]uint64
 	vehicleRejectLog         []VehicleRejectRecord
 	forceVehiclesState       bool
+	engineerCfg              *engineer.Config
+	vehicleDamage            *vehicles.DamageTable
+	rpgProjectiles           []*engineer.Projectile
+	nextRPGProjectileID      uint64
+	toolDirty                map[uint32]bool
+	toolRejected             map[uint32]string
+	toolRejectCounts         map[string]uint64
+	toolRejectLog            []ToolRejectRecord
 	pendingEvents            []protocol.Event
 	combatRejectCounts       map[string]uint64
 	combatRejectLog          []RejectRecord
@@ -293,6 +305,11 @@ func New(cfg Config) (*Room, error) {
 		loadoutRejected:         make(map[uint32]string),
 		respawnRejectCounts:     make(map[string]uint64),
 		vehicleRejectCounts:     make(map[string]uint64),
+		engineerCfg:             normalized.Engineer,
+		vehicleDamage:           normalized.VehicleDamage,
+		toolDirty:               make(map[uint32]bool),
+		toolRejected:            make(map[uint32]string),
+		toolRejectCounts:        make(map[string]uint64),
 		forceMatchStateByPlayer: make(map[uint32]bool),
 		squad:                   squad.NewManager(normalized.SquadMaxMembers),
 		squadForceByPlayer:      make(map[uint32]bool),
@@ -847,6 +864,7 @@ func (r *Room) Step() []Outbound {
 	})
 	r.runStageLocked(StageProjectilesVehicles, func() {
 		r.stageProjectilesLocked()
+		r.stageRPGProjectilesLocked()
 		r.stageVehiclesLocked()
 	})
 	r.runStageLocked(StageCaptureRules, func() {
@@ -945,6 +963,14 @@ func (r *Room) buildOutboundLocked() []Outbound {
 		frames = append(frames, Outbound{PlayerID: p.ID, Data: protocol.EncodeLoadoutState(st), Reliable: true})
 		delete(r.loadoutDirty, p.ID)
 		delete(r.loadoutRejected, p.ID)
+	}
+	for _, p := range real {
+		if !r.toolDirty[p.ID] {
+			continue
+		}
+		frames = append(frames, Outbound{PlayerID: p.ID, Data: protocol.EncodeToolState(r.toolStateLocked(p)), Reliable: true})
+		delete(r.toolDirty, p.ID)
+		delete(r.toolRejected, p.ID)
 	}
 	for _, f := range frames {
 		r.outboundFrames++
@@ -1249,6 +1275,31 @@ func (r *Room) Digest() string {
 			writeU32(uint32(inst.Ammo))
 			writeU32(uint32(inst.Reserve))
 		}
+		// T23 engineer tool state.
+		for _, s := range []string{p.Tool.ToolID, p.Tool.Variant, p.Tool.lastTargetText} {
+			h.Write([]byte(s))
+			h.Write([]byte{0})
+		}
+		writeF64(p.Tool.FireTimer)
+		if p.Tool.Reloading {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		writeF64(p.Tool.ReloadTime)
+		for _, id := range r.engineerVariantOrder() {
+			writeU32(uint32(p.Tool.Loaded[id]))
+			writeU32(uint32(p.Tool.Reserve[id]))
+		}
+		if p.Tool.hasRepair {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		writeU32(p.Tool.lastRepairTick)
+		writeU32(p.Tool.lastTargetID)
+		writeU32(uint32(maxInt(p.Tool.lastTargetHealth, 0)))
+		writeU32(uint32(maxInt(p.Tool.lastTargetMax, 0)))
 		if p.history != nil {
 			samples := p.history.Samples()
 			writeU32(uint32(len(samples)))
@@ -1290,6 +1341,24 @@ func (r *Room) Digest() string {
 			writeF64(pose.Radius)
 			writeF64(pose.Height)
 		}
+	}
+	writeU32(uint32(len(r.rpgProjectiles)))
+	for _, proj := range r.rpgProjectiles {
+		writeU64(proj.ID)
+		writeU32(proj.OwnerID)
+		h.Write([]byte{proj.Team})
+		h.Write([]byte(proj.Variant))
+		h.Write([]byte{0})
+		h.Write([]byte(proj.AmmoType))
+		h.Write([]byte{0})
+		for k := 0; k < 3; k++ {
+			writeF64(proj.Pos[k])
+			writeF64(proj.Vel[k])
+		}
+		writeF64(proj.Life)
+		writeF64(proj.MaxRange)
+		writeF64(proj.Traveled)
+		writeF64(proj.Gravity)
 	}
 	if r.rules != nil {
 		res := r.rules.Result()

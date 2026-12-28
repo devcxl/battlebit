@@ -110,6 +110,11 @@ const (
 	// T29 social events (targeted to the requesting player, append-only).
 	EventChatRejected   EventKind = 33
 	EventMarkerRejected EventKind = 34
+	// T23 engineer toolchain events (append-only numbering after T29).
+	EventRPGExploded        EventKind = 35
+	EventAmmoVariantChanged EventKind = 36
+	EventRepairState        EventKind = 37
+	EventToolDenied         EventKind = 38
 )
 
 // Event is a reliable event/control message.

@@ -87,6 +87,8 @@
 | 20 | `ChatMessage` | Protobuf | S → C（按频道隔离投递） | 可靠流 |
 | 21 | `MarkerRequest` | Protobuf | C → S | 可靠流 |
 | 22 | `MarkerState` | Protobuf | S → C（按玩家可见性个性化） | 可靠流（变化/1Hz） |
+| 23 | `ToolCommand` | Protobuf | C → S | 可靠流（T23 工程兵弹药切换/维修请求） |
+| 24 | `ToolState` | Protobuf | S → C（按玩家个性化） | 可靠流（T23 工程兵工具状态/响应） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -310,6 +312,10 @@ per updated entity:
 | 32 | VehicleSpawned（T30） |
 | 33 | ChatRejected（T29） |
 | 34 | MarkerRejected（T29） |
+| 35 | RPGExploded（T23） |
+| 36 | AmmoVariantChanged（T23） |
+| 37 | RepairState（T23） |
+| 38 | ToolDenied（T23） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
@@ -510,7 +516,7 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T29 `ChatSend` / `ChatMessage` / `MarkerRequest`（place/delete）/ `MarkerState`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手与 T18 附件握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化/小队/载具事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`（T18 另含带附件字段的请求/状态向量）、T21 `DestructionState`、T27 `SquadState` 与 `SquadRequest`、T29 `ChatSend` / `ChatMessage` / `MarkerRequest`（place/delete）/ `MarkerState`、T30 `VehiclesState`/`VehicleCommand`、T23 `ToolCommand`/`ToolState` 与工程兵事件（`event_rpg_exploded`/`event_ammo_variant_changed`/`event_repair_state`/`event_tool_denied`）。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。
@@ -565,3 +571,40 @@ T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
 | `seat` | 3 | uint32 | 座位号（0 起；`0xFFFFFFFF`=SeatAuto 自动选空座/下一空座） |
 
 服务端由房间 `RequestVehicleCommand` 裁决；拒绝（满员/占座/非法座位/距离过远/死亡/未乘车等）通过 `EventVehicleDenied` + 房间审计记录，不改变连接错误码。事件字段：`VehicleEntered`（actor=玩家、target=载具、text=类型、param1=座位）、`VehicleExited`（text=`exit`/`dead`/`disconnect`/`destroyed`）、`VehicleSeatChanged`（param1=原座位、param2=新座位）、`VehicleDamaged`（actor=攻击者、target=载具、text=来源、value/param1=最终伤害）、`VehicleDestroyed`（param1=最大血量、value=原始伤害）、`VehicleDenied`（text=原因、param1=座位、param2=动作）、`VehicleSpawned`（target=载具、text=刷点 id、param1=座位数、param2=队伍）。详见 `docs/dev/vehicles.md`。
+
+### 5.12 `ToolCommand`（类型 23，Protobuf，C → S，T23）
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `action` | 1 | uint32 | 0=SelectVariant（选择 RPG-7 弹药变体）、1=Repair（维修请求） |
+| `variant` | 2 | string | RPG 变体 id（`heat`/`frag`/`tandem`，SelectVariant） |
+| `targetId` | 3 | uint32 | 维修目标载具 id（Repair + TargetKind=0） |
+| `targetKind` | 4 | uint32 | 0=载具、1=建筑/工事部件 |
+| `targetText` | 5 | string | 结构部件稳定 id（Repair + TargetKind=1） |
+
+RPG-7 发射与装填走输入按钮：工程兵装备 `rpg7` 时 `ButtonUseGadget`（bit9）发射、`ButtonReload` 装填（服务器拦截，不触发主武器换弹）；装备 `repair_tool` 时按住 `ButtonUseGadget` 或发送 Repair 命令维修。服务端 `Room.RequestToolCommand` 权威校验兵种/装备、弹药变体、冷却/装填间隔、目标合法性（载具友方/存活/未满血/范围，结构部件可修复受损状态）与维修速率；非法请求写入 `ToolRejectCounts/ToolRejectLog`，广播 `EventToolDenied` 并返回 `ToolState{accepted=false, reason=...}`，不断开连接。拒绝原因：`dead`/`invalid_action`/`invalid_equipment`/`invalid_ammo`/`cooldown`/`reloading`/`no_ammo`/`no_reserve`/`reload_full`/`invalid_target`/`too_far`/`enemy_target`/`full_health`。
+
+### 5.13 `ToolState`（类型 24，Protobuf，S → C，按玩家个性化，T23）
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `accepted` | 1 | bool | 最近一次工具请求/状态是否合法 |
+| `reason` | 2 | string | 拒绝原因码（accepted=true 时为空） |
+| `toolId` | 3 | string | `rpg7` / `repair_tool` / 空 |
+| `variant` | 4 | string | 当前 RPG 变体 id |
+| `variants` | 5 | repeated `ToolVariantAmmo` | 各 RPG 变体弹药（`1 id`、`2 ammo`、`3 reserve`） |
+| `cooldown` | 6 | double | 剩余冷却秒数（射速/切换/装填） |
+| `repairing` | 7 | bool | 最近维修状态 |
+| `targetId` | 8 | uint32 | 最近维修载具 id（结构为 0） |
+| `targetHealth` / `targetMaxHealth` | 9 / 10 | uint32 | 最近维修目标血量/上限 |
+
+工程兵事件语义（append-only，可靠广播）：
+
+| 事件 | 字段 |
+| --- | --- |
+| `RPGExploded`（35） | actor=射手；text=变体 id；param1=RPG 数字 id（200）；param2=变体索引；value=爆炸半径；pos*=爆炸中心 |
+| `AmmoVariantChanged`（36） | actor=玩家；text=变体 id；param1=变体索引；param2=当前装填；value=备弹 |
+| `RepairState`（37） | actor=玩家；targetId=载具 id（结构 0）；text=`<kind>:<id>`；param1=当前 HP；param2=最大 HP；value=本次修复量 |
+| `ToolDenied`（38） | actor=玩家；targetId=目标；text=拒绝原因码；param1=action |
+
+RPG 投射物由服务器权威模拟（初速/重力/地图与载具/玩家 AABB 碰撞），命中/过期时按 `shared/data/engineer.json` 爆炸：对敌方步兵按变体距离衰减 + T21 LOS 衰减、对建筑部件复用 T21 `destruction.Explosion`（材质/坍塌/LOS）、对敌方载具经通用 L-Armor/H-Armor 伤害表（`shared/data/vehicles-damage.json`）结算并复用 `VehicleDamaged`/`VehicleDestroyed`/乘员退出事件。`CombatDamage`/`PlayerDied` 的 `param2` bit1 标记爆炸伤害，bit8+ 记录 RPG 变体索引。详见 `docs/dev/engineer.md`。

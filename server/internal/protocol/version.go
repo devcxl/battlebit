@@ -47,6 +47,9 @@ const (
 	MessageChatMessage   MessageType = 20
 	MessageMarkerRequest MessageType = 21
 	MessageMarkerState   MessageType = 22
+	// T23 append-only engineer tool command/state messages (after T29).
+	MessageToolCommand MessageType = 23
+	MessageToolState   MessageType = 24
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

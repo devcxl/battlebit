@@ -299,6 +299,40 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		Kind: EventVehicleEntered, Tick: 901, ActorID: 7, TargetID: 1,
 		Text: "truck", Param1: 0,
 	}
+	toolCmdSelect := ToolCommand{Action: ToolActionSelectVariant, Variant: "tandem"}
+	toolCmdRepair := ToolCommand{Action: ToolActionRepair, TargetKind: RepairTargetVehicle, TargetID: 4}
+	toolState := ToolState{
+		Accepted: true, ToolID: "rpg7", Variant: "heat",
+		Variants: []ToolVariantAmmo{
+			{ID: "heat", Ammo: 1, Reserve: 5},
+			{ID: "frag", Ammo: 1, Reserve: 5},
+			{ID: "tandem", Ammo: 1, Reserve: 2},
+		},
+		Cooldown: 1.5, Repairing: false,
+	}
+	toolStateRepair := ToolState{
+		Accepted: true, ToolID: "repair_tool", Repairing: true,
+		Variants: []ToolVariantAmmo{},
+		TargetID: 4, TargetHealth: 223, TargetMaxHealth: 300,
+	}
+	eventRPGExploded := Event{
+		Kind: EventRPGExploded, Tick: 902, ActorID: 7,
+		Text: "heat", Param1: 200, Param2: 0, Value: 6.0,
+		PosX: 1.5, PosY: 1.2, PosZ: -12.5,
+	}
+	eventAmmoVariantChanged := Event{
+		Kind: EventAmmoVariantChanged, Tick: 903, ActorID: 7,
+		Text: "tandem", Param1: 2, Param2: 1, Value: 2,
+	}
+	eventRepairState := Event{
+		Kind: EventRepairState, Tick: 904, ActorID: 7, TargetID: 4,
+		Text: "vehicle:4", Param1: 223, Param2: 300, Value: 23,
+	}
+	eventToolDenied := Event{
+		Kind: EventToolDenied, Tick: 905, ActorID: 7, TargetID: 4,
+		Text: "cooldown", Param1: ToolActionRepair,
+	}
+
 	chatSend := ChatSend{Channel: ChatChannelTeam, Text: "need medic at B"}
 	chatMessage := ChatMessage{
 		Tick: 1235, Channel: ChatChannelSquad, SenderID: 7,
@@ -326,6 +360,7 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 			},
 		},
 	}
+
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
@@ -368,6 +403,14 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		{Name: "vehicles_state", Kind: "vehicles_state", Value: mustRaw(t, vehiclesState), EncodedHex: hex.EncodeToString(EncodeVehiclesState(vehiclesState))},
 		{Name: "vehicle_command", Kind: "vehicle_command", Value: mustRaw(t, vehicleCommand), EncodedHex: hex.EncodeToString(EncodeVehicleCommand(vehicleCommand))},
 		{Name: "event_vehicle_entered", Kind: "event", Value: mustRaw(t, eventVehicleEntered), EncodedHex: hex.EncodeToString(EncodeEvent(eventVehicleEntered))},
+		{Name: "tool_command_select_variant", Kind: "tool_command", Value: mustRaw(t, toolCmdSelect), EncodedHex: hex.EncodeToString(EncodeToolCommand(toolCmdSelect))},
+		{Name: "tool_command_repair", Kind: "tool_command", Value: mustRaw(t, toolCmdRepair), EncodedHex: hex.EncodeToString(EncodeToolCommand(toolCmdRepair))},
+		{Name: "tool_state", Kind: "tool_state", Value: mustRaw(t, toolState), EncodedHex: hex.EncodeToString(EncodeToolState(toolState))},
+		{Name: "tool_state_repair", Kind: "tool_state", Value: mustRaw(t, toolStateRepair), EncodedHex: hex.EncodeToString(EncodeToolState(toolStateRepair))},
+		{Name: "event_rpg_exploded", Kind: "event", Value: mustRaw(t, eventRPGExploded), EncodedHex: hex.EncodeToString(EncodeEvent(eventRPGExploded))},
+		{Name: "event_ammo_variant_changed", Kind: "event", Value: mustRaw(t, eventAmmoVariantChanged), EncodedHex: hex.EncodeToString(EncodeEvent(eventAmmoVariantChanged))},
+		{Name: "event_repair_state", Kind: "event", Value: mustRaw(t, eventRepairState), EncodedHex: hex.EncodeToString(EncodeEvent(eventRepairState))},
+		{Name: "event_tool_denied", Kind: "event", Value: mustRaw(t, eventToolDenied), EncodedHex: hex.EncodeToString(EncodeEvent(eventToolDenied))},
 		{Name: "chat_send", Kind: "chat_send", Value: mustRaw(t, chatSend), EncodedHex: hex.EncodeToString(EncodeChatSend(chatSend))},
 		{Name: "chat_message", Kind: "chat_message", Value: mustRaw(t, chatMessage), EncodedHex: hex.EncodeToString(EncodeChatMessage(chatMessage))},
 		{Name: "marker_request_place", Kind: "marker_request", Value: mustRaw(t, markerReq), EncodedHex: hex.EncodeToString(EncodeMarkerRequest(markerReq))},
@@ -773,6 +816,36 @@ func TestGoldenVectors(t *testing.T) {
 				if got := EncodeVehicleCommand(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
+			case "tool_command":
+				var v ToolCommand
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeToolCommand(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeToolCommand(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded tool command = %+v, want %+v", dec, v)
+				}
+				if got := EncodeToolCommand(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "tool_state":
+				var v ToolState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeToolState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeToolState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				assertToolStateEqual(t, dec, v)
+				if got := EncodeToolState(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
 			case "chat_send":
 				var v ChatSend
 				mustUnmarshal(t, vec.Value, &v)
@@ -882,6 +955,21 @@ func assertHandshakeEqual(t *testing.T, got, want Handshake) {
 	t.Helper()
 	if got != want {
 		t.Fatalf("handshake = %+v, want %+v", got, want)
+	}
+}
+
+func assertToolStateEqual(t *testing.T, got, want ToolState) {
+	t.Helper()
+	if got.Accepted != want.Accepted || got.Reason != want.Reason || got.ToolID != want.ToolID ||
+		got.Variant != want.Variant || got.Cooldown != want.Cooldown || got.Repairing != want.Repairing ||
+		got.TargetID != want.TargetID || got.TargetHealth != want.TargetHealth ||
+		got.TargetMaxHealth != want.TargetMaxHealth || len(got.Variants) != len(want.Variants) {
+		t.Fatalf("tool state = %+v, want %+v", got, want)
+	}
+	for i := range want.Variants {
+		if got.Variants[i] != want.Variants[i] {
+			t.Fatalf("tool variant[%d] = %+v, want %+v", i, got.Variants[i], want.Variants[i])
+		}
 	}
 }
 

@@ -397,6 +397,10 @@ func (r *Room) requestVehicleCommand(playerID uint32, cmd protocol.VehicleComman
 	return r.sim.RequestVehicleCommand(playerID, cmd)
 }
 
+func (r *Room) requestToolCommand(playerID uint32, cmd protocol.ToolCommand) error {
+	return r.sim.RequestToolCommand(playerID, cmd)
+}
+
 func (r *Room) requestChat(playerID, channel uint32, text string) error {
 	return r.sim.RequestChat(playerID, channel, text)
 }

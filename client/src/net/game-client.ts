@@ -15,6 +15,7 @@ import {
   decodeSnapshotHeader,
   decodeSquadState,
   decodeVehiclesState,
+  decodeToolState,
   decodeChatMessage,
   decodeMarkerState,
   encodeHandshake,
@@ -23,12 +24,17 @@ import {
   encodeRespawnRequest,
   encodeSnapshotAck,
   encodeSquadRequest,
+  encodeToolCommand,
   encodeVehicleCommand,
   encodeChatSend,
   encodeMarkerRequest,
   MarkerAction,
   SnapshotAckFlags,
   SEAT_AUTO,
+  RepairTargetStructure,
+  RepairTargetVehicle,
+  ToolActionRepair,
+  ToolActionSelectVariant,
   VehicleAction,
   type AuthorityState,
   type ChatMessage,
@@ -40,9 +46,12 @@ import {
   type MatchState,
   type Snapshot,
   type SquadState,
+  type ToolCommand,
+  type ToolState,
   type VehicleCommand,
   type VehiclesState,
 } from '../protocol';
+import { getRPGConfig, rpgNumericId } from '../combat/engineer';
 import { CombatEffects, type CombatEffectsState } from '../combat/effects';
 import {
   SoundEventRouter,
@@ -110,6 +119,7 @@ export interface GameSessionDebug {
   localVehicle?: LocalVehicleSummary | null;
   nearVehicle?: NearVehicleSummary | null;
   vehicleNotice?: string | null;
+  tool?: ToolState | null;
 }
 
 export interface SquadDeniedInfo {
@@ -217,6 +227,7 @@ export class GameSession {
   private vehiclesState: VehiclesState | null = null;
   private vehicleListeners = new Set<(state: VehiclesState) => void>();
   private vehicleNotice: string | null = null;
+  private toolState: ToolState | null = null;
   private destructionKeyframe: DestructionState | null = null;
   private destructionStateListeners = new Set<(state: DestructionState) => void>();
   private destructionEventListeners = new Set<(ev: Event) => void>();
@@ -247,7 +258,9 @@ export class GameSession {
           this.audioRouter.triggerSlot(slotId, opts);
         },
         weaponAudioSlot: (numericId) =>
-          this.resolveWeaponByNumericId(numericId)?.audioSlot ?? weaponAudioSlot(numericId),
+          numericId === rpgNumericId()
+            ? 'weapon_fire_sniper'
+            : this.resolveWeaponByNumericId(numericId)?.audioSlot ?? weaponAudioSlot(numericId),
       });
   }
 
@@ -304,6 +317,7 @@ export class GameSession {
     this.feed.reset();
     this.vehiclesState = null;
     this.vehicleNotice = null;
+    this.toolState = null;
     return new Promise<void>((resolve, reject) => {
       this.connectResolve = resolve;
       this.connectReject = reject;
@@ -467,6 +481,59 @@ export class GameSession {
     } catch {
       return false;
     }
+  }
+
+  /** Send an engineer tool command (variant selection / repair request). */
+  sendToolCommand(command: ToolCommand): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try {
+      this.ws.send(sendableBytes(encodeToolCommand(command)));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  selectRPGVariant(variant: string): boolean {
+    return this.sendToolCommand({
+      action: ToolActionSelectVariant,
+      variant,
+      targetId: 0,
+      targetKind: 0,
+      targetText: '',
+    });
+  }
+
+  requestRepairVehicle(vehicleId: number): boolean {
+    return this.sendToolCommand({
+      action: ToolActionRepair,
+      variant: '',
+      targetId: vehicleId,
+      targetKind: RepairTargetVehicle,
+      targetText: '',
+    });
+  }
+
+  requestRepairStructure(partId: string): boolean {
+    return this.sendToolCommand({
+      action: ToolActionRepair,
+      variant: '',
+      targetId: 0,
+      targetKind: RepairTargetStructure,
+      targetText: partId,
+    });
+  }
+
+  /** Cycle to the next configured RPG variant. */
+  cycleRPGVariant(): string | null {
+    const order = getRPGConfig().variantOrder;
+    if (order.length === 0) return null;
+    const current =
+      this.toolState?.variant || this.combat.getState().hud.rpgVariant || getRPGConfig().defaultVariant;
+    const idx = Math.max(0, order.indexOf(current));
+    const next = order[(idx + 1) % order.length];
+    this.selectRPGVariant(next);
+    return next;
   }
 
   requestVehicleEnter(vehicleId: number, seat: number = SEAT_AUTO): boolean {
@@ -721,6 +788,7 @@ export class GameSession {
         this.predictor.playerId,
       ),
       vehicleNotice: this.vehicleNotice,
+      tool: this.toolState,
     };
   }
 
@@ -808,6 +876,12 @@ export class GameSession {
       }
       case MessageType.SquadState: {
         this.squadState = decodeSquadState(data);
+        break;
+      }
+      case MessageType.ToolState: {
+        const state = decodeToolState(data);
+        this.toolState = state;
+        this.combat.syncToolState(state);
         break;
       }
       case MessageType.ChatMessage: {
@@ -1129,6 +1203,7 @@ export class GameSession {
     if (k.has('ShiftLeft') || k.has('ShiftRight')) buttons |= Button.Sprint;
     if (k.has('Space')) buttons |= Button.Jump;
     if (k.has('KeyR')) buttons |= Button.Reload;
+    if (k.has('KeyG')) buttons |= Button.UseGadget;
     if (!this.predictor.isRiding) {
       if (k.has('KeyQ')) buttons |= Button.SwitchWeapon;
       if (k.has('Digit1')) buttons |= Button.WeaponSlot1;
@@ -1182,6 +1257,10 @@ export class GameSession {
     if (event.code === 'KeyE') {
       if (this.predictor.isRiding) this.requestVehicleExit();
       else this.requestEnterNearestVehicle();
+      return;
+    }
+    if (event.code === 'KeyV' && !this.predictor.isRiding) {
+      this.cycleRPGVariant();
       return;
     }
     if (this.predictor.isRiding) {
