@@ -27,6 +27,8 @@ export function VehicleHud({ debug, onEnter, onExit, onSwitchSeat, onCycleSeat }
   const localId = debug?.playerId ?? 0;
   const gun = localGunState(local);
   const isHeli = local?.type === 'helicopter';
+  const isApc = local?.type === 'apc';
+  const gunLabel = gun?.slot === '25mm_autocannon' ? '25mm 自动炮' : 'M134';
 
   return (
     <div className="vehicle-hud" data-testid="vehicle-hud">
@@ -45,15 +47,31 @@ export function VehicleHud({ debug, onEnter, onExit, onSwitchSeat, onCycleSeat }
           </div>
           {gun && (
             <div className="vehicle-gun" data-testid="vehicle-gun">
-              M134 弹药 {gun.ammo} · 备弹 {gun.reserve} · 热量{' '}
+              {gunLabel} 弹药 {gun.ammo} · 备弹 {gun.reserve} · 热量{' '}
               {Math.round(Math.min(1, Math.max(0, gun.heat)) * 100)}%
+              {(gun.cooldown ?? 0) > 0 && !gun.reloading
+                ? ` · 冷却 ${Math.max(0, gun.cooldown ?? 0).toFixed(2)}s`
+                : ''}
               {gun.overheated ? ' · 过热' : ''}
               {gun.reloading ? ' · 换弹中' : ''}
+              {isApc && gun.slot === '25mm_autocannon'
+                ? ` · 炮塔 ${Math.round(((gun.aimYaw ?? 0) * 180) / Math.PI)}° / ${Math.round(((gun.aimPitch ?? 0) * 180) / Math.PI)}°`
+                : ''}
             </div>
           )}
           {isHeli && local.driver && (
             <div className="vehicle-hints" data-testid="vehicle-hints">
               飞行：W/S 前倾/后倾 · A/D 偏航 · Space 上升 · C 下降 · 驾驶时鼠标俯仰
+            </div>
+          )}
+          {isApc && local.driver && (
+            <div className="vehicle-hints" data-testid="vehicle-hints">
+              驾驶：W/S 油门/倒车 · A/D 转向 · 鼠标瞄准炮塔 · 左键开火 · R 换弹
+            </div>
+          )}
+          {isApc && gun && gun.slot === '25mm_autocannon' && (
+            <div className="vehicle-hints" data-testid="vehicle-gun-hints">
+              25mm：屏幕中心准星 · 左键开火 · R 换弹（服务器权威弹道/爆炸）
             </div>
           )}
           {isHeli && gun && (

@@ -109,18 +109,22 @@ func TestRoomVehiclesSpawnFromMapConfigAndReset(t *testing.T) {
 	})
 	r := newTestRoom(t, world, 1, nil)
 	views := r.Vehicles()
-	if len(views) != 3 {
-		t.Fatalf("spawned vehicles = %d (%+v), want 2 trucks + 1 helicopter", len(views), views)
+	if len(views) != 4 {
+		t.Fatalf("spawned vehicles = %d (%+v), want 1 apc + 2 trucks + 1 helicopter", len(views), views)
 	}
-	// Sorted by spawn id: blue-heli-1, blue-truck-1, red-truck-1; stable IDs 1/2/3.
-	if views[0].SpawnID != "blue-heli-1" || views[0].ID != 1 || views[1].SpawnID != "blue-truck-1" || views[1].ID != 2 || views[2].SpawnID != "red-truck-1" || views[2].ID != 3 {
+	// Sorted by spawn id: blue-apc-1, blue-heli-1, blue-truck-1, red-truck-1.
+	if views[0].SpawnID != "blue-apc-1" || views[0].ID != 1 || views[1].SpawnID != "blue-heli-1" || views[1].ID != 2 || views[2].SpawnID != "blue-truck-1" || views[2].ID != 3 || views[3].SpawnID != "red-truck-1" || views[3].ID != 4 {
 		t.Fatalf("vehicle order/ids unexpected: %+v", views)
 	}
-	heli := views[0]
+	apcView := views[0]
+	if apcView.Type != "apc" || len(apcView.Seats) != 9 || apcView.ArmorClass != vehicles.ArmorHeavy || apcView.Health != 600 || len(apcView.Guns) != 1 || apcView.CooldownTicks != 180*60 {
+		t.Fatalf("apc view = %+v", apcView)
+	}
+	heli := views[1]
 	if heli.Type != "helicopter" || len(heli.Seats) != 8 || heli.CooldownTicks != 180*60 || heli.ArmorClass != vehicles.ArmorLight {
 		t.Fatalf("helicopter view = %+v", heli)
 	}
-	bt := views[1]
+	bt := views[2]
 	if bt.Type != "truck" || bt.Team != TeamBlue || bt.ArmorClass != vehicles.ArmorLight {
 		t.Fatalf("truck metadata = %+v", bt)
 	}
@@ -133,8 +137,8 @@ func TestRoomVehiclesSpawnFromMapConfigAndReset(t *testing.T) {
 	if bt.CooldownTicks != 180*60 {
 		t.Fatalf("cooldown ticks = %d, want %d", bt.CooldownTicks, 180*60)
 	}
-	if views[2].CooldownTicks != 180*60 {
-		t.Fatalf("default cooldown ticks = %d, want %d", views[2].CooldownTicks, 180*60)
+	if views[3].CooldownTicks != 180*60 {
+		t.Fatalf("default cooldown ticks = %d, want %d", views[3].CooldownTicks, 180*60)
 	}
 
 	// Map with no vehicle spawns yields no vehicles; new Room resets state.
@@ -143,22 +147,22 @@ func TestRoomVehiclesSpawnFromMapConfigAndReset(t *testing.T) {
 		t.Fatalf("empty map spawned %d vehicles", len(empty.Vehicles()))
 	}
 	r2 := newTestRoom(t, world, 1, nil)
-	if len(r2.Vehicles()) != 3 {
+	if len(r2.Vehicles()) != 4 {
 		t.Fatalf("new room reset spawned %d vehicles", len(r2.Vehicles()))
 	}
 
-	// Custom defs extension: enabling apc spawns it with 9 seats/H-Armor.
+	// Custom defs override keeps the 9-seat/H-Armor APC definition.
 	defs := vehicles.DefaultDefs()
 	apc := defs["apc"]
-	apc.Implemented = true
+	apc.MaxHealth = 777
 	extended := newTestRoom(t, world, 1, func(cfg *Config) {
 		cfg.Vehicles.Defs = map[string]vehicles.Def{"apc": apc}
 	})
 	if len(extended.Vehicles()) != 4 {
 		t.Fatalf("extended defs spawned %d vehicles, want 4", len(extended.Vehicles()))
 	}
-	apcView := findVehicle(t, extended, "blue-apc-1")
-	if apcView.Type != "apc" || len(apcView.Seats) != 9 || apcView.ArmorClass != vehicles.ArmorHeavy {
+	apcView = findVehicle(t, extended, "blue-apc-1")
+	if apcView.Type != "apc" || len(apcView.Seats) != 9 || apcView.ArmorClass != vehicles.ArmorHeavy || apcView.MaxHealth != 777 {
 		t.Fatalf("apc view = %+v", apcView)
 	}
 }

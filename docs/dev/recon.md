@@ -4,7 +4,7 @@
 - 事实基线：`docs/dev/research/battlebit-facts.md` §2（Recon 仅 Sniper/DMR、Air Drone 可挂爆炸物、MDX-201 反光镜、Grappling Hook；狙击对轻/重载具有极低伤害；Dev Blog #2 提到 Recon 标记更久）
 - 配置数据：`shared/data/recon.json`（本票新增）、`shared/data/vehicles-damage.json`（新增 `sniper` 弹药类型，L/H 1.0）、`shared/data/special-equipment.json`（Recon 抓钩权限已存在）
 - 服务端：`server/internal/recon`（配置/设计参数校验）、`server/internal/room/room_recon.go`（Air Drone 权威状态机、扫描/自动标记/爆炸/审计/同步/Digest）、`room_combat.go`（玩家投射物捕获敌方载具 + 狙击 L/H 伤害规则）、`room_social.go`（Recon 标记加成）、`room_special.go`（Recon 抓钩复用/共存）、`room.go`/`room_loadout.go`（生命周期/重置/同步）
-- 协议：`server/internal/protocol/recon.go`、`client/src/protocol/recon.ts`、`version.go`（消息 33/34）、`messages.go`（事件 75–79）、`social.go`（Marker `bonus` 字段 13）、`shared/protocol/golden.json`
+- 协议：`server/internal/protocol/recon.go`、`client/src/protocol/recon.ts`、`version.go`（消息 33/34）、`messages.go`（事件 76–80）、`social.go`（Marker `bonus` 字段 13）、`shared/protocol/golden.json`
 - 客户端：`client/src/recon/config.ts`、`client/src/net/game-client.ts`、`client/src/ui/ReconHud.tsx`/`NetPanel.tsx`、`client/src/render/recon-view.ts`/`world-renderer.ts`、`client/src/render/world-markers.ts`、`client/src/ui/social-model.ts`/`MarkerHud.tsx`、`client/src/audio/event-mapping.ts`
 - 测试：`server/internal/recon/config_test.go`、`server/internal/room/room_recon_test.go`、`server/internal/game/recon_test.go`、`client/src/protocol/recon.test.ts`、`client/src/recon/config.test.ts`、`client/src/ui/ReconHud.test.tsx`、`client/src/render/recon-view.test.ts`、`client/src/net/game-client-recon.test.ts`、`client/e2e/recon.spec.ts`
 - 文档：`docs/dev/protocol.md` §5.18、`docs/dev/recon.md`
@@ -67,7 +67,7 @@
 
 ## 3. 协议（append-only，版本仍为 1）
 
-- `MessageType.ReconState = 33`、`MessageType.ReconCommand = 34`（见 `docs/dev/protocol.md` §5.18）；`EventKind` 75–79；`Marker` 字段 13 `recon_bonus`。
+- `MessageType.ReconState = 33`、`MessageType.ReconCommand = 34`（见 `docs/dev/protocol.md` §5.18）；`EventKind` 76–80；`Marker` 字段 13 `recon_bonus`。
 - 新文件：`server/internal/protocol/recon.go`、`client/src/protocol/recon.ts`；golden 追加 10 个向量，既有向量逐字节不变。
 - 网关 `Session.handleInbound` 新增 `ReconCommand` 分支；`game.Room`、`game/client.SendReconCommand` 暴露请求入口。
 

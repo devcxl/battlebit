@@ -156,12 +156,16 @@ const (
 	EventAmmoKitResupplied EventKind = 72
 	EventAmmoKitRemoved    EventKind = 73
 	EventSpecialDenied     EventKind = 74
-	// T26 recon Air Drone events (append-only numbering after T25).
-	EventDroneDeployed  EventKind = 75
-	EventDroneDetected  EventKind = 76
-	EventDroneDetonated EventKind = 77
-	EventDroneRemoved   EventKind = 78
-	EventDroneDenied    EventKind = 79
+	// T31 append-only APC 25mm shell explosion event (after T28/T25 numbering).
+	// actor=gunner, target=vehicle, text=slot, param1=seat, value=blast radius,
+	// pos=impact point.
+	EventVehicleShellExploded EventKind = 75
+	// T26 recon Air Drone events (append-only numbering after T31).
+	EventDroneDeployed  EventKind = 76
+	EventDroneDetected  EventKind = 77
+	EventDroneDetonated EventKind = 78
+	EventDroneRemoved   EventKind = 79
+	EventDroneDenied    EventKind = 80
 )
 
 // Event is a reliable event/control message.

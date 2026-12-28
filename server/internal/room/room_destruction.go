@@ -140,6 +140,12 @@ func (r *Room) applyExplosionLocked(center mapbake.Vec3, params destruction.Expl
 // attenuation profile for vehicles (C4/anti-vehicle mines supply their own
 // vehicleDamage while players/parts use the regular explosion damage).
 func (r *Room) applyExplosionCoreLocked(center mapbake.Vec3, params destruction.ExplosionParams, vehicleParams *destruction.ExplosionParams, actorID uint32) []protocol.Event {
+	return r.applyExplosionCoreTypedLocked(center, params, vehicleParams, "explosive", actorID)
+}
+
+// applyExplosionCoreTypedLocked is applyExplosionCoreLocked with an explicit
+// vehicle ammo type for the L/H-Armor damage table (T31 25mm shells).
+func (r *Room) applyExplosionCoreTypedLocked(center mapbake.Vec3, params destruction.ExplosionParams, vehicleParams *destruction.ExplosionParams, vehicleAmmoType string, actorID uint32) []protocol.Event {
 	if r.destruction == nil {
 		return nil
 	}
@@ -229,7 +235,7 @@ func (r *Room) applyExplosionCoreLocked(center mapbake.Vec3, params destruction.
 			continue
 		}
 		before := len(r.pendingEvents)
-		_, _ = r.applyVehicleDamageLocked(v, actorID, raw, "explosive", "explosion")
+		_, _ = r.applyVehicleDamageLocked(v, actorID, raw, vehicleAmmoType, "explosion")
 		events = append(events, r.pendingEvents[before:]...)
 	}
 	// T28: explosions damage deployable spawn beacons with distance falloff/LOS.

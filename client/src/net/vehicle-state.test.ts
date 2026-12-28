@@ -100,6 +100,8 @@ describe('vehicle state helpers', () => {
     expect(vehicleSeatCount(s.vehicles[1])).toBe(9);
     expect(vehicleTypeLabel('truck')).toBe('运输卡车');
     expect(vehicleTypeLabel('helicopter')).toBe('直升机');
+    expect(vehicleTypeLabel('apc')).toBe('装甲车');
+    expect(vehicleSeatLabel('apc', 0)).toContain('驾驶');
   });
 
   it('finds nearest alive vehicle within interaction range only', () => {

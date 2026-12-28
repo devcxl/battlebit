@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "mapId": "training-400m",
-  "sourceHash": "684337ea967ec614c3909a48d19802af4294e945f7f8a5dc2fcf08148d9c2f1c",
-  "contentHash": "0709a9c59b5afe9099fa5aeab648addecdfb0be2d7dfbd0865f69cc1a3f4c3c2",
+  "sourceHash": "b2e95c8a9bc9068d5c14af5cacf56e5b8f4ed6e51510e1e96081b267b014d6c6",
+  "contentHash": "26b59048f7312e39333f8b58af33e9fe2d7e5f78c02f1e453482a7c276def968",
   "terrain": {
     "size": 400,
     "resolution": 2,
@@ -41039,6 +41039,29 @@
       ],
       "yawDeg": 270,
       "cooldownSeconds": 240
+    },
+    {
+      "id": "blue-apc-1",
+      "team": "blue",
+      "vehicle": "apc",
+      "position": [
+        -145,
+        0,
+        -180
+      ],
+      "yawDeg": 180,
+      "cooldownSeconds": 120
+    },
+    {
+      "id": "red-apc-1",
+      "team": "red",
+      "vehicle": "apc",
+      "position": [
+        145,
+        0,
+        180
+      ],
+      "cooldownSeconds": 120
     }
   ]
 }

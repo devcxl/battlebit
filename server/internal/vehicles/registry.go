@@ -54,14 +54,19 @@ type GunConfig struct {
 	Falloff               []FalloffPoint
 	HeadshotMultiplier    float64
 	ArmorDamageMultiplier float64
-	HeatPerShot           float64
-	MaxHeat               float64
-	CoolRate              float64 // heat per second
-	OverheatRecover       float64 // heat threshold to clear overheat lock
-	AimArc                float64 // total relative yaw arc around the mount (radians)
-	PitchMin              float64 // min aim pitch (radians, negative = down)
-	PitchMax              float64 // max aim pitch (radians)
-	NumericID             uint32  // protocol/event weapon id for damage events
+	// T31 25mm autocannon explosive shell parameters (zero for M134 bullets).
+	ExplosionRadius float64 // shell blast radius (m), 0 = direct only
+	ExplosionDamage float64 // player/structure blast base damage
+	VehicleDamage   float64 // vehicle blast base damage (before L/H armor table)
+	VehicleAmmoType string  // ammoTypes key in vehicles-damage.json
+	HeatPerShot     float64
+	MaxHeat         float64
+	CoolRate        float64 // heat per second
+	OverheatRecover float64 // heat threshold to clear overheat lock
+	AimArc          float64 // total relative yaw arc around the mount (radians)
+	PitchMin        float64 // min aim pitch (radians, negative = down)
+	PitchMax        float64 // max aim pitch (radians)
+	NumericID       uint32  // protocol/event weapon id for damage events
 }
 
 // FalloffPoint is one piecewise-linear distance falloff sample.
@@ -95,6 +100,8 @@ type Physics struct {
 	MaxDescentSpeed      float64
 	VerticalDamping      float64 // vertical speed damping when no input (m/s^2)
 	MaxAltitude          float64 // max altitude above terrain (m)
+	// T31 amphibious flag: false = ground-only, water blocks movement.
+	Amphibious bool
 }
 
 // Def is the immutable definition of one vehicle type.
@@ -223,9 +230,12 @@ func registerDefaults() {
 		"apc": {
 			Type: "apc", DisplayName: "装甲车", ModelKey: "vehicle:apc",
 			Seats: apcSeats, ArmorClass: ArmorHeavy, MaxHealth: 600,
-			Implemented:     false, // T31
+			Implemented:     true, // T31
 			CooldownSeconds: 120, Physics: apcPhysics,
-			WeaponSlots: []WeaponSlot{{Name: "25mm_autocannon", Seat: 0, Mounted: "turret"}},
+			WeaponSlots: []WeaponSlot{{
+				Name: "25mm_autocannon", Seat: 0, Mounted: "turret",
+				MountYawOffset: 0, Gun: default25mmGun(),
+			}},
 		},
 		"helicopter": {
 			Type: "helicopter", DisplayName: "直升机", ModelKey: "vehicle:helicopter",
@@ -263,6 +273,38 @@ func defaultM134Gun() GunConfig {
 		PitchMin:              -65 * math.Pi / 180,
 		PitchMax:              45 * math.Pi / 180,
 		NumericID:             900,
+	}
+}
+
+// default25mmGun returns the APC driver-operated 25mm autocannon design
+// parameters. All values are tunable design parameters (not official data).
+func default25mmGun() GunConfig {
+	return GunConfig{
+		Damage:                55,
+		FireRate:              2.5, // 150 rpm design parameter
+		MagazineSize:          50,
+		ReserveAmmo:           150,
+		ReloadTime:            5.0,
+		MuzzleVelocity:        650,
+		Lifetime:              3.0,
+		MaxRange:              1200,
+		Gravity:               1.0,
+		Spread:                0.009,
+		Falloff:               []FalloffPoint{{Distance: 0, Multiplier: 1.0}, {Distance: 200, Multiplier: 0.8}, {Distance: 500, Multiplier: 0.5}},
+		HeadshotMultiplier:    1.5,
+		ArmorDamageMultiplier: 1.0,
+		ExplosionRadius:       5.0,
+		ExplosionDamage:       140,
+		VehicleDamage:         140,
+		VehicleAmmoType:       "autocannon_25mm",
+		HeatPerShot:           0.025,
+		MaxHeat:               1.0,
+		CoolRate:              0.35,
+		OverheatRecover:       0.3,
+		AimArc:                0, // full 360° turret traverse
+		PitchMin:              -15 * math.Pi / 180,
+		PitchMax:              45 * math.Pi / 180,
+		NumericID:             901,
 	}
 }
 

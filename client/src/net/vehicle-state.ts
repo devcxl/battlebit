@@ -164,6 +164,10 @@ export function localGunState(summary: LocalVehicleSummary | null): VehicleWeapo
 
 /** Human-readable seat label (helicopter door gun seats highlighted). */
 export function vehicleSeatLabel(type: string, seat: number): string {
+  if (type === 'apc') {
+    if (seat === 0) return '驾驶/25mm炮手';
+    if (seat === 1) return '车长位';
+  }
   if (type === 'helicopter') {
     if (seat === 0) return '驾驶位';
     if (seat === 2) return '左舱门 M134';

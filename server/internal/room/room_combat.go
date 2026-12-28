@@ -328,6 +328,10 @@ func (r *Room) stageProjectilesLocked() {
 }
 
 func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitResult) {
+	if proj.ExplosionRadius > 0 {
+		r.explodeVehicleShellLocked(proj, hit)
+		return
+	}
 	surfaceCode := uint32(0)
 	if hit.Kind == "expired" {
 		surfaceCode = 2

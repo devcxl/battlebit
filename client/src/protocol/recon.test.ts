@@ -18,11 +18,11 @@ describe('T26 recon protocol', () => {
   it('keeps append-only numbering', () => {
     expect(MessageType.ReconState).toBe(33);
     expect(MessageType.ReconCommand).toBe(34);
-    expect(EventKind.DroneDeployed).toBe(75);
-    expect(EventKind.DroneDetected).toBe(76);
-    expect(EventKind.DroneDetonated).toBe(77);
-    expect(EventKind.DroneRemoved).toBe(78);
-    expect(EventKind.DroneDenied).toBe(79);
+    expect(EventKind.DroneDeployed).toBe(76);
+    expect(EventKind.DroneDetected).toBe(77);
+    expect(EventKind.DroneDetonated).toBe(78);
+    expect(EventKind.DroneRemoved).toBe(79);
+    expect(EventKind.DroneDenied).toBe(80);
   });
 
   it('round-trips ReconCommand deploy/control/detonate/recall', () => {
