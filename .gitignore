@@ -3,6 +3,8 @@ dist/
 .opencode/
 .worktree/
 *.log
+test-results/
+playwright-report/
 
 .env
 
