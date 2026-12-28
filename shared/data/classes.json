@@ -1,0 +1,192 @@
+{
+  "formatVersion": 1,
+  "comment": "T17 五兵种定义（Assault/Medic/Engineer/Support/Recon）。武器池按 battlebit-facts 2.2.5 Wiki Classes 分类映射到 9 大武器类别；护甲/生命/移速/被动/装备槽均标注为可调设计参数（官方未公开精确数值），供 T18 数值校准与 T20/T23/T24/T25/T26 完整医疗/工具/工事/小队/载具扩展。队长为身份字段，可由任意兵种担任，不存在 Squad Leader 兵种。",
+  "captain": {
+    "isIdentity": true,
+    "anyClassAllowed": true,
+    "note": "队长由 Room 队伍状态维护（自动指派每队首位玩家并可 SetCaptain 指派），不是兵种。"
+  },
+  "classes": [
+    {
+      "id": "assault",
+      "name": "Assault",
+      "displayName": "突击兵",
+      "role": "全能突击、破楼与正面交战",
+      "weaponCategories": ["ar", "dmr", "smg", "pdw", "carbine"],
+      "allowedWeapons": [],
+      "bandages": 6,
+      "baseHealth": 100,
+      "moveSpeedMultiplier": 1.0,
+      "defaultPrimary": "m4a1",
+      "defaultSecondary": "m9",
+      "defaultGadget": "sledge_hammer",
+      "defaultArmor": "heavy",
+      "gadgets": ["sledge_hammer", "grappling_hook", "small_ammo_kit", "riot_shield"],
+      "armorOptions": [
+        { "id": "light", "name": "Light", "maxArmor": 25, "damageReduction": 0.04 },
+        { "id": "medium", "name": "Medium", "maxArmor": 35, "damageReduction": 0.08 },
+        { "id": "heavy", "name": "Heavy", "maxArmor": 50, "damageReduction": 0.12 }
+      ],
+      "passives": {
+        "reloadSpeedMultiplier": 1.25,
+        "adsSpeedMultiplier": 1.2,
+        "switchSpeedMultiplier": 1.25,
+        "bandageUseSpeedMultiplier": 1.0,
+        "reviveSpeedMultiplier": 1.0,
+        "suppressionResistance": 0.0,
+        "explosiveResistance": 0.0
+      },
+      "kit": "",
+      "tools": ["sledge_hammer"],
+      "specialEquipment": ["grappling_hook", "riot_shield"],
+      "designNotes": "护甲默认 Heavy；唯一可用 Riot Shield（后续装备票校验/生效）；枪械操控强化（换弹/ADS/切枪）在本票生效。"
+    },
+    {
+      "id": "medic",
+      "name": "Medic",
+      "displayName": "医疗兵",
+      "role": "战场治疗、快速救援与拖拽",
+      "weaponCategories": ["ar", "smg", "pdw", "carbine"],
+      "allowedWeapons": [],
+      "bandages": 20,
+      "baseHealth": 100,
+      "moveSpeedMultiplier": 1.0,
+      "defaultPrimary": "mp7",
+      "defaultSecondary": "m9",
+      "defaultGadget": "medic_kit",
+      "defaultArmor": "standard",
+      "gadgets": ["medic_kit"],
+      "armorOptions": [
+        { "id": "light", "name": "Light", "maxArmor": 20, "damageReduction": 0.03 },
+        { "id": "standard", "name": "Standard", "maxArmor": 30, "damageReduction": 0.07 },
+        { "id": "heavy", "name": "Heavy", "maxArmor": 45, "damageReduction": 0.12 }
+      ],
+      "passives": {
+        "reloadSpeedMultiplier": 1.0,
+        "adsSpeedMultiplier": 1.0,
+        "switchSpeedMultiplier": 1.0,
+        "bandageUseSpeedMultiplier": 2.0,
+        "reviveSpeedMultiplier": 2.0,
+        "suppressionResistance": 0.0,
+        "explosiveResistance": 0.0
+      },
+      "kit": "medic_kit",
+      "tools": [],
+      "specialEquipment": ["medic_kit"],
+      "designNotes": "绷带 20（事实基线）；双倍绷带/救起速度为被动设计参数，完整医疗 T20 接入时应用。"
+    },
+    {
+      "id": "engineer",
+      "name": "Engineer",
+      "displayName": "工程兵",
+      "role": "反载具、维修与爆破",
+      "weaponCategories": ["ar", "smg", "pdw", "carbine", "dmr"],
+      "allowedWeapons": [],
+      "bandages": 6,
+      "baseHealth": 100,
+      "moveSpeedMultiplier": 0.98,
+      "defaultPrimary": "scorpion_evo",
+      "defaultSecondary": "m9",
+      "defaultGadget": "repair_tool",
+      "defaultArmor": "standard",
+      "gadgets": ["rpg7", "repair_tool", "anti_vehicle_grenade", "c4", "landmine", "claymore"],
+      "armorOptions": [
+        { "id": "none", "name": "No Armor", "maxArmor": 0, "damageReduction": 0.0 },
+        { "id": "light", "name": "Light", "maxArmor": 20, "damageReduction": 0.03 },
+        { "id": "standard", "name": "Standard", "maxArmor": 30, "damageReduction": 0.07 },
+        { "id": "heavy", "name": "Heavy", "maxArmor": 45, "damageReduction": 0.12 }
+      ],
+      "passives": {
+        "reloadSpeedMultiplier": 1.0,
+        "adsSpeedMultiplier": 1.0,
+        "switchSpeedMultiplier": 1.0,
+        "bandageUseSpeedMultiplier": 1.0,
+        "reviveSpeedMultiplier": 1.0,
+        "repairSpeedMultiplier": 1.5,
+        "suppressionResistance": 0.0,
+        "explosiveResistance": 0.25
+      },
+      "kit": "rpg7",
+      "tools": ["repair_tool"],
+      "specialEquipment": ["c4", "landmine", "claymore"],
+      "designNotes": "移速 0.98 与爆炸抗性/维修速度为可调设计参数；工具/反载具装备后续票生效。"
+    },
+    {
+      "id": "support",
+      "name": "Support",
+      "displayName": "支援兵",
+      "role": "压制火力、补给与筑垒",
+      "weaponCategories": ["lsg", "lmg"],
+      "allowedWeapons": [],
+      "bandages": 6,
+      "baseHealth": 125,
+      "moveSpeedMultiplier": 0.92,
+      "defaultPrimary": "m249",
+      "defaultSecondary": "m9",
+      "defaultGadget": "heavy_ammo_kit",
+      "defaultArmor": "heavy",
+      "gadgets": ["heavy_ammo_kit", "large_hesco_wall", "sandbag"],
+      "armorOptions": [
+        { "id": "standard", "name": "Standard", "maxArmor": 30, "damageReduction": 0.07 },
+        { "id": "heavy", "name": "Heavy", "maxArmor": 50, "damageReduction": 0.14 },
+        { "id": "exo", "name": "Exo", "maxArmor": 70, "damageReduction": 0.2 }
+      ],
+      "passives": {
+        "reloadSpeedMultiplier": 1.0,
+        "adsSpeedMultiplier": 1.0,
+        "switchSpeedMultiplier": 1.0,
+        "bandageUseSpeedMultiplier": 1.0,
+        "reviveSpeedMultiplier": 1.0,
+        "buildSpeedMultiplier": 1.5,
+        "extraGrenade": 1,
+        "suppressionResistance": 0.25,
+        "explosiveResistance": 0.1
+      },
+      "kit": "heavy_ammo_kit",
+      "tools": ["large_hesco_wall"],
+      "specialEquipment": ["heavy_ammo_kit"],
+      "designNotes": "仅 LSG/LMG；生命 125/移速 0.92/Exo 70 甲来自 3.0 计划与可调设计参数（非 2.2.5 官方精确值）。"
+    },
+    {
+      "id": "recon",
+      "name": "Recon",
+      "displayName": "侦察兵",
+      "role": "远程侦察、狙击与定点清除",
+      "weaponCategories": ["sniper", "dmr"],
+      "allowedWeapons": [],
+      "bandages": 5,
+      "baseHealth": 90,
+      "moveSpeedMultiplier": 1.03,
+      "defaultPrimary": "m200",
+      "defaultSecondary": "m9",
+      "defaultGadget": "air_drone",
+      "defaultArmor": "light",
+      "gadgets": ["air_drone", "grappling_hook", "mdx_201_scope"],
+      "armorOptions": [
+        { "id": "light", "name": "Light", "maxArmor": 15, "damageReduction": 0.03 },
+        { "id": "medium", "name": "Medium", "maxArmor": 25, "damageReduction": 0.06 },
+        { "id": "ranger", "name": "Ranger", "maxArmor": 35, "damageReduction": 0.1 }
+      ],
+      "passives": {
+        "reloadSpeedMultiplier": 1.0,
+        "adsSpeedMultiplier": 1.0,
+        "switchSpeedMultiplier": 1.0,
+        "bandageUseSpeedMultiplier": 1.0,
+        "reviveSpeedMultiplier": 1.0,
+        "markDurationMultiplier": 1.5,
+        "suppressionResistance": 0.0,
+        "explosiveResistance": 0.0
+      },
+      "kit": "air_drone",
+      "tools": ["grappling_hook"],
+      "specialEquipment": ["air_drone"],
+      "designNotes": "仅 Sniper/DMR；生命 90/移速 1.03 为可调设计参数；狙击远距增伤已在 weapons.json 距离曲线体现。"
+    }
+  ],
+  "slots": {
+    "primary": { "categories": ["ar", "carbine", "pdw", "smg", "lsg", "lmg", "dmr", "sniper"] },
+    "secondary": { "categories": ["pistol"], "allClasses": true },
+    "gadget": { "perClass": true },
+    "armor": { "perClass": true }
+  }
+}

@@ -162,6 +162,9 @@ type Config struct {
 	// DestructionPath optionally overrides shared/data/destruction.json.
 	// Destruction fields act as non-zero overrides on top of the file/defaults.
 	DestructionPath string
+	// ClassesPath optionally overrides shared/data/classes.json (five-class
+	// definitions, weapon pools, armor/gadgets/passives).
+	ClassesPath string
 
 	Move        MoveConfig
 	Input       InputLimits

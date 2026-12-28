@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/devcxl/battlebit/server/internal/auth"
+	"github.com/devcxl/battlebit/server/internal/classes"
 	"github.com/devcxl/battlebit/server/internal/protocol"
 	simroom "github.com/devcxl/battlebit/server/internal/room"
 )
@@ -29,6 +30,7 @@ type Session struct {
 	playerID atomic.Uint32
 	userID   string
 	tokenSID string
+	loadout  classes.Loadout
 
 	limiter  *tokenBucket
 	lastSeen atomic.Int64
@@ -304,6 +306,20 @@ func (s *Session) handleInbound(in inbound) bool {
 			// EventRespawnDenied; they never disconnect the session.
 			_ = room.requestRespawn(s.playerID.Load(), req.SpawnID)
 		}
+	case protocol.MessageLoadoutRequest:
+		req, err := protocol.DecodeLoadoutRequest(in.data)
+		if err != nil {
+			s.sendError(protocol.ErrorInvalidMessage, "invalid loadout request")
+			return false
+		}
+		if room := s.getRoom(); room != nil {
+			// Invalid loadouts are audited and acknowledged with
+			// LoadoutState{accepted=false,reason=...}; no disconnect.
+			_ = room.requestLoadout(s.playerID.Load(), classes.Loadout{
+				ClassID: req.ClassID, Primary: req.Primary, Secondary: req.Secondary,
+				Gadget: req.Gadget, Armor: req.Armor,
+			})
+		}
 	case protocol.MessageError:
 		// Client-side error notices are tolerated and ignored after auth.
 	default:
@@ -368,13 +384,20 @@ func (s *Server) acceptHandshake(tr transport, firstFrame []byte) (*Session, boo
 		return nil, false
 	}
 
-	sess, roomID, queued, queuePos, rejectCode := s.reserveSession(tr, claims, req.RoomID)
+	loadout := classes.Loadout{
+		ClassID: req.ClassID, Primary: req.Primary, Secondary: req.Secondary,
+		Gadget: req.Gadget, Armor: req.Armor,
+	}
+	sess, roomID, queued, queuePos, rejectCode, rejectMsg := s.reserveSession(tr, claims, req.RoomID, loadout)
 	if sess == nil {
+		if rejectMsg == "" {
+			rejectMsg = "server full"
+		}
 		ack := protocol.HandshakeAck{
 			Accepted:        false,
 			ErrorCode:       rejectCode,
 			ProtocolVersion: protocol.ProtocolVersion,
-			Message:         "server full",
+			Message:         rejectMsg,
 			ServerTimeMs:    uint64(now.UnixMilli()),
 		}
 		if rejectCode == protocol.ErrorRoomNotFound {
@@ -404,27 +427,32 @@ func (s *Server) acceptHandshake(tr transport, firstFrame []byte) (*Session, boo
 
 // reserveSession adds the session to the active set and assigns it to a room
 // (or the queue) before the ack is sent so capacity is enforced strictly.
-func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom string) (*Session, string, bool, uint32, protocol.ErrorCode) {
+func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom string, loadout classes.Loadout) (*Session, string, bool, uint32, protocol.ErrorCode, string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed || len(s.sessions) >= s.cfg.MaxSessions {
-		return nil, "", false, 0, protocol.ErrorServerFull
+		return nil, "", false, 0, protocol.ErrorServerFull, ""
 	}
 	sess := newSession(context.Background(), s, tr, claims)
+	sess.loadout = loadout
 	roomID, queued, queuePos, err := s.pool.assign(sess, requestedRoom)
 	if err != nil {
 		if errors.Is(err, ErrRoomNotFound) {
-			return nil, "", false, 0, protocol.ErrorRoomNotFound
+			return nil, "", false, 0, protocol.ErrorRoomNotFound, ""
+		}
+		var verr *classes.ValidationError
+		if errors.As(err, &verr) {
+			return nil, "", false, 0, protocol.ErrorInvalidLoadout, "invalid loadout: " + verr.Error()
 		}
 		log.Printf("gateway: room assign failed: %v", err)
-		return nil, "", false, 0, protocol.ErrorServerFull
+		return nil, "", false, 0, protocol.ErrorServerFull, ""
 	}
 	sess.queuedAtHandshake = queued
 	s.sessions[sess.id] = sess
 	s.totalAccepted.Add(1)
 	s.wg.Add(1)
 	log.Printf("gateway: session %s accepted user=%s transport=%s player=%d room=%q queued=%v", sess.id, sess.userID, tr.Name(), sess.PlayerID(), roomID, queued)
-	return sess, roomID, queued, queuePos, protocol.ErrorOK
+	return sess, roomID, queued, queuePos, protocol.ErrorOK, ""
 }
 
 func (s *Server) runSession(sess *Session) {

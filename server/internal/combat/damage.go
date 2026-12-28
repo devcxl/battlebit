@@ -55,15 +55,35 @@ type DamageResult struct {
 // applied to armor first (scaled by Weapon.ArmorDamageMultiplier); overflow is
 // applied to health. Damage is clamped to non-negative values.
 func ApplyDamage(w *Weapon, distance float64, headshot bool, health, armor uint8) DamageResult {
+	return ApplyDamageWithReduction(w, distance, headshot, health, armor, 0)
+}
+
+// ApplyDamageWithReduction is ApplyDamage with an optional armor/class damage
+// reduction multiplier in [0, 0.9) applied to incoming damage before the armor
+// pool absorbs it (T17 armor option design parameter). Passing 0 matches the
+// legacy formula exactly.
+func ApplyDamageWithReduction(w *Weapon, distance float64, headshot bool, health, armor uint8, reduction float64) DamageResult {
 	res := DamageResult{NewArmor: armor, NewHealth: health, Headshot: headshot}
 	if w == nil {
 		return res
 	}
+	if reduction < 0 {
+		reduction = 0
+	}
+	if reduction > 0.9 {
+		reduction = 0.9
+	}
 	res.Falloff = FalloffMultiplier(w, distance)
 	raw := RawDamage(w, distance, headshot)
+	if reduction > 0 {
+		raw *= 1 - reduction
+	}
 	total := int(math.Round(raw))
 	if total < 0 {
 		total = 0
+	}
+	if reduction > 0 && total == 0 && raw > 0 {
+		total = 1
 	}
 	res.Damage = total
 	if total == 0 {

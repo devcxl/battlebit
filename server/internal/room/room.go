@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/devcxl/battlebit/server/internal/aoi"
+	"github.com/devcxl/battlebit/server/internal/classes"
 	"github.com/devcxl/battlebit/server/internal/combat"
 	"github.com/devcxl/battlebit/server/internal/destruction"
 	"github.com/devcxl/battlebit/server/internal/mapbake"
@@ -101,6 +102,23 @@ type Player struct {
 	rttMs   float64
 	rttSet  bool
 
+	// T17 class/loadout state. Legacy Join() keeps ExplicitLoadout=false and
+	// preserves the T13 trial weapon/armor=0 baseline; explicit loadouts apply
+	// class bandages/armor/health/move speed/passives on spawn/respawn.
+	ClassID             string
+	Loadout             classes.Loadout
+	PendingLoadout      classes.Loadout
+	HasPendingLoadout   bool
+	ExplicitLoadout     bool
+	Bandages            int
+	MaxBandages         int
+	MaxHealth           uint8
+	MaxArmor            uint8
+	MoveSpeedMultiplier float64
+	ArmorClass          string
+	ArmorReduction      float64
+	IsCaptain           bool
+
 	// T14 conquest/respawn state.
 	DeathProcessed   bool
 	RespawnReadyTick uint32
@@ -163,6 +181,11 @@ type Room struct {
 	destructionPending       map[uint32]bool
 	destructionForceKeyframe bool
 	combatCfg                combat.Config
+	classReg                 *classes.Catalog
+	loadoutRejectCounts      map[string]uint64
+	loadoutRejectLog         []LoadoutRejectRecord
+	loadoutDirty             map[uint32]bool
+	loadoutRejected          map[uint32]string
 	rules                    *rules.State
 	respawnRejectCounts      map[string]uint64
 	respawnRejectLog         []RespawnRejectRecord
@@ -221,10 +244,25 @@ func New(cfg Config) (*Room, error) {
 		hooks:                   make(map[Stage][]*stageHook),
 		combatCfg:               normalized.Combat,
 		combatRejectCounts:      make(map[string]uint64),
+		loadoutRejectCounts:     make(map[string]uint64),
+		loadoutDirty:            make(map[uint32]bool),
+		loadoutRejected:         make(map[uint32]string),
 		respawnRejectCounts:     make(map[string]uint64),
 		forceMatchStateByPlayer: make(map[uint32]bool),
 		destructionPending:      make(map[uint32]bool),
 	}
+	classesPath := normalized.ClassesPath
+	if classesPath == "" {
+		classesPath = classes.DefaultClassesPath()
+	}
+	if classesPath == "" {
+		return nil, errors.New("room: classes configuration not found")
+	}
+	classReg, err := classes.LoadCatalogFile(classesPath)
+	if err != nil {
+		return nil, fmt.Errorf("room classes: %w", err)
+	}
+	r.classReg = classReg
 	dest, err := destruction.New(normalized.Destruction, r.world)
 	if err != nil {
 		return nil, fmt.Errorf("room destruction: %w", err)
@@ -418,52 +456,17 @@ func (r *Room) AddHook(stage Stage, fn func(*Room)) func() {
 	}
 }
 
-// Join allocates the lowest free stable uint32 slot, spawns the player in its
-// deterministic team spawn zone and returns the entity id.
+// Join allocates the lowest free stable uint32 slot and spawns the player in
+// its deterministic team spawn zone with the legacy T13 trial loadout.
 func (r *Room) Join() (uint32, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	slot := uint32(1)
-	for r.slots[slot] {
-		slot++
-		if slot == 0 {
-			return 0, errors.New("room: entity slots exhausted")
-		}
-	}
-	team := TeamBlue
-	if slot%2 == 0 {
-		team = TeamRed
-	}
-	pos := r.spawnPositionLocked(team, slot)
-	p := &Player{
-		ID:      slot,
-		Team:    team,
-		Health:  100,
-		Armor:   0,
-		Weapon:  combat.NewWeaponState(r.combatCfg.Registry, nil),
-		history: combat.NewPoseHistory(float64(r.cfg.TickRate), r.combatCfg.MaxRewindMs),
-		Move: MoveState{
-			Pos:      pos,
-			Grounded: true,
-			Stamina:  r.cfg.Move.StaminaMax,
-		},
-		tokens: r.cfg.Input.Burst,
-	}
-	p.history.Record(r.tick, pos)
-	if w := p.Weapon.ActiveWeapon(r.combatCfg.Registry); w != nil {
-		ammo, _, _ := p.Weapon.ActiveAmmo(r.combatCfg.Registry)
-		r.pendingEvents = append(r.pendingEvents, protocol.Event{
-			Kind:    protocol.EventWeaponSwitched,
-			Tick:    r.tick,
-			ActorID: slot,
-			Param1:  w.NumericID,
-			Param2:  uint32(ammo),
-		})
-	}
-	r.slots[slot] = true
-	r.players[slot] = p
-	r.destructionPending[slot] = true
-	return slot, nil
+	return r.joinWithLoadout(classes.Loadout{}, false)
+}
+
+// JoinWithLoadout validates the requested five-class loadout and spawns the
+// player with its class armor/health/bandages/passives/weapon pool. An empty
+// loadout is treated as the legacy Join path.
+func (r *Room) JoinWithLoadout(l classes.Loadout) (uint32, error) {
+	return r.joinWithLoadout(l, false)
 }
 
 func (r *Room) spawnPositionLocked(team uint8, slot uint32) mapbake.Vec3 {
@@ -508,11 +511,16 @@ func (r *Room) Leave(playerID uint32) {
 	if !ok || p.placeholder {
 		return
 	}
+	team := p.Team
+	wasCaptain := p.IsCaptain
 	delete(r.players, playerID)
 	delete(r.slots, playerID)
 	delete(r.snapStates, playerID)
 	delete(r.destructionPending, playerID)
+	delete(r.loadoutDirty, playerID)
+	delete(r.loadoutRejected, playerID)
 	r.interest.RemoveListener(playerID)
+	r.promoteCaptainAfterLeaveLocked(team, wasCaptain)
 }
 
 // SetAlwaysSend installs a placeholder policy returning entity IDs that must
@@ -725,7 +733,14 @@ func (r *Room) Step() []Outbound {
 				continue
 			}
 			if !p.Dead {
-				StepMovement(r.world, r.cfg.Move, &p.Move, p.currentInput, r.dt)
+				moveCfg := r.cfg.Move
+				mult := p.MoveSpeedMultiplier
+				if mult <= 0 {
+					mult = 1
+				}
+				moveCfg.WalkSpeed *= mult
+				moveCfg.SprintSpeed *= mult
+				StepMovement(r.world, moveCfg, &p.Move, p.currentInput, r.dt)
 			} else {
 				p.Move.Yaw = p.currentInput.Yaw
 				p.Move.Pitch = p.currentInput.Pitch
@@ -815,6 +830,15 @@ func (r *Room) buildOutboundLocked() []Outbound {
 			r.forceMatchState = false
 			r.forceMatchStateByPlayer = make(map[uint32]bool)
 		}
+	}
+	for _, p := range real {
+		if !r.loadoutDirty[p.ID] {
+			continue
+		}
+		st := r.loadoutStateLocked(p)
+		frames = append(frames, Outbound{PlayerID: p.ID, Data: protocol.EncodeLoadoutState(st), Reliable: true})
+		delete(r.loadoutDirty, p.ID)
+		delete(r.loadoutRejected, p.ID)
 	}
 	for _, f := range frames {
 		r.outboundFrames++
@@ -1063,6 +1087,31 @@ func (r *Room) Digest() string {
 		} else {
 			h.Write([]byte{0})
 		}
+		for _, s := range []string{p.ClassID, p.Loadout.Primary, p.Loadout.Secondary, p.Loadout.Gadget, p.Loadout.Armor, p.PendingLoadout.ClassID, p.PendingLoadout.Primary, p.ArmorClass} {
+			h.Write([]byte(s))
+			h.Write([]byte{0})
+		}
+		if p.ExplicitLoadout {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		if p.HasPendingLoadout {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		if p.IsCaptain {
+			h.Write([]byte{1})
+		} else {
+			h.Write([]byte{0})
+		}
+		writeU32(uint32(p.MaxHealth))
+		writeU32(uint32(p.MaxArmor))
+		writeU32(uint32(p.Bandages))
+		writeU32(uint32(p.MaxBandages))
+		writeF64(p.MoveSpeedMultiplier)
+		writeF64(p.ArmorReduction)
 		writeU32(uint32(p.Weapon.Active))
 		writeF64(p.Weapon.FireTimer)
 		if p.Weapon.Reloading {

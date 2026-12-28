@@ -74,6 +74,7 @@ func main() {
 		RulesPath:         os.Getenv("GAME_RULES_PATH"),
 		Rules:             rulesCfg,
 		DestructionPath:   os.Getenv("GAME_DESTRUCTION_PATH"),
+		ClassesPath:       os.Getenv("GAME_CLASSES_PATH"),
 		SimSeed:           int64Env("GAME_SIM_SEED", 1),
 		Placeholders:      nonNegativeIntEnv("GAME_PLACEHOLDERS", 0),
 		RoomPool:          roomPool,

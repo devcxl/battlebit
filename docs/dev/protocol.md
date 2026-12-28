@@ -22,6 +22,11 @@
 | `capabilities` | 4 | uint64 | 能力位掩码，预留 |
 | `nonce` | 5 | uint64 | 预留 |
 | `roomId` | 6 | string | 可选：请求加入的官方房间 id；空表示任意可用房间/按池策略排队 |
+| `classId` | 7 | string | T17 追加：兵种 id（assault/medic/engineer/support/recon）；空表示走旧默认路径 |
+| `primary` | 8 | string | T17 追加：主武器 id（必须在兵种武器池内；空取兵种默认） |
+| `secondary` | 9 | string | T17 追加：副武器手枪 id（空取兵种默认） |
+| `gadget` | 10 | string | T17 追加：装备 id（必须在兵种装备池内；空取默认） |
+| `armor` | 11 | string | T17 追加：护甲选项 id（必须在兵种护甲选项内；空取默认） |
 
 - 握手应答（`MessageType = 2`，Protobuf）：
 
@@ -49,8 +54,9 @@
 | 6 | `InvalidMessage` | 非法帧/消息类型/解码失败（网关层，回 `Error` 后断开） |
 | 7 | `ServerFull` | 并发会话已满（网关层，`HandshakeAck` 拒绝） |
 | 8 | `RoomNotFound` | 请求的官方房间 id 不存在或已回收（网关层，`HandshakeAck` 拒绝） |
+| 9 | `InvalidLoadout` | T17：握手配装非法（兵种/武器池/槽位/装备/护甲校验失败） |
 
-3–8 为同版本追加的错误码，不改变既有消息布局与 golden 向量。
+3–9 为同版本追加的错误码，不改变既有消息布局与 golden 向量。
 
 - 双端入口：Go `NegotiateHandshake(req, serverTimeMs) (HandshakeAck, error)`；TS `negotiateHandshake(req, serverTimeMs) -> { ack, error }`。拒绝时仍返回可编码发送的 `HandshakeAck`，同时给出 `ProtocolError{code, message}`（TS 为 `ProtocolError` 继承 `Error`，`code` 字段为 `ErrorCode`）。传输层收到该应答后应发送并关闭连接。
 
@@ -70,6 +76,8 @@
 | 10 | `MatchState` | Protobuf | S → C（按玩家个性化） | 可靠流（默认 10Hz + 状态变化强制） |
 | 11 | `RespawnRequest` | Protobuf | C → S | 可靠流 |
 | 12 | `DestructionState` | Protobuf | S → C | 可靠流（关键帧/新加入/请求/坍塌） |
+| 13 | `LoadoutRequest` | Protobuf | C → S | 可靠流 |
+| 14 | `LoadoutState` | Protobuf | S → C（按玩家个性化） | 可靠流（加入/请求/重生时） |
 
 Protobuf 确定性编码规则（双端一致）：
 
@@ -278,6 +286,7 @@ per updated entity:
 | 18 | RespawnDenied（T14） |
 | 19 | PartDamaged（T21） |
 | 20 | StructureCollapsed（T21） |
+| 21 | PlayerLoadoutChanged（T17） |
 
 新增事件类型只能追加新编号。`RoomAssigned`（13）在排队玩家被分配到房间后发送，`actorId` 为玩家实体 id，`text` 为房间 id；随后房间成员收到 `PlayerJoined`。
 
@@ -303,6 +312,7 @@ T14 Conquest 事件语义（均为可靠广播，append-only）：
 | `MatchEnded`（17） | `actorId`=胜方队伍（0 平局/1 蓝/2 红）；`text`=原因（`tickets_depleted`/`time_limit`/`time_limit_tie`/`overtime_tickets`）；`param1`/`param2`=四舍五入后的蓝/红票数；`value`=已进行秒数 |
 | `RespawnDenied`（18） | `actorId`=玩家；`text`=拒绝原因（`cooldown`/`spawn_locked`/`invalid_spawn`/`not_dead`/`match_finished`）；`param1`=剩余冷却毫秒 |
 | `PlayerSpawned`（4） | `actorId`=玩家；`text`=出生点 id（`base` 或 `cp:<pointId>`）；`param1`=kind（0 基地/1 据点） |
+| `PlayerLoadoutChanged`（21，T17） | `actorId`=玩家；`text`=兵种 id；`param1`=主武器数字 id；`param2`=副武器数字 id；`value`=当前护甲值（加入/重生/配装生效时广播） |
 
 ### 5.3 `MatchState`（类型 10，Protobuf，S → C）
 
@@ -360,9 +370,44 @@ T14 Conquest 事件语义（均为可靠广播，append-only）：
 
 客户端通过增量事件更新部件 HP/毁坏/坍塌；关键帧携带全量位图+HP+废墟盒保证新加入/丢包恢复一致。AOI 空间网格不因破坏改变。详见 `docs/dev/destruction.md`。
 
+T17 配装消息（同版本追加，详见 `docs/dev/classes.md`）：
+
+### 5.6 `LoadoutRequest`（类型 13，Protobuf，C → S）
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `classId` | 1 | string | 兵种 id |
+| `primary` | 2 | string | 主武器 id |
+| `secondary` | 3 | string | 副武器手枪 id |
+| `gadget` | 4 | string | 装备 id |
+| `armor` | 5 | string | 护甲选项 id |
+
+服务端校验后存为待生效配装（下次重生应用）；非法请求不断开连接，写入房间审计并通过 `LoadoutState{accepted=false, reason=...}` 返回，原因码：`invalid_class` / `unknown_weapon` / `invalid_slot` / `weapon_not_allowed` / `invalid_gadget` / `invalid_armor`。握手携带非法配装则以 `HandshakeAck{errorCode=InvalidLoadout}` 拒绝。
+
+### 5.7 `LoadoutState`（类型 14，Protobuf，S → C）
+
+字段按编号升序、默认值省略：
+
+| 字段 | 编号 | 类型 | 说明 |
+| --- | --- | --- | --- |
+| `accepted` | 1 | bool | 最近一次请求/当前配装是否合法 |
+| `reason` | 2 | string | 拒绝原因码（accepted=true 时为空） |
+| `classId` | 3 | string | 当前/待生效兵种 id（被拒时保留当前生效兵种） |
+| `primary` / `secondary` | 4 / 5 | string | 主/副武器 id |
+| `gadget` | 6 | string | 装备 id |
+| `armor` | 7 | string | 护甲选项 id |
+| `bandages` | 8 | uint32 | 该兵种绷带数量（Medic 20，其他 5–6） |
+| `maxArmor` | 9 | uint32 | 护甲最大值（当前护甲选项） |
+| `maxHealth` | 10 | uint32 | 兵种最大生命 |
+| `moveSpeedMultiplier` | 11 | double | 兵种移速倍率 |
+| `damageReduction` | 12 | double | 护甲减伤倍率（0–0.9） |
+| `isCaptain` | 13 | bool | 是否队长（身份，任意兵种可担任） |
+| `playerId` | 14 | uint32 | 接收者玩家实体 id |
+| `applied` | 15 | bool | 配装是否已生效（false 表示下次重生生效） |
+
 ## 6. Golden 测试向量与兼容校验流程
 
-`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T21 `DestructionState`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
+`shared/protocol/golden.json` 为双端共同读取的测试向量文件，当前包含：握手请求（含 T17 配装握手）、成功/版本不匹配应答、错误消息、射击/聊天/子弹命中/破坏/配装变化事件、输入（移动/视角/战斗动作含武器槽位）、关键帧快照、AuthorityState、delta 快照、SnapshotAck、语音帧（spatial/squad）、Conquest `MatchState` 与 `RespawnRequest`、T17 `LoadoutRequest` / `LoadoutState`、T21 `DestructionState`。每个向量记录规范化输入值（`value`，delta 另含 `baseline`；语音帧的载荷以 `payloadHex` 表示）和期望的完整帧十六进制（`encodedHex`，含类型字节）。
 
 - Go 测试：`server/internal/protocol/golden_test.go` 通过 `runtime.Caller` 定位仓库根并读取同一 JSON，验证 `value → encode() == encodedHex`、`encodedHex → decode()` 与 `value` 一致、以及 `decode() → encode()` 仍等于 `encodedHex`。
 - TS 测试：`client/src/protocol/golden.test.ts` 直接导入同一 JSON，执行同样的编码/解码/重编码断言。

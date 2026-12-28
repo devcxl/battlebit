@@ -101,6 +101,23 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 		Version: 1, AccessToken: "test-access-token", ClientVersion: "0.2.0",
 		Capabilities: 7, Nonce: 42, RoomID: "room-1",
 	}
+	handshakeLoadout := Handshake{
+		Version: 1, AccessToken: "test-access-token", ClientVersion: "0.2.0",
+		Capabilities: 7, Nonce: 42, RoomID: "room-1",
+		ClassID: "medic", Primary: "mp7", Secondary: "m9", Gadget: "medic_kit", Armor: "standard",
+	}
+	loadoutReq := LoadoutRequest{
+		ClassID: "engineer", Primary: "scorpion_evo", Secondary: "m9", Gadget: "repair_tool", Armor: "standard",
+	}
+	loadoutState := LoadoutState{
+		Accepted: true, ClassID: "medic", Primary: "mp7", Secondary: "m9", Gadget: "medic_kit", Armor: "standard",
+		Bandages: 20, MaxArmor: 30, MaxHealth: 100, MoveSpeedMultiplier: 1.0,
+		DamageReduction: 0.07, IsCaptain: true, PlayerID: 7, Applied: true,
+	}
+	eventLoadout := Event{
+		Kind: EventPlayerLoadoutChanged, Tick: 12348, ActorID: 7,
+		Text: "medic", Param1: 121, Param2: 143, Value: 30,
+	}
 	ackJoin := HandshakeAck{
 		Accepted: true, ErrorCode: ErrorOK, ProtocolVersion: 1,
 		Message: "ok", ServerTimeMs: 1704067200000, RoomID: "room-1",
@@ -225,6 +242,10 @@ func goldenSourceVectors(t *testing.T) []goldenVector {
 	return []goldenVector{
 		{Name: "handshake_request", Kind: "handshake", Value: mustRaw(t, handshake), EncodedHex: hex.EncodeToString(EncodeHandshake(handshake))},
 		{Name: "handshake_join_room", Kind: "handshake", Value: mustRaw(t, handshakeJoin), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeJoin))},
+		{Name: "handshake_loadout", Kind: "handshake", Value: mustRaw(t, handshakeLoadout), EncodedHex: hex.EncodeToString(EncodeHandshake(handshakeLoadout))},
+		{Name: "loadout_request", Kind: "loadout_request", Value: mustRaw(t, loadoutReq), EncodedHex: hex.EncodeToString(EncodeLoadoutRequest(loadoutReq))},
+		{Name: "loadout_state", Kind: "loadout_state", Value: mustRaw(t, loadoutState), EncodedHex: hex.EncodeToString(EncodeLoadoutState(loadoutState))},
+		{Name: "event_player_loadout_changed", Kind: "event", Value: mustRaw(t, eventLoadout), EncodedHex: hex.EncodeToString(EncodeEvent(eventLoadout))},
 		{Name: "handshake_ack_ok", Kind: "handshake_ack", Value: mustRaw(t, ackOK), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackOK))},
 		{Name: "handshake_ack_join_room", Kind: "handshake_ack", Value: mustRaw(t, ackJoin), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackJoin))},
 		{Name: "handshake_ack_queued", Kind: "handshake_ack", Value: mustRaw(t, ackQueued), EncodedHex: hex.EncodeToString(EncodeHandshakeAck(ackQueued))},
@@ -558,6 +579,38 @@ func TestGoldenVectors(t *testing.T) {
 					t.Fatalf("decoded respawn request = %+v, want %+v", dec, v)
 				}
 				if got := EncodeRespawnRequest(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "loadout_request":
+				var v LoadoutRequest
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeLoadoutRequest(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeLoadoutRequest(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded loadout request = %+v, want %+v", dec, v)
+				}
+				if got := EncodeLoadoutRequest(dec); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+			case "loadout_state":
+				var v LoadoutState
+				mustUnmarshal(t, vec.Value, &v)
+				if got := EncodeLoadoutState(v); !bytes.Equal(got, wantBytes) {
+					t.Fatalf("encode mismatch\n got %x\nwant %x", got, wantBytes)
+				}
+				dec, err := DecodeLoadoutState(wantBytes)
+				if err != nil {
+					t.Fatalf("decode: %v", err)
+				}
+				if dec != v {
+					t.Fatalf("decoded loadout state = %+v, want %+v", dec, v)
+				}
+				if got := EncodeLoadoutState(dec); !bytes.Equal(got, wantBytes) {
 					t.Fatalf("re-encode mismatch\n got %x\nwant %x", got, wantBytes)
 				}
 			case "destruction_state":

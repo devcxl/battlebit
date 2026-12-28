@@ -3,6 +3,7 @@ import type { CombatEffectsState } from '../combat/effects';
 import { getWeaponByNumericId, type WeaponConfig } from '../combat/weapons';
 import type { FeedEntry } from '../net/event-feed';
 import type { GameSessionDebug } from '../net/game-client';
+import { classColor, classShortLabel } from '../classes/loadout';
 
 export const HUD_UPDATE_INTERVAL_MS = 100;
 
@@ -110,9 +111,19 @@ export interface HudMatch {
   raw: MatchState;
 }
 
+export interface HudClassInfo {
+  id: string;
+  label: string;
+  color: string;
+  isCaptain: boolean;
+  bandages: number;
+  applied: boolean;
+}
+
 export interface HudModel {
   vitals: HudVitals;
   weapon: HudWeapon;
+  classInfo: HudClassInfo | null;
   match: HudMatch | null;
   kills: number;
   deaths: number;
@@ -210,6 +221,18 @@ export function buildHudModel(debug: GameSessionDebug | null): HudModel | null {
   };
   const health = Math.max(0, hud.health);
   const armor = Math.max(0, hud.armor);
+  const maxHealth = debug.loadout?.maxHealth && debug.loadout.maxHealth > 0 ? debug.loadout.maxHealth : 100;
+  const maxArmor = debug.loadout && debug.loadout.maxArmor > 0 ? debug.loadout.maxArmor : 100;
+  const classInfo: HudClassInfo | null = debug.loadout
+    ? {
+        id: debug.loadout.classId,
+        label: classShortLabel(debug.loadout.classId),
+        color: classColor(debug.loadout.classId),
+        isCaptain: Boolean(debug.loadout.isCaptain),
+        bandages: debug.loadout.bandages,
+        applied: Boolean(debug.loadout.applied),
+      }
+    : null;
   const crosshair = buildCrosshair(combat, weaponConfig);
   const match = buildMatchModel(debug.match);
   const feed = debug.feed ?? [];
@@ -227,14 +250,15 @@ export function buildHudModel(debug: GameSessionDebug | null): HudModel | null {
   return {
     vitals: {
       health,
-      maxHealth: 100,
-      healthPercent: clampPercent(health),
+      maxHealth,
+      healthPercent: clampPercent((health / maxHealth) * 100),
       armor,
-      maxArmor: 100,
-      armorPercent: clampPercent(armor),
+      maxArmor,
+      armorPercent: clampPercent((armor / maxArmor) * 100),
       dead: hud.dead,
     },
     weapon,
+    classInfo,
     match,
     kills: hud.kills,
     deaths: hud.deaths,

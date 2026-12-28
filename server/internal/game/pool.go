@@ -218,6 +218,7 @@ type RoomPool struct {
 	rulesCfg        rules.Config
 	destructionPath string
 	destructionCfg  destruction.Config
+	classesPath     string
 	simSeed         int64
 	placeholders    int
 	inputLimits     simroom.InputLimits
@@ -229,7 +230,7 @@ type RoomPool struct {
 	wg        sync.WaitGroup
 }
 
-func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*RoomPool, error) {
+func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rulesCfg rules.Config, destructionPath string, destructionCfg destruction.Config, classesPath string, seed int64, placeholders int, inputLimits simroom.InputLimits, aoiCfg aoi.Config) (*RoomPool, error) {
 	normalized, err := cfg.normalize()
 	if err != nil {
 		return nil, err
@@ -255,6 +256,7 @@ func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rul
 		rulesCfg:        rulesCfg,
 		destructionPath: destructionPath,
 		destructionCfg:  destructionCfg,
+		classesPath:     classesPath,
 		simSeed:         seed,
 		placeholders:    placeholders,
 		inputLimits:     inputLimits,
@@ -274,7 +276,7 @@ func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rul
 func (p *RoomPool) createRoomLocked() (*Room, error) {
 	p.next++
 	name := fmt.Sprintf("%s-%d", p.cfg.IDPrefix, p.next)
-	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.weaponsPath, p.rulesPath, p.rulesCfg, p.destructionPath, p.destructionCfg, p.simSeed+int64(p.next-1), p.placeholders, p.inputLimits, p.aoiConfig)
+	room, err := newRoom(p.cfg.Template, name, p.mapPath, p.weaponsPath, p.rulesPath, p.rulesCfg, p.destructionPath, p.destructionCfg, p.classesPath, p.simSeed+int64(p.next-1), p.placeholders, p.inputLimits, p.aoiConfig)
 	if err != nil {
 		return nil, fmt.Errorf("create room %s: %w", name, err)
 	}
@@ -284,19 +286,26 @@ func (p *RoomPool) createRoomLocked() (*Room, error) {
 }
 
 // assign places a session into a room or the waiting queue. requestedRoomID
-// may be empty to let the pool pick any available room.
+// may be empty to let the pool pick any available room. Invalid loadouts are
+// returned as validation errors before queueing.
 func (p *RoomPool) assign(sess *Session, requestedRoomID string) (string, bool, uint32, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.closed {
 		return "", false, 0, errors.New("room pool closed")
 	}
+	loadout := sess.loadout
+	hasLoadout := !loadout.Empty()
 	if requestedRoomID != "" {
 		room, ok := p.rooms[requestedRoomID]
 		if !ok {
 			return "", false, 0, ErrRoomNotFound
 		}
-		if room.reserve(sess) {
+		okReserved, err := room.reserve(sess, loadout, hasLoadout)
+		if err != nil {
+			return "", false, 0, err
+		}
+		if okReserved {
 			sess.setRoom(room)
 			return room.name, false, 0, nil
 		}
@@ -308,7 +317,11 @@ func (p *RoomPool) assign(sess *Session, requestedRoomID string) (string, bool, 
 		if room == nil {
 			continue
 		}
-		if room.reserve(sess) {
+		okReserved, err := room.reserve(sess, loadout, hasLoadout)
+		if err != nil {
+			return "", false, 0, err
+		}
+		if okReserved {
 			sess.setRoom(room)
 			return room.name, false, 0, nil
 		}
@@ -318,7 +331,11 @@ func (p *RoomPool) assign(sess *Session, requestedRoomID string) (string, bool, 
 		if err != nil {
 			return "", false, 0, err
 		}
-		if room.reserve(sess) {
+		okReserved, err := room.reserve(sess, loadout, hasLoadout)
+		if err != nil {
+			return "", false, 0, err
+		}
+		if okReserved {
 			sess.setRoom(room)
 			return room.name, false, 0, nil
 		}
@@ -378,7 +395,9 @@ func (p *RoomPool) fillQueueLocked() []assignment {
 			room := p.findRoomForQueuedLocked(entry)
 			if room != nil {
 				p.queue = append(p.queue[:i], p.queue[i+1:]...)
-				if room.reserve(entry.sess) {
+				loadout := entry.sess.loadout
+				okReserved, err := room.reserve(entry.sess, loadout, !loadout.Empty())
+				if err == nil && okReserved {
 					entry.sess.setRoom(room)
 					notices = append(notices, assignment{sess: entry.sess, room: room, event: true})
 					progressed = true

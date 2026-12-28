@@ -1142,11 +1142,22 @@ export class WorldRenderer {
     } else {
       const sampled = this.interpolator.sampleAt(now);
       const localId = this.session?.predictor.playerId ?? null;
-      this.entitiesRenderer.update(sampled, {
+      const localClass = normalizeClassId(this.session?.getLoadoutState()?.classId);
+      if (localClass && localClass !== this.localCharacterClass) {
+        this.localCharacterClass = localClass;
+      }
+      const withClasses =
+        this.session === null
+          ? sampled
+          : sampled.map((entity) => {
+              const classId = this.session?.getPlayerClass(entity.id);
+              return classId ? { ...entity, classId } : entity;
+            });
+      this.entitiesRenderer.update(withClasses, {
         hideLocalId: this.firstPersonEnabled ? localId : null,
         elapsedSeconds: now / 1000,
       });
-      this.syncWorldMarkers(sampled, localId, now);
+      this.syncWorldMarkers(withClasses, localId, now);
     }
     this.destructionView.update(dt);
     this.frameIndex += 1;

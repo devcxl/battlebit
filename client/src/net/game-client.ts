@@ -9,11 +9,13 @@ import {
   decodeErrorMessage,
   decodeEvent,
   decodeHandshakeAck,
+  decodeLoadoutState,
   decodeMatchState,
   decodeSnapshot,
   decodeSnapshotHeader,
   encodeHandshake,
   encodeInput,
+  encodeLoadoutRequest,
   encodeRespawnRequest,
   encodeSnapshotAck,
   SnapshotAckFlags,
@@ -21,6 +23,7 @@ import {
   type ClientInput,
   type DestructionState,
   type Event,
+  type LoadoutState,
   type MatchState,
   type Snapshot,
 } from '../protocol';
@@ -31,7 +34,13 @@ import {
   type SoundEventRouterDebug,
 } from '../audio/event-mapping';
 import type { Vec3Position } from '../audio/types';
-import { defaultPrimaryWeapon, getWeaponByNumericId, weaponAudioSlot } from '../combat/weapons';
+import {
+  defaultPrimaryWeapon,
+  getWeaponById,
+  getWeaponByNumericId,
+  weaponAudioSlot,
+} from '../combat/weapons';
+import type { PlayerLoadout } from '../classes/loadout';
 import type { CollisionWorld, Vec3 } from './collision';
 import { loadDefaultCollisionWorld } from './default-world';
 import { FIXED_DT, type MoveConfig, type PlayerMoveState } from './movement';
@@ -60,6 +69,7 @@ export interface GameSessionDebug {
   lastCorrection: number;
   combat: CombatEffectsState;
   match: MatchState | null;
+  loadout?: LoadoutState | null;
   feed: FeedEntry[];
   audio?: SoundEventRouterDebug;
   roomId: string;
@@ -83,6 +93,7 @@ export interface GameSessionOptions {
   effects?: CombatEffects;
   roomId?: string;
   audioRouter?: SoundEventRouter;
+  loadout?: PlayerLoadout;
 }
 
 function sendableBytes(data: Uint8Array): ArrayBuffer {
@@ -122,6 +133,9 @@ export class GameSession {
   private lastAuthority: AuthorityState | null = null;
   private snapshot: Snapshot | null = null;
   private matchState: MatchState | null = null;
+  private loadoutState: LoadoutState | null = null;
+  private readonly initialLoadout: PlayerLoadout | null;
+  private playerClasses = new Map<number, string>();
   private snapshotHistory = new Map<number, Snapshot>();
   private sentAt = new Map<number, number>();
   private latencyMs = 0;
@@ -153,6 +167,7 @@ export class GameSession {
     this.predictor = new MovementPredictor(this.world, { config: options.config });
     this.clientVersion = options.clientVersion ?? 'battlebit-client-t8';
     this.roomId = options.roomId ?? '';
+    this.initialLoadout = options.loadout ?? null;
     this.attachKeyboardEnabled = options.attachKeyboard ?? true;
     this.audioRouter =
       options.audioRouter ??
@@ -204,6 +219,11 @@ export class GameSession {
                 capabilities: 0,
                 nonce: 0,
                 roomId: this.roomId,
+                classId: this.initialLoadout?.classId ?? '',
+                primary: this.initialLoadout?.primary ?? '',
+                secondary: this.initialLoadout?.secondary ?? '',
+                gadget: this.initialLoadout?.gadget ?? '',
+                armor: this.initialLoadout?.armor ?? '',
               }),
             ),
           );
@@ -314,11 +334,42 @@ export class GameSession {
     return this.matchState;
   }
 
+  /** 最近一次服务器下发的个性化配装状态（无则为 null）。 */
+  getLoadoutState(): LoadoutState | null {
+    return this.loadoutState;
+  }
+
+  /** 按玩家 id 查询已知兵种（来自 LoadoutState/PlayerLoadoutChanged 事件）。 */
+  getPlayerClass(playerId: number): string | undefined {
+    return this.playerClasses.get(playerId);
+  }
+
   /** 发送重生请求（服务器裁决冷却/出生点锁定；拒绝通过事件/状态返回）。 */
   requestRespawn(spawnId: string): boolean {
     if (!this.ws || this.ws.readyState !== 1) return false;
     try {
       this.ws.send(sendableBytes(encodeRespawnRequest({ spawnId })));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /** 发送兵种/配装选择请求（非法组合由服务器拒绝并返回 LoadoutState）。 */
+  sendLoadout(loadout: PlayerLoadout): boolean {
+    if (!this.ws || this.ws.readyState !== 1) return false;
+    try {
+      this.ws.send(
+        sendableBytes(
+          encodeLoadoutRequest({
+            classId: loadout.classId,
+            primary: loadout.primary,
+            secondary: loadout.secondary,
+            gadget: loadout.gadget,
+            armor: loadout.armor,
+          }),
+        ),
+      );
       return true;
     } catch {
       return false;
@@ -374,6 +425,7 @@ export class GameSession {
       lastCorrection: this.predictor.lastCorrection,
       combat: this.combat.getState(),
       match: this.matchState,
+      loadout: this.loadoutState,
       feed: this.feed.getEntries(),
       audio: this.audioRouter.getDebugState(),
       roomId: this.roomId,
@@ -414,7 +466,10 @@ export class GameSession {
         this.combat.setLocalPlayerId(auth.playerId);
         if (!this.combatInitialized) {
           this.combatInitialized = true;
-          this.combat.initializeLocalWeapon(defaultPrimaryWeapon());
+          const primary = this.loadoutState?.primary
+            ? getWeaponById(this.loadoutState.primary)
+            : undefined;
+          this.combat.initializeLocalWeapon(primary ?? defaultPrimaryWeapon());
         }
         this.predictor.applyAuthority(auth);
         const t = this.sentAt.get(auth.lastProcessedSeq);
@@ -437,10 +492,21 @@ export class GameSession {
         this.matchState = decodeMatchState(data);
         break;
       }
+      case MessageType.LoadoutState: {
+        const state = decodeLoadoutState(data);
+        this.loadoutState = state;
+        if (state.classId && state.playerId) {
+          this.playerClasses.set(state.playerId, state.classId);
+        }
+        break;
+      }
       case MessageType.Event: {
         const ev = decodeEvent(data);
         if (ev.kind === EventKind.PlayerJoined && this.combat.getLocalPlayerId() === 0) {
           this.combat.setLocalPlayerId(ev.actorId);
+        }
+        if (ev.kind === EventKind.PlayerLoadoutChanged && ev.actorId && ev.text) {
+          this.playerClasses.set(ev.actorId, ev.text);
         }
         if (
           ev.kind === EventKind.PartDamaged ||

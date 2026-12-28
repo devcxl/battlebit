@@ -15,6 +15,8 @@ export enum MessageType {
   MatchState = 10,
   RespawnRequest = 11,
   DestructionState = 12,
+  LoadoutRequest = 13,
+  LoadoutState = 14,
 }
 
 export enum ErrorCode {
@@ -27,6 +29,7 @@ export enum ErrorCode {
   InvalidMessage = 6,
   ServerFull = 7,
   RoomNotFound = 8,
+  InvalidLoadout = 9,
 }
 
 export class ProtocolError extends Error {

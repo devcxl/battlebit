@@ -110,6 +110,9 @@ type Config struct {
 	// DestructionPath overrides shared/data/destruction.json used by the
 	// destruction/collapse system. Empty uses the repository default.
 	DestructionPath string
+	// ClassesPath overrides shared/data/classes.json used by the five-class
+	// loadout system. Empty uses the repository default.
+	ClassesPath string
 	// Rules supplies per-field non-zero overrides on top of rules.json/defaults
 	// (e.g. short match duration for headless integration tests).
 	Rules rules.Config
