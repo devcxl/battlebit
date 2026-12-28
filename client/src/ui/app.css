@@ -59,3 +59,107 @@ body,
 .panel dd {
   margin: 0;
 }
+
+.auth {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #2a3644;
+}
+
+.auth .muted {
+  margin: 0;
+}
+
+.auth-profile p {
+  margin: 0 0 12px;
+  color: #e8eef5;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.tab {
+  flex: 1;
+  padding: 8px 10px;
+  border: 1px solid #2a3644;
+  border-radius: 8px;
+  background: transparent;
+  color: #b9c6d4;
+  cursor: pointer;
+}
+
+.tab.active {
+  border-color: #5c9ded;
+  background: rgba(92, 157, 237, 0.16);
+  color: #e8eef5;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #8ea0b3;
+}
+
+.auth-form input {
+  padding: 9px 10px;
+  border-radius: 8px;
+  border: 1px solid #2a3644;
+  background: #0b1015;
+  color: #e8eef5;
+  font-size: 14px;
+}
+
+.auth-form input:focus {
+  outline: 2px solid rgba(92, 157, 237, 0.5);
+  outline-offset: 1px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 12px;
+  color: #8ea0b3;
+}
+
+.auth .error {
+  margin: 0;
+  font-size: 13px;
+  color: #ff8d8d;
+}
+
+.auth .notice {
+  margin: 0;
+  font-size: 13px;
+  color: #8de0a8;
+}
+
+.btn {
+  padding: 9px 12px;
+  border: 1px solid #5c9ded;
+  border-radius: 8px;
+  background: #2c6cbf;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn.secondary {
+  border-color: #2a3644;
+  background: transparent;
+  color: #e8eef5;
+}

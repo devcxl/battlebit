@@ -3,16 +3,75 @@ package api
 import (
 	"context"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/devcxl/battlebit/server/internal/auth"
 )
+
+// Config controls optional API route groups and security settings.
+type Config struct {
+	Auth           *auth.Service
+	RefreshTTL     time.Duration
+	CookieSecure   bool
+	AllowedOrigins []string
+	RateLimits     auth.RateLimitConfig
+}
+
+// RouterOption customizes NewRouter.
+type RouterOption func(*Config)
+
+// WithConfig sets the auth service and security configuration.
+func WithConfig(cfg Config) RouterOption {
+	return func(dst *Config) {
+		*dst = cfg
+	}
+}
+
+func defaultAllowedOrigins() []string {
+	return []string{
+		"https://localhost",
+		"https://127.0.0.1",
+		"http://localhost:5173",
+		"http://127.0.0.1:5173",
+	}
+}
+
+func normalizeOrigins(origins []string) []string {
+	if len(origins) == 0 {
+		return defaultAllowedOrigins()
+	}
+	out := make([]string, 0, len(origins))
+	for _, origin := range origins {
+		origin = strings.TrimSpace(origin)
+		if origin != "" {
+			out = append(out, origin)
+		}
+	}
+	if len(out) == 0 {
+		return defaultAllowedOrigins()
+	}
+	return out
+}
 
 // NewRouter wires the API HTTP routes. health may be nil, in which case the
 // health endpoint reports the database as unavailable.
-func NewRouter(health HealthChecker) *gin.Engine {
+func NewRouter(health HealthChecker, opts ...RouterOption) *gin.Engine {
+	var cfg Config
+	for _, opt := range opts {
+		opt(&cfg)
+	}
+	origins := normalizeOrigins(cfg.AllowedOrigins)
+
 	router := gin.New()
+	_ = router.SetTrustedProxies([]string{
+		"127.0.0.1", "::1",
+		"10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
+	})
 	router.Use(gin.Recovery())
+	router.Use(corsMiddleware(origins))
 
 	router.GET("/api/health", func(c *gin.Context) {
 		if health == nil {
@@ -32,5 +91,41 @@ func NewRouter(health HealthChecker) *gin.Engine {
 		c.JSON(http.StatusOK, gin.H{"servers": []any{}})
 	})
 
+	if cfg.Auth != nil {
+		h := newAuthHandler(cfg.Auth, cfg, nil)
+		router.POST("/api/auth/register", h.register)
+		router.POST("/api/auth/login", h.login)
+		router.POST("/api/auth/refresh", h.refresh)
+		router.POST("/api/auth/logout", h.logout)
+		router.GET("/api/me", h.me)
+	}
+
 	return router
+}
+
+func corsMiddleware(allowedOrigins []string) gin.HandlerFunc {
+	allowed := make(map[string]struct{}, len(allowedOrigins))
+	for _, origin := range allowedOrigins {
+		allowed[origin] = struct{}{}
+	}
+	return func(c *gin.Context) {
+		origin := c.GetHeader("Origin")
+		if origin != "" {
+			c.Header("Vary", "Origin")
+			if _, ok := allowed[origin]; !ok {
+				c.AbortWithStatusJSON(http.StatusForbidden, gin.H{"error": "forbidden origin"})
+				return
+			}
+			c.Header("Access-Control-Allow-Origin", origin)
+			c.Header("Access-Control-Allow-Credentials", "true")
+			c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+			c.Header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			c.Header("Access-Control-Max-Age", "600")
+		}
+		if c.Request.Method == http.MethodOptions {
+			c.AbortWithStatus(http.StatusNoContent)
+			return
+		}
+		c.Next()
+	}
 }
