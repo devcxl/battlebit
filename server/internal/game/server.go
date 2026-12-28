@@ -18,6 +18,7 @@ import (
 	"github.com/quic-go/webtransport-go"
 
 	simroom "github.com/devcxl/battlebit/server/internal/room"
+	"github.com/devcxl/battlebit/server/internal/servicetoken"
 )
 
 // Stats is a point-in-time snapshot of gateway counters.
@@ -28,15 +29,16 @@ type Stats struct {
 	RoomName       string `json:"roomName"`
 	RoomPlayers    int    `json:"roomPlayers"`
 	RoomInputs     uint64 `json:"roomInputs"`
+	RoomCount      int    `json:"roomCount"`
 }
 
 // Server is the game network gateway: HTTP handler for WebSocket + health/
 // internal endpoints, plus a WebTransport (HTTP/3 over UDP) endpoint. It owns
-// sessions and the initial minimal room.
+// sessions and the official room pool.
 type Server struct {
 	cfg      Config
 	verifier TokenVerifier
-	room     *Room
+	pool     *RoomPool
 
 	mu            sync.Mutex
 	sessions      map[string]*Session
@@ -58,14 +60,14 @@ func NewServer(cfg Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
-	rm, err := newRoom(normalized.RoomName, normalized.MapPath, normalized.SimSeed, normalized.RoomInputLimits, normalized.RoomAOI)
+	pool, err := newRoomPool(normalized.RoomPool, normalized.MapPath, normalized.SimSeed, normalized.RoomInputLimits, normalized.RoomAOI)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("init room pool: %w", err)
 	}
 	return &Server{
 		cfg:      normalized,
 		verifier: normalized.Verifier,
-		room:     rm,
+		pool:     pool,
 		sessions: make(map[string]*Session),
 	}, nil
 }
@@ -80,17 +82,18 @@ func (s *Server) Router() *gin.Engine {
 		c.JSON(http.StatusOK, gin.H{"status": "ok", "service": "game"})
 	})
 
-	router.GET("/internal/rooms", func(c *gin.Context) {
-		c.JSON(http.StatusOK, gin.H{"rooms": []roomStats{s.room.stats()}})
+	internal := router.Group("/internal", s.requireServiceToken)
+	internal.GET("/rooms", func(c *gin.Context) {
+		c.JSON(http.StatusOK, gin.H{"rooms": s.pool.Rooms()})
 	})
-
-	router.GET("/internal/session", func(c *gin.Context) {
+	internal.GET("/session", func(c *gin.Context) {
 		stats := s.SnapshotStats()
 		c.JSON(http.StatusOK, gin.H{
 			"ready":          true,
 			"activeSessions": stats.ActiveSessions,
 			"room":           stats.RoomName,
 			"roomPlayers":    stats.RoomPlayers,
+			"roomCount":      stats.RoomCount,
 		})
 	})
 
@@ -101,8 +104,17 @@ func (s *Server) Router() *gin.Engine {
 	return router
 }
 
-// RoomSimulation returns the underlying authoritative simulation (tests/debug).
-func (s *Server) RoomSimulation() *simroom.Room { return s.room.sim }
+func (s *Server) requireServiceToken(c *gin.Context) {
+	if !servicetoken.CheckRequest(c.Request, s.cfg.ServiceToken) {
+		c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "invalid service token"})
+		return
+	}
+	c.Next()
+}
+
+// RoomSimulation returns the first active room's authoritative simulation
+// (tests/debug compatibility helper).
+func (s *Server) RoomSimulation() *simroom.Room { return s.pool.FirstSimulation() }
 
 // ActiveSessions returns the number of authenticated sessions currently open.
 func (s *Server) ActiveSessions() int {
@@ -113,14 +125,15 @@ func (s *Server) ActiveSessions() int {
 
 // SnapshotStats returns gateway counters.
 func (s *Server) SnapshotStats() Stats {
-	rs := s.room.stats()
+	name, players, rooms, inputs := s.pool.Summary(s.cfg.RoomName)
 	return Stats{
 		ActiveSessions: s.ActiveSessions(),
 		TotalAccepted:  s.totalAccepted.Load(),
 		TotalRejected:  s.totalRejected.Load(),
-		RoomName:       rs.Name,
-		RoomPlayers:    rs.Players,
-		RoomInputs:     rs.Inputs,
+		RoomName:       name,
+		RoomPlayers:    players,
+		RoomInputs:     inputs,
+		RoomCount:      rooms,
 	}
 }
 
@@ -215,8 +228,8 @@ func (s *Server) ServeWebTransport(conn net.PacketConn, tlsConf *tls.Config) err
 	return <-errCh
 }
 
-// Close stops WebTransport, closes all sessions, and waits for session
-// goroutines to exit. It is safe to call more than once.
+// Close stops WebTransport, closes all sessions, stops room goroutines and
+// waits for session goroutines to exit. It is safe to call more than once.
 func (s *Server) Close() error {
 	s.mu.Lock()
 	if s.closed {
@@ -230,8 +243,6 @@ func (s *Server) Close() error {
 	}
 	s.mu.Unlock()
 
-	s.room.close()
-
 	s.wtMu.Lock()
 	wt := s.wtServer
 	s.wtMu.Unlock()
@@ -244,6 +255,7 @@ func (s *Server) Close() error {
 		sess.Close()
 	}
 	s.wg.Wait()
+	s.pool.Close()
 	return nil
 }
 
