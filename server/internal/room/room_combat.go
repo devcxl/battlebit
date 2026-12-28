@@ -80,6 +80,12 @@ func combatFlagsLocked(p *Player) uint16 {
 	if p.RidingVehicle != 0 {
 		flags |= protocol.AuthorityFlagRiding
 	}
+	if p.ShieldActive {
+		flags |= protocol.AuthorityFlagShield
+	}
+	if p.Grapple.Active {
+		flags |= protocol.AuthorityFlagGrapple
+	}
 	return flags
 }
 
@@ -110,6 +116,10 @@ func (r *Room) stageCombatLocked() {
 		}
 		alive := !p.Dead && !p.Downed
 		buttons := r.stepEngineerToolLocked(p, p.currentInput.Buttons, r.dt, alive)
+		if p.ShieldActive && r.specialCfg != nil && r.specialCfg.RiotShield.WeaponsDisabled {
+			buttons &^= protocol.ButtonFire | protocol.ButtonReload | protocol.ButtonSwitchWeapon |
+				protocol.ButtonWeaponSlot1 | protocol.ButtonWeaponSlot2 | protocol.ButtonADS
+		}
 		actions, rejects := combat.StepWeapon(reg, r.combatCfg, &p.Weapon, buttons, r.dt, alive)
 		for _, rej := range rejects {
 			if p.Downed && rej.Reason == combat.RejectDead {
@@ -326,7 +336,19 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 		if weapon == nil {
 			weapon, _ = r.combatCfg.Registry.WeaponByID(proj.WeaponID)
 		}
-		res := combat.ApplyDamageWithReduction(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor, victim.ArmorReduction)
+		scale, shieldBlocked := r.shieldDamageScaleLocked(victim, r.attackerPosLocked(proj))
+		var res combat.DamageResult
+		if shieldBlocked {
+			baseRes := combat.ApplyDamageWithReduction(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor, victim.ArmorReduction)
+			res = combat.ApplyDamageWithReductionScaled(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor, victim.ArmorReduction, scale)
+			r.pendingEvents = append(r.pendingEvents, protocol.Event{
+				Kind: protocol.EventShieldBlocked, Tick: r.tick, ActorID: proj.OwnerID, TargetID: victim.ID,
+				Text: "front", Param1: proj.WeaponNumeric, Value: float64(baseRes.Damage),
+				PosX: hit.Point[0], PosY: hit.Point[1], PosZ: hit.Point[2],
+			})
+		} else {
+			res = combat.ApplyDamageWithReduction(weapon, hit.Distance, hit.Headshot, victim.Health, victim.Armor, victim.ArmorReduction)
+		}
 		victim.Health = res.NewHealth
 		victim.Armor = res.NewArmor
 		if attacker, ok := r.players[proj.OwnerID]; ok && attacker != nil {
@@ -392,6 +414,16 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 			}
 		}
 	}
+}
+
+func (r *Room) attackerPosLocked(proj *combat.Projectile) mapbake.Vec3 {
+	if proj == nil {
+		return mapbake.Vec3{}
+	}
+	if attacker, ok := r.players[proj.OwnerID]; ok && attacker != nil {
+		return attacker.Move.Pos
+	}
+	return proj.Pos
 }
 
 func (r *Room) flushEventFramesLocked() []Outbound {

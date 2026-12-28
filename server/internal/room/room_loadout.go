@@ -88,6 +88,7 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 		r.initLegacyLoadoutLocked(p)
 	}
 	r.initPlayerToolLocked(p)
+	r.initPlayerSpecialLocked(p)
 	// Assign a captain per team deterministically (any class may be captain).
 	if !r.hasCaptainLocked(team) {
 		p.IsCaptain = true
@@ -109,6 +110,7 @@ func (r *Room) joinLocked(resolved *classes.Resolved, userID int64) (uint32, err
 	r.destructionPending[slot] = true
 	r.initPlaceablesLocked()
 	r.placeablesPending[slot] = true
+	r.specialDirty[slot] = true
 	r.loadoutDirty[slot] = true
 	r.forceVehiclesState = true
 	if userID > 0 {
@@ -172,6 +174,7 @@ func (r *Room) initLegacyLoadoutLocked(p *Player) {
 	p.Tool = PlayerTool{}
 	p.Weapon.SetPassiveModifiers(1, 1, 1)
 	r.setMedicalPassivesLocked(p)
+	r.initPlayerSpecialLocked(p)
 }
 
 func (r *Room) applyResolvedStatsLocked(p *Player, resolved classes.Resolved) {
@@ -213,6 +216,7 @@ func (r *Room) applyResolvedStatsLocked(p *Player, resolved classes.Resolved) {
 	)
 	r.setMedicalPassivesLocked(p)
 	r.initPlayerToolLocked(p)
+	r.initPlayerSpecialLocked(p)
 }
 
 func (r *Room) resetLoadoutStatsForRespawnLocked(p *Player) {

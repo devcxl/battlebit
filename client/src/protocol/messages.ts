@@ -103,6 +103,16 @@ export enum EventKind {
   PlaceableRepairCompleted = 57,
   PlaceableCleared = 58,
   PlaceableDenied = 59,
+  ShieldState = 60,
+  ShieldBlocked = 61,
+  MeleeSwing = 62,
+  MeleeHit = 63,
+  GrappleFired = 64,
+  GrappleReleased = 65,
+  AmmoKitPlaced = 66,
+  AmmoKitResupplied = 67,
+  AmmoKitRemoved = 68,
+  SpecialDenied = 69,
 }
 
 export interface Event {

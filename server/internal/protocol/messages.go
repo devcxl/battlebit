@@ -139,6 +139,17 @@ const (
 	EventPlaceableRepairCompleted EventKind = 57
 	EventPlaceableCleared         EventKind = 58
 	EventPlaceableDenied          EventKind = 59
+	// T25 assault/support special equipment events (append-only numbering).
+	EventShieldState       EventKind = 60
+	EventShieldBlocked     EventKind = 61
+	EventMeleeSwing        EventKind = 62
+	EventMeleeHit          EventKind = 63
+	EventGrappleFired      EventKind = 64
+	EventGrappleReleased   EventKind = 65
+	EventAmmoKitPlaced     EventKind = 66
+	EventAmmoKitResupplied EventKind = 67
+	EventAmmoKitRemoved    EventKind = 68
+	EventSpecialDenied     EventKind = 69
 )
 
 // Event is a reliable event/control message.

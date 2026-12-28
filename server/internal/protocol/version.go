@@ -56,6 +56,9 @@ const (
 	// T24 append-only placeables/fortifications state/command messages (after T20).
 	MessagePlaceablesState   MessageType = 27
 	MessagePlaceablesCommand MessageType = 28
+	// T25 append-only assault/support special equipment state/command messages.
+	MessageSpecialState   MessageType = 29
+	MessageSpecialCommand MessageType = 30
 )
 
 // ErrorCode is a stable, recognizable handshake/control rejection reason.

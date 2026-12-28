@@ -6,6 +6,7 @@ import { BattleHud } from './BattleHud';
 import { VehicleHud } from './VehicleHud';
 import { EngineerHud } from './EngineerHud';
 import { PlaceablesHud } from './PlaceablesHud';
+import { SpecialHud } from './SpecialHud';
 import { LoadoutPanel } from './LoadoutPanel';
 import { MatchSettlement } from './MatchSettlement';
 import { useThrottledSessionDebug } from './use-throttled-debug';
@@ -228,6 +229,14 @@ export function NetPanel({
                 onDetonate={(targetId) => sessionRef.current?.requestDetonateC4(targetId)}
                 onRepairStart={(targetId) => sessionRef.current?.requestRepairStart(targetId)}
                 onRepairStop={() => sessionRef.current?.requestRepairStop()}
+              />
+              <SpecialHud
+                debug={debug}
+                onShield={(active) => sessionRef.current?.setShieldActive(active)}
+                onSwing={(tool) => sessionRef.current?.swingMeleeTool(tool)}
+                onGrappleFire={() => sessionRef.current?.fireGrapple()}
+                onGrappleRelease={() => sessionRef.current?.releaseGrapple()}
+                onAmmoKitPlace={(kind) => sessionRef.current?.placeAmmoKit(kind)}
               />
               <MatchSettlement
                 match={debug?.match ?? null}
