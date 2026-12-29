@@ -217,8 +217,21 @@ export function GameSettingsPanel({ active = true }: { active?: boolean }) {
             onChange={(e) => store.update({ shakeIntensity: Number(e.target.value) })}
           />
         </label>
+        <label>
+          命中停顿强度（{Math.round(settings.hitStopScale * 100)}%）
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={settings.hitStopScale}
+            data-testid="settings-hit-stop-scale"
+            aria-label="命中停顿强度"
+            onChange={(e) => store.update({ hitStopScale: Number(e.target.value) })}
+          />
+        </label>
         <p className="hint">
-          调为 0% 可完全关闭镜头震动；系统“减少动态”偏好也会在浏览器层面生效。
+          调为 0% 可完全关闭镜头震动/命中停顿；系统“减少动态”偏好也会在浏览器层面生效。
         </p>
       </fieldset>
 

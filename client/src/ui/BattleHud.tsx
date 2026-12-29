@@ -56,6 +56,14 @@ function Crosshair({ model }: { model: NonNullable<ReturnType<typeof buildHudMod
         </span>
       )}
       {c.damage && <span className="ch-damage-ring" data-testid="hud-damage-flash" />}
+      {c.damageAngleDeg !== null && (
+        <span
+          className="ch-damage-arc"
+          data-testid="hud-damage-arc"
+          data-angle={Math.round(c.damageAngleDeg)}
+          style={{ transform: `rotate(${c.damageAngleDeg}deg)` }}
+        />
+      )}
     </div>
   );
 }
@@ -199,6 +207,9 @@ export function BattleHud({
 
       <div className="hud-center">
         <Crosshair model={model} />
+        {model.crosshair.damage && (
+          <span className="hud-damage-vignette" data-testid="hud-damage-vignette" aria-hidden="true" />
+        )}
       </div>
 
       {model.announcement && (
