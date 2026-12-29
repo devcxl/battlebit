@@ -56,6 +56,7 @@ import {
 } from './WorldLoadingOverlay';
 import { createEmptyModelCatalog, type ModelCatalog } from '../models/catalog';
 import { loadDefaultModelCatalog } from '../models/default-catalog';
+import { getGameSettings, subscribeGameSettings } from '../input/settings';
 
 type HealthState = 'checking' | 'ok' | 'unavailable';
 type AuthState =
@@ -551,6 +552,18 @@ export function App() {
   useEffect(() => {
     session?.setInputBlocked(settingsOpen || gameMenuOpen);
   }, [session, settingsOpen, gameMenuOpen]);
+
+  // 设置中心「减少动态效果」同步到文档根节点，与 CSS prefers-reduced-motion 并列生效。
+  useEffect(() => {
+    const apply = () => {
+      if (typeof document === 'undefined') return;
+      const reduced = getGameSettings().reducedMotion;
+      if (reduced) document.documentElement.setAttribute('data-reduced-motion', 'true');
+      else document.documentElement.removeAttribute('data-reduced-motion');
+    };
+    apply();
+    return subscribeGameSettings(apply);
+  }, []);
 
   // F3 显式切换调试面板/统计；Esc 关闭弹窗或开关游戏菜单。
   useEffect(() => {

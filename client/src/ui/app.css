@@ -79,6 +79,15 @@ body,
   }
 }
 
+html[data-reduced-motion='true'] *,
+html[data-reduced-motion='true'] *::before,
+html[data-reduced-motion='true'] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
 .shell {
   position: relative;
   height: 100%;
@@ -2434,4 +2443,75 @@ body,
   background: rgba(120, 82, 20, 0.22);
   color: #f3d59b;
   font-size: 12px;
+}
+
+/* 游戏设置面板（#153）：滑块/复选框与按键绑定 */
+.game-settings-panel .settings-check {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.game-settings-panel .settings-check input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.binding-group {
+  margin-top: 8px;
+}
+
+.binding-group h4 {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: var(--bb-text);
+}
+
+.binding-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 6px;
+}
+
+.binding-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  color: #b9c6d4;
+}
+
+.binding-button {
+  min-width: 108px;
+  text-align: center;
+}
+
+.binding-button.capturing {
+  border-color: var(--bb-accent);
+  color: var(--bb-accent);
+}
+
+.binding-conflict {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--bb-warning, #ffd479);
+  border-radius: var(--bb-radius-sm, 6px);
+  background: rgba(255, 212, 121, 0.08);
+  font-size: 12px;
+}
+
+.binding-conflict p {
+  margin: 0 0 6px;
+}
+
+.binding-conflict-actions,
+.binding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }

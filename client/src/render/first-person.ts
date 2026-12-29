@@ -14,27 +14,21 @@ import {
   type WeaponAnimationDebug,
   type WeaponAnimationPose,
 } from './weapon-animation';
+import {
+  FIRST_PERSON_EYE_HEIGHT,
+  FIRST_PERSON_HORIZONTAL_FOV_DEG,
+  FIRST_PERSON_PITCH_LIMIT,
+  horizontalFovForVertical,
+  verticalFovForHorizontal,
+} from './camera-feel';
 
-export const FIRST_PERSON_EYE_HEIGHT = 1.62;
-export const FIRST_PERSON_PITCH_LIMIT = (89 * Math.PI) / 180;
-/** 第一人称水平 FOV 基线 90°（hip）；ADS 使用可配置 fovScale（默认 0.7）。 */
-export const FIRST_PERSON_HORIZONTAL_FOV_DEG = 90;
-
-/** 将水平 FOV 换算为 PerspectiveCamera 使用的垂直 FOV（按宽高比）。 */
-export function verticalFovForHorizontal(horizontalFovDeg: number, aspect: number): number {
-  const h = (Math.max(1, horizontalFovDeg) * Math.PI) / 180;
-  const a = Math.max(0.01, aspect);
-  const v = 2 * Math.atan(Math.tan(h / 2) / a);
-  return (v * 180) / Math.PI;
-}
-
-/** 将垂直 FOV 换算为水平 FOV（用于断言/调试）。 */
-export function horizontalFovForVertical(verticalFovDeg: number, aspect: number): number {
-  const v = (Math.max(1, verticalFovDeg) * Math.PI) / 180;
-  const a = Math.max(0.01, aspect);
-  const h = 2 * Math.atan(Math.tan(v / 2) * a);
-  return (h * 180) / Math.PI;
-}
+export {
+  FIRST_PERSON_EYE_HEIGHT,
+  FIRST_PERSON_HORIZONTAL_FOV_DEG,
+  FIRST_PERSON_PITCH_LIMIT,
+  horizontalFovForVertical,
+  verticalFovForHorizontal,
+};
 
 export interface LocalPlayerPose {
   pos: { x: number; y: number; z: number };
@@ -46,6 +40,12 @@ export interface LocalPlayerPose {
   eyeHeight?: number;
   /** Optional camera roll (radians) for vehicle flight views. */
   roll?: number;
+  /** Optional grounded/vertical speed for landing camera dip. */
+  grounded?: boolean;
+  verticalSpeed?: number;
+  /** Optional riding/grappling simulation state (server authoritative). */
+  riding?: boolean;
+  grappling?: boolean;
 }
 
 export interface FirstPersonCameraPose {

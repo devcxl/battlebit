@@ -44,14 +44,19 @@ import {
 } from './quality';
 import { PostProcessPass } from './postprocess';
 import {
-  FIRST_PERSON_HORIZONTAL_FOV_DEG,
   WeaponLayer,
-  applyFirstPersonPose,
   isWeaponLayerIsolated,
   verticalFovForHorizontal,
   type LocalPlayerPose,
   type WeaponLayerAnimationDebug,
 } from './first-person';
+import {
+  ADS_FOV_SCALE,
+  FirstPersonCameraRig,
+  horizontalFovForVertical,
+  type CameraShakeOffset,
+} from './camera-feel';
+import { getGameSettings, type GameSettings } from '../input/settings';
 import type { WeaponAnimationConfigPatch } from './weapon-animation';
 import {
   BenchmarkCollector,
@@ -138,6 +143,29 @@ export interface WorldRendererOptions {
   modelCatalog?: ModelCatalog;
 }
 
+export interface WorldCameraFeelDebug {
+  firstPerson: boolean;
+  mode: 'foot' | 'vehicle';
+  position: [number, number, number];
+  yaw: number;
+  pitch: number;
+  roll: number;
+  horizontalFov: number;
+  verticalFov: number;
+  targetHorizontalFov: number;
+  eyeHeight: number;
+  eyeOffset: number;
+  landingDip: number;
+  sprintBlend: number;
+  adsBlend: number;
+  shake: CameraShakeOffset;
+  hardCutCount: number;
+  lastHardCutReason: string;
+  reducedMotion: boolean;
+  shakeIntensity: number;
+  fovSetting: number;
+}
+
 export interface WorldDebugApi {
   mapId: string;
   getStats(): RenderStats | null;
@@ -155,6 +183,11 @@ export interface WorldDebugApi {
   getQuality(): WorldUiState['quality'];
   setFirstPerson(enabled: boolean): void;
   getFirstPerson(): boolean;
+  /** #154 手感 B 公共相机震动/镜头上抬偏移接入点（在平滑跟随之后叠加）。 */
+  setCameraShakeOffset(offset: Partial<CameraShakeOffset> | null): WorldCameraFeelDebug;
+  clearCameraShake(): WorldCameraFeelDebug;
+  triggerCameraLanding(strength?: number): WorldCameraFeelDebug;
+  getCameraFeelDebug(): WorldCameraFeelDebug;
   setWeaponId(weaponId: string): boolean;
   getWeaponId(): string;
   getWeaponAnimation(): WeaponLayerAnimationDebug;
@@ -432,6 +465,16 @@ export class WorldRenderer {
   private weaponFireInitialized = false;
   private localWeaponId: string = DEFAULT_WEAPON_ID;
   private localCharacterClass: string = DEFAULT_CHARACTER_CLASS;
+  private readonly cameraRig = new FirstPersonCameraRig();
+  private gameSettings: GameSettings = getGameSettings();
+  private readonly urlReducedMotion: boolean;
+  private lastCameraRiding = false;
+  private lastCameraVehicleKey = '';
+  private lastCameraDead = false;
+  private lastCameraPos: { x: number; y: number; z: number } | null = null;
+  private lastGrounded = true;
+  private lastVerticalSpeed = 0;
+  private lastAppliedReducedMotion: boolean | null = null;
 
   private readonly detection: QualityDetectionInfo;
   private qualityPreference: QualityPreference = 'auto';
@@ -540,13 +583,15 @@ export class WorldRenderer {
       this.scene.add(this.beaconView.group);
       const reducedSearch =
         options.urlSearch ?? (typeof window !== 'undefined' ? window.location.search : '');
+      this.urlReducedMotion = /(?:^|[?&])reducedMotion=1(?:&|$)/.test(reducedSearch);
       this.weaponLayer = new WeaponLayer({
         fov: this.camera.fov,
         aspect: width / height,
         weaponId: this.localWeaponId,
-        reducedMotion: /(?:^|[?&])reducedMotion=1(?:&|$)/.test(reducedSearch),
+        reducedMotion: this.urlReducedMotion || this.gameSettings.reducedMotion,
         catalog: options.modelCatalog,
       });
+      this.lastAppliedReducedMotion = null;
       this.destructionView = new DestructionView({
         pkg,
         world: this.built,
@@ -721,6 +766,15 @@ export class WorldRenderer {
       this.unsubscribeReconEvent = null;
     }
     this.session = session;
+    // 会话切换/地图重挂载：硬切相机并重置平滑状态，避免跨局滑屏。
+    this.cameraRig.reset(session ? 'session-attach' : 'session-detach');
+    this.lastCameraRiding = false;
+    this.lastCameraVehicleKey = '';
+    this.lastCameraDead = false;
+    this.lastCameraPos = null;
+    this.lastGrounded = true;
+    this.lastVerticalSpeed = 0;
+    this.lastFirstPersonAim = null;
     this.destructionView.reset();
     this.placeablesView.reset();
     this.specialView.reset();
@@ -811,12 +865,16 @@ export class WorldRenderer {
     this.firstPersonEnabled = enabled;
     this.controls.enabled = !enabled;
     this.lastFirstPersonAim = null;
+    this.cameraRig.reset(enabled ? 'first-person-enter' : 'first-person-exit');
+    this.lastCameraRiding = false;
+    this.lastCameraVehicleKey = '';
+    this.lastCameraDead = false;
+    this.lastCameraPos = null;
+    this.lastGrounded = true;
+    this.lastVerticalSpeed = 0;
     if (enabled) {
       this.controls.presetId = '';
-      this.camera.fov = verticalFovForHorizontal(
-        FIRST_PERSON_HORIZONTAL_FOV_DEG,
-        this.camera.aspect,
-      );
+      this.camera.fov = verticalFovForHorizontal(this.gameSettings.fov, this.camera.aspect);
       this.camera.updateProjectionMatrix();
       this.weaponLayer.resetAnimation();
     } else {
@@ -1032,10 +1090,7 @@ export class WorldRenderer {
     this.renderer.domElement.style.height = '100%';
     this.camera.aspect = this.width / Math.max(this.height, 1);
     if (this.firstPersonEnabled) {
-      this.camera.fov = verticalFovForHorizontal(
-        FIRST_PERSON_HORIZONTAL_FOV_DEG,
-        this.camera.aspect,
-      );
+      this.camera.fov = verticalFovForHorizontal(this.gameSettings.fov, this.camera.aspect);
     }
     this.camera.updateProjectionMatrix();
     this.weaponLayer.setAspect(this.camera.aspect);
@@ -1147,6 +1202,19 @@ export class WorldRenderer {
         this.setFirstPerson(enabled);
       },
       getFirstPerson: () => this.firstPersonEnabled,
+      setCameraShakeOffset: (offset) => {
+        this.cameraRig.setShakeOffset(offset ?? null);
+        return this.cameraFeelDebug();
+      },
+      clearCameraShake: () => {
+        this.cameraRig.setShakeOffset(null);
+        return this.cameraFeelDebug();
+      },
+      triggerCameraLanding: (strength) => {
+        this.cameraRig.triggerLanding(strength ?? 1);
+        return this.cameraFeelDebug();
+      },
+      getCameraFeelDebug: () => this.cameraFeelDebug(),
       setWeaponId: (weaponId) => this.setWeaponId(weaponId),
       getWeaponId: () => this.localWeaponId,
       getWeaponAnimation: () => this.weaponLayer.getAnimationDebug(),
@@ -1249,6 +1317,52 @@ export class WorldRenderer {
     }
   };
 
+  private applyGameSettingsIfChanged(): void {
+    const next = getGameSettings();
+    if (next !== this.gameSettings) {
+      this.gameSettings = next;
+    }
+    const reduced = this.gameSettings.reducedMotion || this.urlReducedMotion;
+    if (reduced !== this.lastAppliedReducedMotion) {
+      this.lastAppliedReducedMotion = reduced;
+      this.weaponLayer.setReducedMotion(reduced);
+    }
+  }
+
+  private cameraFeelDebug(): WorldCameraFeelDebug {
+    const debug = this.cameraRig.getDebug();
+    const pose = debug.lastPose;
+    const targetFov = this.gameSettings.fov;
+    return {
+      firstPerson: this.firstPersonEnabled,
+      mode: debug.mode,
+      position: pose?.position ?? [
+        this.camera.position.x,
+        this.camera.position.y,
+        this.camera.position.z,
+      ],
+      yaw: pose?.yaw ?? this.camera.rotation.y,
+      pitch: pose?.pitch ?? this.camera.rotation.x,
+      roll: pose?.roll ?? this.camera.rotation.z,
+      horizontalFov:
+        pose?.horizontalFov ??
+        horizontalFovForVertical(this.camera.fov, this.camera.aspect),
+      verticalFov: pose?.verticalFov ?? this.camera.fov,
+      targetHorizontalFov: targetFov,
+      eyeHeight: pose?.eyeHeight ?? 1.62,
+      eyeOffset: pose?.eyeOffset ?? 0,
+      landingDip: debug.landingDip,
+      sprintBlend: debug.sprintBlend,
+      adsBlend: debug.adsBlend,
+      shake: debug.shake,
+      hardCutCount: debug.hardCutCount,
+      lastHardCutReason: debug.lastHardCutReason,
+      reducedMotion: this.gameSettings.reducedMotion || this.urlReducedMotion,
+      shakeIntensity: this.gameSettings.shakeIntensity,
+      fovSetting: this.gameSettings.fov,
+    };
+  }
+
   private publishState(): void {
     if (!this.store) return;
     this.store.update({
@@ -1294,16 +1408,13 @@ export class WorldRenderer {
     const rawFrameMs = now - this.lastFrameTime;
     const dt = Math.min(Math.max(rawFrameMs / 1000, 0), 0.1);
     this.lastFrameTime = now;
+    this.applyGameSettingsIfChanged();
 
     const sampled = this.benchmarkActive ? [] : this.interpolator.sampleAt(now);
     const sampledVehicles = this.benchmarkActive ? [] : this.vehicleInterpolator.sampleAt(now);
     const localId = this.session?.predictor.playerId ?? null;
     const sampledLocalEntity =
       localId !== null ? sampled.find((e) => e.id === localId) ?? null : null;
-    const localRiding =
-      sampledLocalEntity !== null &&
-      (sampledLocalEntity.flags & AuthorityFlags.Riding) !== 0;
-
     // Sync first-person weapon model with the server-confirmed active weapon
     // (loadout/weapon switch/respawn), unless a debug/session override is active.
     if (this.session) {
@@ -1316,12 +1427,49 @@ export class WorldRenderer {
     let localPose: LocalPlayerPose | null = null;
     if (this.firstPersonEnabled) {
       const sessionPose = this.session?.getLocalPose() ?? null;
-      if (localRiding && sampledLocalEntity) {
-        // No client prediction while riding: the camera follows the
-        // interpolated server snapshot of the seat position/heading plus the
-        // interpolated vehicle flight roll.
+      const ridingFlag =
+        sampledLocalEntity !== null &&
+        (sampledLocalEntity.flags & AuthorityFlags.Riding) !== 0;
+      const riding = ridingFlag || Boolean(sessionPose?.riding);
+      // 硬切规则：进出载具/切换座位/阵亡重生/传送时重置平滑，避免滑屏。
+      if (riding !== this.lastCameraRiding) {
+        this.cameraRig.reset(riding ? 'vehicle-enter' : 'vehicle-exit');
+        this.lastCameraRiding = riding;
+        this.lastCameraVehicleKey = '';
+        this.lastCameraPos = null;
+      }
+      const vehiclesState = this.session?.getVehiclesState();
+      let localVehicleId: number | null = null;
+      let localSeat: number | null = null;
+      if (riding && vehiclesState && localId !== null) {
+        const localVehicle = vehiclesState.vehicles.find((v) =>
+          v.seats.some((s) => s.playerId === localId),
+        );
+        if (localVehicle) {
+          localVehicleId = localVehicle.id;
+          const seat = localVehicle.seats.find((s) => s.playerId === localId);
+          localSeat = seat?.seat ?? null;
+        }
+      }
+      const vehicleKey = localVehicleId !== null ? `${localVehicleId}:${localSeat ?? 0}` : '';
+      if (
+        riding &&
+        vehicleKey &&
+        this.lastCameraVehicleKey &&
+        vehicleKey !== this.lastCameraVehicleKey
+      ) {
+        this.cameraRig.reset('vehicle-seat');
+      }
+      this.lastCameraVehicleKey = vehicleKey;
+      const life = this.session?.getLocalLifeState?.() ?? { dead: false, downed: false };
+      if (life.dead !== this.lastCameraDead) {
+        this.cameraRig.reset(life.dead ? 'death' : 'respawn');
+        this.lastCameraDead = life.dead;
+        this.lastCameraPos = null;
+      }
+      if (riding && (sampledLocalEntity || sessionPose)) {
+        // 乘坐载具时不预测：相机跟随插值后的服务器座位位姿 + 载具飞行 roll。
         let vehicleRoll = 0;
-        const vehiclesState = this.session?.getVehiclesState();
         if (vehiclesState && localId !== null) {
           const localVehicle = vehiclesState.vehicles.find((v) =>
             v.seats.some((s) => s.playerId === localId),
@@ -1331,20 +1479,68 @@ export class WorldRenderer {
             vehicleRoll = sampledVehicle?.roll ?? 0;
           }
         }
+        const base = sampledLocalEntity ?? sessionPose!;
         localPose = {
-          pos: sampledLocalEntity.pos,
-          yaw: sampledLocalEntity.yaw,
-          pitch: sampledLocalEntity.pitch,
+          pos: base.pos,
+          yaw: base.yaw,
+          pitch: base.pitch,
           roll: vehicleRoll,
           aiming: Boolean(sessionPose?.aiming),
           sprinting: false,
           eyeHeight: 0.95,
         };
+        this.lastCameraPos = { ...base.pos };
       } else {
         localPose = sessionPose ?? this.fallbackLocalPose;
       }
       if (localPose) {
-        applyFirstPersonPose(this.camera, localPose);
+        if (!riding && this.lastCameraPos) {
+          const dx = localPose.pos.x - this.lastCameraPos.x;
+          const dy = localPose.pos.y - this.lastCameraPos.y;
+          const dz = localPose.pos.z - this.lastCameraPos.z;
+          if (Math.hypot(dx, dy, dz) > 1.5) {
+            // 传送/重生/地图重挂载导致的瞬移硬切。
+            this.cameraRig.reset('teleport');
+          }
+        }
+        if (!riding) {
+          this.lastCameraPos = { ...localPose.pos };
+        }
+        const grounded = localPose.grounded ?? true;
+        if (grounded && !this.lastGrounded && this.lastVerticalSpeed < -1.5) {
+          this.cameraRig.triggerLanding(Math.min(1, Math.abs(this.lastVerticalSpeed) / 9));
+        }
+        this.lastGrounded = grounded;
+        this.lastVerticalSpeed = localPose.verticalSpeed ?? 0;
+        const reducedMotion = this.gameSettings.reducedMotion || this.urlReducedMotion;
+        const pose = this.cameraRig.update(
+          dt,
+          {
+            pos: localPose.pos,
+            yaw: localPose.yaw,
+            pitch: localPose.pitch,
+            roll: localPose.roll ?? 0,
+            eyeHeight: localPose.eyeHeight ?? 1.62,
+            sprinting: Boolean(localPose.sprinting),
+            aiming: Boolean(localPose.aiming),
+            mode: riding ? 'vehicle' : 'foot',
+            baseFovDeg: this.gameSettings.fov,
+            aspect: this.camera.aspect,
+            adsFovScale: ADS_FOV_SCALE,
+          },
+          {
+            reducedMotion,
+            shakeIntensity: this.gameSettings.shakeIntensity,
+          },
+        );
+        this.camera.position.set(pose.position[0], pose.position[1], pose.position[2]);
+        this.camera.rotation.order = 'YXZ';
+        this.camera.rotation.set(pose.pitch, pose.yaw, pose.roll, 'YXZ');
+        if (Math.abs(this.camera.fov - pose.verticalFov) > 1e-4) {
+          this.camera.fov = pose.verticalFov;
+          this.camera.updateProjectionMatrix();
+        }
+        this.camera.updateMatrixWorld();
         this.weaponLayer.setAiming(Boolean(localPose.aiming));
         const weaponState = this.session?.getLocalWeaponAnimationState?.() ?? null;
         if (weaponState) {
@@ -1378,6 +1574,7 @@ export class WorldRenderer {
           reloadDuration: weaponState?.reloadDuration,
           switching: weaponState?.switching ?? false,
           switchDuration: weaponState?.switchDuration,
+          reducedMotion,
         });
       }
     } else {
@@ -1469,7 +1666,13 @@ export class WorldRenderer {
       this.renderer.render(this.scene, this.camera);
     }
     if (this.firstPersonEnabled && localPose) {
-      this.weaponLayer.render(this.renderer, this.camera.fov);
+      // 主相机负责 ADS/冲刺 FOV；武器层使用 hip FOV 基准再应用自身 ADS fovScale，
+      // 避免双重缩放（主相机 ADS 67.4° 与武器层一致）。
+      const hipBaseFov = verticalFovForHorizontal(
+        this.gameSettings.fov,
+        this.camera.aspect,
+      );
+      this.weaponLayer.render(this.renderer, hipBaseFov);
     }
 
     const mainRenderInfo = {

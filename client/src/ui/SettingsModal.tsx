@@ -3,7 +3,7 @@ import type { User } from '../auth/api';
 import { StatsPanel } from './StatsPanel';
 import { AudioControls } from '../audio/AudioControls';
 import { VoicePanel } from '../voice/VoicePanel';
-import { KeyHelp } from './KeyHelp';
+import { GameSettingsPanel } from './GameSettingsPanel';
 
 export type SettingsTab = 'account' | 'stats' | 'audio' | 'voice' | 'game';
 
@@ -301,29 +301,7 @@ export function SettingsModal({
 
           <div hidden={tab !== 'game'}>
             <div className="settings-placeholder" data-testid="settings-game">
-              <h3>游戏设置</h3>
-              <p className="hint">
-                调整瞄准与移动手感；按键说明可在下方查看，世界标记快捷键可在标记面板内改键。减少动态效果遵循系统“减少动态”偏好。
-              </p>
-              <fieldset className="settings-slots" disabled>
-                <legend>显示与输入</legend>
-                <label>
-                  视野 FOV
-                  <input type="range" min={60} max={110} defaultValue={90} aria-label="视野 FOV" />
-                </label>
-                <label>
-                  鼠标灵敏度
-                  <input type="range" min={0.5} max={3} step={0.1} defaultValue={1} aria-label="鼠标灵敏度" />
-                </label>
-                <label>
-                  <input type="checkbox" aria-label="减少动态效果" />
-                  减少动态效果
-                </label>
-              </fieldset>
-              <section className="settings-key-help" aria-label="按键说明">
-                <h4>按键说明</h4>
-                <KeyHelp />
-              </section>
+              <GameSettingsPanel active={tab === 'game'} />
             </div>
           </div>
         </div>
