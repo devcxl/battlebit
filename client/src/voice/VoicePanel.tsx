@@ -5,6 +5,7 @@ import { loadDefaultRnnoise } from './rnnoise';
 import { listAudioInputs, type AudioInputDevice } from './devices';
 import { registerVoiceClient, unregisterVoiceClient } from './gateway-bridge';
 import type { VoiceTransportKind } from './transport';
+import { PTT_KEYS_EVENT } from '../input/settings';
 
 export interface VoiceDebugApi {
   getDebugState(): VoiceStatus;
@@ -203,11 +204,19 @@ export function VoicePanel({ client: injectedClient, deps, exposeDebugApi = true
       if (isEditableTarget(event.target)) return;
       client.handleKeyUp(event.code);
     };
+    const onPttKeys = (event: Event) => {
+      const detail = (event as CustomEvent<{ spatial?: string; squad?: string }>).detail;
+      if (detail?.spatial && detail?.squad) {
+        client.setPTTKeys(detail.spatial, detail.squad);
+      }
+    };
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
+    window.addEventListener(PTT_KEYS_EVENT, onPttKeys);
     return () => {
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener(PTT_KEYS_EVENT, onPttKeys);
     };
   }, [client]);
 

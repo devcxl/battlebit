@@ -263,6 +263,11 @@ export function BattleHud({
           <p className="hint" data-testid="hud-alive">
             {vitals.dead ? '已阵亡' : debug?.medical?.downed ? '倒地' : '存活'}
           </p>
+          {debug?.input?.restriction && (
+            <p className="hint" data-testid="hud-input-restriction">
+              {debug.input.restriction.label}
+            </p>
+          )}
         </div>
 
         <div className="hud-weapon" data-testid="hud-weapon">

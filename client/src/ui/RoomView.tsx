@@ -179,8 +179,14 @@ export function RoomView({
         <span className="game-room-label" data-testid="join-joined">
           已加入服务器 {displayRoomId}
         </span>
-        <span className="pointer-lock-hint" data-testid="pointer-lock-hint">
-          {pointerLocked ? '按 Esc 释放鼠标' : '点击画面锁定视角 · 按 Esc 打开菜单'}
+        <span
+          className="pointer-lock-hint"
+          data-testid="pointer-lock-hint"
+          data-locked={pointerLocked ? 'true' : 'false'}
+        >
+          {pointerLocked
+            ? '按 Esc 释放鼠标'
+            : '鼠标已释放 · 点击画面锁定视角（按 Esc 打开菜单）'}
         </span>
       </div>
 

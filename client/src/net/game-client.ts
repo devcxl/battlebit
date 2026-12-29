@@ -1,7 +1,6 @@
 import {
   Button,
   EventKind,
-  MAX_PITCH,
   MessageType,
   PROTOCOL_VERSION,
   decodeAuthorityState,
@@ -117,6 +116,9 @@ import {
   type LocalVehicleSummary,
   type NearVehicleSummary,
 } from './vehicle-state';
+import { InputController, type InputContext, type InputTickResult } from '../input/input-controller';
+import { getGameSettings, type GameActionId } from '../input/settings';
+import { applyLookDelta, computeLookSensitivity } from '../render/camera-feel';
 
 export type GameSessionStatus = 'idle' | 'connecting' | 'connected' | 'closed' | 'error';
 
@@ -172,6 +174,16 @@ export interface GameSessionDebug {
   reconNotice?: string | null;
   medical?: MedicalState | null;
   voiceFramesReceived?: number;
+  input?: {
+    pointerLocked: boolean;
+    inputBlocked: boolean;
+    buffered: GameActionId[];
+    lastButtons: number;
+    lastMoveX: number;
+    lastMoveZ: number;
+    lastActions: GameActionId[];
+    restriction: { code: string; label: string } | null;
+  };
 }
 
 const placeablesClientConfig = loadPlaceablesClientConfig();
@@ -280,8 +292,14 @@ export class GameSession {
   private sentAt = new Map<number, number>();
   private latencyMs = 0;
   private tickTimer: ReturnType<typeof setTimeout> | null = null;
-  private keys = new Set<string>();
-  private mouseButtons = 0;
+  private readonly inputController: InputController;
+  private lastInputButtons = 0;
+  private lastInputMoveX = 0;
+  private lastInputMoveZ = 0;
+  private lastInputActions: GameActionId[] = [];
+  private lastInputBuffered: GameActionId[] = [];
+  private wasDead = false;
+  private wasDowned = false;
   private prevButtons = 0;
   private combatInitialized = false;
   private input: VirtualInput = { moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0 };
@@ -333,6 +351,7 @@ export class GameSession {
     this.roomId = options.roomId ?? '';
     this.initialLoadout = options.loadout ?? null;
     this.attachKeyboardEnabled = options.attachKeyboard ?? true;
+    this.inputController = new InputController(getGameSettings().bindings);
     this.audioRouter =
       options.audioRouter ??
       new SoundEventRouter({
@@ -620,9 +639,41 @@ export class GameSession {
   setInputBlocked(blocked: boolean): void {
     this.inputBlocked = blocked;
     if (blocked) {
-      this.keys.clear();
-      this.mouseButtons = 0;
+      this.inputController.clearAll();
+      this.input = { ...this.input, moveX: 0, moveZ: 0, buttons: 0 };
     }
+  }
+
+  /** 当前指针锁与输入限制调试信息（供 HUD/测试/验收）。 */
+  isPointerLocked(): boolean {
+    return this.pointerLocked;
+  }
+
+  getInputRestrictions(): Array<{ code: string; label: string }> {
+    const restrictions: Array<{ code: string; label: string }> = [];
+    const hud = this.combat.getState().hud;
+    const medical = this.medicalState;
+    if (medical?.dead || hud.dead) {
+      restrictions.push({ code: 'dead', label: '已阵亡：等待重生' });
+    } else if (medical?.downed || hud.downed) {
+      restrictions.push({ code: 'downed', label: '倒地：无法移动/开火，可按 X 放弃或等待救援' });
+    }
+    if (medical?.draggedBy) {
+      restrictions.push({ code: 'being-dragged', label: `正被玩家#${medical.draggedBy} 拖拽` });
+    }
+    if (medical?.draggingTargetId) {
+      restrictions.push({ code: 'dragging', label: `拖拽玩家#${medical.draggingTargetId}：移动速度降低` });
+    }
+    if (medical?.action === 2 /* Reviving */) {
+      restrictions.push({ code: 'reviving', label: '救起队友中：保持靠近目标' });
+    }
+    if (this.predictor.isGrappling) {
+      restrictions.push({ code: 'grapple', label: '抓钩牵引中：移动由抓钩决定，可调整视角' });
+    }
+    if (this.specialState?.shieldActive) {
+      restrictions.push({ code: 'shield', label: '防暴盾展开：武器收起，移动速度降低' });
+    }
+    return restrictions;
   }
 
   getFeed(): FeedEntry[] {
@@ -1007,6 +1058,15 @@ export class GameSession {
     return this.medicalState;
   }
 
+  /** 本地玩家生死状态（用于相机硬切/输入限制；服务器权威）。 */
+  getLocalLifeState(): { dead: boolean; downed: boolean } {
+    const hud = this.combat.getState().hud;
+    return {
+      dead: Boolean(this.medicalState?.dead || hud.dead),
+      downed: Boolean(this.medicalState?.downed || hud.downed),
+    };
+  }
+
   /** 发送医疗/倒地/拖拽/救起/医疗包操作请求（服务器权威裁决）。 */
   sendMedicalRequest(action: number, targetId = 0): boolean {
     if (!this.ws || this.ws.readyState !== 1) return false;
@@ -1151,6 +1211,10 @@ export class GameSession {
     pitch: number;
     aiming: boolean;
     sprinting: boolean;
+    grounded: boolean;
+    verticalSpeed: number;
+    riding: boolean;
+    grappling: boolean;
   } | null {
     if (!this.predictor.hasAuthority) return null;
     const disp = this.predictor.getDisplayState();
@@ -1158,8 +1222,13 @@ export class GameSession {
       pos: disp.pos,
       yaw: disp.yaw,
       pitch: disp.pitch,
-      aiming: (this.input.buttons & Button.ADS) !== 0,
+      aiming:
+        this.inputController.isHeld('aim') || (this.input.buttons & Button.ADS) !== 0,
       sprinting: disp.sprinting,
+      grounded: disp.grounded,
+      verticalSpeed: disp.vel.y,
+      riding: this.predictor.isRiding,
+      grappling: this.predictor.isGrappling,
     };
   }
 
@@ -1227,6 +1296,16 @@ export class GameSession {
       recon: this.reconState,
       reconNotice: this.reconNotice,
       voiceFramesReceived: this.voiceFramesReceived,
+      input: {
+        pointerLocked: this.pointerLocked,
+        inputBlocked: this.inputBlocked,
+        buffered: [...this.lastInputBuffered],
+        lastButtons: this.lastInputButtons,
+        lastMoveX: this.lastInputMoveX,
+        lastMoveZ: this.lastInputMoveZ,
+        lastActions: [...this.lastInputActions],
+        restriction: this.getInputRestrictions()[0] ?? null,
+      },
     };
   }
 
@@ -1818,7 +1897,26 @@ export class GameSession {
     const loop = () => {
       this.tickTimer = null;
       if (!this.ws || this.ws.readyState !== 1) return;
-      this.updateInputFromKeys();
+      // 固定 60Hz 逻辑步长推进输入缓冲时钟；渲染帧率不影响移动/视角/射速。
+      this.inputController.advance(FIXED_DT);
+      this.inputController.setBindings(getGameSettings().bindings);
+      const ctx = this.buildInputContext();
+      const result = this.inputController.tick(ctx);
+      this.applyTickActions(result.actions);
+      this.updateInputFromResult(result);
+      this.lastInputButtons = this.input.buttons;
+      this.lastInputMoveX = this.input.moveX;
+      this.lastInputMoveZ = this.input.moveZ;
+      this.lastInputActions = result.actions;
+      this.lastInputBuffered = result.buffered;
+      const nowDisabled = ctx.dead || ctx.downed;
+      const wasDisabled = this.wasDead || this.wasDowned;
+      if (nowDisabled !== wasDisabled) {
+        // 倒地/阵亡与重生清空动作缓冲，避免延迟误触发。
+        this.inputController.clearBuffers();
+      }
+      this.wasDead = ctx.dead;
+      this.wasDowned = ctx.downed;
       this.predictor.update(FIXED_DT);
       if (this.predictor.hasAuthority) {
         this.emitMovementAudio();
@@ -1835,35 +1933,15 @@ export class GameSession {
         };
         const prevButtons = this.prevButtons;
         const firePressed = (input.buttons & Button.Fire) !== 0 && (prevButtons & Button.Fire) === 0;
-        const interactPressed =
-          (input.buttons & Button.Interact) !== 0 && (prevButtons & Button.Interact) === 0;
-        const switchPressed =
-          (input.buttons & Button.SwitchWeapon) !== 0 &&
-          (prevButtons & Button.SwitchWeapon) === 0;
-        const slot1Pressed =
-          (input.buttons & Button.WeaponSlot1) !== 0 &&
-          (prevButtons & Button.WeaponSlot1) === 0;
-        const slot2Pressed =
-          (input.buttons & Button.WeaponSlot2) !== 0 &&
-          (prevButtons & Button.WeaponSlot2) === 0;
         this.prevButtons = input.buttons;
-        const riding = this.predictor.isRiding;
-        if (interactPressed) {
-          if (riding) this.requestVehicleExit();
-          else this.requestEnterNearestVehicle();
-        }
-        if (riding) {
-          if (switchPressed) this.requestCycleSeat();
-          if (slot1Pressed) this.requestSeat(0);
-          if (slot2Pressed) this.requestSeat(1);
-        }
         if (
           firePressed &&
-          !riding &&
+          !this.predictor.isRiding &&
           !this.specialState?.shieldActive &&
           !this.combat.getState().hud.dead &&
           !this.combat.getState().hud.downed &&
-          !this.medicalState?.downed
+          !this.medicalState?.downed &&
+          !this.medicalState?.dead
         ) {
           const st = this.predictor.getDisplayState();
           const cp = Math.cos(input.pitch);
@@ -1922,38 +2000,95 @@ export class GameSession {
     }
   }
 
-  private updateInputFromKeys(): void {
-    if (!this.attachKeyboardEnabled) return;
-    const k = this.keys;
-    let moveX = 0;
-    let moveZ = 0;
-    if (k.has('KeyW') || k.has('ArrowUp')) moveZ -= 1;
-    if (k.has('KeyS') || k.has('ArrowDown')) moveZ += 1;
-    if (k.has('KeyD') || k.has('ArrowRight')) moveX += 1;
-    if (k.has('KeyA') || k.has('ArrowLeft')) moveX -= 1;
-    let buttons = 0;
-    if (k.has('ShiftLeft') || k.has('ShiftRight')) buttons |= Button.Sprint;
-    if (k.has('Space')) buttons |= Button.Jump;
-    if (k.has('KeyR')) buttons |= Button.Reload;
-    if (k.has('KeyG')) buttons |= Button.UseGadget;
-    if (k.has('KeyC') || k.has('ControlLeft') || k.has('ControlRight')) buttons |= Button.Crouch;    if (!this.predictor.isRiding) {
-      if (k.has('KeyQ')) buttons |= Button.SwitchWeapon;
-      if (k.has('Digit1')) buttons |= Button.WeaponSlot1;
-      if (k.has('Digit2')) buttons |= Button.WeaponSlot2;
-    }
-    buttons |= this.mouseButtons;
-    // Virtual input is additive so tests/automation can drive movement and
-    // firing without relying on real keyboard/mouse hardware events.
-    moveX = Math.max(-1, Math.min(1, moveX + (this.virtualInput.moveX ?? 0)));
-    moveZ = Math.max(-1, Math.min(1, moveZ + (this.virtualInput.moveZ ?? 0)));
-    buttons |= this.virtualInput.buttons ?? 0;
+  private buildInputContext(): InputContext {
+    const hud = this.combat.getState().hud;
+    const predicted = this.predictor.hasAuthority
+      ? this.predictor.getPredictedState()
+      : null;
+    return {
+      dead: Boolean(this.medicalState?.dead || hud.dead),
+      downed: Boolean(this.medicalState?.downed || hud.downed),
+      riding: this.predictor.isRiding,
+      grounded: predicted?.grounded ?? true,
+      reloading: Boolean(hud.reloading),
+      switching: Boolean(hud.switching),
+      grappling: this.predictor.isGrappling,
+      shieldActive: Boolean(this.specialState?.shieldActive),
+    };
+  }
+
+  private updateInputFromResult(result: InputTickResult): void {
+    let moveX = result.moveX + (this.virtualInput.moveX ?? 0);
+    let moveZ = result.moveZ + (this.virtualInput.moveZ ?? 0);
+    moveX = Math.max(-1, Math.min(1, moveX));
+    moveZ = Math.max(-1, Math.min(1, moveZ));
+    let buttons = result.buttons | (this.virtualInput.buttons ?? 0);
     // 倒地/阵亡期间本地限制移动与战斗输入（服务器仍权威拒绝并审计）。
-    if (this.medicalState?.downed || this.medicalState?.dead || this.combat.getState().hud.dead) {
+    const hud = this.combat.getState().hud;
+    if (this.medicalState?.downed || this.medicalState?.dead || hud.dead || hud.downed) {
       moveX = 0;
       moveZ = 0;
       buttons = 0;
     }
+    if (this.predictor.isGrappling) {
+      // 抓钩牵引由服务器驱动位置，本地仅保留视角输入。
+      moveX = 0;
+      moveZ = 0;
+      buttons &= ~Button.Sprint;
+    }
     this.input = { ...this.input, moveX, moveZ, buttons };
+  }
+
+  private applyTickActions(actions: GameActionId[]): void {
+    for (const action of actions) {
+      const riding = this.predictor.isRiding;
+      switch (action) {
+        case 'interact':
+          if (riding) this.requestVehicleExit();
+          else this.requestEnterNearestVehicle();
+          break;
+        case 'gadget':
+          this.sendMedicalRequest(MedicalAction.MedicKitUse, 0);
+          if (!riding) this.requestPlacePlaceable(this.placeableSelection);
+          break;
+        case 'bandage':
+          this.sendMedicalRequest(MedicalAction.BandageSelf, 0);
+          break;
+        case 'dragOrRepair':
+          this.sendMedicalRequest(MedicalAction.DragToggle, 0);
+          if (!riding) {
+            if (this.placeableRepairTargetId !== null) this.requestRepairStop();
+            else {
+              this.placeableRepairTargetId = 0; // pending server target confirmation
+              this.requestRepairStart(0);
+            }
+          }
+          break;
+        case 'medicKitPlace':
+          this.sendMedicalRequest(MedicalAction.MedicKitPlace, 0);
+          break;
+        case 'giveUp':
+          this.sendMedicalRequest(MedicalAction.GiveUp, 0);
+          break;
+        case 'beacon':
+          this.sendBeaconRequest(BeaconAction.Place);
+          break;
+        case 'detonate':
+          if (!riding) this.requestDetonateC4();
+          break;
+        case 'switchWeapon':
+          if (riding) this.requestCycleSeat();
+          break;
+        case 'weaponSlot1':
+          if (riding) this.requestSeat(0);
+          break;
+        case 'weaponSlot2':
+          if (riding) this.requestSeat(1);
+          break;
+        default:
+          break;
+      }
+    }
   }
 
   private attachKeyboard(): void {
@@ -1981,87 +2116,49 @@ export class GameSession {
     window.removeEventListener('blur', this.onBlur);
     this.keyboardAttached = false;
     this.pointerLocked = false;
-    this.keys.clear();
-    this.mouseButtons = 0;
+    this.inputController.clearAll();
+    this.input = { ...this.input, moveX: 0, moveZ: 0, buttons: 0 };
   }
 
   private onKeyDown = (event: KeyboardEvent): void => {
-    const target = event.target as HTMLElement | null;
-    const tag = target?.tagName?.toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (this.inputBlocked) return;
-    this.keys.add(event.code);
-    if (!event.repeat && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      switch (event.code) {
-        case 'KeyF':
-          this.sendMedicalRequest(MedicalAction.DragToggle, 0);
-          break;
-        case 'KeyH':
-          this.sendMedicalRequest(MedicalAction.BandageSelf, 0);
-          break;
-        case 'KeyG':
-          this.sendMedicalRequest(MedicalAction.MedicKitUse, 0);
-          break;
-        case 'KeyP':
-          this.sendMedicalRequest(MedicalAction.MedicKitPlace, 0);
-          break;
-        case 'KeyX':
-          this.sendMedicalRequest(MedicalAction.GiveUp, 0);
-          break;
-        case 'KeyN':
-          this.sendBeaconRequest(BeaconAction.Place);
-          break;
-        default:
-          break;
-      }
-    }
-    if (event.code === 'Space' || event.code.startsWith('Arrow')) event.preventDefault();
-    if (event.repeat) return;
-    if (event.code === 'KeyE') {
-      if (this.predictor.isRiding) this.requestVehicleExit();
-      else this.requestEnterNearestVehicle();
-      return;
-    }
-    if (!this.predictor.isRiding) {
-      if (event.code === 'KeyG') {
-        this.requestPlacePlaceable(this.placeableSelection);
-        return;
-      }
-      if (event.code === 'KeyC') {
-        this.requestDetonateC4();
-        return;
-      }
-      if (event.code === 'KeyF') {
-        if (this.placeableRepairTargetId !== null) this.requestRepairStop();
-        else {
-          this.placeableRepairTargetId = 0; // pending server target confirmation
-          this.requestRepairStart(0);
-        }
-        return;
-      }
-    }
-    if (event.code === 'KeyV' && !this.predictor.isRiding) {
+    if (isEditableTarget(event.target)) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const settings = getGameSettings();
+    this.inputController.setBindings(settings.bindings);
+    const handled = this.inputController.keyDown(event.code, event.repeat);
+    // 保留既有 RPG 弹种切换（V）快捷行为，与语音 PTT 默认键共用。
+    if (
+      !handled &&
+      event.code === 'KeyV' &&
+      !event.repeat &&
+      !this.predictor.isRiding
+    ) {
       this.cycleRPGVariant();
-      return;
     }
-    if (this.predictor.isRiding) {
-      if (event.code === 'KeyQ') {
-        this.requestCycleSeat();
-      } else if (/^Digit[1-8]$/.test(event.code)) {
-        this.requestSeat(Number(event.code.slice(5)) - 1);
-      }
+    // 保留既有 3–8 号座位数字键直选（1/2 号位走可重绑定动作）。
+    if (
+      !handled &&
+      !event.repeat &&
+      this.predictor.isRiding &&
+      /^Digit[3-8]$/.test(event.code)
+    ) {
+      this.requestSeat(Number(event.code.slice(5)) - 1);
+    }
+    if (handled && (event.code === 'Space' || event.code.startsWith('Arrow'))) {
+      event.preventDefault();
     }
   };
 
   private onKeyUp = (event: KeyboardEvent): void => {
-    this.keys.delete(event.code);
+    this.inputController.setBindings(getGameSettings().bindings);
+    this.inputController.keyUp(event.code);
   };
 
   private onMouseDown = (event: MouseEvent): void => {
     if (this.inputBlocked) return;
+    if (isEditableTarget(event.target)) return;
     const target = event.target as HTMLElement | null;
-    const tag = target?.tagName?.toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (
       target?.closest?.(
         '.panel, button, a, label, .ui-modal, .settings-modal, .game-menu, [data-ui-interactive]',
@@ -2069,8 +2166,8 @@ export class GameSession {
     ) {
       return;
     }
-    if (event.button === 0) this.mouseButtons |= Button.Fire;
-    if (event.button === 2) this.mouseButtons |= Button.ADS;
+    this.inputController.setBindings(getGameSettings().bindings);
+    this.inputController.mouseDown(event.button);
     if (
       event.button === 0 &&
       target instanceof HTMLCanvasElement &&
@@ -2088,23 +2185,38 @@ export class GameSession {
 
   private onMouseMove = (event: MouseEvent): void => {
     if (this.inputBlocked || !this.pointerLocked) return;
-    const sensitivity = 0.0022;
-    const yaw = this.input.yaw - event.movementX * sensitivity;
-    const pitch = Math.max(
-      -MAX_PITCH,
-      Math.min(MAX_PITCH, this.input.pitch - event.movementY * sensitivity),
+    if (isEditableTarget(event.target)) return;
+    const settings = getGameSettings();
+    const aiming =
+      this.inputController.isHeld('aim') || (this.input.buttons & Button.ADS) !== 0;
+    const aspect =
+      typeof window !== 'undefined' && window.innerHeight > 0
+        ? window.innerWidth / window.innerHeight
+        : 16 / 9;
+    const sensitivity = computeLookSensitivity(settings, { aiming, aspect });
+    const next = applyLookDelta(
+      { yaw: this.input.yaw, pitch: this.input.pitch },
+      event.movementX,
+      event.movementY,
+      sensitivity,
+      settings.invertY,
     );
-    this.input = { ...this.input, yaw, pitch };
+    this.input = { ...this.input, yaw: next.yaw, pitch: next.pitch };
   };
 
   private onPointerLockChange = (): void => {
     if (typeof document === 'undefined') return;
-    this.pointerLocked = document.pointerLockElement instanceof HTMLCanvasElement;
+    const locked = document.pointerLockElement instanceof HTMLCanvasElement;
+    this.pointerLocked = locked;
+    if (!locked) {
+      // Esc/切窗丢失指针锁：立即释放所有按住与缓冲输入，避免粘键。
+      this.inputController.clearAll();
+      this.input = { ...this.input, moveX: 0, moveZ: 0, buttons: 0 };
+    }
   };
 
   private onMouseUp = (event: MouseEvent): void => {
-    if (event.button === 0) this.mouseButtons &= ~Button.Fire;
-    if (event.button === 2) this.mouseButtons &= ~Button.ADS;
+    this.inputController.mouseUp(event.button);
   };
 
   private onContextMenu = (event: MouseEvent): void => {
@@ -2113,8 +2225,8 @@ export class GameSession {
   };
 
   private onBlur = (): void => {
-    this.keys.clear();
-    this.mouseButtons = 0;
+    this.inputController.clearAll();
+    this.input = { ...this.input, moveX: 0, moveZ: 0, buttons: 0 };
   };
 
   private installDebugWindow(): void {
@@ -2144,6 +2256,19 @@ export class GameSession {
     if (w.__netDebug?.session === this) delete w.__netDebug;
     this.debugInstalled = false;
   }
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!target || typeof (target as HTMLElement).tagName !== 'string') return false;
+  const el = target as HTMLElement;
+  const tag = el.tagName.toLowerCase();
+  if (tag === 'textarea' || tag === 'select' || el.isContentEditable) return true;
+  if (tag === 'input') {
+    const type = (el as HTMLInputElement).type.toLowerCase();
+    // 复选框/滑杆/按钮在设置面板中聚焦时不拦截游戏输入（面板已 setInputBlocked）。
+    return !['checkbox', 'radio', 'button', 'submit', 'range'].includes(type);
+  }
+  return false;
 }
 
 function vehicleDenyReasonLabel(reason: string): string {
