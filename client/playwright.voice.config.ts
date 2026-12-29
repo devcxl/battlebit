@@ -2,6 +2,7 @@ import { defineConfig } from '@playwright/test';
 
 const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
 const baseURL = process.env.E2E_VOICE_URL ?? 'http://127.0.0.1:4174';
+const voicePort = new URL(baseURL).port || '4174';
 
 export default defineConfig({
   testDir: './e2e',
@@ -24,7 +25,7 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: 'npm run build && npm run preview -- --host 127.0.0.1 --port 4174 --strictPort',
+    command: `npm run build && npm run preview -- --host 127.0.0.1 --port ${voicePort} --strictPort`,
     url: baseURL,
     reuseExistingServer: true,
     timeout: 120_000,
