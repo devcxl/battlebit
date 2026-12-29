@@ -237,10 +237,12 @@ test.describe('T26 Recon Air Drone + marker bonus E2E', () => {
       await page.getByTestId('net-connect').click();
       await expect(page.getByTestId('net-status')).toHaveText('connected', { timeout: 10_000 });
       await expect.poll(async () => (await browserDebug(page))?.playerId ?? 0, { timeout: 10_000 }).toBeGreaterThan(0);
-      await expect(page.getByTestId('recon-hud')).toBeVisible();
       await expect
         .poll(async () => (await browserDebug(page))?.loadout?.gadget ?? '', { timeout: 5_000 })
         .toBe('air_drone');
+      // #158：紧凑视口默认折叠左侧面板，按玩家路径点击「展开面板」后再验证兵种 HUD。
+      await page.getByTestId('hud-panels-toggle').click();
+      await expect(page.getByTestId('recon-hud')).toBeVisible();
       await expect
         .poll(async () => (await browserDebug(page))?.recon?.markerBonus ?? false, { timeout: 5_000 })
         .toBe(true);
@@ -265,7 +267,8 @@ test.describe('T26 Recon Air Drone + marker bonus E2E', () => {
         .toBeGreaterThan(0.1);
 
       // Marker bonus visible in MarkerHud state for the Recon player.
-      await page.getByTestId('marker-place').click();
+      // E2E 视口仅 480x300，紧凑 HUD 的通讯面板在视口外；用玩家快捷键 Z 放置标记。
+      await page.keyboard.press('KeyZ');
       await expect
         .poll(async () => {
           const d = await browserDebug(page);

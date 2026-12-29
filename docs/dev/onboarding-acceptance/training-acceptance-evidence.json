@@ -1,0 +1,23 @@
+{
+  "startedAt": "2026-12-29T04:43:39.294Z",
+  "steps": {
+    "join": {
+      "roomId": "training",
+      "mapId": "training-400m",
+      "firstPerson": true,
+      "modeNote": "训练场 · 占点削减票数",
+      "onboardingStep": "0",
+      "trainingBadge": "训练场 · 随时可离开回大厅",
+      "bots": 3
+    },
+    "practice": {
+      "ammoBefore": 30,
+      "ammoAfter": 27,
+      "onboardingStep": "2",
+      "hudWeapon": "M4A1"
+    }
+  },
+  "errors": [],
+  "failedRequests": [],
+  "finishedAt": "2026-12-29T04:44:07.809Z"
+}

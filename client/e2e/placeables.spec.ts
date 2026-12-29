@@ -479,6 +479,8 @@ test.describe('T24 placeables/fortifications browser + headless E2E', () => {
       await expect
         .poll(async () => (await destructionSummary(page)) !== null, { timeout: 15_000 })
         .toBe(true);
+      // #158：紧凑视口默认折叠左侧面板，按玩家路径点击「展开面板」后再验证工兵 HUD。
+      await page.getByTestId('hud-panels-toggle').click();
       await expect(page.getByTestId('placeables-hud')).toBeVisible();
       const initialDestruction = await destructionSummary(page);
       const initial = await browserDebug(page);
