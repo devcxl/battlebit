@@ -111,10 +111,12 @@ async function driveToNearestObjective(page: Page) {
   await page.evaluate(() => {
     const win = window as unknown as {
       __e2eOnboard?: ReturnType<typeof setInterval>;
+      __e2eRespawnAt?: number;
       __netDebug?: {
         getDebug: () => {
           displayedPos: { x: number; y: number; z: number } | null;
-          match: { team: number; points: Array<{ id: string; owner: number; posX: number; posZ: number; radius: number }> } | null;
+          combat?: { hud: { dead: boolean } };
+          match: { team: number; dead?: boolean; points: Array<{ id: string; owner: number; posX: number; posZ: number; radius: number }> } | null;
         };
         setVirtualInput: (input: {
           moveX?: number;
@@ -131,6 +133,17 @@ async function driveToNearestObjective(page: Page) {
       const pos = dbg?.displayedPos;
       const match = dbg?.match;
       if (!dbg || !pos || !match || match.points.length === 0) return;
+      // SwiftShader 下 Bot 可能击杀固定路线的测试玩家；阵亡后点击出生点重生再继续寻路。
+      if (dbg.combat?.hud.dead || match.dead) {
+        win.__netDebug?.setVirtualInput({ moveX: 0, moveZ: 0, buttons: 0 });
+        const now = Date.now();
+        if (!win.__e2eRespawnAt || now - win.__e2eRespawnAt > 1000) {
+          win.__e2eRespawnAt = now;
+          const button = document.querySelector('[data-testid^="respawn-option-"]') as HTMLElement | null;
+          button?.click();
+        }
+        return;
+      }
       const candidates = match.points.filter((p) => p.owner !== match.team);
       const pool = candidates.length > 0 ? candidates : match.points;
       let best = pool[0];
@@ -163,10 +176,12 @@ async function stopDrive(page: Page) {
   await page.evaluate(() => {
     const win = window as unknown as {
       __e2eOnboard?: ReturnType<typeof setInterval>;
+      __e2eRespawnAt?: number;
       __netDebug?: { setVirtualInput: (input: { moveX?: number; moveZ?: number; buttons?: number }) => void };
     };
     if (win.__e2eOnboard) clearInterval(win.__e2eOnboard);
     win.__e2eOnboard = undefined;
+    win.__e2eRespawnAt = undefined;
     win.__netDebug?.setVirtualInput({ moveX: 0, moveZ: 0, buttons: 0 });
   });
 }

@@ -1,4 +1,5 @@
 import { sanitizeVoiceSettings, VOICE_SETTINGS_KEY } from '../voice/settings';
+import { STORAGE_KEYS } from '../state/storage';
 
 /**
  * 玩家可调的游戏设置（视角/输入/无障碍/按键绑定），持久化到 localStorage。
@@ -6,7 +7,7 @@ import { sanitizeVoiceSettings, VOICE_SETTINGS_KEY } from '../voice/settings';
  * WorldRenderer（FOV/相机/减少动态）共享。
  */
 
-export const GAME_SETTINGS_KEY = 'battlebit.game.settings.v1';
+export const GAME_SETTINGS_KEY = STORAGE_KEYS.gameSettings;
 export const PTT_KEYS_EVENT = 'battlebit:ptt-keys';
 
 export const FOV_MIN = 80;

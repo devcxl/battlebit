@@ -388,11 +388,6 @@ html[data-reduced-motion='true'] *::after {
   margin-top: 8px;
 }
 
-.net-actions {
-  margin-bottom: 8px;
-}
-
-
 .btn.small {
   padding: 5px 9px;
   font-size: 12px;
@@ -880,16 +875,6 @@ html[data-reduced-motion='true'] *::after {
 
 .battle-hud .hud-feed li.important {
   border-left-color: #ffb347;
-}
-
-.battle-hud .hud-debug-meta {
-  position: absolute;
-  left: 50%;
-  bottom: 4px;
-  transform: translateX(-50%);
-  font-size: 10px;
-  color: #8ea0b3;
-  opacity: 0.7;
 }
 
 .vehicle-hud {
