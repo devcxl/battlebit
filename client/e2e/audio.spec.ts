@@ -6,6 +6,7 @@ const EVIDENCE_DIR = resolve(
   process.cwd(),
   process.env.E2E_AUDIO_EVIDENCE_DIR ?? '../docs/dev/audio-b',
 );
+const TRIGGER_EVIDENCE_DIR = resolve(process.cwd(), '../docs/dev/audio-triggers');
 
 type PlayResult = {
   slotId: string;
@@ -39,6 +40,14 @@ type DebugState = {
   analyserAvailable?: boolean;
   feedbackScale?: number;
   slots?: Array<{ id: string; status: string; fallback: boolean; key: boolean }>;
+  loops?: Array<{
+    id: string;
+    slotId: string;
+    active: boolean;
+    gain: number;
+    attenuation: number;
+    pan: number;
+  }>;
 };
 
 type AudioApi = {
@@ -54,6 +63,8 @@ type AudioApi = {
   sampleMasterPeak?: () => number | null;
   playEvent?: (key: string, options?: Record<string, unknown>) => boolean;
   getEventDebugState?: () => EventDebugState;
+  setLoop?: (id: string, slotId: string, options?: Record<string, unknown>) => PlayResult;
+  stopLoop?: (id: string) => void;
   engine?: { stopAll: () => void };
 };
 
@@ -98,6 +109,7 @@ type EventDebugState = {
   played: number;
   throttled: number;
   merged: number;
+  byKey?: Record<string, { attempted: number; played: number; throttled: number; merged: number }>;
 };
 
 test.describe('runtime audio engine', () => {
@@ -498,6 +510,172 @@ test.describe('runtime mixer, spatialisation, visibility and signal evidence (#1
     await expect(page.getByTestId('audio-degraded')).toContainText('Web Audio 不可用');
     await expect(page.getByTestId('audio-degraded')).toContainText('降级');
     expect((await audioState(page)).contextState).toBe('unavailable');
+    expect(pageErrors).toEqual([]);
+  });
+});
+
+
+test.describe('trigger completion triggers (#184)', () => {
+  test('global button click, ambience/vehicle loops with mute reconciliation and new runtime slots', async ({ page }) => {
+    test.setTimeout(90_000);
+    const pageErrors: string[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto('/');
+    await openAudioTab(page);
+    await unlockAudio(page);
+    await page.waitForFunction(() => {
+      const api = (window as unknown as { __battlebitAudio?: AudioApi }).__battlebitAudio;
+      const slots = api?.getDebugState().slots ?? [];
+      return ['ambience_wind', 'vehicle_engine', 'vehicle_engine_heli', 'rubble_debris', 'ui_countdown', 'ui_announce', 'ui_score', 'vehicle_horn', 'ui_click'].every(
+        (id) => {
+          const slot = slots.find((s) => s.id === id);
+          return slot && (slot.status === 'ready' || slot.status === 'fallback');
+        },
+      );
+    });
+
+    // Real bubbling button click (settings tab switch) triggers the global ui_click hook.
+    await page.getByTestId('settings-tab-game').click();
+    await page.waitForFunction(() => {
+      const api = (window as unknown as { __battlebitAudio?: AudioApi }).__battlebitAudio;
+      return (api?.getEventDebugState?.().byKey?.ui_click?.played ?? 0) >= 1;
+    });
+    const uiClickDebug = await page.evaluate(() => {
+      const api = (window as unknown as { __battlebitAudio?: AudioApi }).__battlebitAudio;
+      return api?.getEventDebugState?.().byKey?.ui_click ?? null;
+    });
+    // Return to the audio tab so the mute checkbox is visible.
+    await page.getByTestId('settings-tab-audio').click();
+
+    // Ambience loop starts, updates, stops on mute and reconciles on unmute.
+    await page.evaluate(() => {
+      const api = (window as unknown as { __battlebitAudio?: AudioApi }).__battlebitAudio;
+      api?.setLoop?.('ambience_wind', 'ambience_wind', { volume: 0.5 });
+    });
+    await page.waitForFunction(() => {
+      const api = (window as unknown as { __battlebitAudio?: AudioApi }).__battlebitAudio;
+      return api?.getDebugState().loops?.some((l) => l.id === 'ambience_wind' && l.active);
+    });
+    const ambienceStarted = await audioState(page);
+
+    await page.getByTestId('audio-mute').check();
+    await page.waitForFunction(() => {
+      const api = (window as unknown as { __battlebitAudio?: AudioApi }).__battlebitAudio;
+      const state = api?.getDebugState();
+      return (
+        state?.muted === true &&
+        state.loops?.some((l) => l.id === 'ambience_wind' && !l.active)
+      );
+    });
+    const ambienceMuted = await audioState(page);
+
+    await page.getByTestId('audio-mute').uncheck();
+    await page.waitForFunction(() => {
+      const api = (window as unknown as { __battlebitAudio?: AudioApi }).__battlebitAudio;
+      const state = api?.getDebugState();
+      return (
+        state?.muted === false &&
+        state.loops?.some((l) => l.id === 'ambience_wind' && l.active)
+      );
+    });
+    const ambienceUnmuted = await audioState(page);
+
+    // Vehicle engine loop switches to helicopter rotor with one active voice.
+    const vehicleLoop = await page.evaluate(async () => {
+      const api = (window as unknown as { __battlebitAudio?: AudioApi }).__battlebitAudio;
+      if (!api?.setLoop) throw new Error('setLoop debug API missing');
+      api.stopLoop?.('ambience_wind');
+      const truck = api.setLoop('vehicle_loop', 'vehicle_engine', {
+        position: { x: 0, y: 0, z: 0 },
+        volume: 0.8,
+      });
+      const truckState = api.getDebugState();
+      const heli = api.setLoop('vehicle_loop', 'vehicle_engine_heli', {
+        position: { x: 4, y: 0, z: 0 },
+        volume: 0.9,
+      });
+      const heliState = api.getDebugState();
+      api.stopLoop?.('vehicle_loop');
+      const stoppedState = api.getDebugState();
+      return {
+        truck,
+        heli,
+        truckLoop: truckState.loops?.find((l) => l.id === 'vehicle_loop') ?? null,
+        heliLoop: heliState.loops?.find((l) => l.id === 'vehicle_loop') ?? null,
+        heliActiveVoices: heliState.activeVoices,
+        stoppedLoop: stoppedState.loops?.find((l) => l.id === 'vehicle_loop') ?? null,
+      };
+    });
+    expect(vehicleLoop.truck.played).toBe(true);
+    expect(vehicleLoop.truckLoop?.active).toBe(true);
+    expect(vehicleLoop.heli.played).toBe(true);
+    expect(vehicleLoop.heliLoop?.slotId).toBe('vehicle_engine_heli');
+    expect(vehicleLoop.heliLoop?.active).toBe(true);
+    expect(vehicleLoop.heliLoop?.pan ?? 0).toBeGreaterThan(0.7);
+    expect(vehicleLoop.heliActiveVoices).toBe(1);
+    expect(vehicleLoop.stoppedLoop).toBeNull();
+
+    // Newly completed mapped slots play through the router debug API.
+    const slotResults = await page.evaluate(() => {
+      const api = (window as unknown as { __battlebitAudio?: AudioApi }).__battlebitAudio;
+      if (!api?.playEvent) throw new Error('playEvent debug API missing');
+      const calls = [
+        ['rubble_debris', { position: { x: 3, y: 0, z: 2 } }],
+        ['ui_countdown', {}],
+        ['ui_announce', {}],
+        ['ui_score', {}],
+        ['vehicle_horn', { position: { x: 2, y: 0, z: 0 } }],
+      ] as const;
+      const played: Record<string, boolean> = {};
+      for (const [key, opts] of calls) {
+        played[key] = api.playEvent!(key, opts as Record<string, unknown>);
+      }
+      return {
+        played,
+        lastPlayed: api.getDebugState().lastPlayed ?? null,
+        byKey: api.getEventDebugState?.().byKey ?? {},
+      };
+    });
+    for (const key of ['rubble_debris', 'ui_countdown', 'ui_announce', 'ui_score', 'vehicle_horn']) {
+      expect(slotResults.played[key]).toBe(true);
+      expect(slotResults.byKey[key]?.played ?? 0).toBeGreaterThanOrEqual(1);
+    }
+    expect(slotResults.lastPlayed?.slotId).toBe('vehicle_horn');
+
+    mkdirSync(TRIGGER_EVIDENCE_DIR, { recursive: true });
+    writeFileSync(
+      resolve(TRIGGER_EVIDENCE_DIR, 'trigger-evidence.json'),
+      JSON.stringify(
+        {
+          browser: 'Chromium headless (SwiftShader)',
+          uiClick: uiClickDebug,
+          loops: {
+            ambienceStarted: ambienceStarted.loops?.find((l) => l.id === 'ambience_wind') ?? null,
+            ambienceMuted: ambienceMuted.loops?.find((l) => l.id === 'ambience_wind') ?? null,
+            ambienceUnmuted: ambienceUnmuted.loops?.find((l) => l.id === 'ambience_wind') ?? null,
+            vehicleTruck: vehicleLoop.truckLoop,
+            vehicleHeli: vehicleLoop.heliLoop,
+            vehicleHeliActiveVoices: vehicleLoop.heliActiveVoices,
+            vehicleStopped: vehicleLoop.stoppedLoop,
+          },
+          slots: {
+            played: slotResults.played,
+            lastPlayed: slotResults.lastPlayed,
+            byKey: Object.fromEntries(
+              ['rubble_debris', 'ui_countdown', 'ui_announce', 'ui_score', 'vehicle_horn'].map((k) => [
+                k,
+                slotResults.byKey[k] ?? null,
+              ]),
+            ),
+          },
+          notes:
+            'Browser preview E2E covers real UI click + loop lifecycle + mapped slot playback via debug API; GameSession trigger wiring is covered by client/src/net/game-client-audio.test.ts.',
+        },
+        null,
+        2,
+      ),
+    );
     expect(pageErrors).toEqual([]);
   });
 });

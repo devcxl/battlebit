@@ -150,6 +150,22 @@ describe('InputController edge queue and action buffering', () => {
     expect(input.tick(context()).buttons & Button.Reload).toBe(Button.Reload);
   });
 
+  it('triggers rebindable vehicle horn only while riding', () => {
+    const input = controller();
+    input.keyDown('KeyJ');
+    input.keyUp('KeyJ');
+    input.advance(FIXED_DT);
+    expect(input.tick(context()).actions).not.toContain('vehicleHorn');
+    // Burst expires without triggering outside a vehicle.
+    input.advance(0.2);
+    expect(input.tick(context({ riding: true })).actions).not.toContain('vehicleHorn');
+
+    input.keyDown('KeyJ');
+    input.keyUp('KeyJ');
+    input.advance(FIXED_DT);
+    expect(input.tick(context({ riding: true })).actions).toContain('vehicleHorn');
+  });
+
   it('uses buffered discrete actions for interact/gadget/medical/beacon in fixed priority order', () => {
     const input = controller();
     input.keyDown('KeyE');

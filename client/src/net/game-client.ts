@@ -1,6 +1,8 @@
 import {
+  AuthorityFlags,
   Button,
   EventKind,
+  MatchStatus,
   MessageType,
   PROTOCOL_VERSION,
   decodeAuthorityState,
@@ -97,7 +99,7 @@ import {
   createWindowAudioSink,
   type SoundEventRouterDebug,
 } from '../audio/event-mapping';
-import type { Vec3Position } from '../audio/types';
+import type { PlayOptions, Vec3Position } from '../audio/types';
 import {
   defaultPrimaryWeapon,
   getWeaponById,
@@ -351,6 +353,14 @@ export class GameSession {
   private lastAudioFeedbackKey = '';
   private lastAiming = false;
   private ticketWarningLatched = false;
+  private matchStartedForAudio = false;
+  private matchMinuteAnnounced = false;
+  private matchCountdownSecond = -1;
+  private respawnCountdownSecond = -1;
+  private lastLocalKills = 0;
+  private readonly activeAudioLoops = new Map<string, string>();
+  private readonly remoteStepState = new Map<number, { x: number; y: number; z: number; accum: number }>();
+  private lastLocalVehicleSpeed: { vehicleId: number; speed: number } | null = null;
   private readonly weaponFeel = new WeaponFeelController();
 
   constructor(options: GameSessionOptions) {
@@ -554,6 +564,15 @@ export class GameSession {
     this.reconNotice = null;
     this.queued = false;
     this.queuePosition = 0;
+    this.stopAudioLoops();
+    this.remoteStepState.clear();
+    this.matchStartedForAudio = false;
+    this.matchMinuteAnnounced = false;
+    this.matchCountdownSecond = -1;
+    this.respawnCountdownSecond = -1;
+    this.ticketWarningLatched = false;
+    this.lastLocalKills = this.combat.getState().hud.kills;
+    this.lastLocalVehicleSpeed = null;
     return new Promise<void>((resolve, reject) => {
       this.connectResolve = resolve;
       this.connectReject = reject;
@@ -624,6 +643,7 @@ export class GameSession {
           this.status = 'closed';
         }
         this.stopLoop();
+        this.stopAudioLoops();
         this.cleanupKeyboard();
         this.removeDebugWindow();
       };
@@ -632,6 +652,9 @@ export class GameSession {
 
   disconnect(): void {
     this.stopLoop();
+    this.stopAudioLoops();
+    this.remoteStepState.clear();
+    this.lastLocalVehicleSpeed = null;
     this.cleanupKeyboard();
     this.removeDebugWindow();
     if (this.ws) {
@@ -998,6 +1021,19 @@ export class GameSession {
     return this.requestVehicleCommand({ action: VehicleAction.GunReload, vehicleId, seat });
   }
 
+  /** Local vehicle horn feedback (rebindable vehicleHorn action / HUD button). */
+  triggerVehicleHorn(): boolean {
+    const localId = this.combat.getLocalPlayerId() || this.predictor.playerId;
+    const found = findLocalVehicle(this.vehiclesState, localId);
+    if (!found || !found.vehicle.alive) return false;
+    if (this.medicalState?.dead || this.combat.getState().hud.dead) return false;
+    const v = found.vehicle;
+    const results = this.audioRouter.handleLocalAction('vehicle_horn', {
+      position: { x: v.posX, y: v.posY, z: v.posZ },
+    });
+    return results.some(Boolean);
+  }
+
   /** Enter the nearest alive vehicle within interaction range (E / prompt). */
   requestEnterNearestVehicle(): boolean {
     const playerId = this.predictor.playerId;
@@ -1228,22 +1264,209 @@ export class GameSession {
   /** 第一人称相机使用的本地玩家显示位姿（含预测平滑偏移）。 */
   private getLocalTeam(): number {
     const localId = this.combat.getLocalPlayerId() || this.predictor.playerId;
-    if (!localId || !this.snapshot) return 0;
-    const self = this.snapshot.entities.find((entity) => entity.id === localId);
-    return self?.team ?? 0;
+    if (!localId) return this.matchState?.team ?? 0;
+    const self = this.snapshot?.entities.find((entity) => entity.id === localId);
+    return self?.team ?? this.matchState?.team ?? 0;
   }
 
-  /** Low-ticket warning chime for the local team (edge-triggered with hysteresis). */
+  /**
+   * MatchState-driven UI audio (#168/#184): low-ticket warning with hysteresis,
+   * match-start / one-minute announcements, final 5s countdown edges and
+   * respawn countdown edges. All triggers are edge-based and throttled.
+   */
   private onMatchStateForAudio(): void {
     if (!this.matchState) return;
-    const team = this.getLocalTeam();
-    if (!team) return;
-    const tickets = team === 1 ? this.matchState.blueTickets : this.matchState.redTickets;
-    if (tickets <= 50 && tickets > 0 && !this.ticketWarningLatched) {
-      this.ticketWarningLatched = true;
-      this.audioRouter.trigger('ui_ticket_warning', { priority: 9 });
-    } else if (tickets > 60) {
-      this.ticketWarningLatched = false;
+    const ms = this.matchState;
+    const team = this.getLocalTeam() || ms.team;
+    if (team) {
+      const tickets = team === 1 ? ms.blueTickets : ms.redTickets;
+      if (tickets <= 50 && tickets > 0 && !this.ticketWarningLatched) {
+        this.ticketWarningLatched = true;
+        this.audioRouter.trigger('ui_ticket_warning', { priority: 9 });
+      } else if (tickets > 60) {
+        this.ticketWarningLatched = false;
+      }
+    }
+    const running = ms.status === MatchStatus.Running;
+    if (running && !this.matchStartedForAudio) {
+      this.matchStartedForAudio = true;
+      this.audioRouter.trigger('ui_announce', { priority: 8 });
+    } else if (ms.status === MatchStatus.Finished) {
+      this.matchStartedForAudio = false;
+    }
+    if (running && !this.matchMinuteAnnounced && ms.timeRemainingMs > 0 && ms.timeRemainingMs <= 60_000) {
+      this.matchMinuteAnnounced = true;
+      this.audioRouter.trigger('ui_announce', { volume: 0.85, priority: 8 });
+    }
+    if (running && ms.timeRemainingMs > 0 && ms.timeRemainingMs <= 5000) {
+      const second = Math.ceil(ms.timeRemainingMs / 1000);
+      if (second !== this.matchCountdownSecond) {
+        this.matchCountdownSecond = second;
+        this.audioRouter.trigger('ui_countdown', { volume: 0.85, priority: 8 });
+      }
+    } else if (running && ms.timeRemainingMs > 5000) {
+      this.matchCountdownSecond = -1;
+    }
+    if (ms.dead && ms.respawnRemainingMs > 0 && ms.respawnRemainingMs <= 5000) {
+      const second = Math.ceil(ms.respawnRemainingMs / 1000);
+      if (second !== this.respawnCountdownSecond) {
+        this.respawnCountdownSecond = second;
+        this.audioRouter.trigger('ui_countdown', { volume: 0.75, priority: 8 });
+      }
+    } else if (!ms.dead || ms.respawnRemainingMs > 5000) {
+      this.respawnCountdownSecond = -1;
+    }
+  }
+
+  /** Start/update/stop named continuous loops (ambience + local vehicle engine). */
+  private syncLoopSound(
+    key: string,
+    desired: boolean,
+    options?: PlayOptions,
+    signature = '',
+  ): void {
+    const current = this.activeAudioLoops.get(key);
+    if (!desired) {
+      if (current !== undefined) {
+        this.audioRouter.stopLoop(key);
+        this.activeAudioLoops.delete(key);
+      }
+      return;
+    }
+    if (current === signature) return;
+    const ok = this.audioRouter.setLoop(key, options);
+    if (ok) this.activeAudioLoops.set(key, signature);
+    else this.activeAudioLoops.delete(key);
+  }
+
+  private stopAudioLoops(): void {
+    for (const key of ['ambience_wind', 'vehicle_engine', 'vehicle_engine_heli']) {
+      this.audioRouter.stopLoop(key);
+    }
+    this.activeAudioLoops.clear();
+  }
+
+  private syncAudioLoops(): void {
+    const connected = this.status === 'connected';
+    this.syncLoopSound(
+      'ambience_wind',
+      connected,
+      { volume: 0.55, priority: 2 },
+      'ambience',
+    );
+    const localId = this.combat.getLocalPlayerId() || this.predictor.playerId;
+    const found = findLocalVehicle(this.vehiclesState, localId);
+    const dead = Boolean(this.medicalState?.dead || this.combat.getState().hud.dead);
+    if (!connected || !found || !found.vehicle.alive || dead) {
+      this.syncLoopSound('vehicle_engine', false);
+      this.syncLoopSound('vehicle_engine_heli', false);
+      return;
+    }
+    const v = found.vehicle;
+    const heli = v.type === 'helicopter';
+    const key = heli ? 'vehicle_engine_heli' : 'vehicle_engine';
+    const other = heli ? 'vehicle_engine' : 'vehicle_engine_heli';
+    this.syncLoopSound(other, false);
+    const speed = Math.hypot(v.speed, heli ? v.verticalSpeed ?? 0 : 0);
+    const norm = Math.min(1, Math.max(0, speed / (heli ? 18 : 14)));
+    const volume = Math.round((0.4 + 0.6 * norm) * 20) / 20;
+    const pos = { x: v.posX, y: v.posY, z: v.posZ };
+    const signature = `${key}|${volume.toFixed(2)}|${pos.x.toFixed(1)}|${pos.y.toFixed(1)}|${pos.z.toFixed(1)}`;
+    this.syncLoopSound(key, true, { position: pos, volume, priority: 5 }, signature);
+  }
+
+  /** Detect a hard stop/collision from authoritative vehicle speed drop (local ride). */
+  private onVehiclesStateForAudio(state: VehiclesState): void {
+    const localId = this.combat.getLocalPlayerId() || this.predictor.playerId;
+    const found = findLocalVehicle(state, localId);
+    if (!found || !found.vehicle.alive) {
+      this.lastLocalVehicleSpeed = null;
+      return;
+    }
+    const v = found.vehicle;
+    const speed = Math.abs(v.speed);
+    const prev = this.lastLocalVehicleSpeed;
+    if (prev && prev.vehicleId === v.id && prev.speed > 4 && prev.speed - speed > 5.5) {
+      this.audioRouter.trigger('vehicle_collision', {
+        position: { x: v.posX, y: v.posY, z: v.posZ },
+        volume: Math.min(1, 0.55 + (prev.speed - speed) / 20),
+        priority: 6,
+      });
+    }
+    this.lastLocalVehicleSpeed = { vehicleId: v.id, speed };
+  }
+
+  private emitRemoteMovementAudio(snap: Snapshot): void {
+    const localId = this.combat.getLocalPlayerId() || this.predictor.playerId;
+    if (!localId) return;
+    const self = snap.entities.find((e) => e.id === localId);
+    const listenerPos = self
+      ? { x: self.pos.x, y: self.pos.y, z: self.pos.z }
+      : this.getLocalPose()?.pos;
+    if (!listenerPos) return;
+    const candidates: Array<{
+      sprinting: boolean;
+      actorId: number;
+      position: Vec3Position;
+      volume: number;
+      distance: number;
+    }> = [];
+    const live = new Set<number>();
+    for (const e of snap.entities) {
+      if (e.id === localId) continue;
+      if ((e.flags & (AuthorityFlags.Dead | AuthorityFlags.Downed | AuthorityFlags.Riding)) !== 0) {
+        continue;
+      }
+      const speed = Math.hypot(e.vel.x, e.vel.z);
+      const prev = this.remoteStepState.get(e.id);
+      if ((e.flags & AuthorityFlags.Grounded) === 0 || speed < 0.8) {
+        if (prev) prev.accum = 0;
+        continue;
+      }
+      live.add(e.id);
+      const pos = { x: e.pos.x, y: e.pos.y, z: e.pos.z };
+      if (!prev) {
+        this.remoteStepState.set(e.id, { ...pos, accum: 0 });
+        continue;
+      }
+      const moved = Math.hypot(pos.x - prev.x, pos.y - prev.y, pos.z - prev.z);
+      prev.x = pos.x;
+      prev.y = pos.y;
+      prev.z = pos.z;
+      if (moved < 0.01 || moved > 25) {
+        prev.accum = 0;
+        continue;
+      }
+      prev.accum += moved;
+      const sprinting = (e.flags & AuthorityFlags.Sprinting) !== 0 || speed > 5.8;
+      const stride = sprinting ? 2.2 : 1.6;
+      if (prev.accum < stride) continue;
+      prev.accum = Math.min(prev.accum - stride, stride);
+      const distance = Math.hypot(
+        pos.x - listenerPos.x,
+        pos.y - listenerPos.y,
+        pos.z - listenerPos.z,
+      );
+      if (distance > 30) continue;
+      candidates.push({
+        sprinting,
+        actorId: e.id,
+        position: pos,
+        volume: 0.65 + 0.35 * Math.max(0, 1 - distance / 60),
+        distance,
+      });
+    }
+    for (const id of [...this.remoteStepState.keys()]) {
+      if (!live.has(id)) this.remoteStepState.delete(id);
+    }
+    // Bound remote footstep triggers per snapshot; router throttle also applies.
+    candidates.sort((a, b) => a.distance - b.distance);
+    for (const c of candidates.slice(0, 2)) {
+      this.audioRouter.handleLocalAction(c.sprinting ? 'sprint' : 'footstep', {
+        position: c.position,
+        actorId: c.actorId,
+        volume: c.volume,
+      });
     }
   }
 
@@ -1393,6 +1616,9 @@ export class GameSession {
   private async finishHandshake(mapId: string): Promise<void> {
     try {
       if (mapId && mapId !== this.world.package.mapId) {
+        // Map switch/load: stop continuous loops and restart from fresh state.
+        this.stopAudioLoops();
+        this.remoteStepState.clear();
         const world = await loadCollisionWorldForMap(mapId);
         const config = this.predictor.config;
         this.world = world;
@@ -1502,6 +1728,7 @@ export class GameSession {
       case MessageType.VehiclesState: {
         const state = decodeVehiclesState(data);
         this.vehiclesState = state;
+        this.onVehiclesStateForAudio(state);
         for (const listener of Array.from(this.vehicleListeners)) {
           try {
             listener(state);
@@ -1931,6 +2158,7 @@ export class GameSession {
       snap.entities.map((entity) => [entity.id, { x: entity.pos.x, y: entity.pos.y, z: entity.pos.z }]),
     );
     this.combat.syncSnapshot(snap);
+    this.emitRemoteMovementAudio(snap);
     this.snapshotHistory.set(snap.tick, snap);
     while (this.snapshotHistory.size > 16) {
       const oldest = this.snapshotHistory.keys().next().value;
@@ -1964,6 +2192,7 @@ export class GameSession {
     this.error = message;
     this.status = 'error';
     this.stopLoop();
+    this.stopAudioLoops();
     this.cleanupKeyboard();
     if (this.connectReject) {
       const reject = this.connectReject;
@@ -2021,6 +2250,7 @@ export class GameSession {
         };
         const settings = getGameSettings();
         this.syncRuntimeAudio(settings);
+        this.syncAudioLoops();
         const weapon = this.getActiveWeaponConfig();
         this.weaponFeel.setReducedMotion(settings.reducedMotion);
         this.weaponFeel.setWeapon(weapon);
@@ -2106,6 +2336,11 @@ export class GameSession {
           cameraKickYaw: feelStep.cameraKickYaw,
         });
         this.combat.update(FIXED_DT);
+        const killsNow = this.combat.getState().hud.kills;
+        if (killsNow > this.lastLocalKills) {
+          this.lastLocalKills = killsNow;
+          this.audioRouter.trigger('ui_score', { volume: 0.55, priority: 7 });
+        }
         this.predictor.applyLocalInput(recoilInput);
         this.sentAt.set(input.seq, performance.now());
         if (this.sentAt.size > 240) {
@@ -2225,6 +2460,9 @@ export class GameSession {
           break;
         case 'beacon':
           this.sendBeaconRequest(BeaconAction.Place);
+          break;
+        case 'vehicleHorn':
+          if (riding) this.triggerVehicleHorn();
           break;
         case 'detonate':
           if (!riding) this.requestDetonateC4();

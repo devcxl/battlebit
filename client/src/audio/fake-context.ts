@@ -13,8 +13,20 @@ import type {
 
 export class FakeAudioParam implements AudioParamLike {
   value: number;
+  ramps: Array<{ kind: 'linear' | 'target'; value: number; time: number }> = [];
   constructor(value = 0) {
     this.value = value;
+  }
+  linearRampToValueAtTime(value: number, when: number): void {
+    this.ramps.push({ kind: 'linear', value, time: when });
+    this.value = value;
+  }
+  setTargetAtTime(value: number, startTime: number, timeConstant: number): void {
+    this.ramps.push({ kind: 'target', value, time: startTime + timeConstant });
+    this.value = value;
+  }
+  cancelScheduledValues(_startTime: number): void {
+    this.ramps = [];
   }
 }
 

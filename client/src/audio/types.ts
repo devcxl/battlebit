@@ -89,6 +89,9 @@ export interface Vec3Position {
 
 export interface AudioParamLike {
   value: number;
+  setTargetAtTime?(target: number, startTime: number, timeConstant: number): void;
+  linearRampToValueAtTime?(value: number, when: number): void;
+  cancelScheduledValues?(startTime: number): void;
 }
 
 export interface AudioNodeLike {
@@ -222,6 +225,16 @@ export interface AudioDebugState {
   panSupported: boolean;
   analyserAvailable: boolean;
   feedbackScale: number;
+  /** Named continuous loops managed through setLoop/stopLoop (#184). */
+  loops: Array<{
+    id: string;
+    slotId: string;
+    active: boolean;
+    gain: number;
+    attenuation: number;
+    distance?: number;
+    pan: number;
+  }>;
 }
 
 export type AudioLoader = (slot: AudioSlot, context: AudioContextLike) => Promise<AudioBufferLike>;
