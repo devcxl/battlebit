@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import {
   ADS_SENSITIVITY_MAX,
   ADS_SENSITIVITY_MIN,
@@ -7,14 +7,13 @@ import {
   GAME_ACTIONS,
   PTT_KEYS_EVENT,
   formatBindingKey,
-  getGameSettings,
   getGameSettingsStore,
   readVoicePttKeys,
-  subscribeGameSettings,
   type GameActionId,
 } from '../input/settings';
 import { getActiveVoiceStatus } from '../voice/gateway-bridge';
 import { KeyHelp } from './KeyHelp';
+import { useGameSettings } from '../state/use-game-settings';
 
 const CAPTURE_IGNORED_KEYS = new Set([
   'ShiftLeft',
@@ -49,11 +48,7 @@ export function GameSettingsPanel({
   active?: boolean;
   onReplayOnboarding?: () => void;
 }) {
-  const settings = useSyncExternalStore(
-    subscribeGameSettings,
-    getGameSettings,
-    getGameSettings,
-  );
+  const settings = useGameSettings();
   const [capturing, setCapturing] = useState<GameActionId | null>(null);
   const [conflict, setConflict] = useState<BindingConflictState | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

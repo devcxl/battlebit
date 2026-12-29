@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { GameSessionDebug } from '../net/game-client';
 import {
   ONBOARDING_STEP_COUNT,
@@ -9,11 +9,8 @@ import {
   type OnboardingStepIndex,
   type OnboardingTrackerState,
 } from './onboarding-model';
-import {
-  getGameSettings,
-  subscribeGameSettings,
-  type GameSettings,
-} from '../input/settings';
+import type { GameSettings } from '../input/settings';
+import { useGameSettings } from '../state/use-game-settings';
 import { buildHudModel } from './hud-model';
 
 export interface OnboardingCardProps {
@@ -41,11 +38,7 @@ export function OnboardingCard({
   onSkip,
   onComplete,
 }: OnboardingCardProps) {
-  const settings: GameSettings = useSyncExternalStore(
-    subscribeGameSettings,
-    getGameSettings,
-    getGameSettings,
-  );
+  const settings: GameSettings = useGameSettings();
   const [step, setStep] = useState<OnboardingStepIndex>(0);
   const trackerRef = useRef<TrackerSlot | null>(null);
   const onCompleteRef = useRef(onComplete);

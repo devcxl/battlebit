@@ -7,6 +7,7 @@ const fakeState = vi.hoisted(() => ({
     options: { roomId?: string; token?: string; loadout?: unknown };
     debug: Record<string, unknown>;
     disconnected: boolean;
+    inputBlockedCalls: boolean[];
   }>,
   connectDeferred: false,
   resolvers: [] as Array<() => void>,
@@ -93,6 +94,7 @@ vi.mock('../net/game-client', () => {
     options: { roomId?: string; token?: string; loadout?: unknown };
     debug: Record<string, unknown>;
     disconnected = false;
+    inputBlockedCalls: boolean[] = [];
     constructor(options: { roomId?: string; token?: string; loadout?: unknown }) {
       this.options = options;
       this.debug = makeFakeDebug(options);
@@ -133,7 +135,9 @@ vi.mock('../net/game-client', () => {
     sendLoadout() {
       return true;
     }
-    setInputBlocked() {}
+    setInputBlocked(blocked: boolean) {
+      this.inputBlockedCalls.push(blocked);
+    }
     requestRespawn() {}
     sendSquadRequest() {}
     sendBeaconRequest() {}
@@ -458,6 +462,32 @@ describe('App lobby IA, single join flow and scene state', () => {
     fireEvent.click(screen.getByTestId('leave-room'));
     expect(fakeState.instances[0].disconnected).toBe(true);
     expect(screen.queryByTestId('join-status')).not.toBeInTheDocument();
+  });
+
+  it('freezes/unfreezes in-game input through SessionCommands when settings or game menu open', async () => {
+    stubAuthenticatedFetch();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('net-connect')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('net-connect'));
+    await waitFor(() => expect(screen.getByTestId('battle-hud')).toBeInTheDocument());
+    const instance = fakeState.instances[0];
+    expect(instance.inputBlockedCalls.at(-1)).toBe(false);
+
+    fireEvent.click(screen.getByTestId('open-settings'));
+    await waitFor(() => expect(screen.getByTestId('settings-backdrop')).not.toHaveAttribute('hidden'));
+    expect(instance.inputBlockedCalls.at(-1)).toBe(true);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByTestId('settings-backdrop')).toHaveAttribute('hidden');
+    expect(instance.inputBlockedCalls.at(-1)).toBe(false);
+
+    fireEvent.click(screen.getByTestId('game-menu-button'));
+    expect(screen.getByTestId('game-menu')).toBeInTheDocument();
+    expect(instance.inputBlockedCalls.at(-1)).toBe(true);
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.queryByTestId('game-menu')).not.toBeInTheDocument();
+    expect(instance.inputBlockedCalls.at(-1)).toBe(false);
   });
 });
 

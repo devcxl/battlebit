@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { GameSession, GameSessionDebug } from '../net/game-client';
+import type { GameSessionDebug } from '../net/game-client';
+import type { SessionCommands } from '../session/session-commands';
 import { saveLoadout, type PlayerLoadout } from '../classes/loadout';
 import { BattleHud } from './BattleHud';
 import { VehicleHud } from './VehicleHud';
@@ -18,7 +19,8 @@ import {
 } from './onboarding-model';
 
 export interface RoomViewProps {
-  session: GameSession | null;
+  /** 统一 Session/Command 公共接口（由 App 的 useSessionLifecycle 提供）。 */
+  commands: SessionCommands;
   debug: GameSessionDebug | null;
   roomId: string;
   hudVisible: boolean;
@@ -27,7 +29,6 @@ export interface RoomViewProps {
   onMenuOpen: () => void;
   onMenuClose: () => void;
   onOpenSettings: () => void;
-  onLeaveRoom: () => void;
   /** 大厅/设置/菜单请求重看新手引导（当前对局内或下一次进房生效）。 */
   onboardingReplayRequested?: boolean;
   onOnboardingReplayConsumed?: () => void;
@@ -56,7 +57,7 @@ function useCompactHud(): boolean {
 
 /** 对局内视图：HUD + 场景化面板 + 顶部菜单栏与暂停式游戏菜单。 */
 export function RoomView({
-  session,
+  commands,
   debug,
   roomId,
   hudVisible,
@@ -65,7 +66,6 @@ export function RoomView({
   onMenuOpen,
   onMenuClose,
   onOpenSettings,
-  onLeaveRoom,
   onboardingReplayRequested = false,
   onOnboardingReplayConsumed,
   onReplayOnboarding,
@@ -105,17 +105,17 @@ export function RoomView({
 
   const handleLoadoutChange = (loadout: PlayerLoadout) => {
     saveLoadout(loadout);
-    session?.sendLoadout(loadout);
+    commands.sendLoadout(loadout);
   };
 
   const vehicleHud = (
     <VehicleHud
       debug={debug}
-      onEnter={(vehicleId) => session?.requestVehicleEnter(vehicleId)}
-      onExit={() => session?.requestVehicleExit()}
-      onSwitchSeat={(seat) => session?.requestSeat(seat)}
-      onCycleSeat={() => session?.requestCycleSeat()}
-      onHorn={() => session?.triggerVehicleHorn()}
+      onEnter={(vehicleId) => commands.requestVehicleEnter(vehicleId)}
+      onExit={() => commands.requestVehicleExit()}
+      onSwitchSeat={(seat) => commands.requestSeat(seat)}
+      onCycleSeat={() => commands.requestCycleSeat()}
+      onHorn={() => commands.triggerVehicleHorn()}
     />
   );
 
@@ -124,31 +124,31 @@ export function RoomView({
       {vehicleHud}
       <EngineerHud
         debug={debug}
-        onSelectVariant={(variant) => session?.selectRPGVariant(variant)}
-        onRepairVehicle={(vehicleId) => session?.requestRepairVehicle(vehicleId)}
+        onSelectVariant={(variant) => commands.selectRPGVariant(variant)}
+        onRepairVehicle={(vehicleId) => commands.requestRepairVehicle(vehicleId)}
       />
       <PlaceablesHud
         debug={debug}
-        onSelect={(kind) => session?.setPlaceableSelection(kind)}
-        onPlace={(kind) => session?.requestPlacePlaceable(kind)}
-        onDetonate={(targetId) => session?.requestDetonateC4(targetId)}
-        onRepairStart={(targetId) => session?.requestRepairStart(targetId)}
-        onRepairStop={() => session?.requestRepairStop()}
+        onSelect={(kind) => commands.setPlaceableSelection(kind)}
+        onPlace={(kind) => commands.requestPlacePlaceable(kind)}
+        onDetonate={(targetId) => commands.requestDetonateC4(targetId)}
+        onRepairStart={(targetId) => commands.requestRepairStart(targetId)}
+        onRepairStop={() => commands.requestRepairStop()}
       />
       <SpecialHud
         debug={debug}
-        onShield={(active) => session?.setShieldActive(active)}
-        onSwing={(tool) => session?.swingMeleeTool(tool)}
-        onGrappleFire={() => session?.fireGrapple()}
-        onGrappleRelease={() => session?.releaseGrapple()}
-        onAmmoKitPlace={(kind) => session?.placeAmmoKit(kind)}
+        onShield={(active) => commands.setShieldActive(active)}
+        onSwing={(tool) => commands.swingMeleeTool(tool)}
+        onGrappleFire={() => commands.fireGrapple()}
+        onGrappleRelease={() => commands.releaseGrapple()}
+        onAmmoKitPlace={(kind) => commands.placeAmmoKit(kind)}
       />
       <ReconHud
         debug={debug}
-        onDeploy={() => session?.deployDrone()}
-        onDetonate={() => session?.detonateDrone()}
-        onRecall={() => session?.recallDrone()}
-        onControl={(mx, mz, v) => session?.controlDrone(mx, mz, v)}
+        onDeploy={() => commands.deployDrone()}
+        onDetonate={() => commands.detonateDrone()}
+        onRecall={() => commands.recallDrone()}
+        onControl={(mx, mz, v) => commands.controlDrone(mx, mz, v)}
       />
     </div>
   );
@@ -250,13 +250,13 @@ export function RoomView({
         panelsOpen={panelsOpen}
         extra={extraHud}
         criticalExtra={hasVehicleAlert ? vehicleHud : null}
-        onRespawn={(spawnId) => session?.requestRespawn(spawnId)}
-        onSquadAction={(action, squadId) => session?.sendSquadRequest(action, squadId ?? '')}
-        onBeaconRequest={(action) => session?.sendBeaconRequest(action)}
-        onMedicalAction={(action, targetId) => session?.sendMedicalRequest(action, targetId ?? 0)}
-        onChatSend={(channel, text) => session?.sendChat(channel, text)}
-        onPlaceMarker={(markerType, scope) => session?.placeMarker(markerType, scope)}
-        onDeleteMarker={(markerId) => session?.deleteMarker(markerId)}
+        onRespawn={(spawnId) => commands.requestRespawn(spawnId)}
+        onSquadAction={(action, squadId) => commands.sendSquadRequest(action, squadId ?? '')}
+        onBeaconRequest={(action) => commands.sendBeaconRequest(action)}
+        onMedicalAction={(action, targetId) => commands.sendMedicalRequest(action, targetId ?? 0)}
+        onChatSend={(channel, text) => commands.sendChat(channel, text)}
+        onPlaceMarker={(markerType, scope) => commands.placeMarker(markerType, scope)}
+        onDeleteMarker={(markerId) => commands.deleteMarker(markerId)}
       />
 
       <OnboardingCard
@@ -327,7 +327,7 @@ export function RoomView({
                 type="button"
                 className="btn secondary"
                 data-testid="net-disconnect"
-                onClick={onLeaveRoom}
+                onClick={() => commands.leave()}
               >
                 离开房间
               </button>

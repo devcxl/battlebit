@@ -5,6 +5,7 @@ import {
   parseAttachmentSelection,
   validateAttachmentsForWeapon,
 } from '../combat/attachments';
+import { STORAGE_KEYS } from '../state/storage';
 
 export interface ArmorOption {
   id: string;
@@ -295,7 +296,7 @@ export function loadoutReasonLabel(reason: string): string {
   }
 }
 
-const STORAGE_KEY = 'battlebit.loadout.v1';
+const STORAGE_KEY = STORAGE_KEYS.loadout;
 
 function getStorage(): Storage | null {
   try {

@@ -6,9 +6,10 @@ import {
   type Marker,
 } from '../protocol';
 import type { GameSessionDebug } from '../net/game-client';
+import { STORAGE_KEYS } from '../state/storage';
 
 export const CHAT_MAX_LENGTH = 200;
-export const MARKER_SHORTCUT_STORAGE_KEY = 'bb_marker_shortcut';
+export const MARKER_SHORTCUT_STORAGE_KEY = STORAGE_KEYS.markerShortcut;
 export const DEFAULT_MARKER_SHORTCUT = 'KeyZ';
 
 export function chatChannelLabel(channel: number): string {

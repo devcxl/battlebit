@@ -1,12 +1,10 @@
-import { useSyncExternalStore } from 'react';
 import {
   formatBindingKey,
-  getGameSettings,
   getGameSettingsStore,
-  subscribeGameSettings,
   type GameBindingMap,
   type GameSettings,
 } from '../input/settings';
+import { useGameSettings } from '../state/use-game-settings';
 
 export interface KeyBindingGroup {
   title: string;
@@ -72,11 +70,7 @@ export const KEY_BINDING_GROUPS: KeyBindingGroup[] = buildGroups(
 
 /** 玩家可读的按键帮助：统一 keycap 样式，可在 HUD 与设置弹窗复用。 */
 export function KeyHelp() {
-  const settings: GameSettings = useSyncExternalStore(
-    subscribeGameSettings,
-    getGameSettings,
-    getGameSettings,
-  );
+  const settings: GameSettings = useGameSettings();
   const groups = buildGroups(settings.bindings);
   return (
     <div className="key-help" data-testid="key-help">

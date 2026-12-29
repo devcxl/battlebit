@@ -4,6 +4,7 @@ import {
   type StorageLike,
 } from '../input/settings';
 import type { GameSessionDebug } from '../net/game-client';
+import { STORAGE_KEYS } from '../state/storage';
 
 /**
  * 轻量新手引导（#162）：三步渐进任务卡 + 本地持久化。
@@ -11,7 +12,7 @@ import type { GameSessionDebug } from '../net/game-client';
  * 不阻断输入、不暂停对局、不改变服务器权威状态。
  */
 
-export const ONBOARDING_STORAGE_KEY = 'battlebit.onboarding.v1';
+export const ONBOARDING_STORAGE_KEY = STORAGE_KEYS.onboarding;
 export const ONBOARDING_STEP_COUNT = 3;
 
 export type OnboardingStepIndex = 0 | 1 | 2;

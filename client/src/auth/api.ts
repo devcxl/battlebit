@@ -1,3 +1,5 @@
+import { STORAGE_KEYS } from '../state/storage';
+
 export interface User {
   id: string;
   nickname: string;
@@ -42,7 +44,7 @@ export class ApiError extends Error {
 let accessToken: string | null = null;
 let refreshInFlight: Promise<SessionResponse | null> | null = null;
 
-export const AUTH_SESSION_HINT_KEY = 'battlebit.auth.hasSession';
+export const AUTH_SESSION_HINT_KEY = STORAGE_KEYS.authSessionHint;
 
 function hasSessionHint(): boolean {
   try {

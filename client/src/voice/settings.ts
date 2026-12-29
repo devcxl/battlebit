@@ -1,3 +1,5 @@
+import { STORAGE_KEYS } from '../state/storage';
+
 export interface VoiceSettings {
   enabled: boolean;
   rnnoiseEnabled: boolean;
@@ -13,7 +15,7 @@ export interface VoiceSettings {
   mutedPlayers: string[];
 }
 
-export const VOICE_SETTINGS_KEY = 'battlebit.voice.settings.v1';
+export const VOICE_SETTINGS_KEY = STORAGE_KEYS.voiceSettings;
 export const VOICE_BITRATE_MIN = 24000;
 export const VOICE_BITRATE_MAX = 32000;
 

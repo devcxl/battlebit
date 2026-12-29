@@ -5,6 +5,8 @@
  * 超阈自动降档顺序 Bloom → 阴影 → 粒子密度 → 分辨率 → 关阴影。
  */
 
+import { STORAGE_KEYS } from '../state/storage';
+
 export type QualityTier = 'low' | 'medium' | 'high';
 export type QualityPreference = 'auto' | QualityTier;
 
@@ -57,7 +59,7 @@ export const QUALITY_CONFIGS: Record<QualityTier, QualityConfig> = {
   },
 };
 
-export const QUALITY_STORAGE_KEY = 'battlebit.quality';
+export const QUALITY_STORAGE_KEY = STORAGE_KEYS.quality;
 export const DYNAMIC_RESOLUTION_MIN = 0.6;
 export const DYNAMIC_RESOLUTION_MAX = 1.0;
 

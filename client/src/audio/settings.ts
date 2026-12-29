@@ -4,7 +4,9 @@
  * 只保存滑条值（不是线性增益或 dB），避免读写时因换算舍入漂移。
  */
 
-export const AUDIO_SETTINGS_KEY = 'battlebit.audio.settings.v1';
+import { STORAGE_KEYS } from '../state/storage';
+
+export const AUDIO_SETTINGS_KEY = STORAGE_KEYS.audioSettings;
 
 export type AudioBus = 'master' | 'sfx' | 'ui' | 'voice' | 'ambience';
 
