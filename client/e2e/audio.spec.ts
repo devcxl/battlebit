@@ -2,7 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-const EVIDENCE_DIR = resolve(process.cwd(), '../docs/dev/audio-b');
+const EVIDENCE_DIR = resolve(
+  process.cwd(),
+  process.env.E2E_AUDIO_EVIDENCE_DIR ?? '../docs/dev/audio-b',
+);
 
 type PlayResult = {
   slotId: string;
