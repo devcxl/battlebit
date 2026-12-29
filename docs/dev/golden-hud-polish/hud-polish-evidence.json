@@ -1,6 +1,6 @@
 {
-  "base": "https://localhost:18444",
-  "startedAt": "2026-12-29T22:22:26.180Z",
+  "base": "https://localhost:18446",
+  "startedAt": "2026-12-29T22:57:44.099Z",
   "viewports": {
     "onboarding-1280x720": {
       "vw": 1280,
@@ -69,7 +69,7 @@
         "dy": 0
       },
       "cardCover": false,
-      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-6点击画面锁定视角 · 按 Esc 菜单",
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
       "feedCount": 0,
       "socialExpanded": "false",
       "panelsExpanded": "false",
@@ -145,7 +145,7 @@
         "dy": 0
       },
       "cardCover": false,
-      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-6点击画面锁定视角 · 按 Esc 菜单",
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
       "feedCount": 5,
       "socialExpanded": "false",
       "panelsExpanded": "false",
@@ -199,9 +199,9 @@
           "x": 1016,
           "y": 88,
           "w": 250,
-          "h": 58,
+          "h": 78,
           "right": 1266,
-          "bottom": 146
+          "bottom": 166
         },
         {
           "key": ".hud-social",
@@ -221,8 +221,8 @@
         "dy": 0
       },
       "cardCover": false,
-      "topbarText": "菜单设置隐藏 HUD收起面板按键帮助房间 room-6点击画面锁定视角 · 按 Esc 菜单",
-      "feedCount": 3,
+      "topbarText": "菜单设置隐藏 HUD收起面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
+      "feedCount": 4,
       "socialExpanded": "false",
       "panelsExpanded": "true",
       "edgeVisible": false,
@@ -297,7 +297,7 @@
         "dy": 0
       },
       "cardCover": false,
-      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-6点击画面锁定视角 · 按 Esc 菜单",
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
       "feedCount": 5,
       "socialExpanded": "true",
       "panelsExpanded": "false",
@@ -373,7 +373,7 @@
         "dy": 0
       },
       "cardCover": false,
-      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-6点击画面锁定视角 · 按 Esc 菜单",
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
       "feedCount": 5,
       "socialExpanded": "false",
       "panelsExpanded": "false",
@@ -449,7 +449,7 @@
         "dy": 0
       },
       "cardCover": false,
-      "topbarText": "菜单设置隐藏 HUD收起面板按键帮助房间 room-6点击画面锁定视角 · 按 Esc 菜单",
+      "topbarText": "菜单设置隐藏 HUD收起面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
       "feedCount": 5,
       "socialExpanded": "false",
       "panelsExpanded": "true",
@@ -525,7 +525,7 @@
         "dy": 0
       },
       "cardCover": false,
-      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-6点击画面锁定视角 · 按 Esc 菜单",
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
       "feedCount": 5,
       "socialExpanded": "false",
       "panelsExpanded": "false",
@@ -601,7 +601,7 @@
         "dy": 0
       },
       "cardCover": false,
-      "topbarText": "菜单设置隐藏 HUD收起面板按键帮助房间 room-6点击画面锁定视角 · 按 Esc 菜单",
+      "topbarText": "菜单设置隐藏 HUD收起面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
       "feedCount": 5,
       "socialExpanded": "false",
       "panelsExpanded": "true",
@@ -653,9 +653,9 @@
           "x": 1016,
           "y": 88,
           "w": 250,
-          "h": 58,
+          "h": 98,
           "right": 1266,
-          "bottom": 146
+          "bottom": 186
         },
         {
           "key": ".hud-social",
@@ -684,8 +684,8 @@
         "dy": 0
       },
       "cardCover": false,
-      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-6点击画面锁定视角 · 按 Esc 菜单",
-      "feedCount": 3,
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
+      "feedCount": 5,
       "socialExpanded": "false",
       "panelsExpanded": "false",
       "edgeVisible": true,

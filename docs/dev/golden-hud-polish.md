@@ -1,6 +1,6 @@
 # Golden HUD Polish：默认 HUD 收敛、面板收起与遮挡文案清理（#207）
 
-关联 wayfinder 地图 #195、任务票 #207，基于 main `dbc6f85`（含 Golden UI #197、Golden Gameplay #198、Golden Scene #200）。改动仅限 `client/src/ui/**`、`client/src/render/world-markers.ts`、对应单测与 E2E 断言、`docs/dev/golden-hud-polish*`；未改服务端、协议、渲染场景/模型/音频/第一人称、地图与碰撞。
+关联 wayfinder 地图 #195、任务票 #207，基于 main `dbc6f85`（含 Golden UI #197、Golden Gameplay #198、Golden Scene #200）；随后已 rebase 到 `df404f3`（含 #206/#208 Golden Character 新角色模型/VAT 帧），并基于最新 main 重新构建/重跑全部验证、重拍截图。改动仅限 `client/src/ui/**`、`client/src/render/world-markers.ts`、对应单测与 E2E 断言、`docs/dev/golden-hud-polish*`；未改服务端、协议、渲染场景/模型/音频/第一人称、地图与碰撞。
 
 ## 1. 实现摘要
 
@@ -42,13 +42,13 @@
 | 命令 | 结果 |
 | --- | --- |
 | `npm run typecheck` | 通过 |
-| `npm test -- run` | 122 files / 689 tests 通过 |
-| `npm run build` | 通过（39 sidecars 4003.5 KiB） |
+| `npm test -- run` | 122 files / 690 tests 通过（含 main #206 新增角色测试） |
+| `npm run build` | 通过（39 sidecars 4004.4 KiB） |
 | `cd server && go test ./... && go build ./...` | 全部通过 / 构建通过 |
-| 独立栈 golden：`E2E_BASE_URL=https://localhost:18444 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium playwright test e2e/golden-gameplay.spec.ts` | 通过（最终构建 3.8m；此前一次因既有 `respawnedDistance > 10` 随机重生点距离 2.89m 的 #198 用例波动失败，重跑通过，未改该用例） |
-| 独立栈 conquest-256：`playwright test e2e/ui-hud.spec.ts e2e/ui-lobby.spec.ts e2e/feel-a.spec.ts e2e/feel-b.spec.ts` | 6 passed / 1 failed；`feel-a` 第二条因加载 guns/loadout 轮询 20s 超时一次，单独重跑 `feel-a.spec.ts` **2 passed**（最终 7 项均通过） |
-| 独立栈 conquest-256：`playwright test e2e/onboarding.spec.ts` | 1 passed（3.2m：训练场入口/三步任务卡/目标引导/占点完成/持久化/离开） |
-| 自定义真实鼠标/三档视口脚本（`hud-polish-evidence.json`） | 三档视口 overlaps/overflow/centerHits 均为 `[]`；边缘「面板」/「通讯」按钮真实点击展开/收起；新手卡收起高度 29px；播报 5 条封顶；errors=0、failedRequests=0 |
+| rebase 后独立栈 golden：`E2E_BASE_URL=https://localhost:18446 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium playwright test e2e/golden-gameplay.spec.ts` | 通过（3.8m；需先重置游戏服务以创建全新 2 分钟房，否则会加入遗留房间导致票数断言不满足；已重拍最新 main 角色/场景 + 本分支 HUD 截图） |
+| rebase 后独立栈 conquest-256：`playwright test e2e/ui-hud.spec.ts e2e/ui-lobby.spec.ts e2e/feel-a.spec.ts e2e/feel-b.spec.ts` | **7 passed**（3.5m，一次跑全绿） |
+| rebase 后独立栈 conquest-256：`playwright test e2e/onboarding.spec.ts` | 1 passed（1.4m：训练场入口/三步任务卡/目标引导/占点完成/持久化/离开） |
+| 自定义真实鼠标/三档视口脚本（`hud-polish-evidence.json`，rebase 后重跑） | 三档视口 overlaps/overflow/centerHits 均为 `[]`；边缘「面板」/「通讯」按钮真实点击展开/收起；新手卡收起高度 29px；播报 5 条封顶；errors=0、failedRequests=0 |
 
 ## 4. 未验证项 / 限制
 
