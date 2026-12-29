@@ -58,6 +58,9 @@ import {
 } from './camera-feel';
 import { getGameSettings, type GameSettings } from '../input/settings';
 import type { WeaponAnimationConfigPatch } from './weapon-animation';
+import type { WeaponFeelDebug } from '../combat/weapon-feel';
+import { weaponAnimationTuning } from '../combat/weapon-feel';
+import type { CombatFeedbackState } from '../combat/feedback';
 import {
   BenchmarkCollector,
   BenchmarkScenario,
@@ -197,6 +200,15 @@ export interface WorldDebugApi {
   setWeaponAnimationConfig(patch: WeaponAnimationConfigPatch): WeaponLayerAnimationDebug;
   setReducedMotion(enabled: boolean): WeaponLayerAnimationDebug;
   resetWeaponAnimation(): WeaponLayerAnimationDebug;
+  /** #154 射击手感/反馈验收接口。 */
+  getWeaponFeelDebug(): WeaponFeelDebug | null;
+  setWeaponFeelConfig(patch: Record<string, unknown>): WeaponFeelDebug | null;
+  getCombatFeedbackDebug(): CombatFeedbackState | null;
+  triggerCombatFeedback(
+    kind: 'hit' | 'kill' | 'damage' | 'downed' | 'death' | 'explosion',
+    options?: { headshot?: boolean; angleDeg?: number; distance?: number },
+  ): CombatFeedbackState | null;
+  applyCombatFeedbackConfig(patch: Record<string, unknown>): CombatFeedbackState | null;
   setCharacterClass(classId: string): boolean;
   getCharacterClass(): string;
   setLocalPose(pose: LocalPlayerPose | null): void;
@@ -475,6 +487,8 @@ export class WorldRenderer {
   private lastGrounded = true;
   private lastVerticalSpeed = 0;
   private lastAppliedReducedMotion: boolean | null = null;
+  private externalShakeOffset: CameraShakeOffset | null = null;
+  private lastWeaponTuningKey = '';
 
   private readonly detection: QualityDetectionInfo;
   private qualityPreference: QualityPreference = 'auto';
@@ -1203,11 +1217,22 @@ export class WorldRenderer {
       },
       getFirstPerson: () => this.firstPersonEnabled,
       setCameraShakeOffset: (offset) => {
-        this.cameraRig.setShakeOffset(offset ?? null);
+        this.externalShakeOffset = offset
+          ? {
+              x: offset.x ?? 0,
+              y: offset.y ?? 0,
+              z: offset.z ?? 0,
+              pitch: offset.pitch ?? 0,
+              yaw: offset.yaw ?? 0,
+              roll: offset.roll ?? 0,
+            }
+          : null;
+        this.applyCameraShake();
         return this.cameraFeelDebug();
       },
       clearCameraShake: () => {
-        this.cameraRig.setShakeOffset(null);
+        this.externalShakeOffset = null;
+        this.applyCameraShake();
         return this.cameraFeelDebug();
       },
       triggerCameraLanding: (strength) => {
@@ -1241,6 +1266,45 @@ export class WorldRenderer {
       resetWeaponAnimation: () => {
         this.weaponLayer.resetAnimation();
         return this.weaponLayer.getAnimationDebug();
+      },
+      getWeaponFeelDebug: () => this.session?.getWeaponFeelDebug?.() ?? null,
+      setWeaponFeelConfig: (patch) => {
+        if (!this.session) return null;
+        return this.session.setWeaponFeelConfig(patch as never);
+      },
+      getCombatFeedbackDebug: () => this.session?.combat.getFeedbackState() ?? null,
+      triggerCombatFeedback: (kind, options) => {
+        if (!this.session) return null;
+        const fb = this.session.combat.getFeedbackController();
+        const angle = options?.angleDeg ?? 0;
+        switch (kind) {
+          case 'hit':
+            fb.onLocalHit(Boolean(options?.headshot));
+            break;
+          case 'kill':
+            fb.onLocalKill(Boolean(options?.headshot));
+            break;
+          case 'damage':
+            fb.onLocalDamaged(angle);
+            break;
+          case 'downed':
+            fb.onLocalDowned(angle);
+            break;
+          case 'death':
+            fb.onLocalDeath(angle);
+            break;
+          case 'explosion':
+            fb.onExplosion(options?.distance ?? 0);
+            break;
+          default:
+            break;
+        }
+        return this.session.combat.getFeedbackState();
+      },
+      applyCombatFeedbackConfig: (patch) => {
+        if (!this.session) return null;
+        this.session.combat.getFeedbackController().setConfig(patch as never);
+        return this.session.combat.getFeedbackState();
       },
       setCharacterClass: (classId) => this.setCharacterClass(classId),
       getCharacterClass: () => this.localCharacterClass,
@@ -1316,6 +1380,30 @@ export class WorldRenderer {
       this.setDebugEnabled(!this.debugOverlay.isEnabled());
     }
   };
+
+  private applyCameraShake(): void {
+    const fb = this.session?.combat.getShakeOffset?.() ?? null;
+    const feel = this.session?.getWeaponFeelDebug?.() ?? null;
+    const ext = this.externalShakeOffset;
+    const combined: CameraShakeOffset = {
+      x: (ext?.x ?? 0) + (fb?.x ?? 0),
+      y: (ext?.y ?? 0) + (fb?.y ?? 0),
+      z: (ext?.z ?? 0) + (fb?.z ?? 0),
+      pitch: (ext?.pitch ?? 0) + (fb?.pitch ?? 0) + (feel?.cameraKickPitch ?? 0),
+      yaw: (ext?.yaw ?? 0) + (fb?.yaw ?? 0) + (feel?.cameraKickYaw ?? 0),
+      roll: (ext?.roll ?? 0) + (fb?.roll ?? 0),
+    };
+    this.cameraRig.setShakeOffset(combined);
+  }
+
+  private syncWeaponAnimationTuning(): void {
+    const weapon = this.session?.getActiveWeaponConfig?.() ?? null;
+    if (!weapon) return;
+    const key = `${weapon.id}:${weapon.numericId}:${weapon.adsTime}:${weapon.reloadTime}:${weapon.switchTime}:${weapon.recoil.pitch}:${weapon.recoil.yaw}`;
+    if (key === this.lastWeaponTuningKey) return;
+    this.lastWeaponTuningKey = key;
+    this.weaponLayer.setAnimationConfig(weaponAnimationTuning(weapon));
+  }
 
   private applyGameSettingsIfChanged(): void {
     const next = getGameSettings();
@@ -1422,6 +1510,7 @@ export class WorldRenderer {
       if (sessionWeaponId && sessionWeaponId !== this.localWeaponId) {
         this.setWeaponId(sessionWeaponId);
       }
+      this.syncWeaponAnimationTuning();
     }
 
     let localPose: LocalPlayerPose | null = null;
@@ -1513,6 +1602,7 @@ export class WorldRenderer {
         this.lastGrounded = grounded;
         this.lastVerticalSpeed = localPose.verticalSpeed ?? 0;
         const reducedMotion = this.gameSettings.reducedMotion || this.urlReducedMotion;
+        this.applyCameraShake();
         const pose = this.cameraRig.update(
           dt,
           {
@@ -1527,6 +1617,8 @@ export class WorldRenderer {
             baseFovDeg: this.gameSettings.fov,
             aspect: this.camera.aspect,
             adsFovScale: ADS_FOV_SCALE,
+            adsDurationSeconds:
+              this.session?.getActiveWeaponConfig?.()?.adsTime ?? undefined,
           },
           {
             reducedMotion,
@@ -1565,7 +1657,8 @@ export class WorldRenderer {
         const speed = sampledLocalEntity
           ? Math.hypot(sampledLocalEntity.vel.x, sampledLocalEntity.vel.z)
           : 0;
-        this.weaponLayer.update(dt, {
+        const hitStopScale = this.session?.combat.getHitStopTimeScale?.() ?? 1;
+        this.weaponLayer.update(dt * hitStopScale, {
           speed,
           sprinting: Boolean(localPose.sprinting),
           lookDeltaYaw,

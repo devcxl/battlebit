@@ -32,6 +32,10 @@ export const LANDING_MAX_DIP = 0.09;
 export const LANDING_REDUCED_SCALE = 0.25;
 export const SHAKE_REDUCED_SCALE = 0.25;
 
+function clampAdsDuration(seconds: number): number {
+  return Math.min(0.6, Math.max(0.08, seconds));
+}
+
 /** 将水平 FOV 换算为 PerspectiveCamera 使用的垂直 FOV（按宽高比）。 */
 export function verticalFovForHorizontal(horizontalFovDeg: number, aspect: number): number {
   const h = (Math.max(1, horizontalFovDeg) * Math.PI) / 180;
@@ -160,6 +164,8 @@ export interface CameraRigTarget {
   baseFovDeg?: number;
   aspect?: number;
   adsFovScale?: number;
+  /** 武器 ADS 过渡时长（秒）；提供时相机 FOV 与该时长同步（rate = 4/duration）。 */
+  adsDurationSeconds?: number;
 }
 
 export interface CameraRigOptions {
@@ -239,6 +245,9 @@ export class FirstPersonCameraRig {
     const shakeIntensity = Math.max(0, Math.min(1, options.shakeIntensity ?? 1));
     const baseFov = clampFovDeg(target.baseFovDeg ?? FIRST_PERSON_HORIZONTAL_FOV_DEG);
     const adsFovScale = target.adsFovScale ?? ADS_FOV_SCALE;
+    const adsDuration = target.adsDurationSeconds;
+    const adsRate =
+      adsDuration && adsDuration > 0 ? 4 / clampAdsDuration(adsDuration) : ADS_FOV_RATE;
     const eyeHeight = target.eyeHeight ?? FIRST_PERSON_EYE_HEIGHT;
     const aiming = Boolean(target.aiming);
     const sprinting = Boolean(target.sprinting) && !aiming;
@@ -274,11 +283,11 @@ export class FirstPersonCameraRig {
         this.landingDip *= Math.exp(-LANDING_RECOVERY_RATE * safeDt);
         if (this.landingDip < 1e-4) this.landingDip = 0;
       }
-      const fovRate = aiming || this.adsBlend > 0.001 ? ADS_FOV_RATE : SPRINT_FOV_RATE;
+      const fovRate = aiming || this.adsBlend > 0.001 ? adsRate : SPRINT_FOV_RATE;
       if (safeDt > 0) {
         this.fovDeg = smoothExp(this.fovDeg, targetFovDeg, fovRate, safeDt);
         this.sprintBlend = smoothExp(this.sprintBlend, sprinting ? 1 : 0, SPRINT_FOV_RATE, safeDt);
-        this.adsBlend = smoothExp(this.adsBlend, aiming ? 1 : 0, ADS_FOV_RATE, safeDt);
+        this.adsBlend = smoothExp(this.adsBlend, aiming ? 1 : 0, adsRate, safeDt);
       }
       if (mode === 'vehicle') {
         // 载具/炮塔/机枪：位置与姿态统一指数平滑，硬切由 reset() 处理。

@@ -723,6 +723,34 @@ html[data-reduced-motion='true'] *::after {
   top: -60px;
   border-radius: 50%;
   border: 2px solid rgba(255, 77, 77, 0.65);
+  pointer-events: none;
+}
+
+/* 受击方向红弧：围绕准星外圈，不遮挡中心与视野，旋转指示来源方向（0 正前）。 */
+.battle-hud .hud-crosshair .ch-damage-arc {
+  position: absolute;
+  width: 132px;
+  height: 132px;
+  left: -66px;
+  top: -66px;
+  border-radius: 50%;
+  border-top: 4px solid rgba(255, 77, 77, 0.9);
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 0 50%);
+  transform-origin: 50% 50%;
+  pointer-events: none;
+}
+
+/* 屏幕边缘受击暗角（不遮挡中心准星，≤3 次/秒由反馈控制器节流）。 */
+.battle-hud .hud-damage-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 40, 40, 0) 55%,
+    rgba(255, 40, 40, 0.16) 80%,
+    rgba(255, 20, 20, 0.32) 100%
+  );
 }
 
 .battle-hud .hud-announcement {

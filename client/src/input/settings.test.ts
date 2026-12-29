@@ -36,6 +36,7 @@ describe('GameSettingsStore', () => {
     expect(defaults.invertY).toBe(false);
     expect(defaults.reducedMotion).toBe(false);
     expect(defaults.shakeIntensity).toBe(1);
+    expect(defaults.hitStopScale).toBe(1);
     expect(defaults.bindings).toEqual(defaultGameBindings());
 
     store.update({
@@ -45,6 +46,7 @@ describe('GameSettingsStore', () => {
       invertY: true,
       reducedMotion: true,
       shakeIntensity: 0.35,
+      hitStopScale: 0.5,
     });
     const reloaded = new GameSettingsStore(storage);
     expect(reloaded.get()).toMatchObject({
@@ -54,6 +56,7 @@ describe('GameSettingsStore', () => {
       invertY: true,
       reducedMotion: true,
       shakeIntensity: 0.35,
+      hitStopScale: 0.5,
     });
   });
 
@@ -63,12 +66,14 @@ describe('GameSettingsStore', () => {
       sensitivity: 99,
       adsSensitivity: -3,
       shakeIntensity: 9,
+      hitStopScale: -5,
       bindings: { reload: 123, jump: '' },
     });
     expect(sanitized.fov).toBe(FOV_MAX);
     expect(sanitized.sensitivity).toBe(3);
     expect(sanitized.adsSensitivity).toBe(0.2);
     expect(sanitized.shakeIntensity).toBe(1);
+    expect(sanitized.hitStopScale).toBe(0);
     expect(sanitized.bindings.reload).toBe(defaultGameBindings().reload);
     expect(sanitized.bindings.jump).toBe(defaultGameBindings().jump);
 

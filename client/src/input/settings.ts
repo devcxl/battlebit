@@ -19,6 +19,7 @@ export const ADS_SENSITIVITY_MIN = 0.2;
 export const ADS_SENSITIVITY_MAX = 2;
 export const ADS_SENSITIVITY_DEFAULT = 1;
 export const SHAKE_INTENSITY_DEFAULT = 1;
+export const HIT_STOP_SCALE_DEFAULT = 1;
 
 export type GameActionId =
   | 'moveForward'
@@ -124,6 +125,8 @@ export interface GameSettings {
   reducedMotion: boolean;
   /** 震屏强度 0–1（0 关闭）。 */
   shakeIntensity: number;
+  /** 命中停顿（hit-stop）强度 0–1（0 关闭；减少动态下 ×0.25）。 */
+  hitStopScale: number;
   bindings: GameBindingMap;
 }
 
@@ -135,6 +138,7 @@ export function defaultGameSettings(): GameSettings {
     invertY: false,
     reducedMotion: false,
     shakeIntensity: SHAKE_INTENSITY_DEFAULT,
+    hitStopScale: HIT_STOP_SCALE_DEFAULT,
     bindings: defaultGameBindings(),
   };
 }
@@ -181,6 +185,12 @@ export function sanitizeGameSettings(raw: unknown): GameSettings {
       0,
       1,
       base.shakeIntensity,
+    ),
+    hitStopScale: clampNumber(
+      input.hitStopScale,
+      0,
+      1,
+      base.hitStopScale,
     ),
     bindings,
   };

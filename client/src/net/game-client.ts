@@ -88,6 +88,11 @@ import { specialReasonLabel } from '../special/config';
 import { reconReasonLabel } from '../recon/config';
 import { CombatEffects, type CombatEffectsState } from '../combat/effects';
 import {
+  WeaponFeelController,
+  type WeaponFeelConfigPatch,
+  type WeaponFeelDebug,
+} from '../combat/weapon-feel';
+import {
   SoundEventRouter,
   createWindowAudioSink,
   type SoundEventRouterDebug,
@@ -118,7 +123,7 @@ import {
 } from './vehicle-state';
 import { InputController, type InputContext, type InputTickResult } from '../input/input-controller';
 import { getGameSettings, type GameActionId } from '../input/settings';
-import { applyLookDelta, computeLookSensitivity } from '../render/camera-feel';
+import { applyLookDelta, clampPitch, computeLookSensitivity } from '../render/camera-feel';
 
 export type GameSessionStatus = 'idle' | 'connecting' | 'connected' | 'closed' | 'error';
 
@@ -141,6 +146,8 @@ export interface GameSessionDebug {
   corrections: number;
   lastCorrection: number;
   combat: CombatEffectsState;
+  /** #154 客户端射击手感调试（可选，保持旧测试夹具兼容）。 */
+  weaponFeel?: WeaponFeelDebug;
   match: MatchState | null;
   loadout?: LoadoutState | null;
   squad?: SquadState | null;
@@ -300,7 +307,6 @@ export class GameSession {
   private lastInputBuffered: GameActionId[] = [];
   private wasDead = false;
   private wasDowned = false;
-  private prevButtons = 0;
   private combatInitialized = false;
   private input: VirtualInput = { moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0 };
   private virtualInput: Partial<VirtualInput> = {};
@@ -341,6 +347,7 @@ export class GameSession {
   private suppressServerSound = false;
   private wasGrounded = true;
   private stepAccum = 0;
+  private readonly weaponFeel = new WeaponFeelController();
 
   constructor(options: GameSessionOptions) {
     this.token = options.token;
@@ -415,6 +422,16 @@ export class GameSession {
       reloadDuration: weapon?.reloadTime && weapon.reloadTime > 0 ? weapon.reloadTime : 2.4,
       switchDuration: weapon?.switchTime && weapon.switchTime > 0 ? weapon.switchTime : 0.35,
     };
+  }
+
+  /** #154 客户端射击手感调试（后坐/散布/准星/开火节奏）。 */
+  getWeaponFeelDebug(): WeaponFeelDebug {
+    return this.weaponFeel.getDebug();
+  }
+
+  setWeaponFeelConfig(patch: WeaponFeelConfigPatch): WeaponFeelDebug {
+    this.weaponFeel.setConfig(patch);
+    return this.weaponFeel.getDebug();
   }
 
   /** First-person weapon id for the applied weapon (authority-first). */
@@ -1261,6 +1278,7 @@ export class GameSession {
       corrections: this.predictor.correctionCount,
       lastCorrection: this.predictor.lastCorrection,
       combat: this.combat.getState(),
+      weaponFeel: this.weaponFeel.getDebug(),
       match: this.matchState,
       loadout: this.loadoutState,
       medical: this.medicalState,
@@ -1598,7 +1616,12 @@ export class GameSession {
         });
         this.suppressServerSound = true;
         try {
-          this.combat.onServerEvent(ev);
+          const localPoseForEvent = this.getLocalPose();
+          this.combat.onServerEvent(ev, {
+            attackerPosition: this.entityPositions.get(ev.actorId),
+            localPosition: localPoseForEvent?.pos ?? this.lastAuthority?.pos,
+            localYaw: localPoseForEvent?.yaw ?? this.input.yaw,
+          });
         } finally {
           this.suppressServerSound = false;
         }
@@ -1931,36 +1954,78 @@ export class GameSession {
           pitch: this.input.pitch,
           buttons: this.input.buttons,
         };
-        const prevButtons = this.prevButtons;
-        const firePressed = (input.buttons & Button.Fire) !== 0 && (prevButtons & Button.Fire) === 0;
-        this.prevButtons = input.buttons;
-        if (
-          firePressed &&
+        const settings = getGameSettings();
+        const weapon = this.getActiveWeaponConfig();
+        this.weaponFeel.setReducedMotion(settings.reducedMotion);
+        this.weaponFeel.setWeapon(weapon);
+        this.combat.applyFeedbackSettings({
+          reducedMotion: settings.reducedMotion,
+          hitStopScale: settings.hitStopScale,
+        });
+        const hudNow = this.combat.getState().hud;
+        const firingHeld = (input.buttons & Button.Fire) !== 0;
+        const firingAllowed =
+          firingHeld &&
           !this.predictor.isRiding &&
           !this.specialState?.shieldActive &&
-          !this.combat.getState().hud.dead &&
-          !this.combat.getState().hud.downed &&
+          !hudNow.dead &&
+          !hudNow.downed &&
           !this.medicalState?.downed &&
-          !this.medicalState?.dead
-        ) {
-          const st = this.predictor.getDisplayState();
-          const cp = Math.cos(input.pitch);
+          !this.medicalState?.dead &&
+          !hudNow.reloading &&
+          !hudNow.switching &&
+          hudNow.ammo > 0;
+        const predictedForFeel = this.predictor.getPredictedState?.() ?? null;
+        const st = this.predictor.getDisplayState();
+        const aimingNow =
+          this.inputController.isHeld('aim') || (input.buttons & Button.ADS) !== 0;
+        const feelStep = this.weaponFeel.update(FIXED_DT, {
+          firing: firingAllowed,
+          aiming: aimingNow,
+          speed: predictedForFeel
+            ? Math.hypot(predictedForFeel.vel.x, predictedForFeel.vel.z)
+            : Math.hypot(st.vel.x, st.vel.z),
+          grounded: predictedForFeel?.grounded ?? st.grounded,
+          sprinting: (input.buttons & Button.Sprint) !== 0 || st.sprinting,
+          crouching: (input.buttons & Button.Crouch) !== 0,
+          reloading: hudNow.reloading,
+          switching: hudNow.switching,
+        });
+        const aimYaw = input.yaw + feelStep.aimOffsetYaw;
+        const aimPitch = clampPitch(input.pitch + feelStep.aimOffsetPitch);
+        const recoilInput: ClientInput = { ...input, yaw: aimYaw, pitch: aimPitch };
+        if (feelStep.shots > 0) {
+          const cp = Math.cos(aimPitch);
           const dir = {
-            x: -Math.sin(input.yaw) * cp,
-            y: Math.sin(input.pitch),
-            z: -Math.cos(input.yaw) * cp,
+            x: -Math.sin(aimYaw) * cp,
+            y: Math.sin(aimPitch),
+            z: -Math.cos(aimYaw) * cp,
           };
-          const weapon = this.getActiveWeaponConfig();
-          this.combat.onLocalFire({ x: st.pos.x, y: st.pos.y + 1.4, z: st.pos.z }, dir, weapon);
+          const origin = { x: st.pos.x, y: st.pos.y + 1.4, z: st.pos.z };
+          for (let i = 0; i < feelStep.shots; i += 1) {
+            this.combat.onLocalFire(origin, dir, weapon);
+          }
         }
-        this.predictor.applyLocalInput(input);
+        this.combat.setLocalTransform(st.pos, aimYaw);
+        this.combat.setWeaponFeelState({
+          spreadRad: feelStep.spreadRad,
+          ads: aimingNow,
+          bloomRad: feelStep.bloomRad,
+          shotIndex: feelStep.shotIndex,
+          aimOffsetPitch: feelStep.aimOffsetPitch,
+          aimOffsetYaw: feelStep.aimOffsetYaw,
+          cameraKickPitch: feelStep.cameraKickPitch,
+          cameraKickYaw: feelStep.cameraKickYaw,
+        });
+        this.combat.update(FIXED_DT);
+        this.predictor.applyLocalInput(recoilInput);
         this.sentAt.set(input.seq, performance.now());
         if (this.sentAt.size > 240) {
           const oldest = this.sentAt.keys().next().value;
           if (oldest !== undefined) this.sentAt.delete(oldest);
         }
         try {
-          this.ws.send(sendableBytes(encodeInput(input)));
+          this.ws.send(sendableBytes(encodeInput(recoilInput)));
         } catch {
           // The close handler will transition status.
         }

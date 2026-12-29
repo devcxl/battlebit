@@ -7,6 +7,13 @@ import {
 } from '../protocol';
 import type { WeaponConfig } from './weapons';
 import { rpgNumericId } from './engineer';
+import {
+  CombatFeedbackController,
+  type CombatFeedbackConfigPatch,
+  type CombatFeedbackState,
+  type FeedbackEventResult,
+  type ShakeOffset,
+} from './feedback';
 
 export interface Vec3 {
   x: number;
@@ -135,6 +142,23 @@ export interface ExplosionState {
   maxTtl: number;
 }
 
+export interface WeaponFeelMirrorState {
+  spreadRad: number;
+  ads: boolean;
+  bloomRad: number;
+  shotIndex: number;
+  aimOffsetPitch: number;
+  aimOffsetYaw: number;
+  cameraKickPitch: number;
+  cameraKickYaw: number;
+}
+
+export interface DamageDirectionState {
+  angleDeg: number;
+  ttl: number;
+  maxTtl: number;
+}
+
 export interface CombatEffectsState {
   recoilPitch: number;
   recoilYaw: number;
@@ -151,6 +175,16 @@ export interface CombatEffectsState {
   decalSpawned: number;
   decalReuses: number;
   hud: CombatHudState;
+  /** #154 动态散布/准星状态（可选，保持旧测试夹具兼容）。 */
+  feel?: WeaponFeelMirrorState;
+  /** #154 受击方向红弧（可选）。 */
+  damageDirection?: DamageDirectionState | null;
+  /** #154 hit-stop 剩余秒数/本地表现时间缩放。 */
+  hitStopRemaining?: number;
+  timeScale?: number;
+  /** #154 震屏偏移（未乘设置强度；由相机层缩放）。 */
+  shake?: ShakeOffset;
+  flashCountLastSecond?: number;
 }
 
 export interface CombatEffectsOptions {
@@ -164,6 +198,29 @@ export interface CombatEffectsOptions {
   damageFlashDuration?: number;
   sound?: (slotId: string, options?: { position?: Vec3; volume?: number }) => void;
   weaponAudioSlot?: (numericId: number) => string;
+  feedback?: CombatFeedbackConfigPatch;
+}
+
+export interface CombatEventContext {
+  attackerPosition?: Vec3;
+  localPosition?: Vec3;
+  localYaw?: number;
+}
+
+/** 受击方向角（度）：0 正前，+90 正右，±180 后方（与目标朝向约定一致）。 */
+export function computeDamageAngleDeg(
+  localPos: Vec3,
+  localYaw: number,
+  sourcePos: Vec3,
+): number {
+  const dx = sourcePos.x - localPos.x;
+  const dz = sourcePos.z - localPos.z;
+  if (Math.hypot(dx, dz) < 1e-6) return 0;
+  const forwardX = -Math.sin(localYaw);
+  const forwardZ = -Math.cos(localYaw);
+  const rightX = Math.cos(localYaw);
+  const rightZ = -Math.sin(localYaw);
+  return (Math.atan2(dx * rightX + dz * rightZ, dx * forwardX + dz * forwardZ) * 180) / Math.PI;
 }
 
 function defaultWeaponAudioSlot(): string {
@@ -196,6 +253,19 @@ export class CombatEffects {
 
   private readonly sound?: CombatEffectsOptions['sound'];
   private readonly weaponAudioSlot: (numericId: number) => string;
+  private readonly feedback: CombatFeedbackController;
+  private feelState: WeaponFeelMirrorState = {
+    spreadRad: 0.01,
+    ads: false,
+    bloomRad: 0,
+    shotIndex: 0,
+    aimOffsetPitch: 0,
+    aimOffsetYaw: 0,
+    cameraKickPitch: 0,
+    cameraKickYaw: 0,
+  };
+  private localPosition: Vec3 | null = null;
+  private localYaw = 0;
 
   private localPlayerId = 0;
   private recoilPitch = 0;
@@ -251,6 +321,59 @@ export class CombatEffects {
     this.damageFlashDuration = options.damageFlashDuration ?? 0.25;
     this.sound = options.sound;
     this.weaponAudioSlot = options.weaponAudioSlot ?? defaultWeaponAudioSlot;
+    this.feedback = new CombatFeedbackController({
+      flash: { durationSeconds: this.damageFlashDuration },
+      ...(options.feedback ?? {}),
+    });
+  }
+
+  setLocalTransform(pos: Vec3 | null, yaw = 0): void {
+    this.localPosition = pos ? { ...pos } : null;
+    this.localYaw = yaw;
+  }
+
+  setWeaponFeelState(partial: Partial<WeaponFeelMirrorState>): void {
+    this.feelState = { ...this.feelState, ...partial };
+  }
+
+  applyFeedbackSettings(settings: { reducedMotion?: boolean; hitStopScale?: number }): void {
+    if (settings.reducedMotion !== undefined) {
+      this.feedback.setReducedMotion(Boolean(settings.reducedMotion));
+    }
+    if (settings.hitStopScale !== undefined) {
+      this.feedback.setHitStopScale(settings.hitStopScale);
+    }
+  }
+
+  getFeedbackController(): CombatFeedbackController {
+    return this.feedback;
+  }
+
+  getFeedbackState(): CombatFeedbackState {
+    return this.feedback.getState();
+  }
+
+  getShakeOffset(): ShakeOffset {
+    return this.feedback.getShakeOffset();
+  }
+
+  getHitStopTimeScale(): number {
+    return this.feedback.timeScale;
+  }
+
+  private damageAngleFor(ctx?: CombatEventContext): number {
+    const local = ctx?.localPosition ?? this.localPosition;
+    const source = ctx?.attackerPosition;
+    if (!local || !source || (source.x === 0 && source.y === 0 && source.z === 0)) return 0;
+    return computeDamageAngleDeg(local, ctx?.localYaw ?? this.localYaw, source);
+  }
+
+  private triggerSmallHit(headshot: boolean): FeedbackEventResult {
+    return this.feedback.onLocalHit(headshot);
+  }
+
+  private syncFlashFromFeedback(): void {
+    this.damageFlash = this.feedback.getState().flashRemaining;
   }
 
   setLocalPlayerId(id: number): void {
@@ -336,6 +459,7 @@ export class CombatEffects {
   onLocalFire(origin: Vec3, direction: Vec3, weapon?: WeaponConfig): void {
     const dir = normalizeDirection(direction);
     this.fireCount += 1;
+    this.triggerSmallHit(false);
     const recoilPitch = weapon?.recoil.pitch ?? 0.012;
     const recoilYaw = weapon?.recoil.yaw ?? 0.006;
     this.recoilPitch += recoilPitch;
@@ -347,7 +471,7 @@ export class CombatEffects {
     this.emitSound(weapon?.audioSlot ?? 'weapon_fire_rifle', { position: origin, volume: 0.85 });
   }
 
-  onServerEvent(ev: Event): void {
+  onServerEvent(ev: Event, ctx?: CombatEventContext): void {
     const isLocalActor = this.localPlayerId !== 0 && ev.actorId === this.localPlayerId;
     const isLocalTarget = this.localPlayerId !== 0 && ev.targetId === this.localPlayerId;
     switch (ev.kind) {
@@ -409,6 +533,10 @@ export class CombatEffects {
         }
         this.emitSound('explosion', { position: pos, volume: 0.95 });
         this.muzzleFlash = Math.max(this.muzzleFlash, this.muzzleFlashDuration * 0.4);
+        const local = ctx?.localPosition ?? this.localPosition;
+        if (local) {
+          this.feedback.onExplosion(Math.hypot(pos.x - local.x, pos.y - local.y, pos.z - local.z));
+        }
         break;
       }
       case EventKind.VehicleShellExploded: {
@@ -428,6 +556,18 @@ export class CombatEffects {
         }
         this.emitSound('explosion', { position: pos, volume: 0.9 });
         this.muzzleFlash = Math.max(this.muzzleFlash, this.muzzleFlashDuration * 0.4);
+        const local = ctx?.localPosition ?? this.localPosition;
+        if (local) {
+          this.feedback.onExplosion(Math.hypot(pos.x - local.x, pos.y - local.y, pos.z - local.z));
+        }
+        break;
+      }
+      case EventKind.PlaceableDetonated: {
+        const pos = { x: ev.posX ?? 0, y: ev.posY ?? 0, z: ev.posZ ?? 0 };
+        const local = ctx?.localPosition ?? this.localPosition;
+        if (local) {
+          this.feedback.onExplosion(Math.hypot(pos.x - local.x, pos.y - local.y, pos.z - local.z));
+        }
         break;
       }
       case EventKind.AmmoVariantChanged: {
@@ -472,6 +612,7 @@ export class CombatEffects {
         if (isLocalActor && ev.targetId !== 0 && surface === 1) {
           this.hitMarker = this.hitMarkerDuration;
           this.hitHeadshot = (ev.param2 & 1) !== 0;
+          this.triggerSmallHit(this.hitHeadshot);
         }
         break;
       }
@@ -481,9 +622,11 @@ export class CombatEffects {
           this.hitMarker = this.hitMarkerDuration;
           this.hitHeadshot = headshot;
           this.emitSound('hit_marker', { volume: 0.9 });
+          this.triggerSmallHit(headshot);
         }
         if (isLocalTarget) {
-          this.damageFlash = this.damageFlashDuration;
+          this.feedback.onLocalDamaged(this.damageAngleFor(ctx));
+          this.syncFlashFromFeedback();
           this.emitSound('damage_taken', { volume: 0.8 });
         }
         break;
@@ -492,12 +635,14 @@ export class CombatEffects {
         const headshot = (ev.param2 & 1) !== 0;
         if (isLocalTarget) {
           this.hud = { ...this.hud, downed: true, dead: false, health: 0 };
-          this.damageFlash = this.damageFlashDuration;
+          this.feedback.onLocalDowned(this.damageAngleFor(ctx));
+          this.syncFlashFromFeedback();
         }
         if (isLocalActor) {
           this.hitMarker = this.hitMarkerDuration;
           this.hitHeadshot = headshot;
           this.hitKilled = true;
+          this.feedback.onLocalKill(headshot);
         }
         break;
       }
@@ -516,13 +661,15 @@ export class CombatEffects {
         const headshot = (ev.param2 & 1) !== 0;
         if (isLocalTarget) {
           this.hud = { ...this.hud, dead: true, downed: false, health: 0, deaths: this.hud.deaths + 1 };
-          this.damageFlash = this.damageFlashDuration;
+          this.feedback.onLocalDeath(this.damageAngleFor(ctx));
+          this.syncFlashFromFeedback();
         }
         if (isLocalActor) {
           this.hud = { ...this.hud, kills: this.hud.kills + 1 };
           this.hitMarker = this.hitMarkerDuration;
           this.hitHeadshot = headshot;
           this.hitKilled = true;
+          this.feedback.onLocalKill(headshot);
         }
         break;
       }
@@ -573,6 +720,8 @@ export class CombatEffects {
           this.damageFlash = 0;
           this.hitMarker = 0;
           this.hitKilled = false;
+          this.feedback.reset();
+          this.syncFlashFromFeedback();
         }
         break;
       }
@@ -583,9 +732,10 @@ export class CombatEffects {
 
   update(dt: number): void {
     if (dt <= 0) return;
+    this.feedback.update(dt);
     this.muzzleFlash = Math.max(0, this.muzzleFlash - dt);
     this.hitMarker = Math.max(0, this.hitMarker - dt);
-    this.damageFlash = Math.max(0, this.damageFlash - dt);
+    this.damageFlash = this.feedback.getState().flashRemaining;
     this.repairFlash = Math.max(0, this.repairFlash - dt);
     if (this.hitMarker === 0) this.hitKilled = false;
     if (this.explosions.length > 0) {
@@ -624,6 +774,15 @@ export class CombatEffects {
       decalSpawned: this.decals.spawned,
       decalReuses: this.decals.reuses,
       hud: { ...this.hud },
+      feel: { ...this.feelState },
+      damageDirection: (() => {
+        const dir = this.feedback.getState().damageDirection;
+        return dir ? { ...dir } : null;
+      })(),
+      hitStopRemaining: this.feedback.getState().hitStopRemaining,
+      timeScale: this.feedback.timeScale,
+      shake: this.feedback.getShakeOffset(),
+      flashCountLastSecond: this.feedback.getState().flashCountLastSecond,
     };
   }
 

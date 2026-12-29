@@ -52,6 +52,7 @@ describe('GameSettingsPanel (#153)', () => {
     fireEvent.click(screen.getByTestId('settings-invert-y'));
     fireEvent.click(screen.getByTestId('settings-reduced-motion'));
     fireEvent.change(screen.getByTestId('settings-shake-intensity'), { target: { value: '0.4' } });
+    fireEvent.change(screen.getByTestId('settings-hit-stop-scale'), { target: { value: '0.5' } });
 
     const stored = JSON.parse(storage.getItem(GAME_SETTINGS_KEY) ?? '{}');
     expect(stored).toMatchObject({
@@ -61,6 +62,7 @@ describe('GameSettingsPanel (#153)', () => {
       invertY: true,
       reducedMotion: true,
       shakeIntensity: 0.4,
+      hitStopScale: 0.5,
     });
     // 设置变更即时反映在 store（GameSession/WorldRenderer 每帧/事件读取）。
     expect(getGameSettingsStore().get().fov).toBe(105);

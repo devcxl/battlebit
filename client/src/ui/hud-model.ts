@@ -80,6 +80,8 @@ export interface CrosshairModel {
   kill: boolean;
   damage: boolean;
   ads: boolean;
+  /** 受击来源方向（0 正前，+90 正右）；无则为 null。 */
+  damageAngleDeg: number | null;
 }
 
 export interface HudVitals {
@@ -229,8 +231,15 @@ function clampPercent(v: number): number {
 
 export function buildCrosshair(combat: CombatEffectsState, weapon?: WeaponConfig): CrosshairModel {
   const hud = combat.hud;
-  const ads = hud.ads;
-  const spread = weapon ? (ads ? weapon.spread.ads : weapon.spread.hip) : 0.01;
+  const feel = combat.feel;
+  const ads = feel?.ads ?? hud.ads;
+  const spread = feel
+    ? feel.spreadRad
+    : weapon
+      ? ads
+        ? weapon.spread.ads
+        : weapon.spread.hip
+      : 0.01;
   const gapPx = Math.round((ads ? 5 : 11) + spread * 500);
   const hit = combat.hitMarker > 0;
   const kill = hit && combat.hitKilled;
@@ -245,6 +254,10 @@ export function buildCrosshair(combat: CombatEffectsState, weapon?: WeaponConfig
     kill,
     damage: combat.damageFlash > 0,
     ads,
+    damageAngleDeg:
+      combat.damageDirection && combat.damageDirection.ttl > 0
+        ? combat.damageDirection.angleDeg
+        : null,
   };
 }
 

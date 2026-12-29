@@ -58,6 +58,12 @@ export interface WeaponAnimationConfig {
     roll: number;
     back: number;
   };
+  sprint: {
+    lower: number;
+    roll: number;
+    pitch: number;
+    rate: number;
+  };
 }
 
 export type WeaponAnimationConfigPatch = {
@@ -116,6 +122,12 @@ export function createDefaultWeaponAnimationConfig(): WeaponAnimationConfig {
       roll: 0.35,
       back: 0.04,
     },
+    sprint: {
+      lower: 0.05,
+      roll: 0.16,
+      pitch: 0.09,
+      rate: 9,
+    },
   };
 }
 
@@ -132,6 +144,7 @@ export function mergeWeaponAnimationConfig(
     ads: { ...base.ads },
     reload: { ...base.reload },
     switch: { ...base.switch },
+    sprint: { ...base.sprint },
   };
   if (patch.enabled !== undefined) next.enabled = patch.enabled;
   if (patch.reducedMotion !== undefined) next.reducedMotion = patch.reducedMotion;
@@ -143,6 +156,7 @@ export function mergeWeaponAnimationConfig(
   if (patch.ads) Object.assign(next.ads, patch.ads);
   if (patch.reload) Object.assign(next.reload, patch.reload);
   if (patch.switch) Object.assign(next.switch, patch.switch);
+  if (patch.sprint) Object.assign(next.sprint, patch.sprint);
   return next;
 }
 
@@ -178,6 +192,7 @@ export interface WeaponAnimationPose {
   reloadBlend: number;
   switchProgress: number;
   switchBlend: number;
+  sprintBlend: number;
   muzzleFlash: number;
   effectiveScale: number;
 }
@@ -195,9 +210,11 @@ export interface WeaponAnimationDebug {
   reloadBlend: number;
   switchProgress: number;
   switchBlend: number;
+  sprintBlend: number;
   muzzleFlash: number;
   effectiveScale: number;
   shotCount: number;
+  switchCount: number;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -238,8 +255,10 @@ export class WeaponAnimator {
   private switchProgress = 0;
   private switchBlend = 0;
   private switchDurationOverride: number | null = null;
+  private sprintBlend = 0;
   private muzzleFlash = 0;
   private shotCount = 0;
+  private switchCount = 0;
   private fireCount = 0;
 
   constructor(config?: WeaponAnimationConfigPatch) {
@@ -300,6 +319,7 @@ export class WeaponAnimator {
 
   /** Called when the local player switches weapons (starts lower/raise curve). */
   notifyWeaponChanged(durationSeconds?: number): void {
+    this.switchCount += 1;
     this.switchElapsed = 0;
     this.switchProgress = 0;
     this.switchBlend = 1;
@@ -341,8 +361,10 @@ export class WeaponAnimator {
     this.switchProgress = 0;
     this.switchBlend = 0;
     this.switchDurationOverride = null;
+    this.sprintBlend = 0;
     this.muzzleFlash = 0;
     this.shotCount = 0;
+    this.switchCount = 0;
     this.fireCount = 0;
   }
 
@@ -360,6 +382,7 @@ export class WeaponAnimator {
     this.reloadProgress = 0;
     this.switchBlend = 0;
     this.switchProgress = 0;
+    this.sprintBlend = 0;
   }
 
   private effectiveScale(reducedOverride?: boolean): number {
@@ -421,6 +444,7 @@ export class WeaponAnimator {
     const serverSwitching = Boolean(input.switching);
     if (serverSwitching && !this.serverSwitchSeen) {
       this.serverSwitchSeen = true;
+      this.switchCount += 1;
       this.switchElapsed = 0;
       this.switchProgress = 0;
       this.switchBlend = 1;
@@ -501,6 +525,16 @@ export class WeaponAnimator {
 
     this.updateReload(dt, input);
     this.updateSwitch(dt, input);
+    // Sprint posture: lowers/tilts weapon while sprinting (not while aiming/reloading).
+    const sprintTarget =
+      input.sprinting && !this.aiming && !this.reloading && this.config.enabled ? 1 : 0;
+    this.sprintBlend = expSmooth(
+      this.sprintBlend,
+      sprintTarget,
+      Math.max(0.01, this.config.sprint.rate),
+      dt,
+    );
+    if (this.sprintBlend < 1e-4) this.sprintBlend = 0;
     this.muzzleFlash = Math.max(0, this.muzzleFlash - dt);
 
     return this.buildPose();
@@ -535,6 +569,11 @@ export class WeaponAnimator {
     const switchLower = switchCurve * switchCfg.lower;
     const switchRollRad = switchCurve * switchCfg.roll;
     const switchBack = switchCurve * switchCfg.back;
+    const sprintCfg = this.config.sprint;
+    const sprintCurve = this.sprintBlend * scale;
+    const sprintLower = sprintCurve * sprintCfg.lower;
+    const sprintRoll = sprintCurve * sprintCfg.roll;
+    const sprintPitch = sprintCurve * sprintCfg.pitch;
     return {
       fovScale: 1 + (this.config.ads.fovScale - 1) * adsBlend,
       adsBlend,
@@ -548,7 +587,8 @@ export class WeaponAnimator {
           this.swayPitch * swayCfg.positionY +
           this.recoilUp * recoilMul -
           reloadDip -
-          switchLower,
+          switchLower -
+          sprintLower,
         z:
           this.recoilBack * recoilMul +
           reloadBack +
@@ -558,13 +598,15 @@ export class WeaponAnimator {
         x:
           this.recoilPitch * recoilMul +
           reloadPitch -
-          this.swayPitch * swayCfg.rotation,
+          this.swayPitch * swayCfg.rotation -
+          sprintPitch,
         y: this.swayYaw * swayCfg.rotation + this.recoilYaw * 0.35,
         z:
           bobRoll +
           this.recoilRoll * recoilMul +
           reloadRollRad +
-          switchRollRad,
+          switchRollRad -
+          sprintRoll,
       },
       bobPhase: this.bobPhase,
       bobAmount: this.bobAmount,
@@ -580,6 +622,7 @@ export class WeaponAnimator {
       reloadBlend: this.reloadBlend,
       switchProgress: this.switchProgress,
       switchBlend: this.switchBlend,
+      sprintBlend: this.sprintBlend,
       muzzleFlash: this.muzzleFlash,
       effectiveScale: scale,
     };
@@ -614,9 +657,11 @@ export class WeaponAnimator {
       reloadBlend: pose.reloadBlend,
       switchProgress: pose.switchProgress,
       switchBlend: pose.switchBlend,
+      sprintBlend: pose.sprintBlend,
       muzzleFlash: pose.muzzleFlash,
       effectiveScale: pose.effectiveScale,
       shotCount: this.shotCount,
+      switchCount: this.switchCount,
     };
   }
 }
