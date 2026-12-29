@@ -28,6 +28,516 @@
         "Original .blend/.fbx/.obj and zip archive are not committed."
       ],
       "notes": "3 skinned meshes (gun, gun furniture, two hands), 1 skin, 1 animation 'fire', 492 triangles, no embedded textures."
+    },
+    {
+      "id": "golden_scene_texture_asphalt_02",
+      "name": "Poly Haven asphalt_02 PBR texture set",
+      "role": "texture",
+      "files": [
+        {
+          "path": "client/src/assets/scene/textures/asphalt_02/diffuse.webp",
+          "sha256": "cfd49b2d06054c2d181433a9f1079ffc14ce9444b097baa19c8273c4db7cc707",
+          "bytes": 58802
+        },
+        {
+          "path": "client/src/assets/scene/textures/asphalt_02/normal.webp",
+          "sha256": "a2c0d0771963c8ee67975e52453d9b986e49b0e61c7a971083ace1d90b7d4a06",
+          "bytes": 28254
+        },
+        {
+          "path": "client/src/assets/scene/textures/asphalt_02/arm.webp",
+          "sha256": "ac4dfe73fbb8be06d0fcc8b4244740bb76c5593fed377c590bb20357d3ddef1e",
+          "bytes": 36594
+        }
+      ],
+      "source": {
+        "site": "Poly Haven",
+        "page": "https://polyhaven.com/a/asphalt_02",
+        "url": "https://polyhaven.com/a/asphalt_02",
+        "originalFiles": [
+          {
+            "name": "asphalt_02_arm_2k.jpg",
+            "sha256": "ed70e88640e4ed51cf1c3e57cb20db26983599b20b867c2526439e3a2c849fea"
+          },
+          {
+            "name": "asphalt_02_Diffuse_2k.jpg",
+            "sha256": "28f5ba8690553f192c0e5e1a5ff40f34765b4b93f4cc7059b1a3e9c795b6c28c"
+          },
+          {
+            "name": "asphalt_02_nor_gl_2k.jpg",
+            "sha256": "ffe49db71a0fd34c1e259625df66a302a237597d6ef655307987ec4e45bc6f21"
+          }
+        ]
+      },
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Resized from 2048x2048 JPG PBR maps to 512x512 WebP (diffuse quality 62, normal/ARM quality 60).",
+        "Runtime: tiled via world-scale UVs; ARM green channel used as roughness map (metalness forced 0 for terrain/roads/walls).",
+        "Original 2K JPG source files are not committed."
+      ],
+      "notes": "Golden Frontline only; 512px WebP set (123650 bytes total)."
+    },
+    {
+      "id": "golden_scene_texture_grass_ground",
+      "name": "Poly Haven grass_ground PBR texture set",
+      "role": "texture",
+      "files": [
+        {
+          "path": "client/src/assets/scene/textures/grass_ground/diffuse.webp",
+          "sha256": "779fc660518402b40a61145f739a8d80a1fbba5deecfcc17890a8ac4901f254d",
+          "bytes": 18486
+        },
+        {
+          "path": "client/src/assets/scene/textures/grass_ground/normal.webp",
+          "sha256": "e0c6987b00e7dbbd1d1ca02b11c6dccd46ab905a4e0d9f4cd854638a2a9f46a5",
+          "bytes": 37488
+        },
+        {
+          "path": "client/src/assets/scene/textures/grass_ground/arm.webp",
+          "sha256": "f2c1512ec5aad0671b4b5ac884ccaa83ef4e812c4e774ffa7dc4a4f396e5bf04",
+          "bytes": 8560
+        }
+      ],
+      "source": {
+        "site": "Poly Haven",
+        "page": "https://polyhaven.com/a/grass_ground",
+        "url": "https://polyhaven.com/a/grass_ground",
+        "originalFiles": [
+          {
+            "name": "grass_ground_arm_2k.jpg",
+            "sha256": "79554d3cb2c1cbf4351960e16bc6bba004fa3112d256ff1b500ac994694b5673"
+          },
+          {
+            "name": "grass_ground_Diffuse_2k.jpg",
+            "sha256": "4272bddc71a7fa659d1deeb13a9df8c42e68a5ac8cde7523187e4a081e028258"
+          },
+          {
+            "name": "grass_ground_nor_gl_2k.jpg",
+            "sha256": "effa95c06af273c974476d9a74a234668a1c9292f60fffb4fa40348d638ee7f3"
+          }
+        ]
+      },
+      "author": "Charlotte Baglioni",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Resized from 2048x2048 JPG PBR maps to 512x512 WebP (diffuse quality 62, normal/ARM quality 60).",
+        "Runtime: tiled via world-scale UVs; ARM green channel used as roughness map (metalness forced 0 for terrain/roads/walls).",
+        "Original 2K JPG source files are not committed."
+      ],
+      "notes": "Golden Frontline only; 512px WebP set (64534 bytes total)."
+    },
+    {
+      "id": "golden_scene_texture_brown_mud_03",
+      "name": "Poly Haven brown_mud_03 PBR texture set",
+      "role": "texture",
+      "files": [
+        {
+          "path": "client/src/assets/scene/textures/brown_mud_03/diffuse.webp",
+          "sha256": "406192c9c51a1947beb804a5fa90eab28f9d4b69d56b5b2af7d5081e53e244cb",
+          "bytes": 39882
+        },
+        {
+          "path": "client/src/assets/scene/textures/brown_mud_03/normal.webp",
+          "sha256": "430eeefcc2ac8fad330ff91a320fd224155426245604639b67211c981a566dd1",
+          "bytes": 69456
+        },
+        {
+          "path": "client/src/assets/scene/textures/brown_mud_03/arm.webp",
+          "sha256": "f96dc9010e5ac54b59a72a1b3d80eed47c1c5a74ae022c7a7864445fa97966de",
+          "bytes": 37078
+        }
+      ],
+      "source": {
+        "site": "Poly Haven",
+        "page": "https://polyhaven.com/a/brown_mud_03",
+        "url": "https://polyhaven.com/a/brown_mud_03",
+        "originalFiles": [
+          {
+            "name": "brown_mud_03_arm_2k.jpg",
+            "sha256": "29dae9a0c85cb0b91bd8c9b878d184f36363472212bd6a02662f415627f06992"
+          },
+          {
+            "name": "brown_mud_03_Diffuse_2k.jpg",
+            "sha256": "57a87dae26769677578ab53b8829fe9b1e4dfec1ae1726f2942ce99fc73f400b"
+          },
+          {
+            "name": "brown_mud_03_nor_gl_2k.jpg",
+            "sha256": "4d9ea1c9321618dbde7bdb2287fae85b646e4bd7b27c294a3475096d30b33880"
+          }
+        ]
+      },
+      "author": "Rob Tuytel",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Resized from 2048x2048 JPG PBR maps to 512x512 WebP (diffuse quality 62, normal/ARM quality 60).",
+        "Runtime: tiled via world-scale UVs; ARM green channel used as roughness map (metalness forced 0 for terrain/roads/walls).",
+        "Original 2K JPG source files are not committed."
+      ],
+      "notes": "Golden Frontline only; 512px WebP set (146416 bytes total)."
+    },
+    {
+      "id": "golden_scene_texture_concrete_wall_004",
+      "name": "Poly Haven concrete_wall_004 PBR texture set",
+      "role": "texture",
+      "files": [
+        {
+          "path": "client/src/assets/scene/textures/concrete_wall_004/diffuse.webp",
+          "sha256": "914f994e25f9b2993d193e9efd44c471de6afa1fe6bccbef49acd50953a3753b",
+          "bytes": 3326
+        },
+        {
+          "path": "client/src/assets/scene/textures/concrete_wall_004/normal.webp",
+          "sha256": "54dacf428aad9d2618862c7893fa5a9214f0567674591c23d2eed8ffbb6649d5",
+          "bytes": 13582
+        },
+        {
+          "path": "client/src/assets/scene/textures/concrete_wall_004/arm.webp",
+          "sha256": "b3a881f9b3a08e113cd7bf5dae3232bebc8ae7833ead72583043b2128fcaae50",
+          "bytes": 8984
+        }
+      ],
+      "source": {
+        "site": "Poly Haven",
+        "page": "https://polyhaven.com/a/concrete_wall_004",
+        "url": "https://polyhaven.com/a/concrete_wall_004",
+        "originalFiles": [
+          {
+            "name": "concrete_wall_004_arm_2k.jpg",
+            "sha256": "4e6c5b8e7420543309203881aa7361fe9ede93483887e7a30978279644ffb6ec"
+          },
+          {
+            "name": "concrete_wall_004_Diffuse_2k.jpg",
+            "sha256": "f0d2060e3ef503a6458ed94c92d059d794be38b56b3a3965e113922a5947ee39"
+          },
+          {
+            "name": "concrete_wall_004_nor_gl_2k.jpg",
+            "sha256": "c8df927b4923dabd7ea243f0bd497713ceefd43b8820ee0c2da05b8951e4ca80"
+          }
+        ]
+      },
+      "author": "Dario Barresi + Charlotte Baglioni",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Resized from 2048x2048 JPG PBR maps to 512x512 WebP (diffuse quality 62, normal/ARM quality 60).",
+        "Runtime: tiled via world-scale UVs; ARM green channel used as roughness map (metalness forced 0 for terrain/roads/walls).",
+        "Original 2K JPG source files are not committed."
+      ],
+      "notes": "Golden Frontline only; 512px WebP set (25892 bytes total)."
+    },
+    {
+      "id": "golden_scene_hdri_qwantani_afternoon_puresky_1k",
+      "name": "Qwantani Afternoon Pure Sky (1K HDRI)",
+      "role": "hdri",
+      "files": [
+        {
+          "path": "client/src/assets/scene/env/qwantani_afternoon_puresky_1k.hdr",
+          "sha256": "fe51588d9957afe0fc24b24433df8bebff507be9b6630211d6f618e15f3921a9",
+          "bytes": 1086770
+        }
+      ],
+      "source": {
+        "site": "Poly Haven",
+        "page": "https://polyhaven.com/a/qwantani_afternoon_puresky",
+        "url": "https://polyhaven.com/a/qwantani_afternoon_puresky",
+        "file": "qwantani_afternoon_puresky_1k.hdr"
+      },
+      "author": "Greg Zaal + Jarod Guest",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Copied unchanged (1024x512 Radiance RGBE HDR, meets <=1024 env-map edge policy).",
+        "Runtime: lazy-loaded via three HDRLoader + PMREMGenerator for environment/background on golden-frontline; procedural sky remains as fallback."
+      ],
+      "notes": "Image-based lighting and sky background for golden-frontline."
+    },
+    {
+      "id": "golden_scene_model_barrier",
+      "name": "Poly Haven Concrete Road Barrier",
+      "role": "prop",
+      "files": [
+        {
+          "path": "client/src/assets/scene/models/barrier.glb",
+          "sha256": "0b88505a15a85f9bbbb8fd7f07c184096ad69960ce3a61712fa420ea01395c5e",
+          "bytes": 13868
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/concrete_road_barrier_diff_1k.webp",
+          "sha256": "9e433364a86e394243db5bfa70d9dde6021da0d5c1df1e19e91cd6c0a5f0328f",
+          "bytes": 28316
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/concrete_road_barrier_arm_1k.webp",
+          "sha256": "ee39a98bea584c06f5d6b964af328448139052030ad7847e611bddd608ea1390",
+          "bytes": 7562
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/concrete_road_barrier_nor_gl_1k.webp",
+          "sha256": "888cb2c769535e42ae0c92f23cca79019d0ddb81bb86279a2fd18bf2e8acce52",
+          "bytes": 24862
+        }
+      ],
+      "source": {
+        "site": "Poly Haven",
+        "page": "https://polyhaven.com/a/concrete_road_barrier",
+        "url": "https://polyhaven.com/a/concrete_road_barrier",
+        "originalGltf": "models/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+        "originalGltfSha256": "c371e87d303fff3f0c9fbe88520f7837514364e5c66aac3244e115ffa673d061"
+      },
+      "author": "Amal Kumar",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Vertex-clustered LOD: 60928 -> 545 triangles (275 vertices), centered on XZ with base at y=0.",
+        "Embedded 256/512px WebP PBR textures (diffuse/normal/ARM) inside a single GLB (EXT_texture_webp); 2K/1K source JPGs are not committed.",
+        "Runtime: InstancedMesh placement aligned to golden-frontline prefab collision boxes; scatter props are decorative/non-colliding."
+      ],
+      "notes": "Concrete Road Barrier; GLB 13868 bytes, 545 triangles, 1 material(s)."
+    },
+    {
+      "id": "golden_scene_model_crate",
+      "name": "Poly Haven Old Military Crate (variant a)",
+      "role": "prop",
+      "files": [
+        {
+          "path": "client/src/assets/scene/models/crate.glb",
+          "sha256": "aedf5320dc41ff0ef0c86962cc0b5c6eddaf4a5e3d039c599a8a8ecb18cc4cb5",
+          "bytes": 14200
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/old_military_crate_diff_1k.webp",
+          "sha256": "03bd5d6623f894cca5f08558788511e6646f4685b1ff5bd582f24efd35e53a87",
+          "bytes": 19338
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/old_military_crate_arm_1k.webp",
+          "sha256": "29f0631292935cfe7db143c2bb2e5f28a637e592cf471cd3d75b55d5ad905d48",
+          "bytes": 18736
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/old_military_crate_nor_gl_1k.webp",
+          "sha256": "5e5cdb958bb8a5519bf3b87fb2f0332302783b11daad5bd21c56b9fc4b24396a",
+          "bytes": 14032
+        }
+      ],
+      "source": {
+        "site": "Poly Haven",
+        "page": "https://polyhaven.com/a/old_military_crate",
+        "url": "https://polyhaven.com/a/old_military_crate",
+        "originalGltf": "models/old_military_crate/old_military_crate_1k.gltf",
+        "originalGltfSha256": "ef4b69dca61542c4d724c4807233161129150220695742b5137ed65d8d2e1f24"
+      },
+      "author": "Jack Mavar",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Vertex-clustered LOD: 10476 -> 432 triangles (307 vertices), centered on XZ with base at y=0.",
+        "Embedded 256/512px WebP PBR textures (diffuse/normal/ARM) inside a single GLB (EXT_texture_webp); 2K/1K source JPGs are not committed.",
+        "Runtime: InstancedMesh placement aligned to golden-frontline prefab collision boxes; scatter props are decorative/non-colliding."
+      ],
+      "notes": "Old Military Crate (variant a); GLB 14200 bytes, 432 triangles, 1 material(s)."
+    },
+    {
+      "id": "golden_scene_model_rock",
+      "name": "Poly Haven Rock 07",
+      "role": "prop",
+      "files": [
+        {
+          "path": "client/src/assets/scene/models/rock.glb",
+          "sha256": "50c5a99400205ba1f0b3fbd4075e4985ad3249d428f67c159f42a1473f02e6c8",
+          "bytes": 10648
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/rock_07_diff_1k.webp",
+          "sha256": "a8cbe1abe9aa76ce9d233c3de78c897be846cebe6403a91e544d592b599544e3",
+          "bytes": 7010
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/rock_07_arm_1k.webp",
+          "sha256": "f2f170ae3d6fec4afc57bbc271ba638679b785bee04b875de653a5f77ae1acd8",
+          "bytes": 2630
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/rock_07_nor_gl_1k.webp",
+          "sha256": "ae7d4108693012d7479d817a1d458b7e73573de6c5c5936aa9fab3a3f06e2fce",
+          "bytes": 7834
+        }
+      ],
+      "source": {
+        "site": "Poly Haven",
+        "page": "https://polyhaven.com/a/rock_07",
+        "url": "https://polyhaven.com/a/rock_07",
+        "originalGltf": "models/rock_07/rock_07_1k.gltf",
+        "originalGltfSha256": "efcc2dcaa133ff8ad5c865dc2135772e8f5dbc83fa38db2ee2cf25382436b6e6"
+      },
+      "author": "Jenelle van Heerden",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Vertex-clustered LOD: 14844 -> 404 triangles (203 vertices), centered on XZ with base at y=0.",
+        "Embedded 256/512px WebP PBR textures (diffuse/normal/ARM) inside a single GLB (EXT_texture_webp); 2K/1K source JPGs are not committed.",
+        "Runtime: InstancedMesh placement aligned to golden-frontline prefab collision boxes; scatter props are decorative/non-colliding."
+      ],
+      "notes": "Rock 07; GLB 10648 bytes, 404 triangles, 1 material(s)."
+    },
+    {
+      "id": "golden_scene_model_shrub",
+      "name": "Poly Haven Shrub 03 (4-variant cluster)",
+      "role": "prop",
+      "files": [
+        {
+          "path": "client/src/assets/scene/models/shrub.glb",
+          "sha256": "e162c03fc3a6e3778fe709aa386695ba115dd14a038d4186e5339141ff6ca081",
+          "bytes": 31164
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/shrub_03_diff_1k.webp",
+          "sha256": "c95517e234821f0a6c740a5c6971f1eff1687b79c62ff7bfe9f178b631cc46bd",
+          "bytes": 6012
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/shrub_03_arm_1k.webp",
+          "sha256": "ac60366a3b0208c81605f8deb00c7d39ce0d3841df1ad1df08eddfc5000a75be",
+          "bytes": 5694
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/shrub_03_nor_gl_1k.webp",
+          "sha256": "ad4428ebec8528ff61ada4eca2320083f88208395ddf632d30b4e476b347084a",
+          "bytes": 7336
+        }
+      ],
+      "source": {
+        "site": "Poly Haven",
+        "page": "https://polyhaven.com/a/shrub_03",
+        "url": "https://polyhaven.com/a/shrub_03",
+        "originalGltf": "models/shrub_03/shrub_03_1k.gltf",
+        "originalGltfSha256": "b76d7c14bc027e834e82d3f984c32b5d060e62908aa90ff9420a637ca253a8ea"
+      },
+      "author": "Rico Cilliers",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Vertex-clustered LOD: 8287 -> 808 triangles (767 vertices), centered on XZ with base at y=0.",
+        "Embedded 256/512px WebP PBR textures (diffuse/normal/ARM) inside a single GLB (EXT_texture_webp); 2K/1K source JPGs are not committed.",
+        "Runtime: InstancedMesh placement aligned to golden-frontline prefab collision boxes; scatter props are decorative/non-colliding."
+      ],
+      "notes": "Shrub 03 (4-variant cluster); GLB 31164 bytes, 808 triangles, 1 material(s)."
+    },
+    {
+      "id": "golden_scene_model_ammo_box",
+      "name": "Poly Haven Ammo Box",
+      "role": "prop",
+      "files": [
+        {
+          "path": "client/src/assets/scene/models/ammo_box.glb",
+          "sha256": "33f9c249c9d1487bf553ceeb0c49dfc8338e46556ee3054736f0fb592941af09",
+          "bytes": 12288
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/ammo_box_diff_1k.webp",
+          "sha256": "389587b815cf9e7eaa15db1ee52569624fd5f81ce6539a418faa8d026a40aab5",
+          "bytes": 4788
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/ammo_box_arm_1k.webp",
+          "sha256": "eaba401fda4ef64b5189e501e507b758f8fc328f9b458968b91b994bb9ed8457",
+          "bytes": 6818
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/ammo_box_nor_gl_1k.webp",
+          "sha256": "ae7a05aac218abf575d4cfc3e1cbd236b3cca971177bc24a7a8d2143b051605b",
+          "bytes": 224
+        }
+      ],
+      "source": {
+        "site": "Poly Haven",
+        "page": "https://polyhaven.com/a/ammo_box",
+        "url": "https://polyhaven.com/a/ammo_box",
+        "originalGltf": "models/ammo_box/ammo_box_1k.gltf",
+        "originalGltfSha256": "05dd0a1f2a09d170c1274e7d28d001177920d5c325de6c7460f10d4f314b5638"
+      },
+      "author": "DanKit",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Vertex-clustered LOD: 4382 -> 452 triangles (245 vertices), centered on XZ with base at y=0.",
+        "Embedded 256/512px WebP PBR textures (diffuse/normal/ARM) inside a single GLB (EXT_texture_webp); 2K/1K source JPGs are not committed.",
+        "Runtime: InstancedMesh placement aligned to golden-frontline prefab collision boxes; scatter props are decorative/non-colliding."
+      ],
+      "notes": "Ammo Box; GLB 12288 bytes, 452 triangles, 1 material(s)."
+    },
+    {
+      "id": "golden_scene_model_fort_wall",
+      "name": "Poly Haven Modular Fort 01 (wall_thin_straight_02)",
+      "role": "prop",
+      "files": [
+        {
+          "path": "client/src/assets/scene/models/fort_wall.glb",
+          "sha256": "54287dfd7d81e70983d634bf882baa3d6d7d5fc64d04f6c4736a9df803a97eee",
+          "bytes": 25756
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/modular_fort_01_wall_diff_1k.webp",
+          "sha256": "05682e4af9a9d238c8f7419a623b8d983ad6b8b4ab503f3cf6fc5d21106286a5",
+          "bytes": 14846
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/modular_fort_01_wall_arm_1k.webp",
+          "sha256": "53440b8bea5e4463dbfe050ef05176de882bf430c4751ab75f3b199f6596e023",
+          "bytes": 10600
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/modular_fort_01_wall_nor_gl_1k.webp",
+          "sha256": "6a68ef95dcb8abbd795fccdb3fc5dc4ea7dca1fb408691336cc4be52ec9ccbf0",
+          "bytes": 15460
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/modular_fort_01_trim_diff_1k.webp",
+          "sha256": "4bf9c0f6fc015941251ddc0cf3af345921e41d621e3d6b9952bed06a628bfedc",
+          "bytes": 11458
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/modular_fort_01_trim_arm_1k.webp",
+          "sha256": "ba64f3c8d9914432d4cda97d90a7c0f0f4784d63c85eeadca8e1f679192fdf1d",
+          "bytes": 5198
+        },
+        {
+          "path": "client/src/assets/scene/models/tex/modular_fort_01_trim_nor_gl_1k.webp",
+          "sha256": "a1ad1171f6cf40af5a0282419543b8b442df2778c7eb15aa2868b15b3292abd1",
+          "bytes": 8350
+        }
+      ],
+      "source": {
+        "site": "Poly Haven",
+        "page": "https://polyhaven.com/a/modular_fort_01",
+        "url": "https://polyhaven.com/a/modular_fort_01",
+        "originalGltf": "models/modular_fort_01/modular_fort_01_1k.gltf",
+        "originalGltfSha256": "829ac97d4c5c5672d3055d772e0ef4b545ad93cb4b639296f34e3ddf04cf9faf"
+      },
+      "author": "Rico Cilliers",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Vertex-clustered LOD: 2376 -> 966 triangles (526 vertices), centered on XZ with base at y=0.",
+        "Embedded 256/512px WebP PBR textures (diffuse/normal/ARM) inside a single GLB (EXT_texture_webp); 2K/1K source JPGs are not committed.",
+        "Runtime: InstancedMesh placement aligned to golden-frontline prefab collision boxes; scatter props are decorative/non-colliding."
+      ],
+      "notes": "Modular Fort 01 (wall_thin_straight_02); GLB 25756 bytes, 966 triangles, 2 material(s)."
     }
   ]
 }

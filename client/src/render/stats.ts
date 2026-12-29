@@ -53,6 +53,8 @@ export interface RenderStats {
     debrisCapacity: number;
     rubbleBoxes: number;
   } | null;
+  /** Golden Frontline CC0 场景附加绘制统计（仅 golden 地图有值）。 */
+  goldenScene?: { drawCalls: number; triangles: number };
   /** 粒子对象池帧统计（无粒子/未启用时为 null）。 */
   particles: {
     drawCalls: number;
@@ -93,6 +95,7 @@ export interface RenderStatsExtras {
     capacity: number;
     stress: boolean;
   } | null;
+  goldenScene?: { drawCalls: number; triangles: number } | null;
 }
 
 export const RENDER_BUDGET = {
@@ -211,16 +214,19 @@ export function computeFrameStats(
       : null;
   const destructionStats = extras.destruction ?? null;
   const particleStats = extras.particles ?? null;
+  const goldenStats = extras.goldenScene ?? null;
   const totalDrawCalls =
     visibleRenderables +
     entitiesStats.drawCalls +
     (destructionStats?.drawCalls ?? 0) +
-    (particleStats?.drawCalls ?? 0);
+    (particleStats?.drawCalls ?? 0) +
+    (goldenStats?.drawCalls ?? 0);
   const totalVisibleTriangles =
     visibleTriangles +
     entitiesStats.triangles +
     (destructionStats?.triangles ?? 0) +
-    (particleStats?.triangles ?? 0);
+    (particleStats?.triangles ?? 0) +
+    (goldenStats?.triangles ?? 0);
   const withinBudget =
     totalDrawCalls < RENDER_BUDGET.maxDrawCalls &&
     totalVisibleTriangles < RENDER_BUDGET.maxTriangles &&
@@ -259,6 +265,7 @@ export function computeFrameStats(
     gpu,
     destruction: destructionStats,
     particles: particleStats,
+    ...(goldenStats ? { goldenScene: goldenStats } : {}),
   };
 }
 

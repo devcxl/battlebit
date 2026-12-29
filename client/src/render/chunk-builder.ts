@@ -183,7 +183,7 @@ function assignInstancesToChunks(pkg: RenderPackage): Map<string, ChunkInstance[
 }
 
 /** 将带实例变换的盒体部件合并为一个世界坐标 BufferGeometry，并记录每个部件的索引范围。 */
-function mergeTransformedParts(entries: TransformedPart[]): {
+function mergeTransformedParts(entries: TransformedPart[], worldUv = false): {
   geometry: THREE.BufferGeometry;
   ranges: MergedPartRange[];
 } {
@@ -221,6 +221,33 @@ function mergeTransformedParts(entries: TransformedPart[]): {
     vertexOffset += pos.count;
     partGeometry.dispose();
   }
+  if (worldUv) {
+    // Golden-frontline: world-scale box-projected UVs so CC0 PBR wall textures
+    // tile consistently across differently sized prefab boxes.
+    const tile = 3.2;
+    for (let i = 0; i < positions.length / 3; i += 1) {
+      const x = positions[i * 3];
+      const y = positions[i * 3 + 1];
+      const z = positions[i * 3 + 2];
+      const nx = Math.abs(normals[i * 3]);
+      const ny = Math.abs(normals[i * 3 + 1]);
+      const nz = Math.abs(normals[i * 3 + 2]);
+      let u: number;
+      let v: number;
+      if (ny >= nx && ny >= nz) {
+        u = x / tile;
+        v = z / tile;
+      } else if (nx >= nz) {
+        u = z / tile;
+        v = y / tile;
+      } else {
+        u = x / tile;
+        v = y / tile;
+      }
+      uvs[i * 2] = u;
+      uvs[i * 2 + 1] = v;
+    }
+  }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
@@ -256,8 +283,9 @@ function createMergedMesh(
   materialCache: MaterialCache,
   partVisuals: Map<string, PartVisualHandle>,
   mergedPartMeshes: MergedMeshParts[],
+  worldUv = false,
 ): MergedBuildResult {
-  const { geometry, ranges } = mergeTransformedParts(entries);
+  const { geometry, ranges } = mergeTransformedParts(entries, worldUv);
   const mesh = new THREE.Mesh(geometry, getWorldMaterial(materialCache, material));
   mesh.name = `${kind}:${material}:${chunkId}`;
   mesh.castShadow = true;
@@ -395,6 +423,7 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
   root.name = `world:${pkg.mapId}`;
   const assigned = assignInstancesToChunks(pkg);
   const mergeGlobally = pkg.chunks.length > LARGE_MAP_CHUNK_THRESHOLD;
+  const goldenWorldUv = pkg.mapId === 'golden-frontline';
 
   const builtChunks: BuiltChunk[] = [];
   const allRenderables: WorldRenderable[] = [];
@@ -618,6 +647,7 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
             materialCache,
             partVisuals,
             mergedPartMeshes,
+            goldenWorldUv,
           );
           group.add(built.mesh);
           chunkRenderables.push(built.mesh);
@@ -710,6 +740,7 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
           materialCache,
           partVisuals,
           mergedPartMeshes,
+          goldenWorldUv,
         );
         root.add(built.mesh);
         allRenderables.push(built.mesh);

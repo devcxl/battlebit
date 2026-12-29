@@ -139,6 +139,7 @@ interface BufferAccumulator {
   positions: number[];
   normals: number[];
   colors: number[];
+  uvs: number[];
   indices: number[];
 }
 
@@ -155,6 +156,7 @@ function pushQuad(
     acc.positions.push(p[0], p[1], p[2]);
     acc.normals.push(0, 1, 0);
     acc.colors.push(color.r, color.g, color.b);
+    acc.uvs.push(p[0] / 4, p[2] / 4);
   }
   // p0/p1 为近端左右，p2/p3 为远端左右；逆时针朝上
   acc.indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
@@ -169,8 +171,8 @@ function buildRoads(
   roadSegments: number;
   markingDashes: number;
 } {
-  const road: BufferAccumulator = { positions: [], normals: [], colors: [], indices: [] };
-  const markings: BufferAccumulator = { positions: [], normals: [], colors: [], indices: [] };
+  const road: BufferAccumulator = { positions: [], normals: [], colors: [], uvs: [], indices: [] };
+  const markings: BufferAccumulator = { positions: [], normals: [], colors: [], uvs: [], indices: [] };
   const asphalt = colorOf(0x3c4246);
   const shoulder = colorOf(0x6d644f);
   const markingColor = colorOf(0xd8cf9a);
@@ -287,6 +289,7 @@ function buildRoads(
     );
     geometry.setAttribute('normal', new THREE.Float32BufferAttribute(acc.normals, 3));
     geometry.setAttribute('color', new THREE.Float32BufferAttribute(acc.colors, 3));
+    geometry.setAttribute('uv', new THREE.Float32BufferAttribute(acc.uvs, 2));
     geometry.setIndex(acc.indices);
     geometry.computeBoundingBox();
     geometry.computeBoundingSphere();
@@ -691,6 +694,7 @@ export function buildSceneEnvironment(pkg: RenderPackage): SceneEnvironment {
     track(roads.roadGeometry);
     const roadMaterial = trackMat(
       new THREE.MeshStandardMaterial({
+        name: 'environment:road-material',
         vertexColors: true,
         roughness: 0.92,
         metalness: 0,
