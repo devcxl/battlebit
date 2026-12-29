@@ -1,0 +1,74 @@
+{
+  "generatedAt": "2026-12-29T03:50:00Z",
+  "baseCommit": "0a59a0e",
+  "stack": {
+    "composeProject": "bb-t166",
+    "httpPort": 18094,
+    "httpsPort": 18454,
+    "wtUdpPort": 14444,
+    "browser": "headless Chromium + ANGLE SwiftShader (software WebGL)"
+  },
+  "commands": [
+    {
+      "command": "npm run typecheck && npm test -- run && npm run build && npm run perf:budget -- --out docs/dev/performance-acceptance/perf-budget.json",
+      "exit": 0,
+      "result": "typecheck pass; 117 files / 660 tests pass; build+precompress pass; perf-budget 5/5 PASS"
+    },
+    {
+      "command": "cd server && go test ./... && go build ./...",
+      "exit": 0,
+      "result": "all Go packages pass (includes shared/protocol golden tests)"
+    },
+    {
+      "command": "PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node client/scripts/loading-budget.mjs --base https://localhost:18454 --out docs/dev/performance-acceptance/loading-budget.json --runs 3",
+      "exit": 0,
+      "result": "3/3 runs all checks true (interactive/world-ready/transfer/no WAV/zero errors)"
+    },
+    {
+      "command": "PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node client/scripts/render-benchmark.mjs --base https://localhost:18454 --out docs/dev/performance-acceptance/render-benchmark.json --maps saltline-2km,training-400m --qualities high,medium,low --presets center,overview --entities 256 --duration 4000 --warmup 500",
+      "exit": 0,
+      "result": "12/12 reports; budget assertion ok=true; environmentSkipped=12 (SwiftShader)"
+    },
+    {
+      "command": "cd client && node scripts/render-budget-check.mjs ../docs/dev/performance-acceptance/render-benchmark.json --out ../docs/dev/performance-acceptance/render-budget-assertion.json",
+      "exit": 0,
+      "result": "ok=true maxDraw=81/<400 maxTris=252786/<600000 hardwareVerified=0 softwareSkipped=12"
+    },
+    {
+      "command": "PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node client/scripts/runtime-soak.mjs --base https://localhost:18454 --out docs/dev/performance-acceptance/soak.json --duration 600 --interval 10 --quality medium --map saltline-2km",
+      "exit": 0,
+      "result": "ok=true duration=608s samples=61 heapGrowth=2046460 listeners=242->242 errors=0"
+    },
+    {
+      "command": "E2E_BASE_URL=https://localhost:18454 npx playwright test e2e/perf-loading.spec.ts e2e/ui-lobby.spec.ts e2e/ui-hud.spec.ts e2e/onboarding.spec.ts",
+      "exit": 1,
+      "result": "9 passed; onboarding failed once because game room had been running (tickets 485.8 vs fresh 500); rerun after game restart passed"
+    },
+    {
+      "command": "E2E_BASE_URL=https://localhost:18454 npx playwright test e2e/onboarding.spec.ts",
+      "exit": 0,
+      "result": "1 passed (1.4m) on fresh conquest-256 game service"
+    },
+    {
+      "command": "E2E_BASE_URL=https://localhost:18454 npx playwright test e2e/feel-a.spec.ts e2e/feel-b.spec.ts",
+      "exit": 0,
+      "result": "3 passed (2.3m) when run alone"
+    },
+    {
+      "command": "E2E_AUDIO_URL=http://127.0.0.1:4186 npx playwright test --config playwright.audio.config.ts",
+      "exit": 0,
+      "result": "6 passed (3.0m) against isolated preview"
+    },
+    {
+      "command": "E2E_BASE_URL=https://localhost:18454 npx playwright test --config playwright.playable.config.ts",
+      "exit": 0,
+      "result": "1 passed (1.9m) with game recreated as debug-400m / 32 players / 75s; switched back to conquest-256 afterwards"
+    }
+  ],
+  "notes": [
+    "Initial unit test run overlapped with docker compose build and hit one App onboarding-card timing failure; standalone and full rerun passed 660/660.",
+    "Concurrent Playwright runs on the shared machine collide on client/test-results artifacts; E2E suites pass when run sequentially.",
+    "During heavy host load (~16 load average from another concurrent E2E job), onboarding training auto-drive was killed by a bot and did not respawn; on a normal-load rerun it passed. This is a slow-software-renderer test robustness issue, not a perf-acceptance code change.",
+    "No regression in UI/HUD/lobby/feel/audio/playable flows."
+  ]
+}
