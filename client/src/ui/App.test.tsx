@@ -415,8 +415,13 @@ describe('App lobby IA, single join flow and scene state', () => {
     expect(fakeState.instances[0].options.roomId).toBe('');
     expect(screen.queryByTestId('lobby-panel')).not.toBeInTheDocument();
     expect(screen.queryByTestId('world-debug')).not.toBeInTheDocument();
-    expect(screen.getByTestId('join-joined')).toHaveTextContent('已加入服务器 room-quick');
+    expect(screen.getByTestId('join-joined')).toHaveTextContent('房间 room-quick');
     expect(screen.getByTestId('game-topbar')).toBeInTheDocument();
+    // #207：默认只保留核心 HUD，左右面板与通讯收起，保留边缘入口。
+    expect(screen.queryByTestId('hud-side-left')).not.toBeInTheDocument();
+    expect(screen.getByTestId('hud-panels-edge-toggle')).toBeInTheDocument();
+    expect(screen.getByTestId('hud-social-toggle')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('hud-panels-toggle')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByTestId('pointer-lock-hint')).toHaveTextContent('按 Esc');
 
     // F3 显式开启调试面板

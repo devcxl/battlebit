@@ -125,7 +125,7 @@ test.describe('UI refactor A: single join flow, scene state and lobby IA (#157)'
     await expect(page.getByTestId('world-debug')).toHaveCount(0);
     await expect(page.getByTestId('net-panel')).toBeHidden();
     await expect(page.getByTestId('game-topbar')).toBeVisible();
-    await expect(page.getByTestId('join-joined')).toContainText('已加入服务器');
+    await expect(page.getByTestId('join-joined')).toContainText('房间');
     await expect(page.getByTestId('pointer-lock-hint')).toContainText('按 Esc');
 
     // First person is entered automatically once the room map world is attached.

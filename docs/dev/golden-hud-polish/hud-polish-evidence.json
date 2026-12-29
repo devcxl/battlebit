@@ -1,0 +1,699 @@
+{
+  "base": "https://localhost:18446",
+  "startedAt": "2026-12-29T22:57:44.099Z",
+  "viewports": {
+    "onboarding-1280x720": {
+      "vw": 1280,
+      "vh": 720,
+      "rects": [
+        {
+          "key": ".game-topbar",
+          "x": 12,
+          "y": 10,
+          "w": 453,
+          "h": 31,
+          "right": 465,
+          "bottom": 41
+        },
+        {
+          "key": ".hud-top",
+          "x": 300,
+          "y": 88,
+          "w": 680,
+          "h": 125,
+          "right": 980,
+          "bottom": 213
+        },
+        {
+          "key": ".hud-bottom",
+          "x": 416,
+          "y": 623,
+          "w": 448,
+          "h": 87,
+          "right": 864,
+          "bottom": 710
+        },
+        {
+          "key": ".hud-social",
+          "x": 1185,
+          "y": 681,
+          "w": 81,
+          "h": 27,
+          "right": 1266,
+          "bottom": 708
+        },
+        {
+          "key": ".hud-onboarding",
+          "x": 14,
+          "y": 542,
+          "w": 320,
+          "h": 82,
+          "right": 334,
+          "bottom": 624
+        },
+        {
+          "key": ".hud-edge-toggle",
+          "x": 0,
+          "y": 332,
+          "w": 23,
+          "h": 56,
+          "right": 23,
+          "bottom": 388
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "cardCover": false,
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
+      "feedCount": 0,
+      "socialExpanded": "false",
+      "panelsExpanded": "false",
+      "edgeVisible": true,
+      "scrollWidth": 1280,
+      "scrollHeight": 720,
+      "compact": "false"
+    },
+    "hud-1280x720": {
+      "vw": 1280,
+      "vh": 720,
+      "rects": [
+        {
+          "key": ".game-topbar",
+          "x": 12,
+          "y": 10,
+          "w": 453,
+          "h": 31,
+          "right": 465,
+          "bottom": 41
+        },
+        {
+          "key": ".hud-top",
+          "x": 300,
+          "y": 88,
+          "w": 680,
+          "h": 125,
+          "right": 980,
+          "bottom": 213
+        },
+        {
+          "key": ".hud-bottom",
+          "x": 416,
+          "y": 623,
+          "w": 448,
+          "h": 87,
+          "right": 864,
+          "bottom": 710
+        },
+        {
+          "key": ".hud-feed",
+          "x": 1016,
+          "y": 88,
+          "w": 250,
+          "h": 98,
+          "right": 1266,
+          "bottom": 186
+        },
+        {
+          "key": ".hud-social",
+          "x": 1185,
+          "y": 681,
+          "w": 81,
+          "h": 27,
+          "right": 1266,
+          "bottom": 708
+        },
+        {
+          "key": ".hud-edge-toggle",
+          "x": 0,
+          "y": 332,
+          "w": 23,
+          "h": 56,
+          "right": 23,
+          "bottom": 388
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "cardCover": false,
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
+      "feedCount": 5,
+      "socialExpanded": "false",
+      "panelsExpanded": "false",
+      "edgeVisible": true,
+      "scrollWidth": 1280,
+      "scrollHeight": 720,
+      "compact": "false"
+    },
+    "panels-open-1280x720": {
+      "vw": 1280,
+      "vh": 720,
+      "rects": [
+        {
+          "key": ".game-topbar",
+          "x": 12,
+          "y": 10,
+          "w": 473,
+          "h": 31,
+          "right": 485,
+          "bottom": 41
+        },
+        {
+          "key": ".hud-top",
+          "x": 300,
+          "y": 88,
+          "w": 680,
+          "h": 125,
+          "right": 980,
+          "bottom": 213
+        },
+        {
+          "key": ".hud-bottom",
+          "x": 416,
+          "y": 623,
+          "w": 448,
+          "h": 87,
+          "right": 864,
+          "bottom": 710
+        },
+        {
+          "key": ".hud-side-left",
+          "x": 14,
+          "y": 88,
+          "w": 256,
+          "h": 540,
+          "right": 270,
+          "bottom": 628
+        },
+        {
+          "key": ".hud-feed",
+          "x": 1016,
+          "y": 88,
+          "w": 250,
+          "h": 78,
+          "right": 1266,
+          "bottom": 166
+        },
+        {
+          "key": ".hud-social",
+          "x": 1185,
+          "y": 681,
+          "w": 81,
+          "h": 27,
+          "right": 1266,
+          "bottom": 708
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "cardCover": false,
+      "topbarText": "菜单设置隐藏 HUD收起面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
+      "feedCount": 4,
+      "socialExpanded": "false",
+      "panelsExpanded": "true",
+      "edgeVisible": false,
+      "scrollWidth": 1280,
+      "scrollHeight": 720,
+      "compact": "false"
+    },
+    "social-open-1280x720": {
+      "vw": 1280,
+      "vh": 720,
+      "rects": [
+        {
+          "key": ".game-topbar",
+          "x": 12,
+          "y": 10,
+          "w": 453,
+          "h": 31,
+          "right": 465,
+          "bottom": 41
+        },
+        {
+          "key": ".hud-top",
+          "x": 300,
+          "y": 88,
+          "w": 680,
+          "h": 125,
+          "right": 980,
+          "bottom": 213
+        },
+        {
+          "key": ".hud-bottom",
+          "x": 416,
+          "y": 623,
+          "w": 448,
+          "h": 87,
+          "right": 864,
+          "bottom": 710
+        },
+        {
+          "key": ".hud-feed",
+          "x": 1016,
+          "y": 88,
+          "w": 250,
+          "h": 98,
+          "right": 1266,
+          "bottom": 186
+        },
+        {
+          "key": ".hud-social",
+          "x": 1016,
+          "y": 344,
+          "w": 250,
+          "h": 364,
+          "right": 1266,
+          "bottom": 708
+        },
+        {
+          "key": ".hud-edge-toggle",
+          "x": 0,
+          "y": 332,
+          "w": 23,
+          "h": 56,
+          "right": 23,
+          "bottom": 388
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "cardCover": false,
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
+      "feedCount": 5,
+      "socialExpanded": "true",
+      "panelsExpanded": "false",
+      "edgeVisible": true,
+      "scrollWidth": 1280,
+      "scrollHeight": 720,
+      "compact": "false"
+    },
+    "hud-1024x600": {
+      "vw": 1024,
+      "vh": 600,
+      "rects": [
+        {
+          "key": ".game-topbar",
+          "x": 12,
+          "y": 10,
+          "w": 453,
+          "h": 31,
+          "right": 465,
+          "bottom": 41
+        },
+        {
+          "key": ".hud-top",
+          "x": 192,
+          "y": 84,
+          "w": 640,
+          "h": 110,
+          "right": 832,
+          "bottom": 194
+        },
+        {
+          "key": ".hud-bottom",
+          "x": 312,
+          "y": 510,
+          "w": 401,
+          "h": 80,
+          "right": 712,
+          "bottom": 590
+        },
+        {
+          "key": ".hud-feed",
+          "x": 770,
+          "y": 365,
+          "w": 240,
+          "h": 96,
+          "right": 1010,
+          "bottom": 461
+        },
+        {
+          "key": ".hud-social",
+          "x": 929,
+          "y": 465,
+          "w": 81,
+          "h": 27,
+          "right": 1010,
+          "bottom": 492
+        },
+        {
+          "key": ".hud-edge-toggle",
+          "x": 0,
+          "y": 275,
+          "w": 19,
+          "h": 50,
+          "right": 19,
+          "bottom": 325
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "cardCover": false,
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
+      "feedCount": 5,
+      "socialExpanded": "false",
+      "panelsExpanded": "false",
+      "edgeVisible": true,
+      "scrollWidth": 1024,
+      "scrollHeight": 600,
+      "compact": "true"
+    },
+    "panels-open-1024x600": {
+      "vw": 1024,
+      "vh": 600,
+      "rects": [
+        {
+          "key": ".game-topbar",
+          "x": 12,
+          "y": 10,
+          "w": 473,
+          "h": 31,
+          "right": 485,
+          "bottom": 41
+        },
+        {
+          "key": ".hud-top",
+          "x": 192,
+          "y": 84,
+          "w": 640,
+          "h": 110,
+          "right": 832,
+          "bottom": 194
+        },
+        {
+          "key": ".hud-bottom",
+          "x": 312,
+          "y": 510,
+          "w": 401,
+          "h": 80,
+          "right": 712,
+          "bottom": 590
+        },
+        {
+          "key": ".hud-side-left",
+          "x": 14,
+          "y": 240,
+          "w": 250,
+          "h": 252,
+          "right": 264,
+          "bottom": 492
+        },
+        {
+          "key": ".hud-feed",
+          "x": 770,
+          "y": 365,
+          "w": 240,
+          "h": 96,
+          "right": 1010,
+          "bottom": 461
+        },
+        {
+          "key": ".hud-social",
+          "x": 929,
+          "y": 465,
+          "w": 81,
+          "h": 27,
+          "right": 1010,
+          "bottom": 492
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "cardCover": false,
+      "topbarText": "菜单设置隐藏 HUD收起面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
+      "feedCount": 5,
+      "socialExpanded": "false",
+      "panelsExpanded": "true",
+      "edgeVisible": false,
+      "scrollWidth": 1024,
+      "scrollHeight": 600,
+      "compact": "true"
+    },
+    "hud-1920x1080": {
+      "vw": 1920,
+      "vh": 1080,
+      "rects": [
+        {
+          "key": ".game-topbar",
+          "x": 12,
+          "y": 10,
+          "w": 453,
+          "h": 31,
+          "right": 465,
+          "bottom": 41
+        },
+        {
+          "key": ".hud-top",
+          "x": 620,
+          "y": 88,
+          "w": 680,
+          "h": 125,
+          "right": 1300,
+          "bottom": 213
+        },
+        {
+          "key": ".hud-bottom",
+          "x": 736,
+          "y": 983,
+          "w": 448,
+          "h": 87,
+          "right": 1184,
+          "bottom": 1070
+        },
+        {
+          "key": ".hud-feed",
+          "x": 1656,
+          "y": 88,
+          "w": 250,
+          "h": 98,
+          "right": 1906,
+          "bottom": 186
+        },
+        {
+          "key": ".hud-social",
+          "x": 1825,
+          "y": 1041,
+          "w": 81,
+          "h": 27,
+          "right": 1906,
+          "bottom": 1068
+        },
+        {
+          "key": ".hud-edge-toggle",
+          "x": 0,
+          "y": 512,
+          "w": 23,
+          "h": 56,
+          "right": 23,
+          "bottom": 568
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "cardCover": false,
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
+      "feedCount": 5,
+      "socialExpanded": "false",
+      "panelsExpanded": "false",
+      "edgeVisible": true,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "compact": "false"
+    },
+    "panels-open-1920x1080": {
+      "vw": 1920,
+      "vh": 1080,
+      "rects": [
+        {
+          "key": ".game-topbar",
+          "x": 12,
+          "y": 10,
+          "w": 473,
+          "h": 31,
+          "right": 485,
+          "bottom": 41
+        },
+        {
+          "key": ".hud-top",
+          "x": 620,
+          "y": 88,
+          "w": 680,
+          "h": 125,
+          "right": 1300,
+          "bottom": 213
+        },
+        {
+          "key": ".hud-bottom",
+          "x": 736,
+          "y": 983,
+          "w": 448,
+          "h": 87,
+          "right": 1184,
+          "bottom": 1070
+        },
+        {
+          "key": ".hud-side-left",
+          "x": 14,
+          "y": 88,
+          "w": 256,
+          "h": 900,
+          "right": 270,
+          "bottom": 988
+        },
+        {
+          "key": ".hud-feed",
+          "x": 1656,
+          "y": 88,
+          "w": 250,
+          "h": 98,
+          "right": 1906,
+          "bottom": 186
+        },
+        {
+          "key": ".hud-social",
+          "x": 1825,
+          "y": 1041,
+          "w": 81,
+          "h": 27,
+          "right": 1906,
+          "bottom": 1068
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "cardCover": false,
+      "topbarText": "菜单设置隐藏 HUD收起面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
+      "feedCount": 5,
+      "socialExpanded": "false",
+      "panelsExpanded": "true",
+      "edgeVisible": false,
+      "scrollWidth": 1920,
+      "scrollHeight": 1080,
+      "compact": "false"
+    }
+  },
+  "checks": {
+    "onboardingCollapsed": {
+      "collapsed": "true",
+      "height": 29,
+      "textVisible": false
+    },
+    "panelsClosed": {
+      "vw": 1280,
+      "vh": 720,
+      "rects": [
+        {
+          "key": ".game-topbar",
+          "x": 12,
+          "y": 10,
+          "w": 453,
+          "h": 31,
+          "right": 465,
+          "bottom": 41
+        },
+        {
+          "key": ".hud-top",
+          "x": 300,
+          "y": 88,
+          "w": 680,
+          "h": 125,
+          "right": 980,
+          "bottom": 213
+        },
+        {
+          "key": ".hud-bottom",
+          "x": 416,
+          "y": 623,
+          "w": 448,
+          "h": 87,
+          "right": 864,
+          "bottom": 710
+        },
+        {
+          "key": ".hud-feed",
+          "x": 1016,
+          "y": 88,
+          "w": 250,
+          "h": 98,
+          "right": 1266,
+          "bottom": 186
+        },
+        {
+          "key": ".hud-social",
+          "x": 1185,
+          "y": 681,
+          "w": 81,
+          "h": 27,
+          "right": 1266,
+          "bottom": 708
+        },
+        {
+          "key": ".hud-edge-toggle",
+          "x": 0,
+          "y": 332,
+          "w": 23,
+          "h": 56,
+          "right": 23,
+          "bottom": 388
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "cardCover": false,
+      "topbarText": "菜单设置隐藏 HUD面板按键帮助房间 room-2点击画面锁定视角 · 按 Esc 菜单",
+      "feedCount": 5,
+      "socialExpanded": "false",
+      "panelsExpanded": "false",
+      "edgeVisible": true,
+      "scrollWidth": 1280,
+      "scrollHeight": 720,
+      "compact": "false"
+    }
+  },
+  "errors": [],
+  "failedRequests": []
+}

@@ -14,6 +14,32 @@ function statusLabel(status: string): string {
   }
 }
 
+function mapLabel(map: string): string {
+  switch (map) {
+    case 'golden-frontline':
+      return '黄金前线';
+    case 'saltline-2km':
+      return '盐线 2km';
+    case 'training-400m':
+      return '训练场 400m';
+    default:
+      return map;
+  }
+}
+
+function modeLabel(mode: string): string {
+  switch (mode) {
+    case 'golden':
+      return '金路径';
+    case 'conquest':
+      return '征服';
+    case 'conquest-256':
+      return '征服 256';
+    default:
+      return mode;
+  }
+}
+
 export interface ServersPanelProps {
   /** 单一加入入口：由上层创建并连接唯一 GameSession。 */
   onJoinRoom: (roomId: string) => void;
@@ -84,7 +110,7 @@ export function ServersPanel({ onJoinRoom, activeRoomId = null, busy = false }: 
       {servers !== null && servers.length === 0 && (
         <div className="servers-empty">
           <p className="muted" data-testid="servers-empty">
-            暂无可用房间。点击上方“快速加入”即可创建并进入新房间。
+            还没有房间。点上方「快速加入」即可开始一局。
           </p>
         </div>
       )}
@@ -96,13 +122,13 @@ export function ServersPanel({ onJoinRoom, activeRoomId = null, busy = false }: 
               <div className="server-info">
                 <strong>{server.id}</strong>
                 <span>
-                  {server.map} · {server.mode}
+                  {mapLabel(server.map)} · {modeLabel(server.mode)}
                 </span>
                 <span data-testid={`server-${server.id}-count`}>
                   人数 {server.players} / {server.maxPlayers}
                 </span>
                 {typeof server.bots === 'number' && server.bots > 0 && (
-                  <span data-testid={`server-${server.id}-bots`}>Bot {server.bots}</span>
+                  <span data-testid={`server-${server.id}-bots`}>AI 补位 {server.bots}</span>
                 )}
                 <span>
                   状态{' '}

@@ -117,9 +117,9 @@ function HudSection({
  * 世界空间标记/名牌由 Three.js 层渲染（见 render/world-markers.ts）。
  */
 function modeNoteFor(mapId: string | undefined): string {
-  if (mapId === 'training-400m') return '训练场 · 占点削减票数';
-  if (mapId === 'saltline-2km') return '征服 2km · 占点削票 · 空房 Bot 补位';
-  return '占点削减对方票数 · 空房 Bot 补位';
+  if (mapId === 'training-400m') return '训练场';
+  if (mapId === 'saltline-2km') return '征服 2km';
+  return '占点削票';
 }
 
 export function BattleHud({
@@ -137,19 +137,30 @@ export function BattleHud({
   onPlaceMarker,
   onDeleteMarker,
 }: BattleHudProps) {
-  const [socialOpen, setSocialOpen] = useState(!compact);
+  const [socialOpen, setSocialOpen] = useState(false);
   const [panelOverrides, setPanelOverrides] = useState<Record<string, boolean>>({});
   const [selectedObjectiveId, setSelectedObjectiveId] = useState<string | null>(null);
+  const [dismissedAnnouncementId, setDismissedAnnouncementId] = useState<number | null>(null);
 
   useEffect(() => {
-    setSocialOpen(!compact);
+    setSocialOpen(false);
     setPanelOverrides({});
   }, [compact]);
+
+  const announcementId = debug && visible ? buildHudModel(debug, { selectedObjectiveId })?.announcement?.id ?? null : null;
+  useEffect(() => {
+    if (announcementId === null) return;
+    const timer = window.setTimeout(() => setDismissedAnnouncementId(announcementId), 4200);
+    return () => window.clearTimeout(timer);
+  }, [announcementId]);
 
   if (!visible) return null;
   const model = buildHudModel(debug, { selectedObjectiveId });
   if (!model) return null;
   const { vitals, weapon, classInfo, match, objectiveDirection } = model;
+  const feed = model.feed.slice(-5).reverse();
+  const announcement =
+    model.announcement && dismissedAnnouncementId !== model.announcement.id ? model.announcement : null;
   const disclosure = buildHudDisclosure(debug);
   const medical = debug?.medical ?? null;
   const medicalCritical = Boolean(medical && (medical.downed || medical.dead));
@@ -265,9 +276,9 @@ export function BattleHud({
         )}
       </div>
 
-      {model.announcement && (
-        <div className="hud-announcement" data-testid="hud-announcement">
-          {model.announcement.text}
+      {announcement && (
+        <div className="hud-announcement" data-testid="hud-announcement" key={announcement.id}>
+          {announcement.text}
         </div>
       )}
 
@@ -389,7 +400,7 @@ export function BattleHud({
 
       <div className="hud-right">
         <ul className="hud-feed" data-testid="hud-feed">
-          {model.feed.map((entry) => (
+          {feed.map((entry) => (
             <li key={entry.id} data-testid={`hud-feed-${entry.id}`} data-kind={entry.kind} className={entry.important ? 'important' : ''}>
               {entry.text}
             </li>

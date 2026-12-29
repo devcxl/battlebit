@@ -120,7 +120,7 @@ test.describe('server list, join and queue flow', () => {
       if (await page.getByTestId('servers-empty').isVisible()) {
         await page.getByTestId('net-connect').click();
         await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: 10_000 });
-        await expect(page.getByTestId('join-joined')).toContainText('已加入服务器');
+        await expect(page.getByTestId('join-joined')).toContainText('房间');
         await leaveRoomToLobby();
       }
 

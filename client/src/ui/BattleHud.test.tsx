@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { BattleHud } from './BattleHud';
 import type { GameSessionDebug } from '../net/game-client';
 import { MatchStatus, SpawnKind, type MatchState } from '../protocol';
@@ -254,16 +254,48 @@ describe('BattleHud progressive disclosure and layout contracts', () => {
     expect(screen.getByTestId('medical-downed')).toBeInTheDocument();
   });
 
-  it('collapses social dock and scene panels behind toggles while keeping controls reachable', () => {
+  it('keeps the social dock collapsed by default and opens it via the toggle while keeping controls reachable', () => {
     render(<BattleHud debug={debug()} />);
-    expect(screen.getByTestId('chat-hud')).toBeVisible();
-    fireEvent.click(screen.getByTestId('hud-social-toggle'));
     expect(screen.getByTestId('hud-social-toggle')).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByTestId('chat-hud')).not.toBeVisible();
     fireEvent.click(screen.getByTestId('hud-social-toggle'));
+    expect(screen.getByTestId('hud-social-toggle')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('chat-hud')).toBeVisible();
+    fireEvent.click(screen.getByTestId('hud-social-toggle'));
+    expect(screen.getByTestId('chat-hud')).not.toBeVisible();
+    fireEvent.click(screen.getByTestId('hud-social-toggle'));
     fireEvent.click(screen.getByTestId('hud-chat-toggle'));
     expect(screen.getByTestId('chat-hud')).not.toBeVisible();
+  });
+
+  it('limits the kill feed to the latest five entries and auto-dismisses announcements', () => {
+    vi.useFakeTimers();
+    try {
+      const d = debug();
+      d.feed = Array.from({ length: 8 }, (_, index) => ({
+        id: index + 1,
+        kind: 'kill',
+        text: `玩家#1 击杀了 玩家#${index + 2}`,
+        tick: 100 + index,
+        actorId: 1,
+        targetId: index + 2,
+        weaponNumericId: 1,
+        headshot: false,
+        team: 0,
+        important: index === 7,
+      }));
+      render(<BattleHud debug={d} />);
+      const items = screen.getByTestId('hud-feed').querySelectorAll('li');
+      expect(items).toHaveLength(5);
+      expect(items[0]).toHaveTextContent('玩家#9');
+      expect(screen.getByTestId('hud-announcement')).toBeInTheDocument();
+      act(() => {
+        vi.advanceTimersByTime(4300);
+      });
+      expect(screen.queryByTestId('hud-announcement')).not.toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('auto-collapses non-core panels in compact mode', () => {
@@ -306,7 +338,6 @@ describe('BattleHud objective navigation, mode note and respawn hint (#162)', ()
     });
     render(<BattleHud debug={d} />);
     expect(screen.getByTestId('match-mode-note')).toHaveTextContent('征服 2km');
-    expect(screen.getByTestId('match-mode-note')).toHaveTextContent('Bot');
     const dir = screen.getByTestId('hud-objective-direction');
     expect(dir).toHaveTextContent('目标 A（中立）· 30 m');
     expect(dir).toHaveAttribute('data-angle', '180');

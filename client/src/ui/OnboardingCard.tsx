@@ -40,9 +40,14 @@ export function OnboardingCard({
 }: OnboardingCardProps) {
   const settings: GameSettings = useGameSettings();
   const [step, setStep] = useState<OnboardingStepIndex>(0);
+  const [collapsed, setCollapsed] = useState(false);
   const trackerRef = useRef<TrackerSlot | null>(null);
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
+
+  useEffect(() => {
+    setCollapsed(false);
+  }, [resetKey]);
 
   useEffect(() => {
     if (!visible) {
@@ -82,6 +87,7 @@ export function OnboardingCard({
       className="hud-onboarding"
       data-testid="onboarding-card"
       data-step={step}
+      data-collapsed={collapsed ? 'true' : 'false'}
       data-ui-interactive="true"
       aria-label="新手引导"
       aria-live="polite"
@@ -102,26 +108,38 @@ export function OnboardingCard({
         <button
           type="button"
           className="hud-collapse-btn"
+          data-testid="onboarding-collapse"
+          aria-expanded={!collapsed}
+          aria-controls="hud-onboarding-body"
+          onClick={() => setCollapsed((v) => !v)}
+        >
+          {collapsed ? '展开' : '收起'}
+        </button>
+        <button
+          type="button"
+          className="hud-collapse-btn"
           data-testid="onboarding-skip"
           onClick={onSkip}
         >
           跳过
         </button>
       </div>
-      <div className="hud-onboarding-step" data-testid="onboarding-step-title">
-        {content.title}
-      </div>
-      <p className="hud-onboarding-text" data-testid="onboarding-text">
-        {content.text}
-      </p>
-      {targetHint && (
-        <p className="hud-onboarding-hint" data-testid="onboarding-target">
-          {targetHint}
+      <div id="hud-onboarding-body" className="hud-onboarding-body" hidden={collapsed}>
+        <div className="hud-onboarding-step" data-testid="onboarding-step-title">
+          {content.title}
+        </div>
+        <p className="hud-onboarding-text" data-testid="onboarding-text">
+          {content.text}
         </p>
-      )}
-      <p className="hud-onboarding-hint" data-testid="onboarding-hint">
-        {content.hint}
-      </p>
+        {targetHint && (
+          <p className="hud-onboarding-hint" data-testid="onboarding-target">
+            {targetHint}
+          </p>
+        )}
+        <p className="hud-onboarding-hint" data-testid="onboarding-hint">
+          {content.hint}
+        </p>
+      </div>
     </aside>
   );
 }

@@ -349,7 +349,6 @@ test.describe('Onboarding task card, objective navigation and training range (#1
       .toBe('saltline-2km');
     await waitWorldReady(page, 'saltline-2km');
     await expect(page.getByTestId('match-mode-note')).toContainText('征服 2km');
-    await expect(page.getByTestId('match-mode-note')).toContainText('Bot');
     await expect(page.getByTestId('onboarding-card')).toHaveCount(0);
     await expect(page.getByTestId('hud-objective-direction')).toBeVisible();
     // 正式对局参数保持 30 分钟 / 500 票。
