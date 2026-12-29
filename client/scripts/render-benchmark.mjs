@@ -9,6 +9,7 @@
 import { chromium } from '@playwright/test';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { evaluateRenderBudgetReports } from './render-budget-rules.mjs';
 
 const args = process.argv.slice(2);
 function arg(name, fallback) {
@@ -28,6 +29,9 @@ const durationMs = Number(arg('duration', '2000'));
 const warmupMs = Number(arg('warmup', '400'));
 const viewport = { width: Number(arg('width', '1280')), height: Number(arg('height', '720')) };
 const withDestruction = arg('destruction', '1') !== '0';
+const withParticles = arg('particles', '1') !== '0';
+const assertBudget = arg('assert', '1') !== '0';
+const particleCount = Number(arg('particle-count', '512'));
 
 function destructibleParts(mapId) {
   try {
@@ -99,7 +103,58 @@ try {
             }
           }
         }, { preset, partIds, withDestruction });
+        if (withDestruction) {
+          await page.evaluate(({ partIds }) => {
+            const w = window;
+            const apply = () => {
+              w.__worldDebug.resetDestruction?.();
+              let tick = 1;
+              for (const partId of partIds.slice(0, Math.min(partIds.length, 80))) {
+                w.__worldDebug.applyDestructionEvent({
+                  kind: 9,
+                  tick: tick++,
+                  actorId: 0,
+                  targetId: 0,
+                  text: partId,
+                  param1: 0,
+                  param2: 0,
+                  value: 100,
+                });
+              }
+              for (const inst of ['blue-base-warehouse', 'blue-base-house', 'center-cover-1']) {
+                w.__worldDebug.applyDestructionEvent({
+                  kind: 20,
+                  tick: tick++,
+                  actorId: 0,
+                  targetId: 0,
+                  text: inst,
+                  param1: 2,
+                  param2: 0,
+                  value: 1,
+                });
+              }
+            };
+            apply();
+            w.__bbDestructionStress = setInterval(apply, 1200);
+          }, { partIds });
+        }
+        if (withParticles) {
+          await page.evaluate(({ particleCount }) => {
+            const w = window;
+            const cam = w.__worldDebug.getCamera?.();
+            const origin = cam?.target ?? [0, 2, 0];
+            w.__worldDebug.setParticleStress?.(true, { origin, count: particleCount });
+            // Fill the fixed pool once so the first measured frame already has stress load.
+            w.__worldDebug.spawnParticleBurst?.(particleCount, origin);
+          }, { particleCount });
+        }
         await page.waitForTimeout(300);
+        const heapBefore = await page.evaluate(() => {
+          const memory = performance.memory;
+          return memory
+            ? { usedJSHeapSize: memory.usedJSHeapSize, totalJSHeapSize: memory.totalJSHeapSize }
+            : null;
+        });
         const started = await page.evaluate(({ entities, durationMs, warmupMs }) => {
           const w = window;
           return w.__worldDebug.runBenchmark({ entities, durationMs, warmupMs });
@@ -111,19 +166,37 @@ try {
         }, undefined, { timeout: 120000 });
         const result = await page.evaluate(() => {
           const w = window;
+          const heapAfter = performance.memory
+            ? { usedJSHeapSize: performance.memory.usedJSHeapSize, totalJSHeapSize: performance.memory.totalJSHeapSize }
+            : null;
           return {
             report: w.__renderBenchmark,
             stats: w.__worldDebug.getStats(),
             destruction: w.__worldDebug.getDestruction(),
+            particles: w.__worldDebug.getParticles?.() ?? null,
+            warmup: w.__worldDebug.getWarmupInfo?.() ?? null,
+            qualityNotice: w.__worldDebug.getQualityNotice?.() ?? null,
             models: w.__worldDebug.getModelInfo(),
             quality: w.__worldDebug.getQuality(),
+            heapAfter,
           };
         });
+        result.memory = { before: heapBefore, after: result.heapAfter };
+        delete result.heapAfter;
+        if (withDestruction) {
+          await page.evaluate(() => {
+            if (window.__bbDestructionStress) {
+              clearInterval(window.__bbDestructionStress);
+              window.__bbDestructionStress = null;
+            }
+          });
+        }
         const entry = {
           mapId,
           quality,
           preset,
           destructionStress: withDestruction,
+          particleStress: withParticles,
           errors,
           ...result,
         };
@@ -139,6 +212,9 @@ try {
           withinBudget: entry.report?.withinBudget,
           destructDrawCalls: entry.stats?.destruction?.drawCalls,
           debrisActive: entry.stats?.destruction?.debrisActive,
+          particlesActive: entry.particles?.active,
+          particleAllocs: entry.particles?.runtimeObjectAllocations,
+          warmupMs: entry.warmup?.durationMs,
         }));
         await page.close();
       }
@@ -147,5 +223,25 @@ try {
 } finally {
   await browser.close();
 }
-writeFileSync(out, JSON.stringify({ generatedAt: new Date().toISOString(), base, entities, durationMs, warmupMs, viewport, reports }, null, 2) + '\n');
+const output = {
+  generatedAt: new Date().toISOString(),
+  base,
+  entities,
+  durationMs,
+  warmupMs,
+  viewport,
+  particleStress: withParticles,
+  destructionStress: withDestruction,
+  reports,
+};
+if (assertBudget) {
+  output.assertion = evaluateRenderBudgetReports(output);
+  console.log(
+    `budget assertion: ok=${output.assertion.ok} failures=${output.assertion.failures.length} ` +
+      `environmentSkipped=${output.assertion.summary.environmentSkipped}`,
+  );
+  for (const failure of output.assertion.failures) console.log(`  [FAIL] ${failure}`);
+}
+writeFileSync(out, JSON.stringify(output, null, 2) + '\n');
 console.log(`wrote ${out}`);
+if (assertBudget && !output.assertion.ok) process.exitCode = 1;

@@ -1,6 +1,6 @@
 import { renderHook, act } from '@testing-library/react';
 import type { GameSession, GameSessionDebug } from '../net/game-client';
-import { useThrottledSessionDebug } from './use-throttled-debug';
+import { isDebugSnapshotEqual, useThrottledSessionDebug } from './use-throttled-debug';
 
 function fakeDebug(tick: number): GameSessionDebug {
   return {
@@ -75,6 +75,77 @@ describe('useThrottledSessionDebug', () => {
     // 10Hz sampling over one second; no per-frame/high-frequency subscription.
     expect(session.getDebug).toHaveBeenCalledTimes(11);
     expect(result.current?.serverTick).toBe(11);
+  });
+
+  it('keeps the same state object when debug data is unchanged (no wasted re-render)', () => {
+    const snapshot = fakeDebug(1);
+    const session = {
+      getDebug: vi.fn(() => ({ ...snapshot })),
+    } as unknown as GameSession;
+    const { result } = renderHook(() => useThrottledSessionDebug(session, true));
+    const first = result.current;
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(result.current).toBe(first);
+    expect(snapshot).toBeDefined();
+    expect(isDebugSnapshotEqual(fakeDebug(1), fakeDebug(1))).toBe(true);
+    expect(isDebugSnapshotEqual(fakeDebug(1), fakeDebug(2))).toBe(false);
+  });
+
+  it('pauses sampling while the document is hidden and resumes on visibilitychange', () => {
+    let visibility: DocumentVisibilityState = 'hidden';
+    const original = Object.getOwnPropertyDescriptor(document, 'visibilityState');
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => visibility,
+    });
+    try {
+      let tick = 0;
+      const session = {
+        getDebug: vi.fn(() => fakeDebug(++tick)),
+      } as unknown as GameSession;
+      const { result } = renderHook(() => useThrottledSessionDebug(session, true));
+      expect(session.getDebug).not.toHaveBeenCalled();
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+      expect(session.getDebug).not.toHaveBeenCalled();
+      expect(result.current).toBeNull();
+      visibility = 'visible';
+      act(() => {
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      expect(session.getDebug).toHaveBeenCalledTimes(1);
+      expect(result.current?.serverTick).toBe(1);
+    } finally {
+      if (original) Object.defineProperty(document, 'visibilityState', original);
+      else delete (document as unknown as { visibilityState?: unknown }).visibilityState;
+    }
+  });
+
+  it('holds short damage flash for HUD sampling across polls without altering raw session debug', () => {
+    let tick = 0;
+    const session = {
+      getDebug: vi.fn(() => {
+        tick += 1;
+        const snapshot = fakeDebug(tick);
+        snapshot.combat.damageFlash = tick === 1 ? 0.25 : 0;
+        return snapshot;
+      }),
+    } as unknown as GameSession;
+    const { result } = renderHook(() => useThrottledSessionDebug(session, true));
+    expect(result.current?.combat.damageFlash).toBe(0.25);
+    act(() => {
+      vi.advanceTimersByTime(100);
+    });
+    // 原始会话已衰减为 0，但 HUD 在保持窗口内仍能看到受击闪屏。
+    expect(session.getDebug).toHaveBeenCalledTimes(2);
+    expect(result.current?.combat.damageFlash).toBe(0.25);
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(result.current?.combat.damageFlash).toBe(0);
   });
 
   it('does not poll when inactive or without session', () => {

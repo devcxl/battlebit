@@ -84,6 +84,15 @@ export function detectQualityTier(info: QualityDetectionInfo): QualityTier {
     return 'low';
   }
   if (
+    renderer.includes('uhd graphics') ||
+    renderer.includes('hd graphics') ||
+    renderer.includes('gma ') ||
+    renderer.includes('intel(r) hd') ||
+    renderer.includes('intel(r) uhd')
+  ) {
+    return 'low';
+  }
+  if (
     renderer.includes('rtx') ||
     renderer.includes('radeon rx') ||
     renderer.includes('rx 5') ||
@@ -365,6 +374,8 @@ export interface EffectiveRenderSettings {
   particleDensity: number;
   resolutionScaleCap: number;
   postProcess: boolean;
+  /** 轻量 FXAA（medium/high 默认开启；自动降档首步关闭以降低后处理采样）。 */
+  fxaa: boolean;
 }
 
 /** 将降档等级（0–5）映射为生效设置。 */
@@ -386,8 +397,13 @@ export function effectiveRenderSettings(
     particleDensity: cfg.particleDensity,
     resolutionScaleCap: DYNAMIC_RESOLUTION_MAX,
     postProcess: cfg.postProcess,
+    fxaa: cfg.postProcess,
   };
-  if (level >= 1) settings.bloom = false;
+  if (level >= 1) {
+    settings.bloom = false;
+    // 后处理按档降级：首步关闭 FXAA 邻域采样（high 同时关闭 Bloom），降低全屏采样开销。
+    settings.fxaa = false;
+  }
   if (level >= 2) {
     settings.shadowReduced = true;
     settings.shadowMapSize = Math.max(512, Math.floor(cfg.shadowMapSize / 2));
@@ -464,4 +480,39 @@ export class AutoQualityController {
 /** 设置当前档位并写入覆盖（UI/调试共用）。 */
 export function preferenceForTier(tier: QualityTier): QualityPreference {
   return tier;
+}
+
+
+/** 自动降档步骤的中文提示（不打断操作，仅解释当前自动降级）。 */
+export function describeDegradationStep(step: DegradationStep): string {
+  switch (step) {
+    case 'bloom':
+      return '关闭泛光/后处理抗锯齿';
+    case 'shadowQuality':
+      return '降低阴影分辨率与更新频率';
+    case 'particles':
+      return '降低粒子/特效密度';
+    case 'resolution':
+      return '降低动态分辨率';
+    case 'shadowsOff':
+      return '关闭实时阴影';
+    default:
+      return '降低渲染细节';
+  }
+}
+
+/** 动态分辨率/自动降档提示文案（复用 HUD 安全区展示，不覆盖用户画质选择）。 */
+export function describeQualityNotice(input: {
+  kind: 'degrade' | 'resolution';
+  step?: DegradationStep;
+  level?: number;
+  resolutionScale?: number;
+}): string {
+  if (input.kind === 'degrade') {
+    const detail = input.step ? describeDegradationStep(input.step) : '降低渲染细节';
+    const suffix = input.level ? `（第 ${input.level} 级）` : '';
+    return `帧率偏低，已自动降档${suffix}：${detail}。可在设置/调试面板手动选择画质。`;
+  }
+  const percent = Math.round((input.resolutionScale ?? 1) * 100);
+  return `帧率偏低，已自动调整渲染分辨率至 ${percent}%。`;
 }

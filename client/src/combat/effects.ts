@@ -82,6 +82,11 @@ export class DecalPool {
     return this.slots.map((s) => ({ ...s }));
   }
 
+  /** 只读内部槽位数组（渲染层每帧同步用，避免克隆分配）。 */
+  getRawSlots(): readonly DecalSlot[] {
+    return this.slots;
+  }
+
   clear(): void {
     for (const s of this.slots) {
       s.active = false;
@@ -739,8 +744,16 @@ export class CombatEffects {
     this.repairFlash = Math.max(0, this.repairFlash - dt);
     if (this.hitMarker === 0) this.hitKilled = false;
     if (this.explosions.length > 0) {
-      for (const e of this.explosions) e.ttl -= dt;
-      this.explosions = this.explosions.filter((e) => e.ttl > 0);
+      let write = 0;
+      for (let i = 0; i < this.explosions.length; i += 1) {
+        const e = this.explosions[i];
+        e.ttl -= dt;
+        if (e.ttl > 0) {
+          if (write !== i) this.explosions[write] = e;
+          write += 1;
+        }
+      }
+      this.explosions.length = write;
     }
     const decay = Math.exp(-this.recoilRecovery * dt);
     this.recoilPitch *= decay;
@@ -748,9 +761,26 @@ export class CombatEffects {
     if (Math.abs(this.recoilPitch) < 1e-5) this.recoilPitch = 0;
     if (Math.abs(this.recoilYaw) < 1e-5) this.recoilYaw = 0;
     if (this.tracers.length > 0) {
-      for (const t of this.tracers) t.ttl -= dt;
-      this.tracers = this.tracers.filter((t) => t.ttl > 0);
+      let write = 0;
+      for (let i = 0; i < this.tracers.length; i += 1) {
+        const t = this.tracers[i];
+        t.ttl -= dt;
+        if (t.ttl > 0) {
+          if (write !== i) this.tracers[write] = t;
+          write += 1;
+        }
+      }
+      this.tracers.length = write;
     }
+  }
+
+  /** 只读活跃曳光数组（渲染层每帧同步用，避免 map/clone 分配）。 */
+  getRawTracers(): readonly TracerState[] {
+    return this.tracers;
+  }
+
+  getMuzzleFlash(): number {
+    return this.muzzleFlash;
   }
 
   getState(): CombatEffectsState {

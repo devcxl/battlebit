@@ -177,6 +177,22 @@ describe('GameSession event-driven input integration', () => {
     expect(after[after.length - 1].buttons & Button.Reload).toBe(0);
   });
 
+  it('reports fixed-step scheduler stats and catches up logic after simulated stall ticks', async () => {
+    const { session, ws, restore } = await connectWithInput();
+    cleanup = restore;
+    dispatchKey('keydown', 'KeyR');
+    dispatchKey('keyup', 'KeyR');
+    vi.advanceTimersByTime(100);
+    const inputs = ws.inputs();
+    expect(inputs.length).toBeGreaterThanOrEqual(5);
+    const scheduler = session.getDebug().scheduler;
+    expect(scheduler).toBeDefined();
+    expect(scheduler!.totalSteps).toBeGreaterThanOrEqual(5);
+    expect(scheduler!.pendingMs).toBeGreaterThanOrEqual(0);
+    expect(scheduler!.pendingMs).toBeLessThan(1000 / 60);
+    expect(inputs[0].buttons & Button.Reload).toBe(Button.Reload);
+  });
+
   it('ignores event.repeat and editable input targets', async () => {
     const { ws, restore } = await connectWithInput();
     cleanup = restore;

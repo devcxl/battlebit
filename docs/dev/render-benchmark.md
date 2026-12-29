@@ -173,3 +173,9 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node client/scripts/render-benc
 - **帧率目标（未验证）**：本机无独立 GPU/核显直通，SwiftShader 帧率（2km high center 6.8fps、overview 4.6fps）不能代表 RTX 3060 high ≥60 / GTX 1050 medium ≥60 / 核显 low ≥30 的硬件目标；需在对应真机用同一 `render-benchmark.mjs` 命令复测并归档。
 - **粒子压力**：基准复用破坏碎块池（峰值 256 active、无运行时对象分配），未包含持续粒子发射器（火焰/烟雾等独立系统尚未作为常驻场景负载）；破坏动画 1.4s 生命周期内峰值覆盖，4s 统计末尾已回收为 0。
 - 同一 2km overview 场景下 256 实体 + 世界 draw calls 达到 399/400、三角形 575,956/600k，已接近预算上限；后续新增模型批次/特效需优先合并或分层剔除。
+
+## 9. #165 运行时/对象池/画质降级与压力基准预算断言
+
+- 新增运行时策略、画质降级提示、粒子压力池与基准预算断言见 `docs/dev/runtime-performance.md`。
+- 复现/断言：`client/scripts/render-benchmark.mjs`（默认 `--assert 1`，256 实体 + 破坏 + 512 粒子压力）、`client/scripts/render-budget-check.mjs`、`docs/dev/runtime-performance/render-benchmark.json`、`render-budget-assertion.json`、`soak.json`。
+- SwiftShader 下计数/稳定性/对象池断言必须通过；真机 GPU 帧率与后处理 ≤2ms 在报告中标注 `environment-skipped`（阈值未放宽，真机复测待 #166）。

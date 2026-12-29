@@ -18,12 +18,13 @@ import { parseDebugQuery } from '../render/debug-overlay';
 import { DebugOverlayControls } from './DebugOverlayControls';
 import { CommandBus } from '../state/command-bus';
 import { WorldStore } from '../state/world-store';
-import { useWorldStore } from '../state/use-world-store';
+import { useWorldStoreSelector } from '../state/use-world-store';
 import { NetPanel } from './NetPanel';
 import { ServersPanel } from './ServersPanel';
 import { LoadoutPanel } from './LoadoutPanel';
 import { RoomView } from './RoomView';
 import { SettingsModal, type SettingsTab } from './SettingsModal';
+import { QualityNotice } from './QualityNotice';
 import { useThrottledSessionDebug } from './use-throttled-debug';
 import { GatewayVoiceTransport } from '../voice/transport';
 import { setGatewayVoiceTransport, setLocalVoicePlayerId } from '../voice/gateway-bridge';
@@ -131,7 +132,7 @@ export function App() {
   }
   const store = storeRef.current;
   const bus = busRef.current;
-  const world = useWorldStore(store);
+
   const [health, setHealth] = useState<HealthState>('checking');
   const [auth, setAuth] = useState<AuthState>({ status: 'checking' });
   const [mode, setMode] = useState<AuthMode>('login');
@@ -173,6 +174,20 @@ export function App() {
   const [resetNewPassword, setResetNewPassword] = useState('');
 
   const [debugVisible, setDebugVisible] = useState(Boolean(initialDebugRef.current));
+  // 细粒度订阅：调试面板关闭时大厅只订阅渲染状态/错误字符串，避免 10Hz stats 整树重渲染。
+  const world = useWorldStoreSelector(store, (snapshot) => (debugVisible ? snapshot : null));
+  const worldSummaryKey = useWorldStoreSelector(store, (snapshot) =>
+    snapshot.status === 'error' ? `error:${snapshot.error ?? ''}` : snapshot.status,
+  );
+  const worldStatus: 'loading' | 'ready' | 'error' =
+    world?.status ??
+    (worldSummaryKey.startsWith('error:')
+      ? 'error'
+      : (worldSummaryKey as 'loading' | 'ready'));
+  const worldError =
+    world?.error ??
+    (worldSummaryKey.startsWith('error:') ? worldSummaryKey.slice('error:'.length) : null);
+  const qualityNotice = useWorldStoreSelector(store, (snapshot) => snapshot.qualityNotice);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('account');
 
@@ -411,6 +426,7 @@ export function App() {
           benchmark: null,
           firstPerson: false,
           destruction: null,
+          qualityNotice: null,
         });
         store.flushNow();
       }
@@ -812,15 +828,15 @@ export function App() {
             </dd>
             <dt>世界渲染</dt>
             <dd data-testid="scene-state">
-              {world.status === 'ready'
+              {worldStatus === 'ready'
                 ? '已加载'
-                : world.status === 'error'
+                : worldStatus === 'error'
                   ? '降级（无 WebGL）'
                   : '加载中…'}
             </dd>
-            {world.status === 'error' && world.error && (
+            {worldStatus === 'error' && worldError && (
               <dd className="error" data-testid="world-error">
-                {world.error}
+                {worldError}
               </dd>
             )}
           </dl>
@@ -1032,7 +1048,7 @@ export function App() {
 
       <NetPanel debug={debug} visible={debugVisible} />
 
-      {debugVisible && world.status === 'ready' && (
+      {debugVisible && world && world.status === 'ready' && (
         <aside className="debug-overlay" data-testid="world-debug">
           <h2>世界渲染统计</h2>
           <p className="debug-note">调试模式：UI 订阅节流 10Hz</p>
@@ -1188,6 +1204,8 @@ export function App() {
           </div>
         </aside>
       )}
+
+      <QualityNotice notice={qualityNotice} />
 
       <SettingsModal
           open={settingsOpen}
