@@ -99,7 +99,7 @@ export function clearMapPackageCacheForTests(): void {
 }
 
 function parseSourceOrder(raw: unknown): MapSourceOrder {
-  const obj = raw as { id?: unknown; instances?: Array<{ id?: unknown; prefab?: unknown }> };
+  const obj = raw as { id?: unknown; mapId?: unknown; instances?: Array<{ id?: unknown; prefab?: unknown }> };
   const instances: SourceInstanceOrder[] = [];
   if (Array.isArray(obj.instances)) {
     for (const inst of obj.instances) {
@@ -108,7 +108,15 @@ function parseSourceOrder(raw: unknown): MapSourceOrder {
       }
     }
   }
-  return { mapId: typeof obj.id === 'string' ? obj.id : '', instances };
+  return {
+    mapId:
+      typeof obj.mapId === 'string'
+        ? obj.mapId
+        : typeof obj.id === 'string'
+          ? obj.id
+          : '',
+    instances,
+  };
 }
 
 export function getMapDefinition(mapId: string): MapDefinition | undefined {

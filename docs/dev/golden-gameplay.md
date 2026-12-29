@@ -1,7 +1,8 @@
 # 2 分钟金路径：紧凑战场 / 快速模式 / 出生即战斗（#198）
 
-关联：wayfinder 地图 #195、任务 #198、上一轮否决验收 #139/#172、并行票 #196（Golden UI）/#197（R1 资产调研）。
+关联：wayfinder 地图 #195、任务 #198、上一轮否决验收 #139/#172、Golden UI #197（PR #202）、Golden FP/Audio #199（PR #201）。
 本票只改服务端预设/规则/Bot、地图数据与客户端地图注册/碰撞加载；**未改 `client/src/ui/**` 组件或 CSS、未改音频资产、未改协议字段/golden、未改持久化 key**。
+本分支已 rebase 到包含 #197（Golden UI）与 #199（第一人称 GLB/音频）的最新 `main`，保留双方改动；`docs/dev/golden-gameplay/` 的截图与浏览器证据是在 rebase 前基线 `0ca95f3` 采集，画面为**旧 UI / 旧枪模**，未在本分支重拍（最终整合会按新 UI/枪模/音频重跑 E2E 与截图）。
 
 ## 1. 结论
 
@@ -78,8 +79,8 @@ Bot 仍走既有权威输入/武器/医疗/占点/票数/重生路径；新增 `
   - `collision.contentHash`: `2309bbfffb6f0a992b6bd2c2b62ca9ada955ce2d8b624370e85fc819c12cc985`
   - `render.contentHash`: `da3c5f55a6628af1d2f41fa84ffae927d35437c8a2e82dfea79a25c9dfabd66d`
 - 旧地图 `training-400m`/`saltline-2km` 的 source/prefab 库/烘焙包/hash 全部未改；CI 新增 `map-tool verify --source ../shared/maps/golden-frontline/source.json`。
-- 客户端接线（非 UI）：`client/src/render/map-registry.ts` 注册 `golden-frontline`（recommendedPlayers 16 / defaultMode golden / official）、`client/src/net/default-world.ts` 增加 `COLLISION_MAP_IDS` 与按需紧凑碰撞加载、`client/scripts/build-client-data.mjs` 生成 `public/maps/golden-frontline/*`；`camera-presets.ts` 通用机位逻辑可直接用于 overview/center/spawn/cp-b/cp-c。
-- 未做：载具刷点（`vehicleSpawns: []`）、未改协议/快照、未引入新美术/音效/贴图（后续 R1/Golden UI 票替换模型与材质）；中心 `modeNote` 走 BattleHud 既有通用文案，未改 UI 组件。
+- 客户端接线（非 UI）：`client/src/render/map-registry.ts` 注册 `golden-frontline`（recommendedPlayers 16 / defaultMode golden / official）、`client/src/net/default-world.ts` 增加 `COLLISION_MAP_IDS` 与按需紧凑碰撞加载、`client/scripts/build-client-data.mjs` 生成 `public/maps/golden-frontline/{render.meta.json,collision.meta.json,terrain.bin.gz,source.order.json}`（沿用 #164 紧凑懒加载管线）；`camera-presets.ts` 通用机位逻辑可直接用于 overview/center/spawn/cp-b/cp-c。
+- 未做：载具刷点（`vehicleSpawns: []`）、未改协议/快照；本票不新增 UI 或美术/音效资产，rebase 后继承 `main` 已合并的 Golden UI（#197）与 CC0 第一人称枪/手 GLB + 音频（#199）。
 
 ## 4. 测试与验证
 
@@ -91,17 +92,19 @@ Bot 仍走既有权威输入/武器/医疗/占点/票数/重生路径；新增 `
   - `TestGoldenPresetBotsEngageImmediatelyAndMatchSettles`：按 golden 模板确定性推进：首次开火 3.8s、首次伤害 4.2s、首次死亡 11.7s、首次占点 50.5s（A）、210.5s 票尽结算（红胜），全过程 1 真人 + 15 Bot 实体留存。
   - `TestGoldenHumanCapturesCentralPointAndTicketsBleed`：单人站 A 8s 左右占点（≤10s）、蓝方占优后红票流失、占点记分、时长 300s。
 - Go `server/internal/mapbake/bake_test.go`：`golden-frontline` 确定性烘焙/固定哈希/提交产物一致；布局不变量（1024/400 尺寸、resolution 2/render 4、3 据点归属、318 盒/≥200、出生点无碰撞且距 A 36–60m、据点中心无碰撞）。
-- Client：`client/src/render/map-registry.test.ts`（3 地图列表 + golden 注册）、`client/src/net/default-world.test.ts`（golden 碰撞包 1024/400/3 据点加载）、`client/e2e/golden-gameplay.spec.ts`（真实浏览器全路径，见 §5）。
-- 已执行命令（本机，最终提交前复跑）：
+- Client：`client/src/render/map-registry.test.ts`（3 地图列表 + golden 注册）、`client/src/net/default-world.test.ts`（golden 碰撞包 1024/400/3 据点加载）、`client/src/render/compact-data.test.ts`（golden 紧凑 render/terrain/source.order 懒加载与哈希保留；`loadMapSourceOrderById` 兼容 `source.order.json` 的 `mapId` 字段）、`client/e2e/golden-gameplay.spec.ts`（真实浏览器全路径，见 §5）。
+- 已执行命令（rebase 到最新 `main` 后本机复跑）：
   - `cd server && go test ./...` 全部包 ok；`go build ./...` 通过；
   - `go run ./cmd/map-tool verify --source ../shared/maps/golden-frontline/source.json`（+ 旧两张图 verify 通过）；
-  - `npm run typecheck` 通过；`npm test -- run` 通过；`npm run build` 通过；
-  - `npm run perf:budget` 5/5 PASS（dist 约 11.9MiB ≤15，entry 404.9KiB gzip）；
-  - `npm run perf:render:check` ok=true（既有 12 reports，draw max 81/<400、tris max 252,786/<600,000，硬件项 environment-skipped）；
-  - 新图 256 实体 + 破坏/粒子基准（`render-benchmark.mjs`，独立栈）：6 组 reports 全部 `ok=true`，draw max **187/<400**、tris max **290,250/<600,000**，low 档 `withinBudget=true`，high/medium 后处理 p95 为 SwiftShader 软件值（硬件事项跳过）；摘要 `docs/dev/golden-gameplay/render-budget-summary.json`。实机对局视角统计约 68–73 draw / 60k tris（1280×720 SwiftShader 自动 low 档）。
-  - E2E：`E2E_BASE_URL=https://localhost:18487 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e --workspace client -- e2e/golden-gameplay.spec.ts --workers=1` → **1 passed (3.3m)**。
+  - `npm run typecheck` 通过；`npm test -- run` 通过（121 files / 678 tests）；`npm run build` 通过；
+  - `npm run perf:budget` 5/5 PASS（dist 约 12.46MiB ≤15，entry 436.0KiB gzip，entry+map/model 864.2KiB gzip）；
+  - `npm run perf:render:check` 通过（exit 0，硬件项 environment-skipped）；
+  - 新图 256 实体 + 破坏/粒子基准（`render-benchmark.mjs`，rebase 前独立栈）：6 组 reports 全部 `ok=true`，draw max **187/<400**、tris max **290,250/<600,000**，low 档 `withinBudget=true`，high/medium 后处理 p95 为 SwiftShader 软件值（硬件事项跳过）；摘要 `docs/dev/golden-gameplay/render-budget-summary.json`。实机对局视角统计约 68–73 draw / 60k tris（1280×720 SwiftShader 自动 low 档）。
+  - E2E（rebase 前基线 `0ca95f3`）：`E2E_BASE_URL=https://localhost:18487 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npm run test:e2e --workspace client -- e2e/golden-gameplay.spec.ts --workers=1` → **1 passed (3.3m)**；最新 main 的 Golden UI/GLB/音频整合后需重跑。
 
-## 5. 真实浏览器 2 分钟金路径验收（独立栈）
+## 5. 真实浏览器 2 分钟金路径验收（独立栈，rebase 前基线）
+
+> 基线说明：本节证据采集于 `0ca95f3`（合并 Golden UI #197 / Golden FP+Audio #199 之前），截图里是旧 UI 与旧枪模；rebase 后代码已保留 `main` 的新 UI/GLB/音频并完成构建/单测验证，但不在本分支重拍截图与 E2E，最终整合时重跑并替换本目录证据。
 
 - 栈：Compose project `bb-g198`，端口 HTTP/HTTPS/WT = 18097/18487/14497，env 文件 `/tmp/opencode/bb-g198.conf`（由 `/tmp/opencode/bbplay.conf` 复制，仅改端口/preset/CORS，权限 600，未提交/未输出密钥）；`GAME_ROOM_PRESET=golden`、`GAME_TRAINING_ROOM=1`、`GAME_MAX_SESSIONS_PER_ACCOUNT=64`。未触碰共享 `battlebit` 栈或其他并行栈；测试后 `down -v` 清理。
 - 浏览器：`/usr/bin/chromium` headless + ANGLE SwiftShader，1280×720，`https://localhost:18487/`；脚本用真实 UI 登录、点击「快速加入」，真实 `KeyW`/鼠标左键验证，之后用项目既有测试钩子 `__netDebug.setVirtualInput` 让脚本玩家自行跑向 A/瞄准开火（不改服务端状态）。
@@ -125,7 +128,7 @@ Bot 仍走既有权威输入/武器/医疗/占点/票数/重生路径；新增 `
 ## 6. 未验证项与已知限制
 
 1. **真机 GPU 帧率/后处理 ≤2ms/主观观感与手感/听感**：本机无独立 GPU，验收为 headless Chromium + SwiftShader（自动 low 档，帧率低、脚本玩家移动约 1.5–2m/s；不代表 RTX 3060 真机手感）。真实桌面 Pointer Lock 高刷、HUD/模型/材质/音效主观质量仍待用户本机试玩签收。
-2. **场景资产仍是程序化/低模 prefab 方盒**：本票把布局密度、高差、道路、天际线/远景/光照/掩体层次做到位；CC0 模型/贴图/动画/音效替换由 R1（#197）后续接入，UI 视觉由 Golden UI（#196）并行处理；两者替换后需重新跑本 E2E 与基准。
+2. **场景与证据基线**：地图 prefab 仍是程序化/低模方盒；Golden UI（#197）与 CC0 第一人称枪/手 GLB + 音频（#199）已随最新 `main` 合入本分支，但 `docs/dev/golden-gameplay/` 截图/证据仍是 rebase 前的旧 UI/旧枪模基线，需在最终整合时重拍并复跑 E2E/基准。
 3. **Bot 无导航网格/载具/技能**：仍为直线+卡死侧移/跳跃，复杂掩体可能绕行慢；不驾驶载具、不用工事/技能。紧凑图下已验证能进点/交火/占点/重生/结算。
 4. **仅单人+Bot 验证**：多真人同房让位/排队/满员切换由既有 Go 测试覆盖，但未做多浏览器真人配合/对抗试玩；256 人满员 30 分钟局与 4C8G 长稳未重跑（沿用既有资料与范围外说明）。
 5. **金路径为紧凑样板图**：未重排 2km `saltline-2km` 全图；`conquest-256` 保留 30 分钟/500 票/256 人/6 Bot 作为正式配置与回归对象。`golden-frontline` 无载具点、无 `training` 入口混用；中心 HUD 模式说明沿用通用文案（未改 UI）。
