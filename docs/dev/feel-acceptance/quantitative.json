@@ -1,0 +1,592 @@
+{
+  "generatedAt": "2026-12-29T04:02:15.663Z",
+  "source": "client/scripts/feel-acceptance-metrics.mjs",
+  "fireCadence": {
+    "weaponCount": 47,
+    "fps": [
+      30,
+      60,
+      144
+    ],
+    "seconds": 10,
+    "maxAbsDelta": 1,
+    "failures": [],
+    "samples": [
+      {
+        "weapon": "ak15",
+        "fireRate": 10.8333,
+        "fps": 30,
+        "shots": 109,
+        "expected": 108.33,
+        "delta": 0.667
+      },
+      {
+        "weapon": "ak15",
+        "fireRate": 10.8333,
+        "fps": 60,
+        "shots": 109,
+        "expected": 108.33,
+        "delta": 0.667
+      },
+      {
+        "weapon": "ak15",
+        "fireRate": 10.8333,
+        "fps": 144,
+        "shots": 109,
+        "expected": 108.33,
+        "delta": 0.667
+      },
+      {
+        "weapon": "famas",
+        "fireRate": 15,
+        "fps": 30,
+        "shots": 151,
+        "expected": 150,
+        "delta": 1
+      },
+      {
+        "weapon": "famas",
+        "fireRate": 15,
+        "fps": 60,
+        "shots": 150,
+        "expected": 150,
+        "delta": 0
+      },
+      {
+        "weapon": "famas",
+        "fireRate": 15,
+        "fps": 144,
+        "shots": 151,
+        "expected": 150,
+        "delta": 1
+      },
+      {
+        "weapon": "m4a1",
+        "fireRate": 11.6667,
+        "fps": 30,
+        "shots": 117,
+        "expected": 116.67,
+        "delta": 0.333
+      },
+      {
+        "weapon": "m4a1",
+        "fireRate": 11.6667,
+        "fps": 60,
+        "shots": 117,
+        "expected": 116.67,
+        "delta": 0.333
+      },
+      {
+        "weapon": "m4a1",
+        "fireRate": 11.6667,
+        "fps": 144,
+        "shots": 117,
+        "expected": 116.67,
+        "delta": 0.333
+      },
+      {
+        "weapon": "kriss_vector",
+        "fireRate": 18.3333,
+        "fps": 30,
+        "shots": 184,
+        "expected": 183.33,
+        "delta": 0.667
+      },
+      {
+        "weapon": "kriss_vector",
+        "fireRate": 18.3333,
+        "fps": 60,
+        "shots": 184,
+        "expected": 183.33,
+        "delta": 0.667
+      },
+      {
+        "weapon": "kriss_vector",
+        "fireRate": 18.3333,
+        "fps": 144,
+        "shots": 184,
+        "expected": 183.33,
+        "delta": 0.667
+      },
+      {
+        "weapon": "mp5",
+        "fireRate": 13.3333,
+        "fps": 30,
+        "shots": 134,
+        "expected": 133.33,
+        "delta": 0.667
+      },
+      {
+        "weapon": "mp5",
+        "fireRate": 13.3333,
+        "fps": 60,
+        "shots": 134,
+        "expected": 133.33,
+        "delta": 0.667
+      },
+      {
+        "weapon": "mp5",
+        "fireRate": 13.3333,
+        "fps": 144,
+        "shots": 134,
+        "expected": 133.33,
+        "delta": 0.667
+      },
+      {
+        "weapon": "m200",
+        "fireRate": 0.75,
+        "fps": 30,
+        "shots": 8,
+        "expected": 7.5,
+        "delta": 0.5
+      },
+      {
+        "weapon": "m200",
+        "fireRate": 0.75,
+        "fps": 60,
+        "shots": 8,
+        "expected": 7.5,
+        "delta": 0.5
+      },
+      {
+        "weapon": "m200",
+        "fireRate": 0.75,
+        "fps": 144,
+        "shots": 8,
+        "expected": 7.5,
+        "delta": 0.5
+      }
+    ],
+    "ok": true
+  },
+  "ttk": {
+    "weaponCount": 47,
+    "distanceBands": [
+      0,
+      20,
+      50,
+      100,
+      150,
+      300
+    ],
+    "rows": 282,
+    "targetHp": 100,
+    "armor": 0,
+    "designReference": "BattleBit fast tactical band (design parameter, not original values)",
+    "cqbBands50m": {
+      "ar": [
+        0.15,
+        0.65
+      ],
+      "carbine": [
+        0.15,
+        0.65
+      ],
+      "pdw": [
+        0.15,
+        0.65
+      ],
+      "smg": [
+        0.15,
+        0.65
+      ],
+      "lsg": [
+        0.15,
+        0.65
+      ],
+      "lmg": [
+        0.15,
+        0.65
+      ],
+      "dmr": [
+        0.2,
+        1.5
+      ],
+      "sniper": [
+        0.3,
+        1.5
+      ],
+      "pistol": [
+        0.15,
+        0.75
+      ]
+    },
+    "category50m": {
+      "ar": {
+        "min": 0.2,
+        "max": 0.277,
+        "count": 13
+      },
+      "carbine": {
+        "min": 0.225,
+        "max": 0.282,
+        "count": 2
+      },
+      "pdw": {
+        "min": 0.3,
+        "max": 0.343,
+        "count": 3
+      },
+      "smg": {
+        "min": 0.273,
+        "max": 0.429,
+        "count": 6
+      },
+      "lsg": {
+        "min": 0.257,
+        "max": 0.277,
+        "count": 2
+      },
+      "lmg": {
+        "min": 0.225,
+        "max": 0.257,
+        "count": 2
+      },
+      "dmr": {
+        "min": 0.214,
+        "max": 0.4,
+        "count": 5
+      },
+      "sniper": {
+        "min": 1.111,
+        "max": 1.333,
+        "count": 7
+      },
+      "pistol": {
+        "min": 0.286,
+        "max": 0.75,
+        "count": 7
+      }
+    },
+    "outOfBand": [],
+    "samples": [
+      {
+        "weapon": "m4a1",
+        "category": "ar",
+        "fireRate": 11.6667,
+        "damage": 30,
+        "bands": {
+          "0m": {
+            "damage": 30,
+            "shots": 4,
+            "seconds": 0.257
+          },
+          "20m": {
+            "damage": 30,
+            "shots": 4,
+            "seconds": 0.257
+          },
+          "50m": {
+            "damage": 30,
+            "shots": 4,
+            "seconds": 0.257
+          },
+          "100m": {
+            "damage": 26,
+            "shots": 4,
+            "seconds": 0.257
+          },
+          "150m": {
+            "damage": 21,
+            "shots": 5,
+            "seconds": 0.343
+          },
+          "300m": {
+            "damage": 15,
+            "shots": 7,
+            "seconds": 0.514
+          }
+        }
+      },
+      {
+        "weapon": "ak15",
+        "category": "ar",
+        "fireRate": 10.8333,
+        "damage": 33,
+        "bands": {
+          "0m": {
+            "damage": 33,
+            "shots": 4,
+            "seconds": 0.277
+          },
+          "20m": {
+            "damage": 33,
+            "shots": 4,
+            "seconds": 0.277
+          },
+          "50m": {
+            "damage": 33,
+            "shots": 4,
+            "seconds": 0.277
+          },
+          "100m": {
+            "damage": 28,
+            "shots": 4,
+            "seconds": 0.277
+          },
+          "150m": {
+            "damage": 23,
+            "shots": 5,
+            "seconds": 0.369
+          },
+          "300m": {
+            "damage": 17,
+            "shots": 6,
+            "seconds": 0.462
+          }
+        }
+      },
+      {
+        "weapon": "mp5",
+        "category": "smg",
+        "fireRate": 13.3333,
+        "damage": 25,
+        "bands": {
+          "0m": {
+            "damage": 25,
+            "shots": 4,
+            "seconds": 0.225
+          },
+          "20m": {
+            "damage": 25,
+            "shots": 4,
+            "seconds": 0.225
+          },
+          "50m": {
+            "damage": 18,
+            "shots": 6,
+            "seconds": 0.375
+          },
+          "100m": {
+            "damage": 12,
+            "shots": 9,
+            "seconds": 0.6
+          },
+          "150m": {
+            "damage": 11,
+            "shots": 10,
+            "seconds": 0.675
+          },
+          "300m": {
+            "damage": 11,
+            "shots": 10,
+            "seconds": 0.675
+          }
+        }
+      },
+      {
+        "weapon": "m110",
+        "category": "dmr",
+        "fireRate": 4.6667,
+        "damage": 50,
+        "bands": {
+          "0m": {
+            "damage": 50,
+            "shots": 2,
+            "seconds": 0.214
+          },
+          "20m": {
+            "damage": 50,
+            "shots": 2,
+            "seconds": 0.214
+          },
+          "50m": {
+            "damage": 50,
+            "shots": 2,
+            "seconds": 0.214
+          },
+          "100m": {
+            "damage": 50,
+            "shots": 2,
+            "seconds": 0.214
+          },
+          "150m": {
+            "damage": 50,
+            "shots": 2,
+            "seconds": 0.214
+          },
+          "300m": {
+            "damage": 49,
+            "shots": 3,
+            "seconds": 0.429
+          }
+        }
+      },
+      {
+        "weapon": "l96",
+        "category": "sniper",
+        "fireRate": 0.8,
+        "damage": 70,
+        "bands": {
+          "0m": {
+            "damage": 70,
+            "shots": 2,
+            "seconds": 1.25
+          },
+          "20m": {
+            "damage": 70,
+            "shots": 2,
+            "seconds": 1.25
+          },
+          "50m": {
+            "damage": 70,
+            "shots": 2,
+            "seconds": 1.25
+          },
+          "100m": {
+            "damage": 70,
+            "shots": 2,
+            "seconds": 1.25
+          },
+          "150m": {
+            "damage": 70,
+            "shots": 2,
+            "seconds": 1.25
+          },
+          "300m": {
+            "damage": 70,
+            "shots": 2,
+            "seconds": 1.25
+          }
+        }
+      },
+      {
+        "weapon": "desert_eagle",
+        "category": "pistol",
+        "fireRate": 3.5,
+        "damage": 72,
+        "bands": {
+          "0m": {
+            "damage": 72,
+            "shots": 2,
+            "seconds": 0.286
+          },
+          "20m": {
+            "damage": 72,
+            "shots": 2,
+            "seconds": 0.286
+          },
+          "50m": {
+            "damage": 53,
+            "shots": 2,
+            "seconds": 0.286
+          },
+          "100m": {
+            "damage": 38,
+            "shots": 3,
+            "seconds": 0.571
+          },
+          "150m": {
+            "damage": 29,
+            "shots": 4,
+            "seconds": 0.857
+          },
+          "300m": {
+            "damage": 29,
+            "shots": 4,
+            "seconds": 0.857
+          }
+        }
+      }
+    ],
+    "ok": true
+  },
+  "recoil": {
+    "weapon": "m4a1",
+    "burstShots": 6,
+    "firstShotAimOffsetPitch": 0.011899999999999999,
+    "firstShotAimOffsetYaw": 0,
+    "expectedFirstPitch": 0.011899999999999999,
+    "afterBurst": {
+      "shotIndex": 6,
+      "aimOffsetPitch": 0.0861,
+      "aimOffsetYaw": 0.0042,
+      "spreadRad": 0.031200000000000002,
+      "bloomRad": 0.019200000000000002
+    },
+    "afterRecovery": {
+      "shotIndex": 0,
+      "aimOffsetPitch": 0,
+      "aimOffsetYaw": 0,
+      "spreadRad": 0.012,
+      "bloomRad": 0
+    },
+    "nextBurstFirst": {
+      "shots": 1,
+      "aimOffsetPitch": 0.011899999999999999,
+      "aimOffsetYaw": 0
+    },
+    "ok": true
+  },
+  "ads": {
+    "aspect": "16:9",
+    "fovScale": 0.7,
+    "hip90": {
+      "adsFov": 67.36436130018812,
+      "ratio": 0.6664678543128248,
+      "expectedTan": 0.6664678543128248
+    },
+    "hip105": {
+      "adsFov": 80.26418286464505,
+      "ratio": 0.646884205239824
+    },
+    "settings105": {
+      "sensitivity": 1.5,
+      "adsSensitivity": 0.8,
+      "hipRadPerPx": 0.0033,
+      "adsRadPerPx": 0.0017077743018331353,
+      "measuredRatio": 0.5175073641918592
+    },
+    "ok": true
+  },
+  "feedback": {
+    "hitStop": {
+      "killDefault": 0.06,
+      "killReducedMotion": 0.015,
+      "killScale05": 0.03,
+      "clampRange": [
+        0.04,
+        0.15
+      ],
+      "overlap": {
+        "firstStop": 0.15,
+        "shorterOverlapApplied": 0.04,
+        "remainingAfterOverlap": 0.09999999999999999,
+        "expectedMax": 0.09999999999999999
+      }
+    },
+    "flash": {
+      "rapidHitsApplied": [
+        true,
+        true,
+        true,
+        false
+      ],
+      "countLastSecond": 3,
+      "maxPerSecond": 3,
+      "overlapRemaining": 0.15000000000000002
+    },
+    "shake": {
+      "damageNormal": 0.55,
+      "damageReducedMotion": 0.1375,
+      "reducedRatio": 0.25,
+      "nearExplosion": {
+        "grade": "large",
+        "hitStop": 0.14,
+        "shake": 1.08
+      },
+      "farExplosion": {
+        "grade": "medium",
+        "hitStop": 0,
+        "shake": 0.32432432432432434
+      },
+      "tooFarExplosion": {
+        "grade": "medium",
+        "hitStop": 0,
+        "shake": 0
+      }
+    },
+    "ok": true
+  },
+  "ok": true
+}

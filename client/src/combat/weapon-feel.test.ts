@@ -5,7 +5,7 @@ import {
   simulateBurstShots,
   weaponAnimationTuning,
 } from './weapon-feel';
-import { getWeaponById } from './weapons';
+import { getWeaponById, officialWeapons } from './weapons';
 import { WeaponAnimator } from '../render/weapon-animation';
 
 const m4a1 = getWeaponById('m4a1')!;
@@ -20,6 +20,21 @@ describe('weapon feel: fire cadence across FPS', () => {
       for (const fps of [30, 60, 144]) {
         const shots = simulateBurstShots(weapon, fps, 10);
         expect(Math.abs(shots - expected), `${weapon.id} @${fps}fps ${shots} vs ${expected}`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+
+  it('holds the fireRate*10±1 cadence for all 47 official weapons at 30/60/144 FPS', () => {
+    const weapons = officialWeapons();
+    expect(weapons).toHaveLength(47);
+    for (const weapon of weapons) {
+      const expected = weapon.fireRate * 10;
+      for (const fps of [30, 60, 144]) {
+        const shots = simulateBurstShots(weapon, fps, 10);
+        expect(
+          Math.abs(shots - expected),
+          `${weapon.id} @${fps}fps ${shots} vs ${expected}`,
+        ).toBeLessThanOrEqual(1);
       }
     }
   });
