@@ -1,9 +1,15 @@
 # Audio Asset License
 
-All audio files currently committed directly in this directory (`*.wav`, 50 slots
-after T38) were generated deterministically by the project's own procedural DSP synthesizer
+Most audio files committed directly in this directory (37 of 53 slots) were generated
+deterministically by the project's own procedural DSP synthesizer
 (`server/internal/audioimport`, invoked via `server/cmd/audio-import synthesize`)
 and contain no third-party or extracted game samples.
+
+16 slots (#199) are converted from OpenGameArt CC0-1.0 samples (Tabasco, kurt,
+SpringySpringo, qubodup, GreyFrogGames, thebardofblasphemy, Fantozzi/qubodup,
+TinyWorlds, EZduzziteh, rubberduck); per-slot author, source URL, SHA-256 and
+processing steps are recorded in `manifest.json`. CC0-1.0 dedicates those works to
+the public domain without attribution requirements.
 
 To the extent possible under law, the battlebit project has waived all
 copyright and related or neighboring rights to these project-generated audio

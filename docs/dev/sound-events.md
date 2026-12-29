@@ -30,7 +30,8 @@
 
 ### 来源与合规
 
-- 当前全部 53 个槽位由项目内程序化 DSP 确定性分层合成（`source.type=procedural`、`origin=project-generated`、`license=CC0-1.0`），不含任何原版或第三方采样；#168 升级了全部合成配方（瞬态/爆裂/基频/尾音/机械/布料/金属/颗粒分层，按武器与类别区分）并补齐 3 个 UI 槽位。
+- **#199 起 16 个关键槽位**（步枪/手枪开火、换弹、空仓、切枪、肉体/金属命中、受伤、倒地/死亡、脚步×2/冲刺、爆炸、破坏/碎屑）替换为 OpenGameArt CC0-1.0 真实采样，经 `audio-import convert` 导入并在 manifest 记录 `source.type=cc0`、作者/URL/许可/SHA-256/处理步骤；响度仍归一至 -24±2 LUFS、真峰值 ≤ -1 dBTP。槽位清单/元数据/schema 未变（仍 53 槽）。
+- 其余 37 个槽位（全部 UI/命中/爆头/击杀提示音、其余武器开火、载具/医疗/环境等）继续由项目内程序化 DSP 确定性分层合成（`source.type=procedural`、`origin=project-generated`、`license=CC0-1.0`）；#168 配方与 3 个 UI 槽位保持不变。详见 `docs/dev/golden-fp-audio.md`。
 - 响度合规：#168 起全部程序化槽位归一至综合 -24 ± 2 LUFS、真峰值 ≤ -1 dBTP（纯 Go BS.1770 风格 K-weighting + 400ms/100ms 门限 + 4× 过采样 sinc 真峰值；短于 400ms 的提示音按整段单块近似），实测值记录在 manifest `asset.format.integratedLufs/truePeakDb/loudnessMethod`；`audio-import verify` 重算并强制校验，旧 manifest 缺少响度字段时向后兼容。
 - 变体：非循环槽位可在 `slots.json`/`manifest.json` 声明可选 `variation: { pitchSemitones, volumeDb }`（±半音 / ±dB 小抖动，运行时 T19 消费；当前为向后兼容的增量字段），配合 `player_footstep`/`player_footstep_alt` 等文件级变体使用。
 - 工具与 manifest 同时支持 `source.type=cc0`（要求 `sourceUrl` + `author` + `CC0-1.0` + SHA-256）与 `source.type=converted-original`（要求 `gameVersion` + 至少一项转换处理步骤；原始输入不入库），未来替换槽位时直接走 `audio-import convert` 更新 manifest。

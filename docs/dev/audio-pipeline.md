@@ -78,7 +78,8 @@ docs/dev/audio-pipeline.md     # 本文档
 
 ### 当前已入库音频来源
 
-当前 53 个槽位的 WAV 均由 `audio-import synthesize` 按 `slots.json` 中的 `synth` 配方确定性合成：`source.type=procedural`、`source.origin=project-generated`、`source.author="battlebit project"`、`source.license=CC0-1.0`，不含任何外部采样或游戏提取音频。合成采用分层 DSP（瞬态/爆裂噪声、基频针体、尾音、机械/布料/金属/颗粒层与轻饱和），按武器与类别区分参数；全部输出归一至 -24 LUFS、真峰值 ≤ -1 dBTP。详见 `shared/audio/README.md` 与 `LICENSE.md`。
+- **16 个 CC0 真实采样槽位（#199）**：`weapon_fire_rifle`、`weapon_fire_pistol`、`weapon_reload`、`weapon_dry_fire`、`weapon_switch`、`bullet_impact_flesh`、`bullet_impact_world`、`damage_taken`、`player_downed`、`player_death`、`player_footstep`、`player_footstep_alt`、`player_sprint`、`explosion`、`part_destroyed`、`rubble_debris`。来源均为 OpenGameArt CC0-1.0，经 `audio-import convert -source-kind cc0` 导入（离线切片/ffmpeg 预处理/高通/EQ/响度归一 -24 LUFS、真峰值 ≤ -1 dBTP、22050 Hz PCM16）；manifest 记录 `source.type=cc0`、作者、`sourceUrl`、license、inputSha256 与 processing；原始下载包/原始输入不入库。详见 `shared/audio/README.md`、`shared/audio/manifest.json` 与 `docs/dev/golden-fp-audio.md`。
+- **其余 37 个槽位（含全部 UI/提示音、其余武器/载具/医疗/环境等）** 仍由 `audio-import synthesize` 按 `slots.json` 中的 `synth` 配方确定性合成：`source.type=procedural`、`source.origin=project-generated`、`source.author="battlebit project"`、`source.license=CC0-1.0`，不含外部采样或游戏提取音频；采用分层 DSP 并归一至 -24 LUFS、真峰值 ≤ -1 dBTP。Go 同步测试逐字节校验程序化槽位，CC0 槽位由 `VerifyAudioDir` 校验 hash/格式/响度/来源。详见 `shared/audio/README.md` 与 `LICENSE.md`。
 
 ## 3. 工具：`tools/audio-import`
 

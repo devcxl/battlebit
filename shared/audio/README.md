@@ -10,7 +10,13 @@
 
 ## 当前资产来源与许可
 
-当前所有槽位音频均由 `server/cmd/audio-import synthesize` 依据 `slots.json` 中的 `synth` 配方**确定性程序化合成**，不包含任何外部采样或游戏提取音频：
+### 真实 CC0 采样槽位（#199，16 个）
+
+以下 16 个槽位由 OpenGameArt CC0-1.0 原始采样经 `tools/audio-import convert`（离线切片、EQ、响度归一 -24 LUFS / 真峰值 ≤ -1 dBTP、22050 Hz 16-bit PCM）导入，manifest 记录 `source.type=cc0`、作者、`sourceUrl`、`license=CC0-1.0`、输入 SHA-256 与逐项处理步骤（原始下载包/原始输入不入库）：`weapon_fire_rifle`、`weapon_fire_pistol`、`weapon_reload`、`weapon_dry_fire`、`weapon_switch`、`bullet_impact_flesh`、`bullet_impact_world`、`damage_taken`、`player_downed`、`player_death`、`player_footstep`、`player_footstep_alt`、`player_sprint`、`explosion`、`part_destroyed`、`rubble_debris`。作者/来源 URL/处理细节见 `manifest.json` 与 `docs/dev/golden-fp-audio.md`。
+
+### 程序化合成槽位（37 个）
+
+其余 37 个槽位（UI/命中提示音/其余武器/载具/医疗/环境等）仍由 `server/cmd/audio-import synthesize` 依据 `slots.json` 中的 `synth` 配方**确定性程序化合成**，不包含任何外部采样或游戏提取音频：
 
 - `source.type = "procedural"`
 - `source.origin = "project-generated"`
@@ -42,4 +48,4 @@ cd server
 go run ./cmd/audio-import synthesize -dir ../shared/audio
 ```
 
-测试会校验已提交的 `<slot>.wav` 与 `manifest.json` 与生成结果逐字节一致；修改 `slots.json` 后需重新运行 `synthesize`。
+测试会校验已提交的程序化槽位 `<slot>.wav` 与 `manifest.json` 条目与生成结果逐字节一致；CC0 槽位由 `audio-import verify` 校验 hash/格式/响度/来源。注意：`synthesize` 会重新生成全部槽位并覆盖 CC0 槽位，修改 `slots.json` 后若要保留 CC0 槽位，需重新用 `audio-import convert`（`-source-kind cc0`）导入这些槽位。
