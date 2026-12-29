@@ -32,7 +32,9 @@
     "test:e2e:apc": "playwright test --config playwright.apc.config.ts",
     "test:e2e:m4": "playwright test --config playwright.m4.config.ts",
     "perf:budget": "node scripts/perf-budget.mjs",
-    "perf:loading": "node scripts/loading-budget.mjs"
+    "perf:loading": "node scripts/loading-budget.mjs",
+    "perf:render:check": "node scripts/render-budget-check.mjs",
+    "perf:soak": "node scripts/runtime-soak.mjs"
   },
   "dependencies": {
     "@shiguredo/rnnoise-wasm": "^2025.1.5",

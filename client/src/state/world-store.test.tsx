@@ -1,7 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { CommandBus } from './command-bus';
 import { WorldStore } from './world-store';
-import { useWorldStore } from './use-world-store';
+import { useWorldStore, useWorldStoreSelector } from './use-world-store';
 
 describe('WorldStore throttled subscription (10Hz)', () => {
   beforeEach(() => {
@@ -100,6 +100,52 @@ describe('WorldStore throttled subscription (10Hz)', () => {
     });
     expect(renders).toBe(3);
     expect(screen.getByTestId('value')).toHaveTextContent('150');
+    store.dispose();
+  });
+});
+
+describe('WorldStore fine-grained selectors', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('only re-renders components whose selected slice changed', () => {
+    const store = new WorldStore({ status: 'ready', stats: 0, debug: null as string | null });
+    let summaryRenders = 0;
+    let statsRenders = 0;
+    function Summary() {
+      summaryRenders += 1;
+      const status = useWorldStoreSelector(store, (s) => s.status);
+      return <div data-testid="summary">{status}</div>;
+    }
+    function Stats() {
+      statsRenders += 1;
+      const stats = useWorldStoreSelector(store, (s) => s.stats);
+      return <div data-testid="stats">{stats}</div>;
+    }
+    render(<><Summary /><Stats /></>);
+    expect(summaryRenders).toBe(1);
+    expect(statsRenders).toBe(1);
+
+    act(() => {
+      for (let i = 1; i <= 5; i += 1) store.update({ status: 'ready', stats: i, debug: null });
+      vi.advanceTimersByTime(100);
+    });
+    // status 未变化：Summary 不重渲染；Stats 随节流快照更新一次。
+    expect(summaryRenders).toBe(1);
+    expect(statsRenders).toBe(2);
+    expect(screen.getByTestId('stats')).toHaveTextContent('5');
+
+    act(() => {
+      store.update({ status: 'error', stats: 5, debug: 'x' });
+      vi.advanceTimersByTime(100);
+    });
+    expect(summaryRenders).toBe(2);
+    expect(statsRenders).toBe(2);
+    expect(screen.getByTestId('summary')).toHaveTextContent('error');
     store.dispose();
   });
 });

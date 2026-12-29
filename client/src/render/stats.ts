@@ -53,6 +53,14 @@ export interface RenderStats {
     debrisCapacity: number;
     rubbleBoxes: number;
   } | null;
+  /** 粒子对象池帧统计（无粒子/未启用时为 null）。 */
+  particles: {
+    drawCalls: number;
+    triangles: number;
+    active: number;
+    capacity: number;
+    stress: boolean;
+  } | null;
 }
 
 export interface RenderStatsExtras {
@@ -77,6 +85,13 @@ export interface RenderStatsExtras {
     debrisActive: number;
     debrisCapacity: number;
     rubbleBoxes: number;
+  } | null;
+  particles?: {
+    drawCalls: number;
+    triangles: number;
+    active: number;
+    capacity: number;
+    stress: boolean;
   } | null;
 }
 
@@ -195,10 +210,17 @@ export function computeFrameStats(
         }
       : null;
   const destructionStats = extras.destruction ?? null;
+  const particleStats = extras.particles ?? null;
   const totalDrawCalls =
-    visibleRenderables + entitiesStats.drawCalls + (destructionStats?.drawCalls ?? 0);
+    visibleRenderables +
+    entitiesStats.drawCalls +
+    (destructionStats?.drawCalls ?? 0) +
+    (particleStats?.drawCalls ?? 0);
   const totalVisibleTriangles =
-    visibleTriangles + entitiesStats.triangles + (destructionStats?.triangles ?? 0);
+    visibleTriangles +
+    entitiesStats.triangles +
+    (destructionStats?.triangles ?? 0) +
+    (particleStats?.triangles ?? 0);
   const withinBudget =
     totalDrawCalls < RENDER_BUDGET.maxDrawCalls &&
     totalVisibleTriangles < RENDER_BUDGET.maxTriangles &&
@@ -236,6 +258,7 @@ export function computeFrameStats(
     quality: extras.quality ?? null,
     gpu,
     destruction: destructionStats,
+    particles: particleStats,
   };
 }
 
@@ -271,6 +294,7 @@ export function emptyRenderStats(): RenderStats {
     quality: null,
     gpu: null,
     destruction: null,
+    particles: null,
   };
 }
 

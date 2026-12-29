@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { CombatEffects, Vec3 } from '../combat/effects';
+import type { CombatEffects } from '../combat/effects';
 
 export interface CombatEffectsViewDebug {
   decalMeshes: number;
@@ -83,26 +83,25 @@ export class CombatEffectsView {
     this.syncFromState();
   }
 
-  /** Mirror current effects state without advancing time. */
+  /** Mirror current effects state without advancing time (zero per-frame allocation). */
   syncFromState(): void {
-    const state = this.effects.getState();
-    const decals = this.effects.decals.getSlots();
+    const decals = this.effects.decals.getRawSlots();
+    const decalActive = this.effects.decals.activeCount();
     for (let i = 0; i < this.decalMeshes.length; i++) {
       const mesh = this.decalMeshes[i];
       const slot = decals[i];
-      if (!slot || !slot.active || state.decalActive === 0) {
+      if (!slot || !slot.active || decalActive === 0) {
         mesh.visible = false;
         continue;
       }
       mesh.visible = true;
-      mesh.position.set(slot.x, slot.y, slot.z);
-      // Slight offset along the view to avoid z-fighting with flat surfaces.
-      mesh.position.y += 0.005;
+      mesh.position.set(slot.x, slot.y + 0.005, slot.z);
     }
 
+    const tracers = this.effects.getRawTracers();
     for (let i = 0; i < this.tracerMeshes.length; i++) {
       const line = this.tracerMeshes[i];
-      const tracer = state.tracers[i];
+      const tracer = tracers[i];
       if (!tracer) {
         line.visible = false;
         continue;
@@ -110,20 +109,15 @@ export class CombatEffectsView {
       const posAttr = this.tracerGeometry[i].getAttribute('position') as THREE.BufferAttribute;
       const o = tracer.origin;
       const d = tracer.direction;
-      const end: Vec3 = {
-        x: o.x + d.x * tracer.length,
-        y: o.y + d.y * tracer.length,
-        z: o.z + d.z * tracer.length,
-      };
       posAttr.setXYZ(0, o.x, o.y, o.z);
-      posAttr.setXYZ(1, end.x, end.y, end.z);
+      posAttr.setXYZ(1, o.x + d.x * tracer.length, o.y + d.y * tracer.length, o.z + d.z * tracer.length);
       posAttr.needsUpdate = true;
       line.visible = true;
       this.tracerMaterials[i].opacity = Math.max(0, Math.min(1, tracer.ttl / Math.max(tracer.maxTtl, 1e-6))) * 0.85;
     }
 
     const muzzlePos = this.effects.lastMuzzlePosition;
-    if (state.muzzleFlash > 0 && muzzlePos) {
+    if (this.effects.getMuzzleFlash() > 0 && muzzlePos) {
       this.muzzle.visible = true;
       this.muzzle.position.set(muzzlePos.x, muzzlePos.y, muzzlePos.z);
     } else {

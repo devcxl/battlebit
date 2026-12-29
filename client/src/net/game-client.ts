@@ -112,6 +112,7 @@ import type { PlayerLoadout } from '../classes/loadout';
 import type { CollisionWorld, Vec3 } from './collision';
 import { loadCollisionWorldForMap, loadDefaultCollisionWorld } from './default-world';
 import { FIXED_DT, type MoveConfig, type PlayerMoveState } from './movement';
+import { FixedStepAccumulator, LOGIC_STEP_MS, type FixedStepStats } from './fixed-step';
 import { MovementPredictor } from './predictor';
 import { EventFeed, type FeedEntry } from './event-feed';
 import {
@@ -183,6 +184,8 @@ export interface GameSessionDebug {
   reconNotice?: string | null;
   medical?: MedicalState | null;
   voiceFramesReceived?: number;
+  /** #165 逻辑固定步长调度观测（补偿/丢弃统计）。 */
+  scheduler?: FixedStepStats;
   input?: {
     pointerLocked: boolean;
     inputBlocked: boolean;
@@ -301,6 +304,11 @@ export class GameSession {
   private sentAt = new Map<number, number>();
   private latencyMs = 0;
   private tickTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly fixedStep = new FixedStepAccumulator({
+    stepMs: LOGIC_STEP_MS,
+    maxCatchUpSteps: 4,
+    maxElapsedMs: 250,
+  });
   private readonly inputController: InputController;
   private lastInputButtons = 0;
   private lastInputMoveX = 0;
@@ -1564,6 +1572,7 @@ export class GameSession {
       corrections: this.predictor.correctionCount,
       lastCorrection: this.predictor.lastCorrection,
       combat: this.combat.getState(),
+      scheduler: this.fixedStep.getStats(),
       weaponFeel: this.weaponFeel.getDebug(),
       match: this.matchState,
       loadout: this.loadoutState,
@@ -2211,9 +2220,12 @@ export class GameSession {
 
   private startLoop(): void {
     if (this.tickTimer !== null) return;
-    const loop = () => {
-      this.tickTimer = null;
-      if (!this.ws || this.ws.readyState !== 1) return;
+    const stepMs = LOGIC_STEP_MS;
+    // 取整到 17ms 的定时器节拍；累加器按真实 60Hz 步长补偿（含卡顿追赶）。
+    const timerMs = Math.ceil(stepMs);
+    this.fixedStep.reset(Date.now());
+    const runLogicStep = (): boolean => {
+      if (!this.ws || this.ws.readyState !== 1) return false;
       // 固定 60Hz 逻辑步长推进输入缓冲时钟；渲染帧率不影响移动/视角/射速。
       this.inputController.advance(FIXED_DT);
       this.inputController.setBindings(getGameSettings().bindings);
@@ -2353,9 +2365,27 @@ export class GameSession {
           // The close handler will transition status.
         }
       }
-      this.tickTimer = setTimeout(loop, 1000 / 60);
+      return true;
     };
-    loop();
+    const loop = () => {
+      this.tickTimer = null;
+      if (!this.ws || this.ws.readyState !== 1) return;
+      // #165：主线程卡顿后按真实时间补偿固定 60Hz 逻辑步（最多 4 步），
+      // 逻辑/输入/网络发送不被渲染帧率阻塞；多余积压丢弃避免输入洪峰。
+      const steps = this.fixedStep.advance(Date.now());
+      for (let i = 0; i < steps; i += 1) {
+        if (!runLogicStep()) break;
+      }
+      if (this.ws && this.ws.readyState === 1) {
+        this.tickTimer = setTimeout(loop, timerMs);
+      }
+    };
+    this.tickTimer = setTimeout(loop, timerMs);
+  }
+
+  /** #165 逻辑固定步长调度观测（补偿/丢弃统计，供调试/验收）。 */
+  getSchedulerDebug(): FixedStepStats {
+    return this.fixedStep.getStats();
   }
 
   private emitMovementAudio(): void {

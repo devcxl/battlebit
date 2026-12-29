@@ -2746,3 +2746,32 @@ html[data-reduced-motion='true'] *::after {
     font-size: 10px;
   }
 }
+
+/* #165 自动降档/动态分辨率提示：HUD 安全区内的非阻塞 toast，不拦截输入。 */
+.quality-notice {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--hud-gutter, 12px) + env(safe-area-inset-bottom, 0px) + var(--hud-gutter, 12px));
+  transform: translateX(-50%);
+  z-index: var(--bb-z-hud-extra, 22);
+  max-width: min(520px, calc(100vw - 32px));
+  padding: var(--bb-space-2, 8px) var(--bb-space-4, 16px);
+  border-radius: var(--bb-radius-md, 8px);
+  border: 1px solid var(--bb-border-strong, rgba(126, 155, 186, 0.62));
+  background: var(--bb-panel-strong, rgba(11, 17, 24, 0.94));
+  color: var(--bb-text, #eef4fb);
+  font-size: var(--bb-font-sm, 12px);
+  line-height: 1.45;
+  text-align: center;
+  pointer-events: none;
+  user-select: none;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+.quality-notice[data-kind='degrade'] {
+  border-color: rgba(255, 207, 92, 0.55);
+}
+
+.quality-notice[data-kind='resolution'] {
+  border-color: rgba(124, 192, 255, 0.55);
+}

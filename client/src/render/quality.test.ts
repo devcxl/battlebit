@@ -8,6 +8,8 @@ import {
   computeRenderPixelRatio,
   detectQualityTier,
   effectiveRenderSettings,
+  describeDegradationStep,
+  describeQualityNotice,
   loadQualityOverride,
   parseQualityParam,
   pixelBudgetUsage,
@@ -42,6 +44,9 @@ describe('quality tiers and detection', () => {
     expect(detectQualityTier({ gpuRenderer: 'llvmpipe (LLVM 17)' })).toBe('low');
     expect(detectQualityTier({ gpuRenderer: 'ANGLE (NVIDIA GeForce RTX 3060)' })).toBe('high');
     expect(detectQualityTier({ gpuRenderer: 'ANGLE (NVIDIA GeForce GTX 1050)' })).toBe('medium');
+    expect(detectQualityTier({ gpuRenderer: 'ANGLE (Intel, Intel(R) UHD Graphics 620)' })).toBe('low');
+    expect(detectQualityTier({ gpuRenderer: 'ANGLE (Intel, Intel(R) HD Graphics 530)' })).toBe('low');
+    expect(detectQualityTier({ gpuRenderer: 'ANGLE (Intel, Intel(R) Iris(R) Xe Graphics)' })).toBe('medium');
     expect(detectQualityTier({ deviceMemory: 4, hardwareConcurrency: 8 })).toBe('low');
     expect(detectQualityTier({ deviceMemory: 16, hardwareConcurrency: 12, devicePixelRatio: 1 })).toBe(
       'medium',
@@ -187,9 +192,13 @@ describe('auto degradation ladder', () => {
     expect(base.shadowReduced).toBe(false);
     expect(base.particleDensity).toBe(1);
     expect(base.resolutionScaleCap).toBe(1);
+    expect(base.fxaa).toBe(true);
+    expect(effectiveRenderSettings('low', 0).fxaa).toBe(false);
+    expect(effectiveRenderSettings('medium', 0).fxaa).toBe(true);
 
     const level1 = effectiveRenderSettings('high', 1);
     expect(level1.bloom).toBe(false);
+    expect(level1.fxaa).toBe(false);
     expect(level1.shadows).toBe(true);
     expect(level1.shadowReduced).toBe(false);
 
@@ -241,6 +250,16 @@ describe('auto degradation ladder', () => {
     expect(controller.settings.bloom).toBe(false);
     expect(controller.settings.particleDensity).toBe(0.5);
     expect(controller.settings.resolutionScaleCap).toBe(0.8);
+  });
+
+  it('describes degradation/resolution notices without changing explicit user preference', () => {
+    expect(describeDegradationStep('bloom')).toContain('泛光');
+    expect(describeDegradationStep('shadowsOff')).toContain('阴影');
+    const degrade = describeQualityNotice({ kind: 'degrade', level: 2, step: 'shadowQuality' });
+    expect(degrade).toContain('第 2 级');
+    expect(degrade).toContain('阴影');
+    expect(degrade).toContain('手动选择画质');
+    expect(describeQualityNotice({ kind: 'resolution', resolutionScale: 0.85 })).toContain('85%');
   });
 
   it('does not degrade when frame time is within budget and supports manual stepDown', () => {

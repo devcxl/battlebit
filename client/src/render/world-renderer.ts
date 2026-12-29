@@ -37,12 +37,15 @@ import {
   parseQualityParam,
   resolveQuality,
   saveQualityOverride,
+  describeQualityNotice,
+  type DegradationStep,
   type EffectiveRenderSettings,
   type QualityDetectionInfo,
   type QualityPreference,
   type QualityTier,
 } from './quality';
 import { PostProcessPass } from './postprocess';
+import { ParticlePool, type ParticlePoolStats } from './particle-pool';
 import {
   WeaponLayer,
   isWeaponLayerIsolated,
@@ -110,6 +113,17 @@ export interface WorldUiState {
   benchmark: BenchmarkReport | null;
   firstPerson: boolean;
   destruction: DestructionDebugSummary | null;
+  /** 自动降档/动态分辨率提示（不打断操作、不覆盖用户显式画质选择）。 */
+  qualityNotice: QualityNotice | null;
+}
+
+export interface QualityNotice {
+  id: number;
+  kind: 'degrade' | 'resolution';
+  text: string;
+  step?: DegradationStep;
+  level?: number;
+  resolutionScale?: number;
 }
 
 export function createInitialWorldUiState(): WorldUiState {
@@ -125,6 +139,7 @@ export function createInitialWorldUiState(): WorldUiState {
     benchmark: null,
     firstPerson: false,
     destruction: null,
+    qualityNotice: null,
   };
 }
 
@@ -169,6 +184,14 @@ export interface WorldCameraFeelDebug {
   fovSetting: number;
 }
 
+export interface WorldWarmupInfo {
+  compiled: boolean;
+  durationMs: number;
+  error: string | null;
+  programs: number;
+  targets: string[];
+}
+
 export interface WorldDebugApi {
   mapId: string;
   getStats(): RenderStats | null;
@@ -184,6 +207,12 @@ export interface WorldDebugApi {
   getDebugRenderInfo(): DebugOverlayRenderInfo | null;
   setQuality(preference: QualityPreference): void;
   getQuality(): WorldUiState['quality'];
+  getQualityNotice(): QualityNotice | null;
+  dismissQualityNotice(): void;
+  getParticles(): ParticlePoolStats & { triangles: number };
+  spawnParticleBurst(count: number, origin?: [number, number, number]): number;
+  setParticleStress(enabled: boolean, options?: { origin?: [number, number, number]; count?: number }): ParticlePoolStats;
+  getWarmupInfo(): WorldWarmupInfo;
   setFirstPerson(enabled: boolean): void;
   getFirstPerson(): boolean;
   /** #154 手感 B 公共相机震动/镜头上抬偏移接入点（在平滑跟随之后叠加）。 */
@@ -505,6 +534,22 @@ export class WorldRenderer {
   private pixelRatio = 1;
   private lastShadowMapSize = 0;
 
+  private readonly particlePool!: ParticlePool;
+  private readonly focusVector = new THREE.Vector3();
+  private readonly poseById = new Map<number, { x: number; y: number; z: number; yaw?: number }>();
+  private qualityNotice: QualityNotice | null = null;
+  private qualityNoticeSeq = 0;
+  private qualityNoticeTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastResolutionNoticeAt = 0;
+  private lastUiPublishAt = 0;
+  private warmupInfo: WorldWarmupInfo = {
+    compiled: false,
+    durationMs: 0,
+    error: null,
+    programs: 0,
+    targets: [],
+  };
+
   private benchmarkActive = false;
   private benchmarkScenario: BenchmarkScenario | null = null;
   private benchmarkCollector: BenchmarkCollector | null = null;
@@ -621,6 +666,13 @@ export class WorldRenderer {
       });
       this.specialView = new SpecialView(this.scene);
       this.reconView = new ReconView(this.scene);
+      this.particlePool = new ParticlePool({
+        capacity: 512,
+        lifetimeSeconds: 1.1,
+        gravity: 3.5,
+        groundHeight: (x, z) => this.sampleTerrainHeight(x, z),
+      });
+      this.scene.add(this.particlePool.mesh);
 
       const search =
         options.urlSearch ?? (typeof window !== 'undefined' ? window.location.search : '');
@@ -641,6 +693,8 @@ export class WorldRenderer {
       this.registerCommands();
       this.setupResize();
       this.applySettingsInternal();
+      // Shader/材质预编译：主场景、武器层与后处理在首帧前一次编译，避免首次开火/切换镜位卡顿。
+      this.warmupShaders();
       this.installDebugApi();
       window.addEventListener('keydown', this.onDebugKeyDown);
 
@@ -658,6 +712,7 @@ export class WorldRenderer {
           benchmark: null,
           firstPerson: false,
           destruction: this.destructionView.getSummary(),
+          qualityNotice: null,
         });
         this.store.flushNow();
       }
@@ -692,9 +747,10 @@ export class WorldRenderer {
   private createAutoQuality(): AutoQualityController {
     return new AutoQualityController({
       tier: this.tier,
-      onStep: (level) => {
+      onStep: (level, step) => {
         this.degradationLevel = level;
         this.applySettingsInternal();
+        this.showQualityNotice('degrade', { level, step });
         this.publishState();
       },
     });
@@ -863,6 +919,8 @@ export class WorldRenderer {
     this.degradationLevel = 0;
     this.autoQuality = this.createAutoQuality();
     this.dynamicResolution.reset();
+    this.lastResolutionNoticeAt = 0;
+    this.clearQualityNotice(false);
     this.applySettingsInternal();
     this.publishState();
   }
@@ -1070,6 +1128,7 @@ export class WorldRenderer {
         });
       }
       this.postProcess.setBloom(settings.bloom);
+      this.postProcess.setFxaa(settings.fxaa);
     } else if (this.postProcess && (!settings.postProcess || this.postProcessFallback)) {
       this.postProcess.dispose();
       this.postProcess = null;
@@ -1109,6 +1168,75 @@ export class WorldRenderer {
     this.camera.updateProjectionMatrix();
     this.weaponLayer.setAspect(this.camera.aspect);
     this.postProcess?.setSize(this.width, this.height, ratio);
+  }
+
+  private warmupShaders(): void {
+    const start = typeof performance !== 'undefined' ? performance.now() : 0;
+    const targets: string[] = [];
+    let error: string | null = null;
+    try {
+      if (typeof this.renderer.compile === 'function') {
+        this.camera.updateMatrixWorld();
+        this.scene.updateMatrixWorld(true);
+        this.renderer.compile(this.scene, this.camera);
+        targets.push('world');
+        this.renderer.compile(this.weaponLayer.scene, this.weaponLayer.camera);
+        targets.push('weapon');
+        if (this.postProcess) {
+          this.renderer.compile(this.postProcess.postScene, this.postProcess.postCamera);
+          targets.push('postprocess');
+        }
+      }
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    }
+    const end = typeof performance !== 'undefined' ? performance.now() : start;
+    this.warmupInfo = {
+      compiled: error === null,
+      durationMs: Math.max(0, end - start),
+      error,
+      programs: this.renderer.info?.programs?.length ?? 0,
+      targets,
+    };
+  }
+
+  private showQualityNotice(
+    kind: 'degrade' | 'resolution',
+    detail: { level?: number; step?: DegradationStep; resolutionScale?: number } = {},
+  ): void {
+    this.qualityNoticeSeq += 1;
+    const notice: QualityNotice = {
+      id: this.qualityNoticeSeq,
+      kind,
+      text: describeQualityNotice({
+        kind,
+        step: detail.step,
+        level: detail.level,
+        resolutionScale: detail.resolutionScale,
+      }),
+      step: detail.step,
+      level: detail.level,
+      resolutionScale: detail.resolutionScale,
+    };
+    this.qualityNotice = notice;
+    if (this.qualityNoticeTimer !== null) clearTimeout(this.qualityNoticeTimer);
+    this.qualityNoticeTimer = setTimeout(() => {
+      this.qualityNoticeTimer = null;
+      if (this.disposed) return;
+      if (this.qualityNotice?.id === notice.id) {
+        this.qualityNotice = null;
+        this.publishState();
+      }
+    }, 5000);
+  }
+
+  private clearQualityNotice(publish = true): void {
+    if (this.qualityNoticeTimer !== null) {
+      clearTimeout(this.qualityNoticeTimer);
+      this.qualityNoticeTimer = null;
+    }
+    this.qualityNotice = null;
+    if (publish) this.publishState();
   }
 
   private qualitySnapshot(): WorldUiState['quality'] {
@@ -1212,6 +1340,25 @@ export class WorldRenderer {
       getDebugRenderInfo: () => this.debugRenderInfo,
       setQuality: (preference) => this.setQualityPreference(preference),
       getQuality: () => this.qualitySnapshot(),
+      getQualityNotice: () => this.qualityNotice,
+      dismissQualityNotice: () => this.clearQualityNotice(),
+      getParticles: () => ({
+        ...this.particlePool.getStats(),
+        triangles: this.particlePool.getActiveTriangleCount(),
+      }),
+      spawnParticleBurst: (count, origin) => {
+        const o = origin ?? [0, 2, 0];
+        return this.particlePool.burst(count, { x: o[0], y: o[1], z: o[2] });
+      },
+      setParticleStress: (enabled, options) => {
+        const o = options?.origin;
+        this.particlePool.setStress(Boolean(enabled), {
+          origin: o ? { x: o[0], y: o[1], z: o[2] } : undefined,
+          count: options?.count,
+        });
+        return this.particlePool.getStats();
+      },
+      getWarmupInfo: () => ({ ...this.warmupInfo, targets: [...this.warmupInfo.targets] }),
       setFirstPerson: (enabled) => {
         this.setFirstPerson(enabled);
       },
@@ -1452,6 +1599,7 @@ export class WorldRenderer {
   }
 
   private publishState(): void {
+    if (typeof performance !== 'undefined') this.lastUiPublishAt = performance.now();
     if (!this.store) return;
     this.store.update({
       status: 'ready',
@@ -1465,6 +1613,7 @@ export class WorldRenderer {
       benchmark: this.benchmarkReport,
       firstPerson: this.firstPersonEnabled,
       destruction: this.destructionView.getSummary(),
+      qualityNotice: this.qualityNotice,
     });
   }
 
@@ -1675,7 +1824,7 @@ export class WorldRenderer {
     }
 
     const focus = this.firstPersonEnabled && localPose
-      ? new THREE.Vector3(this.camera.position.x, this.camera.position.y, this.camera.position.z)
+      ? this.focusVector.set(this.camera.position.x, this.camera.position.y, this.camera.position.z)
       : this.controls.getTarget();
     this.light.position.set(focus.x + 100, focus.y + 160, focus.z + 70);
     this.light.target.position.copy(focus);
@@ -1713,8 +1862,10 @@ export class WorldRenderer {
       this.beaconView.update(this.session?.getBeaconState() ?? null);
     }
     this.destructionView.update(dt);
+    this.particlePool.update(dt);
     this.placeablesView.update(dt);
-    const poseById = new Map<number, { x: number; y: number; z: number; yaw?: number }>();
+    const poseById = this.poseById;
+    poseById.clear();
     for (const entity of sampled) {
       poseById.set(entity.id, { x: entity.pos.x, y: entity.pos.y, z: entity.pos.z, yaw: entity.yaw });
     }
@@ -1820,6 +1971,16 @@ export class WorldRenderer {
             rubbleBoxes: render.rubbleBoxes,
           };
         })(),
+        particles: (() => {
+          const stats = this.particlePool.getStats();
+          return {
+            drawCalls: stats.active > 0 ? 1 : 0,
+            triangles: this.particlePool.getActiveTriangleCount(),
+            active: stats.active,
+            capacity: stats.capacity,
+            stress: stats.stress,
+          };
+        })(),
       },
     );
 
@@ -1835,21 +1996,39 @@ export class WorldRenderer {
         postProcessMs: usePost ? postMs : 0,
       });
       if (done) this.finishBenchmark();
-    } else if (rawFrameMs > 0 && rawFrameMs < 1000) {
+    } else if (
+      rawFrameMs > 0 &&
+      rawFrameMs < 1000 &&
+      !(typeof document !== 'undefined' && document.visibilityState === 'hidden')
+    ) {
       const previousScale = this.effectiveResolutionScale();
       this.autoQuality.sample(rawFrameMs);
       this.dynamicResolution.sample(rawFrameMs);
-      if (Math.abs(this.effectiveResolutionScale() - previousScale) > 1e-6) {
+      const nextScale = this.effectiveResolutionScale();
+      if (Math.abs(nextScale - previousScale) > 1e-6) {
         this.applyResolution();
+        if (nextScale < previousScale - 1e-6 && now - this.lastResolutionNoticeAt > 8000) {
+          this.lastResolutionNoticeAt = now;
+          this.showQualityNotice('resolution', { resolutionScale: nextScale });
+          this.publishState();
+        }
       }
     }
 
-    this.publishState();
+    // UI 状态树按 10Hz 抽样构建（WorldStore 本身另有 10Hz 尾沿节流），
+    // 避免每帧构造破坏汇总/调试快照等大对象造成 GC 峰值。
+    if (now - this.lastUiPublishAt >= 100) {
+      this.publishState();
+    }
   };
 
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    if (this.qualityNoticeTimer !== null) {
+      clearTimeout(this.qualityNoticeTimer);
+      this.qualityNoticeTimer = null;
+    }
     cancelAnimationFrame(this.frameHandle);
     for (const unregister of this.unregisterCommands) unregister();
     this.unregisterCommands.length = 0;
@@ -1908,6 +2087,7 @@ export class WorldRenderer {
     this.reconView.dispose();
     this.markersView.dispose();
     this.beaconView.dispose();
+    this.particlePool.dispose();
     disposeBuiltWorld(this.built);
     this.renderer.dispose();
     this.renderer.domElement.remove();

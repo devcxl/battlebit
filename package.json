@@ -31,6 +31,8 @@
     "test:e2e:apc": "npm run test:e2e:apc --workspace client",
     "test:e2e:m4": "npm run test:e2e:m4 --workspace client",
     "perf:budget": "npm run perf:budget --workspace client --",
-    "perf:loading": "npm run perf:loading --workspace client --"
+    "perf:loading": "npm run perf:loading --workspace client --",
+    "perf:render:check": "npm run perf:render:check --workspace client --",
+    "perf:soak": "npm run perf:soak --workspace client --"
   }
 }
