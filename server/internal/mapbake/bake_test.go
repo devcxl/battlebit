@@ -639,3 +639,117 @@ func TestBakedDestructionMetadata(t *testing.T) {
 		t.Fatal("saltline should mark load-bearing critical parts")
 	}
 }
+
+// Hash gate constants for shared/maps/golden-frontline/source.json + prefabs-2km.json
+// (compact golden-path battlefield). Re-bake with map-tool if the layout changes.
+const (
+	expectedGoldenSourceHash    = "3302ebff5b06056e06381079d3beb466749f04d900fd84b76efd0f76d46b727b"
+	expectedGoldenCollisionHash = "2309bbfffb6f0a992b6bd2c2b62ca9ada955ce2d8b624370e85fc819c12cc985"
+	expectedGoldenRenderHash    = "da3c5f55a6628af1d2f41fa84ffae927d35437c8a2e82dfea79a25c9dfabd66d"
+)
+
+func goldenSourcePath() string {
+	return filepath.Join(sharedMapsDir(), "golden-frontline", "source.json")
+}
+
+func TestGoldenFrontlineDeterministicBakeAndHashGate(t *testing.T) {
+	ls, err := LoadSourceFile(goldenSourcePath())
+	if err != nil {
+		t.Fatalf("load golden source: %v", err)
+	}
+	res1, err := Bake(ls)
+	if err != nil {
+		t.Fatalf("bake golden source: %v", err)
+	}
+	ls2, err := LoadSourceFile(goldenSourcePath())
+	if err != nil {
+		t.Fatalf("reload golden source: %v", err)
+	}
+	res2, err := Bake(ls2)
+	if err != nil {
+		t.Fatalf("re-bake golden source: %v", err)
+	}
+	if !bytes.Equal(res1.CollisionBytes, res2.CollisionBytes) || !bytes.Equal(res1.RenderBytes, res2.RenderBytes) {
+		t.Fatal("golden bake is not deterministic")
+	}
+	if res1.SourceHash != expectedGoldenSourceHash || res1.Collision.ContentHash != expectedGoldenCollisionHash || res1.Render.ContentHash != expectedGoldenRenderHash {
+		t.Fatalf("golden hashes changed: source=%s collision=%s render=%s", res1.SourceHash, res1.Collision.ContentHash, res1.Render.ContentHash)
+	}
+	bakedDir := filepath.Join(sharedMapsDir(), "golden-frontline", "baked")
+	for name, want := range map[string][]byte{
+		"collision.json": res1.CollisionBytes,
+		"render.json":    res1.RenderBytes,
+	} {
+		got, err := os.ReadFile(filepath.Join(bakedDir, name))
+		if err != nil {
+			t.Fatalf("read committed %s: %v", name, err)
+		}
+		if !bytes.Equal(got, want) {
+			t.Errorf("committed golden %s is stale; re-bake with map-tool", name)
+		}
+	}
+}
+
+func TestGoldenFrontlineCompactLayoutInvariants(t *testing.T) {
+	ls, err := LoadSourceFile(goldenSourcePath())
+	if err != nil {
+		t.Fatalf("load golden source: %v", err)
+	}
+	res, err := Bake(ls)
+	if err != nil {
+		t.Fatalf("bake golden source: %v", err)
+	}
+	coll := res.Collision
+	if coll.MapID != "golden-frontline" || coll.Terrain.Size != 1024 || coll.PlayableSize != 400 {
+		t.Fatalf("golden terrain = map %q size %v playable %v, want golden-frontline/1024/400", coll.MapID, coll.Terrain.Size, coll.PlayableSize)
+	}
+	if coll.Terrain.RenderResolution != 4 || coll.Terrain.Resolution != 2 {
+		t.Fatalf("golden resolution = %v render %v, want 2/4", coll.Terrain.Resolution, coll.Terrain.RenderResolution)
+	}
+	if len(coll.ControlPoints) != 3 || len(coll.SpawnZones) != 2 {
+		t.Fatalf("golden points/spawns = %d/%d, want 3/2", len(coll.ControlPoints), len(coll.SpawnZones))
+	}
+	if len(coll.StaticBoxes) < 200 {
+		t.Fatalf("golden static boxes = %d, want dense cover >= 200", len(coll.StaticBoxes))
+	}
+	owners := map[string]string{}
+	var center ControlPoint
+	for _, cp := range coll.ControlPoints {
+		owners[cp.ID] = cp.InitialOwner
+		if cp.ID == "A" {
+			center = cp
+		}
+	}
+	if owners["A"] != "neutral" || owners["B"] != "blue" || owners["C"] != "red" {
+		t.Fatalf("golden owners = %v, want A=neutral B=blue C=red", owners)
+	}
+	// Every spawn point must be clear of colliders and sit right on the edge of
+	// the contested central point A (36m radius): ~39-45m from center so a
+	// sprint enters the capture zone in seconds and combat starts within 10-15s.
+	for _, zone := range coll.SpawnZones {
+		if len(zone.Points) < 8 {
+			t.Fatalf("%s points = %d, want >= 8", zone.ID, len(zone.Points))
+		}
+		for _, p := range zone.Points {
+			dx, dz := p[0]-center.Position[0], p[2]-center.Position[2]
+			dist := math.Hypot(dx, dz)
+			if dist < 36 || dist > 60 {
+				t.Errorf("%s point (%v,%v) distance to A = %.1fm, want 36..60m", zone.ID, p[0], p[2], dist)
+			}
+			for _, box := range coll.StaticBoxes {
+				if p[0] >= box.Min[0]-0.6 && p[0] <= box.Max[0]+0.6 && p[2] >= box.Min[2]-0.6 && p[2] <= box.Max[2]+0.6 {
+					t.Errorf("%s point (%v,%v) overlaps collider %s", zone.ID, p[0], p[2], box.ID)
+				}
+			}
+		}
+	}
+	// Control point centers must not be buried in a collider.
+	for _, cp := range coll.ControlPoints {
+		for _, box := range coll.StaticBoxes {
+			if cp.Position[0] >= box.Min[0]-1.5 && cp.Position[0] <= box.Max[0]+1.5 &&
+				cp.Position[2] >= box.Min[2]-1.5 && cp.Position[2] <= box.Max[2]+1.5 {
+				t.Errorf("control point %s center overlaps collider %s", cp.ID, box.ID)
+			}
+		}
+	}
+}

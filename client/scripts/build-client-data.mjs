@@ -26,7 +26,7 @@ const repoRoot = path.resolve(clientDir, '..');
 const sharedDir = path.join(repoRoot, 'shared');
 const publicDir = path.join(clientDir, 'public');
 
-const MAPS = ['training-400m', 'saltline-2km'];
+const MAPS = ['training-400m', 'saltline-2km', 'golden-frontline'];
 const TERRAIN_SCALE = 1000; // source heights are quantized to 1mm by mapbake
 
 function writeFileIfChanged(filePath, data) {

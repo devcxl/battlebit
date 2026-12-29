@@ -259,6 +259,108 @@ func (c MarkerConfig) normalize() (MarkerConfig, error) {
 	return c, nil
 }
 
+// BotTuning configures server-authoritative AI bot behaviour. Zero fields use
+// the default solo-playable ("normal/easy") tuning so existing rooms keep
+// the exact baseline behaviour; compact fast modes can tune bots more active.
+type BotTuning struct {
+	SenseRange              float64
+	AimErrorYaw             float64
+	AimErrorPitch           float64
+	GiveUpSeconds           float64
+	ReactionMinSeconds      float64
+	ReactionJitterSeconds   float64
+	BurstCycleMinSeconds    float64
+	BurstCycleJitterSeconds float64
+	BurstOnMinSeconds       float64
+	BurstOnJitterSeconds    float64
+	SprintMinDistance       float64
+	ObjectiveInsideRatio    float64
+}
+
+// DefaultBotTuning returns the baseline bot AI parameters (docs/dev/solo-bots.md).
+func DefaultBotTuning() BotTuning {
+	return BotTuning{
+		SenseRange:              botSenseRange,
+		AimErrorYaw:             botAimErrorYaw,
+		AimErrorPitch:           botAimErrorPitch,
+		GiveUpSeconds:           botGiveUpSeconds,
+		ReactionMinSeconds:      botReactionMinSec,
+		ReactionJitterSeconds:   botReactionVarSec,
+		BurstCycleMinSeconds:    botBurstCycleMin,
+		BurstCycleJitterSeconds: botBurstCycleVar,
+		BurstOnMinSeconds:       botBurstOnMin,
+		BurstOnJitterSeconds:    botBurstOnVar,
+		SprintMinDistance:       botSprintMinDist,
+		ObjectiveInsideRatio:    0.35,
+	}
+}
+
+// Normalize fills zero fields with defaults and validates bounds.
+func (t BotTuning) Normalize() (BotTuning, error) {
+	d := DefaultBotTuning()
+	if t.SenseRange == 0 {
+		t.SenseRange = d.SenseRange
+	}
+	if t.AimErrorYaw == 0 {
+		t.AimErrorYaw = d.AimErrorYaw
+	}
+	if t.AimErrorPitch == 0 {
+		t.AimErrorPitch = d.AimErrorPitch
+	}
+	if t.GiveUpSeconds == 0 {
+		t.GiveUpSeconds = d.GiveUpSeconds
+	}
+	if t.ReactionMinSeconds == 0 {
+		t.ReactionMinSeconds = d.ReactionMinSeconds
+	}
+	if t.ReactionJitterSeconds == 0 {
+		t.ReactionJitterSeconds = d.ReactionJitterSeconds
+	}
+	if t.BurstCycleMinSeconds == 0 {
+		t.BurstCycleMinSeconds = d.BurstCycleMinSeconds
+	}
+	if t.BurstCycleJitterSeconds == 0 {
+		t.BurstCycleJitterSeconds = d.BurstCycleJitterSeconds
+	}
+	if t.BurstOnMinSeconds == 0 {
+		t.BurstOnMinSeconds = d.BurstOnMinSeconds
+	}
+	if t.BurstOnJitterSeconds == 0 {
+		t.BurstOnJitterSeconds = d.BurstOnJitterSeconds
+	}
+	if t.SprintMinDistance == 0 {
+		t.SprintMinDistance = d.SprintMinDistance
+	}
+	if t.ObjectiveInsideRatio == 0 {
+		t.ObjectiveInsideRatio = d.ObjectiveInsideRatio
+	}
+	if t.SenseRange < 5 || t.SenseRange > 500 {
+		return t, fmt.Errorf("room: bot sense range %.2f out of range", t.SenseRange)
+	}
+	if t.AimErrorYaw < 0 || t.AimErrorYaw > 1 || t.AimErrorPitch < 0 || t.AimErrorPitch > 1 {
+		return t, errors.New("room: bot aim error out of range")
+	}
+	if t.GiveUpSeconds < 0 || t.GiveUpSeconds > 120 {
+		return t, fmt.Errorf("room: bot give-up %.2f out of range", t.GiveUpSeconds)
+	}
+	if t.ReactionMinSeconds < 0 || t.ReactionMinSeconds > 10 || t.ReactionJitterSeconds < 0 || t.ReactionJitterSeconds > 10 {
+		return t, errors.New("room: bot reaction timing out of range")
+	}
+	if t.BurstCycleMinSeconds <= 0 || t.BurstCycleMinSeconds > 30 || t.BurstCycleJitterSeconds < 0 || t.BurstCycleJitterSeconds > 30 {
+		return t, errors.New("room: bot burst cycle out of range")
+	}
+	if t.BurstOnMinSeconds <= 0 || t.BurstOnMinSeconds > 30 || t.BurstOnJitterSeconds < 0 || t.BurstOnJitterSeconds > 30 {
+		return t, errors.New("room: bot burst duration out of range")
+	}
+	if t.SprintMinDistance < 0 || t.SprintMinDistance > 500 {
+		return t, errors.New("room: bot sprint distance out of range")
+	}
+	if t.ObjectiveInsideRatio < 0.05 || t.ObjectiveInsideRatio > 1 {
+		return t, fmt.Errorf("room: bot objective inside ratio %.2f out of range", t.ObjectiveInsideRatio)
+	}
+	return t, nil
+}
+
 // Config configures a Room simulation instance.
 type Config struct {
 	Name    string
@@ -344,6 +446,10 @@ type Config struct {
 	// movement, combat, capture, respawn and rules paths as human players.
 	BotFillPerTeam int
 
+	// BotTuning overrides the bot AI personality/aggression. Zero fields use
+	// DefaultBotTuning (baseline official-room behaviour).
+	BotTuning BotTuning
+
 	TickRate         int
 	StateAckInterval uint32 // ticks between authority state frames per player
 	// SnapshotInterval is retained for backward compatibility; AOI snapshot
@@ -369,6 +475,11 @@ func (c Config) normalize() (Config, error) {
 	if c.BotFillPerTeam < 0 || c.BotFillPerTeam > 64 {
 		return c, fmt.Errorf("room: bot fill per team %d out of range", c.BotFillPerTeam)
 	}
+	botTuning, err := c.BotTuning.Normalize()
+	if err != nil {
+		return c, err
+	}
+	c.BotTuning = botTuning
 	c.Move = c.Move.normalize()
 	if err := c.Move.validate(); err != nil {
 		return c, err

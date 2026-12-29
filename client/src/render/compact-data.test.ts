@@ -4,7 +4,7 @@ import {
   fetchMaybeGzip,
   readTerrainBinaryInfo,
 } from './compact-data';
-import { clearMapPackageCacheForTests, loadWorldPackageById } from './map-registry';
+import { clearMapPackageCacheForTests, loadMapSourceOrderById, loadWorldPackageById } from './map-registry';
 
 function makeTerrainBinary(samplesPerSide: number, heights: number[], scale = 1000): ArrayBuffer {
   const count = heights.length;
@@ -114,6 +114,39 @@ describe('compact map assets match baked data', () => {
     // First row sample values from the baked heightfield.
     expect(pkg.terrain.heights[0]).toBeCloseTo(2.885, 4);
     expect(pkg.terrain.heights[1]).toBeCloseTo(2.873, 4);
+  });
+
+  it('golden-frontline loads compact map/source assets under the lazy pipeline', async () => {
+    const fetchSpy = vi.fn(globalThis.fetch);
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const pkg = await loadWorldPackageById('golden-frontline');
+      expect(pkg.mapId).toBe('golden-frontline');
+      expect(pkg.terrain.size).toBe(1024);
+      expect(pkg.playableSize).toBe(400);
+      expect(pkg.terrain.resolution).toBe(2);
+      expect(pkg.terrain.renderResolution).toBe(4);
+      expect(pkg.terrain.heights).toHaveLength(513 * 513);
+      expect(pkg.chunks).toHaveLength(64);
+      expect(pkg.controlPoints.map((cp) => cp.id)).toEqual(['A', 'B', 'C']);
+      expect(pkg.vehicleSpawns).toHaveLength(0);
+      expect(pkg.contentHash).toBe(
+        'da3c5f55a6628af1d2f41fa84ffae927d35437c8a2e82dfea79a25c9dfabd66d',
+      );
+      expect(pkg.sourceHash).toBe(
+        '3302ebff5b06056e06381079d3beb466749f04d900fd84b76efd0f76d46b727b',
+      );
+      const order = await loadMapSourceOrderById('golden-frontline');
+      expect(order?.mapId).toBe('golden-frontline');
+      expect(order?.instances).toHaveLength(178);
+      const urls = fetchSpy.mock.calls.map((call) => String(call[0]));
+      expect(urls).toContain('/maps/golden-frontline/render.meta.json');
+      expect(urls).toContain('/maps/golden-frontline/terrain.bin.gz');
+      expect(urls).toContain('/maps/golden-frontline/source.order.json');
+      expect(urls.some((url) => url.endsWith('/render.json'))).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('training-400m is loaded on demand independently of saltline', async () => {

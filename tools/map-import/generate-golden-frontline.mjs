@@ -1,0 +1,330 @@
+#!/usr/bin/env node
+// Generates shared/maps/golden-frontline/source.json deterministically.
+// Compact high-density frontline for the 2-minute golden path: 1024m terrain
+// (distant hills/backdrop), 400m playable combat area, close spawns (~60m from
+// the central contested crossing), three control points and dense cover.
+// Terrain height sampling mirrors server/internal/mapbake (hills generator).
+import { writeFile, mkdir } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SIZE = 1024;
+const PLAYABLE = 400;
+const RESOLUTION = 2;
+const RENDER_RESOLUTION = 4;
+const SEED = 20261230;
+const BASE_HEIGHT = 3;
+const AMPLITUDE = 4;
+const FREQUENCY = 0.012;
+
+const MASK64 = (1n << 64n) - 1n;
+const C1 = 0x9e3779b97f4a7c15n;
+const C2 = 0xc2b2ae3d27d4eb4fn;
+const C3 = 0x165667b19e3779f9n;
+const C4 = 0xbf58476d1ce4e5b9n;
+const C5 = 0x94d049bb133111ebn;
+const TWO53 = Number(1n << 53n);
+
+function hashUnit(ix, iz, seed) {
+  const x = BigInt.asUintN(64, BigInt(ix));
+  const z = BigInt.asUintN(64, BigInt(iz));
+  let h = (BigInt.asUintN(64, BigInt(seed)) ^
+    BigInt.asUintN(64, x * C1) ^
+    BigInt.asUintN(64, BigInt.asUintN(64, z * C2) + C3)) & MASK64;
+  h = (h ^ (h >> 30n)) & MASK64;
+  h = (h * C4) & MASK64;
+  h = (h ^ (h >> 27n)) & MASK64;
+  h = (h * C5) & MASK64;
+  h = (h ^ (h >> 31n)) & MASK64;
+  return Number(h >> 11n) / TWO53;
+}
+
+function smoothStep(t) {
+  return t * t * (3 - 2 * t);
+}
+
+function valueNoise(x, z, seed) {
+  const x0 = Math.floor(x);
+  const z0 = Math.floor(z);
+  const fx = smoothStep(x - x0);
+  const fz = smoothStep(z - z0);
+  const v00 = hashUnit(x0, z0, seed);
+  const v10 = hashUnit(x0 + 1, z0, seed);
+  const v01 = hashUnit(x0, z0 + 1, seed);
+  const v11 = hashUnit(x0 + 1, z0 + 1, seed);
+  const a = v00 + (v10 - v00) * fx;
+  const b = v01 + (v11 - v01) * fx;
+  return (a + (b - a) * fz) * 2 - 1;
+}
+
+function round3(v) {
+  const r = v < 0 ? -Math.floor(-v * 1000 + 0.5) / 1000 : Math.floor(v * 1000 + 0.5) / 1000;
+  return r === 0 ? 0 : r;
+}
+
+function heightAt(x, z) {
+  const v =
+    0.6 * valueNoise(x * FREQUENCY, z * FREQUENCY, SEED) +
+    0.3 * valueNoise(x * FREQUENCY * 2, z * FREQUENCY * 2, SEED + 101) +
+    0.1 * valueNoise(x * FREQUENCY * 4, z * FREQUENCY * 4, SEED + 202);
+  return round3(BASE_HEIGHT + AMPLITUDE * v);
+}
+
+const prefabLib = JSON.parse(
+  readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../shared/maps/prefabs-2km.json'), 'utf8'),
+);
+const prefabDefs = new Map(prefabLib.prefabs.map((p) => [p.id, p]));
+const footprints = [];
+
+function prefabBoundsXZ(prefabId, x, z, yawDeg) {
+  const def = prefabDefs.get(prefabId);
+  if (!def) throw new Error(`unknown prefab ${prefabId}`);
+  const rad = (yawDeg * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+  for (const part of def.parts) {
+    for (const bx of [part.localBox.min[0], part.localBox.max[0]]) {
+      for (const bz of [part.localBox.min[2], part.localBox.max[2]]) {
+        const wx = x + bx * c + bz * s;
+        const wz = z - bx * s + bz * c;
+        minX = Math.min(minX, wx); maxX = Math.max(maxX, wx);
+        minZ = Math.min(minZ, wz); maxZ = Math.max(maxZ, wz);
+      }
+    }
+  }
+  return { minX, maxX, minZ, maxZ };
+}
+
+function overlaps(a, b, margin = 0) {
+  return (
+    a.minX < b.maxX + margin && a.maxX > b.minX - margin &&
+    a.minZ < b.maxZ + margin && a.maxZ > b.minZ - margin
+  );
+}
+
+const instances = [];
+function add(id, prefab, x, z, yawDeg = 0) {
+  const yaw = ((yawDeg % 360) + 360) % 360;
+  const bounds = prefabBoundsXZ(prefab, x, z, yaw);
+  if (prefab === 'tree-pine') {
+    // Keep decorative trees out of buildings/other props and clear of the
+    // spawn/lane sightline corridor so the first view opens onto the battlefield.
+    if (footprints.some((f) => overlaps(bounds, f.bounds, 0.8))) return;
+    if (Math.abs(z) < 20 && Math.abs(x) < 58) return;
+    if (Math.abs(x) >= 52 && Math.abs(x) <= 74 && Math.abs(z) <= 20) return;
+  }
+  instances.push({
+    id,
+    prefab,
+    position: [round3(x), heightAt(x, z), round3(z)],
+    yawDeg: yaw,
+  });
+  footprints.push({ id, bounds });
+}
+
+// Mirror an instance layout across the Y axis (x -> -x, yaw -> -yaw).
+function addMirrored(id, prefab, x, z, yawDeg = 0) {
+  add(`${id}-w`, prefab, -Math.abs(x), z, yawDeg);
+  add(`${id}-e`, prefab, Math.abs(x), z, -yawDeg);
+}
+
+// --- Mid corridor cover between spawns and the central crossing (A) -------
+// Spawn zones stay clear: |x| in [56,70], |z| <= 16.
+addMirrored('lane-barrier-near', 'barrier-4x1.2x1', 47, 7, 90);
+addMirrored('lane-barrier-far', 'barrier-4x1.2x1', 47, -7, 90);
+addMirrored('lane-crate-1', 'crate-3x1.5x3', 53, 13, 25);
+addMirrored('lane-crate-2', 'crate-3x1.5x3', 53, -13, -15);
+addMirrored('lane-sandbag-1', 'barrier-4x1.2x1', 31, 12, 20);
+addMirrored('lane-sandbag-2', 'barrier-4x1.2x1', 31, -12, -20);
+addMirrored('lane-container', 'container-6x2.6x2.5', 29, -19, 90);
+
+// --- Central point A: dense multi-layer compound around (0, 0, r=26) ------
+add('a-bunker-nw', 'bunker-10x3.5x8', -17, -18, 0);
+add('a-bunker-ne', 'bunker-10x3.5x8', 17, -18, 0);
+add('a-bunker-sw', 'bunker-10x3.5x8', -17, 18, 0);
+add('a-bunker-se', 'bunker-10x3.5x8', 17, 18, 0);
+add('a-container-nw', 'container-6x2.6x2.5', -11, -8, 0);
+add('a-container-ne', 'container-6x2.6x2.5', 11, -8, 90);
+add('a-container-sw', 'container-6x2.6x2.5', -11, 8, 90);
+add('a-container-se', 'container-6x2.6x2.5', 11, 8, 0);
+add('a-barrier-n', 'barrier-4x1.2x1', 0, -14, 0);
+add('a-barrier-s', 'barrier-4x1.2x1', 0, 14, 0);
+add('a-barrier-w', 'barrier-4x1.2x1', -15, 0, 90);
+add('a-barrier-e', 'barrier-4x1.2x1', 15, 0, 90);
+add('a-crate-nw', 'crate-3x1.5x3', -5, -11, 15);
+add('a-crate-se', 'crate-3x1.5x3', 5, 11, -12);
+add('a-crate-ne', 'crate-3x1.5x3', 8, -17, 30);
+add('a-crate-sw', 'crate-3x1.5x3', -8, 17, -30);
+// Landmark buildings framing the crossing (keep the x-axis lane readable).
+add('a-warehouse-nw', 'warehouse-24x8x16', -38, -35, 90);
+add('a-warehouse-se', 'warehouse-24x8x16', 38, 35, 90);
+add('a-house-sw', 'house-12x5x10', -38, 34, 0);
+add('a-house-ne', 'house-12x5x10', 38, -34, 0);
+add('a-tower-nw', 'watchtower-4x9x4', -25, -41, 0);
+add('a-tower-se', 'watchtower-4x9x4', 25, 41, 0);
+add('a-pillar-1', 'pillar-2x3x2', -22, -8, 0);
+add('a-pillar-2', 'pillar-2x3x2', 22, 8, 0);
+// Trees ringing the compound.
+for (let i = 0; i < 10; i += 1) {
+  const angle = (i * Math.PI * 2) / 10 + 0.25;
+  const radius = 45 + (i % 2) * 4;
+  add(
+    `a-tree-${i + 1}`,
+    'tree-pine',
+    Math.round(Math.cos(angle) * radius),
+    Math.round(Math.sin(angle) * radius),
+    i * 23,
+  );
+}
+
+// --- Blue / Red base yards around B (-95, 0) and C (95, 0) ----------------
+// Buildings sit behind/off the spawn strip so spawn points stay walkable.
+for (const [side, sx] of [['blue', -1], ['red', 1]]) {
+  const tag = `${side}-yard`;
+  // warehouse behind the yard
+  add(`${tag}-warehouse-n`, 'warehouse-24x8x16', sx * 116, -34, 90);
+  add(`${tag}-warehouse-s`, 'warehouse-24x8x16', sx * 116, 34, 90);
+  add(`${tag}-house-n`, 'house-12x5x10', sx * 96, -30, 0);
+  add(`${tag}-house-s`, 'house-12x5x10', sx * 96, 30, 0);
+  add(`${tag}-bunker-n`, 'bunker-10x3.5x8', sx * 82, -28, 90);
+  add(`${tag}-bunker-s`, 'bunker-10x3.5x8', sx * 82, 28, 90);
+  add(`${tag}-tower-n`, 'watchtower-4x9x4', sx * 72, -24, 0);
+  add(`${tag}-tower-s`, 'watchtower-4x9x4', sx * 72, 24, 0);
+  add(`${tag}-container-1`, 'container-6x2.6x2.5', sx * 91, 17, 0);
+  add(`${tag}-container-2`, 'container-6x2.6x2.5', sx * 91, 20.5, 0);
+  add(`${tag}-container-3`, 'container-6x2.6x2.5', sx * 91, -17, 0);
+  add(`${tag}-barrier-1`, 'barrier-4x1.2x1', sx * 72, -13, 90);
+  add(`${tag}-barrier-2`, 'barrier-4x1.2x1', sx * 72, 13, 90);
+  add(`${tag}-crate-1`, 'crate-3x1.5x3', sx * 74, -18, 20);
+  add(`${tag}-crate-2`, 'crate-3x1.5x3', sx * 74, 18, -20);
+  add(`${tag}-pillar-1`, 'pillar-2x3x2', sx * 90, -12, 0);
+  add(`${tag}-pillar-2`, 'pillar-2x3x2', sx * 90, 12, 0);
+  // outer tree belt behind the base
+  for (let i = 0; i < 7; i += 1) {
+    const z = Math.round((i - 3) * 12);
+    add(`${tag}-tree-${i + 1}`, 'tree-pine', sx * (144 + (i % 2) * 9), z, i * 29);
+  }
+}
+
+// --- North and south flank compounds for bots/players who push side lanes -
+add('north-house-w', 'house-12x5x10', -26, -112, 0);
+add('north-house-e', 'house-12x5x10', 26, -112, 0);
+add('north-bunker', 'bunker-10x3.5x8', 0, -124, 0);
+add('north-container-1', 'container-6x2.6x2.5', -16, -134, 90);
+add('north-container-2', 'container-6x2.6x2.5', 16, -134, 90);
+add('north-tower', 'watchtower-4x9x4', 44, -126, 0);
+add('north-house-small', 'house-12x5x10', -58, -88, 90);
+add('north-bunker-west', 'bunker-10x3.5x8', 58, -92, 90);
+add('north-barrier-1', 'barrier-4x1.2x1', 0, -96, 0);
+add('north-barrier-2', 'barrier-4x1.2x1', -9, -101, 60);
+add('north-barrier-3', 'barrier-4x1.2x1', 9, -101, -60);
+add('north-crate-1', 'crate-3x1.5x3', -32, -98, 20);
+add('north-crate-2', 'crate-3x1.5x3', 32, -98, -20);
+
+add('south-warehouse', 'warehouse-24x8x16', 0, 124, 0);
+add('south-house-w', 'house-12x5x10', -36, 108, 90);
+add('south-house-e', 'house-12x5x10', 36, 108, 90);
+add('south-bunker', 'bunker-10x3.5x8', 0, 100, 0);
+add('south-tower', 'watchtower-4x9x4', -46, 124, 0);
+add('south-container-1', 'container-6x2.6x2.5', 30, 92, 0);
+add('south-container-2', 'container-6x2.6x2.5', -58, 86, 90);
+add('south-bunker-west', 'bunker-10x3.5x8', 58, 88, 90);
+add('south-barrier-1', 'barrier-4x1.2x1', 0, 82, 0);
+add('south-barrier-2', 'barrier-4x1.2x1', -10, 88, 40);
+add('south-barrier-3', 'barrier-4x1.2x1', 10, 88, -40);
+add('south-crate-1', 'crate-3x1.5x3', -34, 92, 25);
+add('south-crate-2', 'crate-3x1.5x3', 36, 96, -25);
+
+// --- Outer landmark ruins / tree lines on the east-west flanks ------------
+addMirrored('flank-ruin-house', 'house-12x5x10', 152, 54, 90);
+addMirrored('flank-ruin-bunker', 'bunker-10x3.5x8', 164, -34, 0);
+addMirrored('flank-container-1', 'container-6x2.6x2.5', 146, -74, 90);
+addMirrored('flank-container-2', 'container-6x2.6x2.5', 146, -80, 90);
+addMirrored('flank-tower', 'watchtower-4x9x4', 128, 78, 0);
+addMirrored('flank-barrier-1', 'barrier-4x1.2x1', 138, 8, 45);
+addMirrored('flank-barrier-2', 'barrier-4x1.2x1', 138, -12, -45);
+addMirrored('flank-crate-1', 'crate-3x1.5x3', 150, 22, 15);
+for (let zi = -160; zi <= 160; zi += 32) {
+  const jitter = ((zi / 32) % 2) * 14;
+  addMirrored(`perimeter-tree-w-${zi}`, 'tree-pine', 176 - jitter, zi, zi * 3);
+}
+for (let xi = -150; xi <= 150; xi += 50) {
+  add(`perimeter-tree-n-${xi}`, 'tree-pine', xi, -176 + ((xi / 50) % 2) * 10, xi);
+  add(`perimeter-tree-s-${xi}`, 'tree-pine', xi, 176 - ((xi / 50) % 2) * 10, -xi);
+}
+
+// Spawn points: close (~58-70m) to the central point A and facing the map center.
+const bluePoints = [
+  [-44, -10], [-42, -4], [-42, 4], [-44, 10],
+  [-40, 0], [-39, -8], [-39, 8], [-43, -12],
+].map(([x, z]) => [x, heightAt(x, z), z]);
+const redPoints = bluePoints.map(([x, y, z]) => [-x, y, z]);
+
+// Flank points sit off the central spawn-to-spawn axis so bots pushing B/C
+// flank around the spawns instead of running straight through them.
+add('b-barrier-1', 'barrier-4x1.2x1', -86, -48, 45);
+add('b-barrier-2', 'barrier-4x1.2x1', -101, -46, -45);
+add('b-crate-1', 'crate-3x1.5x3', -98, -62, 20);
+add('b-crate-2', 'crate-3x1.5x3', -84, -60, -20);
+add('b-container-1', 'container-6x2.6x2.5', -112, -58, 90);
+add('c-barrier-1', 'barrier-4x1.2x1', 86, 48, -45);
+add('c-barrier-2', 'barrier-4x1.2x1', 101, 46, 45);
+add('c-crate-1', 'crate-3x1.5x3', 98, 62, -20);
+add('c-crate-2', 'crate-3x1.5x3', 84, 60, 20);
+add('c-container-1', 'container-6x2.6x2.5', 112, 58, 90);
+
+const controlPoints = [
+  { id: 'A', name: 'Crossing', position: [0, heightAt(0, 0), 0], radius: 36, initialOwner: 'neutral' },
+  { id: 'B', name: 'West Yard', position: [-95, heightAt(-95, -55), -55], radius: 18, initialOwner: 'blue' },
+  { id: 'C', name: 'East Yard', position: [95, heightAt(95, 55), 55], radius: 18, initialOwner: 'red' },
+];
+
+const source = {
+  formatVersion: 1,
+  id: 'golden-frontline',
+  name: 'Golden Frontline',
+  description:
+    'Compact 2-minute golden-path battlefield: 1024m terrain with 400m playable combat zone, close spawns (~60m from the central Crossing), three control points and dense multi-layer cover (warehouses, houses, bunkers, containers, barriers, crates, watchtowers, trees). Spawns sit ~40-45m from the central Crossing (inside the 36m capture radius edge within a short sprint).',
+  terrain: {
+    size: SIZE,
+    playableSize: PLAYABLE,
+    resolution: RESOLUTION,
+    renderResolution: RENDER_RESOLUTION,
+    heightmap: {
+      kind: 'procedural',
+      generator: 'hills',
+      seed: SEED,
+      baseHeight: BASE_HEIGHT,
+      amplitude: AMPLITUDE,
+      frequency: FREQUENCY,
+    },
+  },
+  prefabLibrary: '../prefabs-2km.json',
+  instances,
+  controlPoints,
+  spawnZones: [
+    {
+      id: 'blue-spawn',
+      team: 'blue',
+      min: [-45, 0, -12],
+      max: [-39, 12, 12],
+      points: bluePoints,
+    },
+    {
+      id: 'red-spawn',
+      team: 'red',
+      min: [39, 0, -12],
+      max: [45, 12, 12],
+      points: redPoints,
+    },
+  ],
+  vehicleSpawns: [],
+};
+
+const here = dirname(fileURLToPath(import.meta.url));
+const outPath = resolve(here, '../../shared/maps/golden-frontline/source.json');
+await mkdir(dirname(outPath), { recursive: true });
+await writeFile(outPath, `${JSON.stringify(source, null, 2)}\n`);
+console.log(`wrote ${outPath}: ${instances.length} instances, ${controlPoints.length} control points`);

@@ -1,0 +1,1953 @@
+{
+  "formatVersion": 1,
+  "id": "golden-frontline",
+  "name": "Golden Frontline",
+  "description": "Compact 2-minute golden-path battlefield: 1024m terrain with 400m playable combat zone, close spawns (~60m from the central Crossing), three control points and dense multi-layer cover (warehouses, houses, bunkers, containers, barriers, crates, watchtowers, trees). Spawns sit ~40-45m from the central Crossing (inside the 36m capture radius edge within a short sprint).",
+  "terrain": {
+    "size": 1024,
+    "playableSize": 400,
+    "resolution": 2,
+    "renderResolution": 4,
+    "heightmap": {
+      "kind": "procedural",
+      "generator": "hills",
+      "seed": 20261230,
+      "baseHeight": 3,
+      "amplitude": 4,
+      "frequency": 0.012
+    }
+  },
+  "prefabLibrary": "../prefabs-2km.json",
+  "instances": [
+    {
+      "id": "lane-barrier-near-w",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -47,
+        3.596,
+        7
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "lane-barrier-near-e",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        47,
+        4.688,
+        7
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "lane-barrier-far-w",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -47,
+        3.554,
+        -7
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "lane-barrier-far-e",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        47,
+        4.756,
+        -7
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "lane-crate-1-w",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -53,
+        3.693,
+        13
+      ],
+      "yawDeg": 25
+    },
+    {
+      "id": "lane-crate-1-e",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        53,
+        4.75,
+        13
+      ],
+      "yawDeg": 335
+    },
+    {
+      "id": "lane-crate-2-w",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -53,
+        3.593,
+        -13
+      ],
+      "yawDeg": 345
+    },
+    {
+      "id": "lane-crate-2-e",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        53,
+        4.772,
+        -13
+      ],
+      "yawDeg": 15
+    },
+    {
+      "id": "lane-sandbag-1-w",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -31,
+        4.061,
+        12
+      ],
+      "yawDeg": 20
+    },
+    {
+      "id": "lane-sandbag-1-e",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        31,
+        4.889,
+        12
+      ],
+      "yawDeg": 340
+    },
+    {
+      "id": "lane-sandbag-2-w",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -31,
+        4.169,
+        -12
+      ],
+      "yawDeg": 340
+    },
+    {
+      "id": "lane-sandbag-2-e",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        31,
+        4.94,
+        -12
+      ],
+      "yawDeg": 20
+    },
+    {
+      "id": "lane-container-w",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -29,
+        4.336,
+        -19
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "lane-container-e",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        29,
+        5.023,
+        -19
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "a-bunker-nw",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        -17,
+        5.23,
+        -18
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-bunker-ne",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        17,
+        5.29,
+        -18
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-bunker-sw",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        -17,
+        4.807,
+        18
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-bunker-se",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        17,
+        5.513,
+        18
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-container-nw",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -11,
+        5.676,
+        -8
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-container-ne",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        11,
+        5.603,
+        -8
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "a-container-sw",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -11,
+        5.577,
+        8
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "a-container-se",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        11,
+        5.65,
+        8
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-barrier-n",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        0,
+        5.749,
+        -14
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-barrier-s",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        0,
+        5.715,
+        14
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-barrier-w",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -15,
+        5.468,
+        0
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "a-barrier-e",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        15,
+        5.36,
+        0
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "a-crate-nw",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -5,
+        5.814,
+        -11
+      ],
+      "yawDeg": 15
+    },
+    {
+      "id": "a-crate-se",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        5,
+        5.795,
+        11
+      ],
+      "yawDeg": 348
+    },
+    {
+      "id": "a-crate-ne",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        8,
+        5.539,
+        -17
+      ],
+      "yawDeg": 30
+    },
+    {
+      "id": "a-crate-sw",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -8,
+        5.385,
+        17
+      ],
+      "yawDeg": 330
+    },
+    {
+      "id": "a-warehouse-nw",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        -38,
+        3.747,
+        -35
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "a-warehouse-se",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        38,
+        4.233,
+        35
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "a-house-sw",
+      "prefab": "house-12x5x10",
+      "position": [
+        -38,
+        4.286,
+        34
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-house-ne",
+      "prefab": "house-12x5x10",
+      "position": [
+        38,
+        4.596,
+        -34
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-tower-nw",
+      "prefab": "watchtower-4x9x4",
+      "position": [
+        -25,
+        3.804,
+        -41
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-tower-se",
+      "prefab": "watchtower-4x9x4",
+      "position": [
+        25,
+        3.936,
+        41
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-pillar-1",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        -22,
+        4.907,
+        -8
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-pillar-2",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        22,
+        5.157,
+        8
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "a-tree-3",
+      "prefab": "tree-pine",
+      "position": [
+        3,
+        4.383,
+        45
+      ],
+      "yawDeg": 46
+    },
+    {
+      "id": "a-tree-4",
+      "prefab": "tree-pine",
+      "position": [
+        -26,
+        4.131,
+        41
+      ],
+      "yawDeg": 69
+    },
+    {
+      "id": "a-tree-8",
+      "prefab": "tree-pine",
+      "position": [
+        -3,
+        4.232,
+        -49
+      ],
+      "yawDeg": 161
+    },
+    {
+      "id": "a-tree-9",
+      "prefab": "tree-pine",
+      "position": [
+        24,
+        4.53,
+        -38
+      ],
+      "yawDeg": 184
+    },
+    {
+      "id": "blue-yard-warehouse-n",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        -116,
+        3.43,
+        -34
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "blue-yard-warehouse-s",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        -116,
+        3.163,
+        34
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "blue-yard-house-n",
+      "prefab": "house-12x5x10",
+      "position": [
+        -96,
+        3.482,
+        -30
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "blue-yard-house-s",
+      "prefab": "house-12x5x10",
+      "position": [
+        -96,
+        3.089,
+        30
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "blue-yard-bunker-n",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        -82,
+        3.531,
+        -28
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "blue-yard-bunker-s",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        -82,
+        3.273,
+        28
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "blue-yard-tower-n",
+      "prefab": "watchtower-4x9x4",
+      "position": [
+        -72,
+        3.735,
+        -24
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "blue-yard-tower-s",
+      "prefab": "watchtower-4x9x4",
+      "position": [
+        -72,
+        3.669,
+        24
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "blue-yard-container-1",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -91,
+        3.648,
+        17
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "blue-yard-container-2",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -91,
+        3.468,
+        20.5
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "blue-yard-container-3",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -91,
+        4.038,
+        -17
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "blue-yard-barrier-1",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -72,
+        4.117,
+        -13
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "blue-yard-barrier-2",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -72,
+        4.047,
+        13
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "blue-yard-crate-1",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -74,
+        3.965,
+        -18
+      ],
+      "yawDeg": 20
+    },
+    {
+      "id": "blue-yard-crate-2",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -74,
+        3.837,
+        18
+      ],
+      "yawDeg": 340
+    },
+    {
+      "id": "blue-yard-pillar-1",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        -90,
+        4.228,
+        -12
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "blue-yard-pillar-2",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        -90,
+        3.995,
+        12
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "blue-yard-tree-1",
+      "prefab": "tree-pine",
+      "position": [
+        -144,
+        1.989,
+        -36
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "blue-yard-tree-2",
+      "prefab": "tree-pine",
+      "position": [
+        -153,
+        1.535,
+        -24
+      ],
+      "yawDeg": 29
+    },
+    {
+      "id": "blue-yard-tree-3",
+      "prefab": "tree-pine",
+      "position": [
+        -144,
+        1.869,
+        -12
+      ],
+      "yawDeg": 58
+    },
+    {
+      "id": "blue-yard-tree-4",
+      "prefab": "tree-pine",
+      "position": [
+        -153,
+        1.942,
+        0
+      ],
+      "yawDeg": 87
+    },
+    {
+      "id": "blue-yard-tree-5",
+      "prefab": "tree-pine",
+      "position": [
+        -144,
+        2.198,
+        12
+      ],
+      "yawDeg": 116
+    },
+    {
+      "id": "blue-yard-tree-6",
+      "prefab": "tree-pine",
+      "position": [
+        -153,
+        2.096,
+        24
+      ],
+      "yawDeg": 145
+    },
+    {
+      "id": "blue-yard-tree-7",
+      "prefab": "tree-pine",
+      "position": [
+        -144,
+        1.953,
+        36
+      ],
+      "yawDeg": 174
+    },
+    {
+      "id": "red-yard-warehouse-n",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        116,
+        2.64,
+        -34
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "red-yard-warehouse-s",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        116,
+        3.491,
+        34
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "red-yard-house-n",
+      "prefab": "house-12x5x10",
+      "position": [
+        96,
+        4.273,
+        -30
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "red-yard-house-s",
+      "prefab": "house-12x5x10",
+      "position": [
+        96,
+        5.426,
+        30
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "red-yard-bunker-n",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        82,
+        4.769,
+        -28
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "red-yard-bunker-s",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        82,
+        5.91,
+        28
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "red-yard-tower-n",
+      "prefab": "watchtower-4x9x4",
+      "position": [
+        72,
+        4.691,
+        -24
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "red-yard-tower-s",
+      "prefab": "watchtower-4x9x4",
+      "position": [
+        72,
+        5.502,
+        24
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "red-yard-container-1",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        91,
+        5.455,
+        17
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "red-yard-container-2",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        91,
+        5.636,
+        20.5
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "red-yard-container-3",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        91,
+        4.766,
+        -17
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "red-yard-barrier-1",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        72,
+        4.792,
+        -13
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "red-yard-barrier-2",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        72,
+        5.134,
+        13
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "red-yard-crate-1",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        74,
+        4.805,
+        -18
+      ],
+      "yawDeg": 20
+    },
+    {
+      "id": "red-yard-crate-2",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        74,
+        5.419,
+        18
+      ],
+      "yawDeg": 340
+    },
+    {
+      "id": "red-yard-pillar-1",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        90,
+        4.746,
+        -12
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "red-yard-pillar-2",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        90,
+        5.142,
+        12
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "red-yard-tree-1",
+      "prefab": "tree-pine",
+      "position": [
+        144,
+        2.359,
+        -36
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "red-yard-tree-2",
+      "prefab": "tree-pine",
+      "position": [
+        153,
+        2.047,
+        -24
+      ],
+      "yawDeg": 29
+    },
+    {
+      "id": "red-yard-tree-3",
+      "prefab": "tree-pine",
+      "position": [
+        144,
+        1.669,
+        -12
+      ],
+      "yawDeg": 58
+    },
+    {
+      "id": "red-yard-tree-4",
+      "prefab": "tree-pine",
+      "position": [
+        153,
+        1.865,
+        0
+      ],
+      "yawDeg": 87
+    },
+    {
+      "id": "red-yard-tree-5",
+      "prefab": "tree-pine",
+      "position": [
+        144,
+        1.732,
+        12
+      ],
+      "yawDeg": 116
+    },
+    {
+      "id": "red-yard-tree-6",
+      "prefab": "tree-pine",
+      "position": [
+        153,
+        1.082,
+        24
+      ],
+      "yawDeg": 145
+    },
+    {
+      "id": "red-yard-tree-7",
+      "prefab": "tree-pine",
+      "position": [
+        144,
+        0.981,
+        36
+      ],
+      "yawDeg": 174
+    },
+    {
+      "id": "north-house-w",
+      "prefab": "house-12x5x10",
+      "position": [
+        -26,
+        2.847,
+        -112
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "north-house-e",
+      "prefab": "house-12x5x10",
+      "position": [
+        26,
+        2.11,
+        -112
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "north-bunker",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        0,
+        3.183,
+        -124
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "north-container-1",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -16,
+        3.733,
+        -134
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "north-container-2",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        16,
+        3.373,
+        -134
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "north-tower",
+      "prefab": "watchtower-4x9x4",
+      "position": [
+        44,
+        1.58,
+        -126
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "north-house-small",
+      "prefab": "house-12x5x10",
+      "position": [
+        -58,
+        1.007,
+        -88
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "north-bunker-west",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        58,
+        2.58,
+        -92
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "north-barrier-1",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        0,
+        2.638,
+        -96
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "north-barrier-2",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -9,
+        2.673,
+        -101
+      ],
+      "yawDeg": 60
+    },
+    {
+      "id": "north-barrier-3",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        9,
+        2.659,
+        -101
+      ],
+      "yawDeg": 300
+    },
+    {
+      "id": "north-crate-1",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -32,
+        1.811,
+        -98
+      ],
+      "yawDeg": 20
+    },
+    {
+      "id": "north-crate-2",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        32,
+        2.249,
+        -98
+      ],
+      "yawDeg": 340
+    },
+    {
+      "id": "south-warehouse",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        0,
+        2.577,
+        124
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "south-house-w",
+      "prefab": "house-12x5x10",
+      "position": [
+        -36,
+        2.497,
+        108
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "south-house-e",
+      "prefab": "house-12x5x10",
+      "position": [
+        36,
+        2.494,
+        108
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "south-bunker",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        0,
+        2.315,
+        100
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "south-tower",
+      "prefab": "watchtower-4x9x4",
+      "position": [
+        -46,
+        2.115,
+        124
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "south-container-1",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        30,
+        2.935,
+        92
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "south-container-2",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -58,
+        3.826,
+        86
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "south-bunker-west",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        58,
+        4.924,
+        88
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "south-barrier-1",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        0,
+        1.937,
+        82
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "south-barrier-2",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -10,
+        2.141,
+        88
+      ],
+      "yawDeg": 40
+    },
+    {
+      "id": "south-barrier-3",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        10,
+        2.061,
+        88
+      ],
+      "yawDeg": 320
+    },
+    {
+      "id": "south-crate-1",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -34,
+        3.114,
+        92
+      ],
+      "yawDeg": 25
+    },
+    {
+      "id": "south-crate-2",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        36,
+        3.055,
+        96
+      ],
+      "yawDeg": 335
+    },
+    {
+      "id": "flank-ruin-house-w",
+      "prefab": "house-12x5x10",
+      "position": [
+        -152,
+        2.151,
+        54
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "flank-ruin-house-e",
+      "prefab": "house-12x5x10",
+      "position": [
+        152,
+        0.876,
+        54
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "flank-ruin-bunker-w",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        -164,
+        1.036,
+        -34
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "flank-ruin-bunker-e",
+      "prefab": "bunker-10x3.5x8",
+      "position": [
+        164,
+        3.103,
+        -34
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "flank-container-1-w",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -146,
+        1.97,
+        -74
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "flank-container-1-e",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        146,
+        3.49,
+        -74
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "flank-container-2-w",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -146,
+        2.091,
+        -80
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "flank-container-2-e",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        146,
+        3.433,
+        -80
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "flank-tower-w",
+      "prefab": "watchtower-4x9x4",
+      "position": [
+        -128,
+        3.756,
+        78
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "flank-tower-e",
+      "prefab": "watchtower-4x9x4",
+      "position": [
+        128,
+        2.353,
+        78
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "flank-barrier-1-w",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -138,
+        2.041,
+        8
+      ],
+      "yawDeg": 45
+    },
+    {
+      "id": "flank-barrier-1-e",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        138,
+        1.823,
+        8
+      ],
+      "yawDeg": 315
+    },
+    {
+      "id": "flank-barrier-2-w",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -138,
+        1.995,
+        -12
+      ],
+      "yawDeg": 315
+    },
+    {
+      "id": "flank-barrier-2-e",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        138,
+        1.704,
+        -12
+      ],
+      "yawDeg": 45
+    },
+    {
+      "id": "flank-crate-1-w",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -150,
+        2.204,
+        22
+      ],
+      "yawDeg": 15
+    },
+    {
+      "id": "flank-crate-1-e",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        150,
+        1.299,
+        22
+      ],
+      "yawDeg": 345
+    },
+    {
+      "id": "perimeter-tree-w--160-w",
+      "prefab": "tree-pine",
+      "position": [
+        -190,
+        5.207,
+        -160
+      ],
+      "yawDeg": 240
+    },
+    {
+      "id": "perimeter-tree-w--160-e",
+      "prefab": "tree-pine",
+      "position": [
+        190,
+        2.613,
+        -160
+      ],
+      "yawDeg": 120
+    },
+    {
+      "id": "perimeter-tree-w--128-w",
+      "prefab": "tree-pine",
+      "position": [
+        -176,
+        2.489,
+        -128
+      ],
+      "yawDeg": 336
+    },
+    {
+      "id": "perimeter-tree-w--128-e",
+      "prefab": "tree-pine",
+      "position": [
+        176,
+        4.182,
+        -128
+      ],
+      "yawDeg": 24
+    },
+    {
+      "id": "perimeter-tree-w--96-w",
+      "prefab": "tree-pine",
+      "position": [
+        -190,
+        2.575,
+        -96
+      ],
+      "yawDeg": 72
+    },
+    {
+      "id": "perimeter-tree-w--96-e",
+      "prefab": "tree-pine",
+      "position": [
+        190,
+        4.553,
+        -96
+      ],
+      "yawDeg": 288
+    },
+    {
+      "id": "perimeter-tree-w--64-w",
+      "prefab": "tree-pine",
+      "position": [
+        -176,
+        1.806,
+        -64
+      ],
+      "yawDeg": 168
+    },
+    {
+      "id": "perimeter-tree-w--64-e",
+      "prefab": "tree-pine",
+      "position": [
+        176,
+        4.266,
+        -64
+      ],
+      "yawDeg": 192
+    },
+    {
+      "id": "perimeter-tree-w--32-w",
+      "prefab": "tree-pine",
+      "position": [
+        -190,
+        1.951,
+        -32
+      ],
+      "yawDeg": 264
+    },
+    {
+      "id": "perimeter-tree-w--32-e",
+      "prefab": "tree-pine",
+      "position": [
+        190,
+        2.615,
+        -32
+      ],
+      "yawDeg": 96
+    },
+    {
+      "id": "perimeter-tree-w-0-w",
+      "prefab": "tree-pine",
+      "position": [
+        -176,
+        1.486,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "perimeter-tree-w-0-e",
+      "prefab": "tree-pine",
+      "position": [
+        176,
+        1.725,
+        0
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "perimeter-tree-w-32-w",
+      "prefab": "tree-pine",
+      "position": [
+        -162,
+        1.872,
+        32
+      ],
+      "yawDeg": 96
+    },
+    {
+      "id": "perimeter-tree-w-32-e",
+      "prefab": "tree-pine",
+      "position": [
+        162,
+        0.411,
+        32
+      ],
+      "yawDeg": 264
+    },
+    {
+      "id": "perimeter-tree-w-64-w",
+      "prefab": "tree-pine",
+      "position": [
+        -176,
+        2.023,
+        64
+      ],
+      "yawDeg": 192
+    },
+    {
+      "id": "perimeter-tree-w-64-e",
+      "prefab": "tree-pine",
+      "position": [
+        176,
+        1.123,
+        64
+      ],
+      "yawDeg": 168
+    },
+    {
+      "id": "perimeter-tree-w-96-w",
+      "prefab": "tree-pine",
+      "position": [
+        -162,
+        2.165,
+        96
+      ],
+      "yawDeg": 288
+    },
+    {
+      "id": "perimeter-tree-w-96-e",
+      "prefab": "tree-pine",
+      "position": [
+        162,
+        2.144,
+        96
+      ],
+      "yawDeg": 72
+    },
+    {
+      "id": "perimeter-tree-w-128-w",
+      "prefab": "tree-pine",
+      "position": [
+        -176,
+        1.79,
+        128
+      ],
+      "yawDeg": 24
+    },
+    {
+      "id": "perimeter-tree-w-128-e",
+      "prefab": "tree-pine",
+      "position": [
+        176,
+        2.489,
+        128
+      ],
+      "yawDeg": 336
+    },
+    {
+      "id": "perimeter-tree-w-160-w",
+      "prefab": "tree-pine",
+      "position": [
+        -162,
+        3.936,
+        160
+      ],
+      "yawDeg": 120
+    },
+    {
+      "id": "perimeter-tree-w-160-e",
+      "prefab": "tree-pine",
+      "position": [
+        162,
+        4.52,
+        160
+      ],
+      "yawDeg": 240
+    },
+    {
+      "id": "perimeter-tree-n--150",
+      "prefab": "tree-pine",
+      "position": [
+        -150,
+        4.993,
+        -186
+      ],
+      "yawDeg": 210
+    },
+    {
+      "id": "perimeter-tree-s--150",
+      "prefab": "tree-pine",
+      "position": [
+        -150,
+        4.245,
+        186
+      ],
+      "yawDeg": 150
+    },
+    {
+      "id": "perimeter-tree-n--100",
+      "prefab": "tree-pine",
+      "position": [
+        -100,
+        3.358,
+        -176
+      ],
+      "yawDeg": 260
+    },
+    {
+      "id": "perimeter-tree-s--100",
+      "prefab": "tree-pine",
+      "position": [
+        -100,
+        4.261,
+        176
+      ],
+      "yawDeg": 100
+    },
+    {
+      "id": "perimeter-tree-n--50",
+      "prefab": "tree-pine",
+      "position": [
+        -50,
+        3.069,
+        -186
+      ],
+      "yawDeg": 310
+    },
+    {
+      "id": "perimeter-tree-s--50",
+      "prefab": "tree-pine",
+      "position": [
+        -50,
+        2.936,
+        186
+      ],
+      "yawDeg": 50
+    },
+    {
+      "id": "perimeter-tree-n-0",
+      "prefab": "tree-pine",
+      "position": [
+        0,
+        3.588,
+        -176
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "perimeter-tree-s-0",
+      "prefab": "tree-pine",
+      "position": [
+        0,
+        0.911,
+        176
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "perimeter-tree-n-50",
+      "prefab": "tree-pine",
+      "position": [
+        50,
+        3,
+        -166
+      ],
+      "yawDeg": 50
+    },
+    {
+      "id": "perimeter-tree-s-50",
+      "prefab": "tree-pine",
+      "position": [
+        50,
+        1.972,
+        166
+      ],
+      "yawDeg": 310
+    },
+    {
+      "id": "perimeter-tree-n-100",
+      "prefab": "tree-pine",
+      "position": [
+        100,
+        3.718,
+        -176
+      ],
+      "yawDeg": 100
+    },
+    {
+      "id": "perimeter-tree-s-100",
+      "prefab": "tree-pine",
+      "position": [
+        100,
+        3.221,
+        176
+      ],
+      "yawDeg": 260
+    },
+    {
+      "id": "perimeter-tree-n-150",
+      "prefab": "tree-pine",
+      "position": [
+        150,
+        2.676,
+        -166
+      ],
+      "yawDeg": 150
+    },
+    {
+      "id": "perimeter-tree-s-150",
+      "prefab": "tree-pine",
+      "position": [
+        150,
+        5.124,
+        166
+      ],
+      "yawDeg": 210
+    },
+    {
+      "id": "b-barrier-1",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -86,
+        2.672,
+        -48
+      ],
+      "yawDeg": 45
+    },
+    {
+      "id": "b-barrier-2",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -101,
+        2.629,
+        -46
+      ],
+      "yawDeg": 315
+    },
+    {
+      "id": "b-crate-1",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -98,
+        1.934,
+        -62
+      ],
+      "yawDeg": 20
+    },
+    {
+      "id": "b-crate-2",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -84,
+        1.65,
+        -60
+      ],
+      "yawDeg": 340
+    },
+    {
+      "id": "b-container-1",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -112,
+        2.524,
+        -58
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "c-barrier-1",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        86,
+        5.86,
+        48
+      ],
+      "yawDeg": 315
+    },
+    {
+      "id": "c-barrier-2",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        101,
+        4.941,
+        46
+      ],
+      "yawDeg": 45
+    },
+    {
+      "id": "c-crate-1",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        98,
+        5.514,
+        62
+      ],
+      "yawDeg": 340
+    },
+    {
+      "id": "c-crate-2",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        84,
+        6.05,
+        60
+      ],
+      "yawDeg": 20
+    },
+    {
+      "id": "c-container-1",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        112,
+        4.025,
+        58
+      ],
+      "yawDeg": 90
+    }
+  ],
+  "controlPoints": [
+    {
+      "id": "A",
+      "name": "Crossing",
+      "position": [
+        0,
+        6.108,
+        0
+      ],
+      "radius": 36,
+      "initialOwner": "neutral"
+    },
+    {
+      "id": "B",
+      "name": "West Yard",
+      "position": [
+        -95,
+        2.214,
+        -55
+      ],
+      "radius": 18,
+      "initialOwner": "blue"
+    },
+    {
+      "id": "C",
+      "name": "East Yard",
+      "position": [
+        95,
+        5.63,
+        55
+      ],
+      "radius": 18,
+      "initialOwner": "red"
+    }
+  ],
+  "spawnZones": [
+    {
+      "id": "blue-spawn",
+      "team": "blue",
+      "min": [
+        -45,
+        0,
+        -12
+      ],
+      "max": [
+        -39,
+        12,
+        12
+      ],
+      "points": [
+        [
+          -44,
+          3.547,
+          -10
+        ],
+        [
+          -42,
+          3.653,
+          -4
+        ],
+        [
+          -42,
+          3.668,
+          4
+        ],
+        [
+          -44,
+          3.63,
+          10
+        ],
+        [
+          -40,
+          3.73,
+          0
+        ],
+        [
+          -39,
+          3.705,
+          -8
+        ],
+        [
+          -39,
+          3.746,
+          8
+        ],
+        [
+          -43,
+          3.54,
+          -12
+        ]
+      ]
+    },
+    {
+      "id": "red-spawn",
+      "team": "red",
+      "min": [
+        39,
+        0,
+        -12
+      ],
+      "max": [
+        45,
+        12,
+        12
+      ],
+      "points": [
+        [
+          44,
+          3.547,
+          -10
+        ],
+        [
+          42,
+          3.653,
+          -4
+        ],
+        [
+          42,
+          3.668,
+          4
+        ],
+        [
+          44,
+          3.63,
+          10
+        ],
+        [
+          40,
+          3.73,
+          0
+        ],
+        [
+          39,
+          3.705,
+          -8
+        ],
+        [
+          39,
+          3.746,
+          8
+        ],
+        [
+          43,
+          3.54,
+          -12
+        ]
+      ]
+    }
+  ],
+  "vehicleSpawns": []
+}

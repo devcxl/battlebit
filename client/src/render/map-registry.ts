@@ -57,6 +57,16 @@ export const AVAILABLE_MAPS: MapDefinition[] = [
     load: (options) => loadCompactWorldPackage('saltline-2km', options),
     loadSourceOrder: async () => loadCompactSourceOrder('saltline-2km'),
   },
+  {
+    id: 'golden-frontline',
+    label: 'Golden Frontline（紧凑快速战场 16 人）',
+    description: '2 分钟金路径紧凑战场：出生即近据点、密集多层掩体、短对局快节奏。',
+    recommendedPlayers: 16,
+    defaultMode: 'golden',
+    official: true,
+    load: (options) => loadCompactWorldPackage('golden-frontline', options),
+    loadSourceOrder: async () => loadCompactSourceOrder('golden-frontline'),
+  },
 ];
 
 const packageCache = new Map<string, Promise<RenderPackage>>();
@@ -89,7 +99,7 @@ export function clearMapPackageCacheForTests(): void {
 }
 
 function parseSourceOrder(raw: unknown): MapSourceOrder {
-  const obj = raw as { id?: unknown; instances?: Array<{ id?: unknown; prefab?: unknown }> };
+  const obj = raw as { id?: unknown; mapId?: unknown; instances?: Array<{ id?: unknown; prefab?: unknown }> };
   const instances: SourceInstanceOrder[] = [];
   if (Array.isArray(obj.instances)) {
     for (const inst of obj.instances) {
@@ -98,7 +108,15 @@ function parseSourceOrder(raw: unknown): MapSourceOrder {
       }
     }
   }
-  return { mapId: typeof obj.id === 'string' ? obj.id : '', instances };
+  return {
+    mapId:
+      typeof obj.mapId === 'string'
+        ? obj.mapId
+        : typeof obj.id === 'string'
+          ? obj.id
+          : '',
+    instances,
+  };
 }
 
 export function getMapDefinition(mapId: string): MapDefinition | undefined {

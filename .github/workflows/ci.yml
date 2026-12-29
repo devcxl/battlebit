@@ -45,5 +45,7 @@ jobs:
         working-directory: server
       - run: go run ./cmd/map-tool verify --source ../shared/maps/saltline-2km/source.json
         working-directory: server
+      - run: go run ./cmd/map-tool verify --source ../shared/maps/golden-frontline/source.json
+        working-directory: server
       - run: go run ./cmd/audio-import verify -dir ../shared/audio -tools ../tools/audio-import
         working-directory: server
