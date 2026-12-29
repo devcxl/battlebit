@@ -88,6 +88,19 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return false;
 }
 
+function notifyVoiceDuck(active: boolean): void {
+  try {
+    const api = (
+      globalThis as unknown as {
+        __battlebitAudio?: { setVoiceActivity?: (value: boolean) => void };
+      }
+    ).__battlebitAudio;
+    api?.setVoiceActivity?.(active);
+  } catch {
+    // Audio mixer unavailable: voice still works.
+  }
+}
+
 export interface VoicePanelProps {
   client?: VoiceClient;
   deps?: VoiceClientDeps;
@@ -107,9 +120,13 @@ export function VoicePanel({ client: injectedClient, deps, exposeDebugApi = true
   useEffect(() => {
     let active = true;
     registerVoiceClient(client);
-    const unsubscribe = client.subscribe((next) => {
-      if (active) setStatus(next);
-    });
+    const applyStatus = (next: VoiceStatus) => {
+      if (!active) return;
+      setStatus(next);
+      notifyVoiceDuck(next.transmitting || next.activeSpeakers.length > 0);
+    };
+    const unsubscribe = client.subscribe(applyStatus);
+    applyStatus(client.getStatus());
     if (exposeDebugApi) {
       const api: VoiceDebugApi = {
         getDebugState: () => client.getStatus(),
@@ -148,6 +165,7 @@ export function VoicePanel({ client: injectedClient, deps, exposeDebugApi = true
     return () => {
       active = false;
       unsubscribe();
+      notifyVoiceDuck(false);
       unregisterVoiceClient(client);
       if (exposeDebugApi) {
         const target = window as unknown as { __battlebitVoice?: VoiceDebugApi };
@@ -181,9 +199,18 @@ export function VoicePanel({ client: injectedClient, deps, exposeDebugApi = true
   // the silence timeout even without new frames arriving.
   useEffect(() => {
     if (status.activeSpeakers.length === 0) return;
-    const handle = setInterval(() => setStatus(client.getStatus()), 400);
+    const handle = setInterval(() => {
+      const next = client.getStatus();
+      setStatus(next);
+      notifyVoiceDuck(next.transmitting || next.activeSpeakers.length > 0);
+    }, 400);
     return () => clearInterval(handle);
   }, [client, status.activeSpeakers.length]);
+
+  // Speaking / transport changes also update ducking when the local PTT state flips.
+  useEffect(() => {
+    notifyVoiceDuck(status.transmitting || status.activeSpeakers.length > 0);
+  }, [status.transmitting, status.activeSpeakers.length]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -261,6 +288,22 @@ export function VoicePanel({ client: injectedClient, deps, exposeDebugApi = true
       {unsupported && (
         <p className="error" role="alert" data-testid="voice-unsupported">
           {status.codecReason ?? '当前浏览器不支持 WebCodecs Opus，语音已禁用'}
+        </p>
+      )}
+      {(status.transportNotice || status.transportKind === 'ws-fallback') && (
+        <p className="hint" role="status" data-testid="voice-reconnect-hint">
+          {status.transportNotice ??
+            '当前使用 WebSocket 回退语音链路（弱网或重连时可能短暂断续，会自动恢复）'}
+        </p>
+      )}
+      <p className="hint" data-testid="voice-ptt-status" data-transmitting={status.transmitting ? 'true' : 'false'}>
+        {status.transmitting
+          ? `🔊 正在发送${status.activeChannel === VoiceChannel.Squad ? '小队' : '空间'}语音`
+          : `按住 ${formatKey(status.settings.pttSpatialKey)} 空间语音或 ${formatKey(status.settings.pttSquadKey)} 小队语音说话（可在“游戏设置”中重绑定）`}
+      </p>
+      {devices.length === 0 && (
+        <p className="hint" data-testid="voice-no-device">
+          未检测到麦克风设备：可仅收听语音；接入设备后点“刷新设备”，或在“游戏设置”中确认权限。
         </p>
       )}
       <div className="voice-controls">

@@ -23,6 +23,11 @@
 - **保留槽位（50）**：ID/类别/空间化/关键音/并发/优先级元数据保持兼容；全部升级为分层 DSP 合成配方并归一到 -24 LUFS / ≤ -1 dBTP；50 个非循环槽位补充可选 `variation` 元数据（循环槽位不声明）。
 - **未新增**：已有 9 类武器开火、换弹/空仓、命中/爆头/击杀、受击/倒地/死亡、爆炸/破片/破坏、脚步/冲刺/落地/跳跃、医疗占位、载具引擎/喇叭/碰撞/车载武器、占点/记分/结算/倒计时/播报均已覆盖，避免重复造槽。
 
+### #169 运行时联动补充
+
+- 事件映射补齐 `PlayerDowned`/`PlayerRevived`/`BandageUsed`/`MedicalHeal`/`MedicKitPlaced`/`MedicKitRemoved`/`MedicalDenied`、`VehicleEntered`/`VehicleExited`/`VehicleSeatChanged`/`VehicleDamaged`/`VehicleDestroyed`/`VehicleDenied`；`MatchEnded` 结合本地队伍映射 `ui_victory`/`ui_defeat`（缺省/平局回退 `ui_match_end`）；`GameSession` 在本地队伍票数 ≤50 边沿触发 `ui_ticket_warning`；本地 `ads`/`dry_fire`（弹匣 0 按住开火）接入动作映射。
+- 运行时总线/空间化/ducking/变体/反馈缩放/懒加载与验证方式详见 `docs/dev/audio-b.md`；`client/src/audio/runtime-mix.test.ts`、`loudness.test.ts` 与 `client/e2e/audio.spec.ts` 覆盖。
+
 ### 来源与合规
 
 - 当前全部 53 个槽位由项目内程序化 DSP 确定性分层合成（`source.type=procedural`、`origin=project-generated`、`license=CC0-1.0`），不含任何原版或第三方采样；#168 升级了全部合成配方（瞬态/爆裂/基频/尾音/机械/布料/金属/颗粒分层，按武器与类别区分）并补齐 3 个 UI 槽位。

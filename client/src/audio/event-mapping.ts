@@ -187,6 +187,8 @@ export type SoundTriggerOptions = Omit<SoundTrigger, 'key'>;
 
 export interface SoundEventContext {
   localPlayerId?: number;
+  /** Local player's team (1 blue / 2 red) for victory/defeat result stings. */
+  localTeam?: number;
   localPosition?: Vec3Position;
   lookupPosition?: (entityId: number) => Vec3Position | undefined;
 }
@@ -327,10 +329,80 @@ export function mapServerEventToSounds(ev: Event, ctx: SoundEventContext = {}): 
     case EventKind.VehicleGunReloadFinished: {
       return [];
     }
+    case EventKind.PlayerDowned: {
+      const out: SoundTrigger[] = [];
+      const headshot = (ev.param2 & 1) !== 0;
+      if (isLocalActor) out.push({ key: 'kill', volume: 0.9 });
+      if (isLocalTarget) {
+        out.push({ key: 'player_downed' });
+      } else {
+        const pos = hasEventPos(ev) ? eventPos(ev) : lookup(ev.targetId);
+        if (pos) out.push({ key: 'player_death', position: pos, actorId: ev.targetId, volume: 0.65 });
+      }
+      if (isLocalActor && headshot) out.push({ key: 'headshot', volume: 0.85 });
+      return out;
+    }
+    case EventKind.PlayerRevived: {
+      if (isLocalTarget) return [{ key: 'ui_confirm', volume: 0.6 }];
+      if (isLocalActor) {
+        const pos = hasEventPos(ev) ? eventPos(ev) : lookup(ev.targetId);
+        return [{ key: 'medical_revive', position: pos, actorId: ev.targetId }];
+      }
+      return [];
+    }
+    case EventKind.BandageUsed: {
+      const pos = hasEventPos(ev) ? eventPos(ev) : lookup(ev.actorId ?? ev.targetId);
+      return isLocalActor
+        ? [{ key: 'medical_bandage', position: pos, volume: 0.8 }]
+        : pos
+          ? [{ key: 'medical_bandage', position: pos, actorId: ev.actorId, volume: 0.6 }]
+          : [];
+    }
+    case EventKind.MedicalHeal: {
+      if (isLocalTarget || isLocalActor) return [{ key: 'medical_revive', volume: 0.55 }];
+      return [];
+    }
+    case EventKind.MedicKitPlaced: {
+      const pos = hasEventPos(ev) ? eventPos(ev) : lookup(ev.actorId);
+      return [{ key: 'medical_kit', position: pos, actorId: ev.actorId }];
+    }
+    case EventKind.MedicKitRemoved: {
+      if (!isLocalActor) return [];
+      return [{ key: 'part_damaged', position: lookup(ev.actorId), volume: 0.5 }];
+    }
+    case EventKind.MedicalDenied: {
+      return isLocalActor ? [{ key: 'ui_error', volume: 0.65 }] : [];
+    }
+    case EventKind.VehicleEntered: {
+      if (!isLocalActor) return [];
+      const pos = lookup(ev.actorId);
+      return [{ key: 'vehicle_collision', position: pos, volume: 0.45 }];
+    }
+    case EventKind.VehicleExited: {
+      if (!isLocalActor) return [];
+      const pos = lookup(ev.actorId);
+      return [{ key: 'vehicle_collision', position: pos, volume: 0.4 }];
+    }
+    case EventKind.VehicleSeatChanged: {
+      return isLocalActor ? [{ key: 'weapon_switch', volume: 0.55 }] : [];
+    }
+    case EventKind.VehicleDamaged: {
+      return [{ key: 'part_damaged', position: lookup(ev.targetId), actorId: ev.actorId }];
+    }
+    case EventKind.VehicleDestroyed: {
+      return [{ key: 'explosion', position: lookup(ev.targetId), actorId: ev.actorId, volume: 0.95 }];
+    }
+    case EventKind.VehicleDenied: {
+      return isLocalActor ? [{ key: 'ui_error', volume: 0.6 }] : [];
+    }
     case EventKind.CaptureProgress: {
-      return [{ key: 'ui_capture' }];
+      return [{ key: 'ui_capture', volume: 0.9 }];
     }
     case EventKind.MatchEnded: {
+      const winner = ev.actorId;
+      if (winner !== 0 && typeof ctx.localTeam === 'number' && ctx.localTeam !== 0) {
+        return [{ key: winner === ctx.localTeam ? 'ui_victory' : 'ui_defeat' }];
+      }
       return [{ key: 'ui_match_end' }];
     }
     case EventKind.RespawnDenied: {

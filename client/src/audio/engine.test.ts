@@ -396,7 +396,8 @@ describe('AudioEngine unlock, volume and reverb', () => {
     expect(engine.getVolumes().categories.combat).toBe(0.5);
 
     engine.setMuted(false);
-    expect(masterNode.gain.value).toBeCloseTo(0.4, 6);
+    // 滑条 0.4 → gain² = 0.16（约 -15.9 dB）。
+    expect(masterNode.gain.value).toBeCloseTo(0.16, 6);
     // The category bus gain reflects the category volume.
     const categoryNode = ctx.createdGains.find((node) => node !== masterNode && node.gain.value === 0.5);
     expect(categoryNode).toBeTruthy();

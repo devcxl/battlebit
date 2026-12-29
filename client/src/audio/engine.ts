@@ -6,19 +6,30 @@ import type {
   SoundTriggerOptions,
 } from './event-mapping';
 import { createReverbImpulse, synthesizeFallbackBuffer } from './synthesis';
+import {
+  AudioSettingsStore,
+  dbToGain,
+  gainToDb,
+  sliderToGain,
+  type AudioBus,
+  type AudioRuntimeSettings,
+} from './settings';
 import type {
+  AnalyserNodeLike,
   AudioBufferLike,
   AudioCategory,
   AudioContextLike,
   AudioDebugState,
   AudioLoader,
   AudioManifest,
+  AudioNodeLike,
   AudioSlot,
   ConvolverNodeLike,
   GainNodeLike,
   PlayOptions,
   PlayResult,
   SlotLoadStatus,
+  StereoPannerNodeLike,
   Vec3Position,
 } from './types';
 
@@ -40,6 +51,11 @@ interface Voice {
   loop: boolean;
 }
 
+interface CategoryNodes {
+  normal: GainNodeLike;
+  critical: GainNodeLike;
+}
+
 export interface AudioEngineOptions {
   manifest?: AudioManifest;
   assetUrls?: Record<string, string>;
@@ -49,6 +65,8 @@ export interface AudioEngineOptions {
   maxVoices?: number;
   reverb?: boolean;
   masterVolume?: number;
+  settingsStore?: AudioSettingsStore;
+  random?: () => number;
 }
 
 export type AudioDebugApi = {
@@ -58,11 +76,24 @@ export type AudioDebugApi = {
   unlock: () => Promise<boolean>;
   setMasterVolume: (volume: number) => void;
   setMuted: (muted: boolean) => void;
+  setBusVolume?: (bus: AudioBus, volume: number) => void;
+  setVoiceActivity?: (active: boolean) => void;
+  setFeedbackIntensity?: (patch: { reducedMotion?: boolean; shakeIntensity?: number; hitStopScale?: number }) => void;
+  setListener?: (position: Vec3Position, yaw?: number) => void;
+  sampleMasterPeak?: () => number | null;
   playEvent?: (key: string, options?: SoundTriggerOptions) => boolean;
   handleLocalAction?: (action: LocalSoundAction, options?: LocalSoundOptions) => boolean[];
   getEventDebugState?: () => SoundEventRouterDebug;
   setCategoryVolume?: (category: AudioCategory, volume: number) => void;
 };
+
+/** ±1 semitone / ±2 dB hard runtime caps (#147/#169), even if metadata allows more. */
+export const MAX_VARIATION_SEMITONES = 1;
+export const MAX_VARIATION_DB = 2;
+/** Voice ducking on SFX/Ambience only; player sliders are never overwritten. */
+export const VOICE_DUCK_SFX_DB = -6;
+export const VOICE_DUCK_AMB_DB = -9;
+export const FEEDBACK_SCALE_MIN = 0.4;
 
 function defaultCreateContext(): AudioContextLike | null {
   const g = globalThis as unknown as {
@@ -85,6 +116,11 @@ function clamp01(value: number): number {
   return value;
 }
 
+function clamp(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, value));
+}
+
 export function computeDistance(a: Vec3Position, b: Vec3Position): number {
   const dx = a.x - b.x;
   const dy = a.y - b.y;
@@ -105,6 +141,52 @@ export function computeAttenuation(
   return refDistance / (refDistance + rolloff * (d - refDistance));
 }
 
+/**
+ * Stereo pan from the listener's right vector. Listener yaw 0 faces -Z, so
+ * right = (cos(yaw), 0, -sin(yaw)). Returns -1..1 clamped (±0.75 headroom).
+ */
+export function computeStereoPan(
+  position: Vec3Position,
+  listener: Vec3Position,
+  listenerYaw: number,
+  distance: number,
+): number {
+  if (distance <= 1e-6) return 0;
+  const relX = position.x - listener.x;
+  const relZ = position.z - listener.z;
+  const rightX = Math.cos(listenerYaw);
+  const rightZ = -Math.sin(listenerYaw);
+  const lateral = (relX * rightX + relZ * rightZ) / distance;
+  return clamp(lateral, -1, 1) * 0.75;
+}
+
+export function busForCategory(category: AudioCategory): AudioBus {
+  if (category === 'ui') return 'ui';
+  if (category === 'ambient') return 'ambience';
+  return 'sfx';
+}
+
+/** Graded game-feel feedback slots (#154) that attenuate with reduced-motion / shake settings. */
+export function isFeedbackSlot(slot: AudioSlot): boolean {
+  if (slot.category === 'combat' || slot.category === 'destruction' || slot.category === 'medical') {
+    return true;
+  }
+  return slot.category === 'weapon' && slot.id.startsWith('weapon_fire_');
+}
+
+/** Key feedback that bypasses voice ducking so voice never masks critical cues. */
+export function isCriticalFeedbackSlot(slot: AudioSlot): boolean {
+  if (slot.category === 'ui' || slot.category === 'ambient') return false;
+  if (slot.category === 'movement') return slot.priority >= 8;
+  return slot.priority >= 8 || (slot.key && slot.category !== 'vehicle');
+}
+
+export interface FeedbackIntensitySettings {
+  reducedMotion?: boolean;
+  shakeIntensity?: number;
+  hitStopScale?: number;
+}
+
 export class AudioEngine {
   readonly manifest: AudioManifest;
   readonly maxVoices: number;
@@ -114,7 +196,7 @@ export class AudioEngine {
   private readonly slotStates = new Map<string, SlotRuntime>();
   private readonly playFallbackBuffers = new Map<string, AudioBufferLike>();
   private readonly activeVoices = new Map<number, Voice>();
-  private readonly categoryGains = new Map<string, GainNodeLike>();
+  private readonly categoryGains = new Map<AudioCategory, CategoryNodes>();
   private readonly categoryVolumes = new Map<string, number>();
   private readonly listeners = new Set<(state: AudioDebugState) => void>();
 
@@ -123,10 +205,18 @@ export class AudioEngine {
   private readonly createContext: () => AudioContextLike | null;
   private readonly loader?: AudioLoader;
   private readonly reverbRequested: boolean;
+  private readonly settingsStore: AudioSettingsStore;
+  private readonly random: () => number;
 
   private context: AudioContextLike | null = null;
   private contextAttempted = false;
   private masterGain: GainNodeLike | null = null;
+  private analyser: AnalyserNodeLike | null = null;
+  private analyserBuffer: Float32Array | null = null;
+  private busNodes: Partial<Record<AudioBus, GainNodeLike>> = {};
+  private sfxDuckGain: GainNodeLike | null = null;
+  private ambienceDuckGain: GainNodeLike | null = null;
+  private sfxCriticalGain: GainNodeLike | null = null;
   private reverbBus: { send: GainNodeLike; convolver: ConvolverNodeLike } | null = null;
   private reverbInitialized = false;
   private reverbActive: boolean;
@@ -134,15 +224,23 @@ export class AudioEngine {
   private keyReadyPromise: Promise<void> | null = null;
   private remainingPromise: Promise<void> | null = null;
   private unlocked = false;
+  private resumeError: string | null = null;
   private masterVolume: number;
+  private busVolumes: Record<AudioBus, number>;
   private muted = false;
+  private voiceDucking = false;
+  private pageHidden = false;
+  private feedbackSettings: FeedbackIntensitySettings = {};
+  private feedbackScale = 1;
   private listener: Vec3Position = { x: 0, y: 0, z: 0 };
+  private listenerYaw = 0;
   private voiceSeq = 0;
   private lastPlayed: PlayResult | null = null;
   private totalPlayed = 0;
   private totalDropped = 0;
   private totalFallbacks = 0;
   private preempted = 0;
+  private visibilityResumePromise: Promise<void> | null = null;
 
   constructor(options: AudioEngineOptions = {}) {
     this.manifest = options.manifest ?? defaultAudioManifest;
@@ -155,7 +253,22 @@ export class AudioEngine {
     this.maxVoices = Math.max(1, options.maxVoices ?? 24);
     this.reverbRequested = options.reverb !== false;
     this.reverbActive = this.reverbRequested;
-    this.masterVolume = clamp01(options.masterVolume ?? 1);
+    // Default to in-memory store; AudioControls injects a localStorage-backed store.
+    this.settingsStore = options.settingsStore ?? new AudioSettingsStore(null);
+    this.random = options.random ?? Math.random;
+    const stored = this.settingsStore.get();
+    this.busVolumes = {
+      master: stored.master,
+      sfx: stored.sfx,
+      ui: stored.ui,
+      voice: stored.voice,
+      ambience: stored.ambience,
+    };
+    if (options.masterVolume !== undefined) {
+      this.busVolumes.master = clamp01(options.masterVolume);
+    }
+    this.masterVolume = this.busVolumes.master;
+    this.muted = stored.muted;
   }
 
   subscribe(listener: (state: AudioDebugState) => void): () => void {
@@ -188,14 +301,79 @@ export class AudioEngine {
     }
     if (this.context) {
       try {
-        this.masterGain = this.context.createGain();
-        this.masterGain.gain.value = this.muted ? 0 : this.masterVolume;
-        this.masterGain.connect(this.context.destination);
+        this.buildGraph(this.context);
       } catch {
         this.masterGain = null;
       }
     }
     return this.context;
+  }
+
+  private buildGraph(ctx: AudioContextLike): void {
+    const master = ctx.createGain();
+    master.gain.value = this.muted ? 0 : sliderToGain(this.masterVolume);
+    this.masterGain = master;
+
+    // Master -> limiter (safety net, not the mixer) -> analyser (signal tap) -> destination.
+    let tail: AudioNodeLike = master;
+    if (ctx.createDynamicsCompressor) {
+      try {
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = -1;
+        limiter.knee.value = 0;
+        limiter.ratio.value = 20;
+        limiter.attack.value = 0.003;
+        limiter.release.value = 0.25;
+        tail.connect(limiter);
+        tail = limiter;
+        // Limiter is a safety net after Master; kept in the graph only.
+      } catch {
+        // Fall through to un-limited output if compressor creation fails.
+      }
+    }
+    if (ctx.createAnalyser) {
+      try {
+        const analyser = ctx.createAnalyser();
+        if (typeof analyser.fftSize === 'number') analyser.fftSize = 2048;
+        tail.connect(analyser);
+        tail = analyser;
+        this.analyser = analyser;
+      } catch {
+        this.analyser = null;
+      }
+    }
+    tail.connect(ctx.destination);
+
+    const gain = (value: number): GainNodeLike => {
+      const node = ctx.createGain();
+      node.gain.value = value;
+      return node;
+    };
+
+    const ui = gain(sliderToGain(this.busVolumes.ui));
+    ui.connect(master);
+    this.busNodes.ui = ui;
+
+    const voice = gain(sliderToGain(this.busVolumes.voice));
+    voice.connect(master);
+    this.busNodes.voice = voice;
+
+    const sfx = gain(sliderToGain(this.busVolumes.sfx));
+    sfx.connect(master);
+    this.busNodes.sfx = sfx;
+    const critical = gain(1);
+    critical.connect(sfx);
+    this.sfxCriticalGain = critical;
+    const duck = gain(this.voiceDucking ? dbToGain(VOICE_DUCK_SFX_DB) : 1);
+    duck.connect(sfx);
+    this.sfxDuckGain = duck;
+
+    const ambience = gain(sliderToGain(this.busVolumes.ambience));
+    ambience.connect(master);
+    this.busNodes.ambience = ambience;
+    const ambDuck = gain(this.voiceDucking ? dbToGain(VOICE_DUCK_AMB_DB) : 1);
+    ambDuck.connect(ambience);
+    this.ambienceDuckGain = ambDuck;
   }
 
   private isUnlocked(): boolean {
@@ -224,7 +402,7 @@ export class AudioEngine {
       this.emit();
     });
     await this.keyReadyPromise;
-    // Non-key slots load asynchronously after key assets are ready.
+    // Non-key slots (including #168 ui_ticket_warning/ui_victory/ui_defeat) load asynchronously after key assets.
     this.remainingPromise = Promise.all(otherSlots.map((slot) => this.loadSlot(slot))).then(() => {
       this.emit();
     });
@@ -325,23 +503,39 @@ export class AudioEngine {
     }
   }
 
-  private getCategoryBus(ctx: AudioContextLike, category: AudioCategory): GainNodeLike | null {
-    if (!this.masterGain) return null;
-    let node = this.categoryGains.get(category);
-    if (!node) {
-      try {
-        node = ctx.createGain();
-      } catch {
-        return null;
-      }
-      node.gain.value = this.categoryVolumes.get(category) ?? 1;
-      node.connect(this.masterGain);
-      this.categoryGains.set(category, node);
+  private destinationForCategory(ctx: AudioContextLike, category: AudioCategory, critical: boolean): AudioNodeLike {
+    let pair = this.categoryGains.get(category);
+    if (!pair) {
+      const volume = this.categoryVolumes.get(category) ?? 1;
+      const gain = (): GainNodeLike => {
+        const node = ctx.createGain();
+        node.gain.value = volume;
+        return node;
+      };
+      const normal = gain();
+      const criticalNode = gain();
+      const bus = busForCategory(category);
+      const normalDest =
+        bus === 'ui'
+          ? this.busNodes.ui
+          : bus === 'ambience'
+            ? this.ambienceDuckGain
+            : this.sfxDuckGain;
+      const criticalDest =
+        bus === 'ui'
+          ? this.busNodes.ui
+          : bus === 'ambience'
+            ? this.ambienceDuckGain
+            : this.sfxCriticalGain;
+      if (normalDest) normal.connect(normalDest);
+      if (criticalDest) criticalNode.connect(criticalDest);
+      pair = { normal, critical: criticalNode };
+      this.categoryGains.set(category, pair);
     }
-    return node;
+    return critical ? pair.critical : pair.normal;
   }
 
-  private connectReverb(ctx: AudioContextLike, slot: AudioSlot, gainNode: GainNodeLike): void {
+  private connectReverb(ctx: AudioContextLike, slot: AudioSlot, output: AudioNodeLike): void {
     if (!this.reverbRequested || !slot.spatial) return;
     if (!this.reverbInitialized) {
       this.reverbInitialized = true;
@@ -355,8 +549,8 @@ export class AudioEngine {
         const send = ctx.createGain();
         send.gain.value = 0.18;
         send.connect(convolver);
-        if (this.masterGain) convolver.connect(this.masterGain);
-        else convolver.connect(ctx.destination);
+        const reverbDest = this.busNodes.sfx ?? this.masterGain ?? ctx.destination;
+        convolver.connect(reverbDest);
         this.reverbBus = { send, convolver };
         this.reverbActive = true;
       } catch {
@@ -366,7 +560,7 @@ export class AudioEngine {
     }
     if (this.reverbBus) {
       try {
-        gainNode.connect(this.reverbBus.send);
+        output.connect(this.reverbBus.send);
       } catch {
         // Reverb is optional; ignore send connection failures.
       }
@@ -428,22 +622,51 @@ export class AudioEngine {
     return result;
   }
 
+  private variationFor(
+    slot: AudioSlot,
+    override?: PlayOptions['variation'],
+  ): { pitchSemitones: number; volumeDb: number } {
+    if (slot.loop) return { pitchSemitones: 0, volumeDb: 0 };
+    const metaPitch = clamp(slot.variation?.pitchSemitones ?? 0, 0, MAX_VARIATION_SEMITONES);
+    const metaVol = clamp(slot.variation?.volumeDb ?? 0, 0, MAX_VARIATION_DB);
+    if (override) {
+      const pitch = clamp(override.pitchSemitones ?? 0, -MAX_VARIATION_SEMITONES, MAX_VARIATION_SEMITONES);
+      const vol = clamp(override.volumeDb ?? 0, -MAX_VARIATION_DB, MAX_VARIATION_DB);
+      return { pitchSemitones: pitch, volumeDb: vol };
+    }
+    const raw1 = this.random();
+    const raw2 = this.random();
+    const r1 = Number.isFinite(raw1) ? clamp01(raw1) * 2 - 1 : 0;
+    const r2 = Number.isFinite(raw2) ? clamp01(raw2) * 2 - 1 : 0;
+    return {
+      pitchSemitones: metaPitch > 0 ? r1 * metaPitch : 0,
+      volumeDb: metaVol > 0 ? r2 * metaVol : 0,
+    };
+  }
+
   /**
    * Plays a slot through the voice pool with per-slot and global concurrency
-   * limits, priority preemption/drop and distance attenuation for spatial slots.
+   * limits, priority preemption/drop, distance attenuation, stereo panning,
+   * per-slot variation (±1 semitone / ±2 dB) and bus routing.
    */
   play(slotId: string, options: PlayOptions = {}): PlayResult {
     const slot = this.slotMap.get(slotId);
     if (!slot) return this.recordResult({ slotId, played: false, reason: 'unknown-slot' });
     const ctx = this.ensureContext();
     if (!ctx) return this.recordResult({ slotId, played: false, reason: 'no-context' });
+    if (!this.masterGain) {
+      return this.recordResult({ slotId, played: false, reason: 'no-context' });
+    }
     if (!this.isUnlocked()) return this.recordResult({ slotId, played: false, reason: 'locked' });
+    if (this.pageHidden) return this.recordResult({ slotId, played: false, reason: 'paused' });
     if (!this.startPromise) void this.start();
 
     let attenuation = 1;
     let distance: number | undefined;
+    let pan = 0;
     if (slot.spatial && options.position) {
       const listener = options.listener ?? this.listener;
+      const yaw = options.listenerYaw ?? this.listenerYaw;
       distance = computeDistance(options.position, listener);
       if (distance >= slot.maxDistance) {
         return this.recordResult({
@@ -454,9 +677,12 @@ export class AudioEngine {
           attenuation: 0,
           distance,
           priority: options.priority ?? slot.priority,
+          bus: busForCategory(slot.category),
+          pan: 0,
         });
       }
       attenuation = computeAttenuation(distance, slot.refDistance, slot.maxDistance, slot.rolloff);
+      pan = computeStereoPan(options.position, listener, yaw, distance);
     }
     const priority = options.priority ?? slot.priority;
 
@@ -493,6 +719,8 @@ export class AudioEngine {
           attenuation,
           distance,
           priority,
+          bus: busForCategory(slot.category),
+          pan,
         });
       }
     }
@@ -506,21 +734,40 @@ export class AudioEngine {
         attenuation,
         distance,
         priority,
+        bus: busForCategory(slot.category),
+        pan,
       });
     }
 
-    const effectiveGain = attenuation * slot.volume * (options.volume ?? 1);
+    const variation = this.variationFor(slot, options.variation);
+    const variationGain = dbToGain(variation.volumeDb);
+    const feedbackScale = isFeedbackSlot(slot) ? this.feedbackScale : 1;
+    const effectiveGain =
+      attenuation * slot.volume * (options.volume ?? 1) * feedbackScale * variationGain;
+    const rate = Math.pow(2, variation.pitchSemitones / 12);
+    const critical = isCriticalFeedbackSlot(slot);
     try {
       const source = ctx.createBufferSource();
       source.buffer = buffer;
       source.loop = slot.loop;
+      source.playbackRate.value = rate;
       const gainNode = ctx.createGain();
       gainNode.gain.value = effectiveGain;
       source.connect(gainNode);
-      const bus = this.getCategoryBus(ctx, slot.category);
-      if (bus) gainNode.connect(bus);
-      else gainNode.connect(this.masterGain ?? ctx.destination);
-      this.connectReverb(ctx, slot, gainNode);
+      let output: AudioNodeLike = gainNode;
+      if (slot.spatial && ctx.createStereoPanner) {
+        try {
+          const panner: StereoPannerNodeLike = ctx.createStereoPanner();
+          panner.pan.value = pan;
+          gainNode.connect(panner);
+          output = panner;
+        } catch {
+          // Panning is optional; keep mono path.
+        }
+      }
+      const categoryDest = this.destinationForCategory(ctx, slot.category, critical);
+      output.connect(categoryDest);
+      this.connectReverb(ctx, slot, output);
 
       const voiceSeq = (this.voiceSeq += 1);
       const voice: Voice = {
@@ -548,6 +795,10 @@ export class AudioEngine {
         distance,
         fallback,
         priority,
+        bus: busForCategory(slot.category),
+        pan,
+        pitchSemitones: variation.pitchSemitones,
+        volumeDb: variation.volumeDb,
       };
       this.lastPlayed = result;
       this.emit();
@@ -560,6 +811,8 @@ export class AudioEngine {
         attenuation,
         distance,
         priority,
+        bus: busForCategory(slot.category),
+        pan,
       });
     }
   }
@@ -570,57 +823,218 @@ export class AudioEngine {
     if (!ctx) return false;
     // Call resume synchronously inside the gesture call stack before awaiting.
     let resumePromise: Promise<void> = Promise.resolve();
+    let resumeFailed = false;
     if (ctx.resume && ctx.state !== 'running') {
       try {
-        resumePromise = ctx.resume().catch(() => undefined);
+        resumePromise = ctx.resume().catch(() => {
+          resumeFailed = true;
+        });
       } catch {
+        resumeFailed = true;
         resumePromise = Promise.resolve();
       }
     }
     await this.start();
     await resumePromise;
+    if (resumeFailed) {
+      this.resumeError = '音频设备不可用或被浏览器阻止（点击页面后可重试）';
+      this.unlocked = false;
+      this.emit();
+      return false;
+    }
+    if (ctx.state === 'closed') {
+      this.resumeError = '音频上下文已关闭';
+      this.unlocked = false;
+      this.emit();
+      return false;
+    }
+    this.resumeError = null;
     this.unlocked = true;
     this.emit();
     return true;
   }
 
-  setListener(position: Vec3Position): void {
+  /** Suspend audio while the tab is hidden, resume without duplicating playback. */
+  async setPageHidden(hidden: boolean): Promise<void> {
+    if (this.pageHidden === hidden) return;
+    this.pageHidden = hidden;
+    const ctx = this.context;
+    this.emit();
+    if (!ctx) return;
+    if (hidden) {
+      if (ctx.suspend && ctx.state === 'running') {
+        try {
+          await ctx.suspend();
+        } catch {
+          // Suspension failure is non-fatal.
+        }
+      }
+      return;
+    }
+    if (!this.isUnlocked()) return;
+    if (ctx.resume && ctx.state === 'suspended') {
+      if (!this.visibilityResumePromise) {
+        this.visibilityResumePromise = ctx
+          .resume()
+          .catch(() => {
+            this.resumeError = '恢复音频失败，请重新点击启用音效';
+          })
+          .then(() => {
+            this.visibilityResumePromise = null;
+            this.emit();
+          });
+      }
+      await this.visibilityResumePromise;
+    }
+  }
+
+  setListener(position: Vec3Position, yaw?: number): void {
     this.listener = { ...position };
+    if (typeof yaw === 'number' && Number.isFinite(yaw)) this.listenerYaw = yaw;
   }
 
   getListener(): Vec3Position {
     return { ...this.listener };
   }
 
+  getListenerYaw(): number {
+    return this.listenerYaw;
+  }
+
+  getBusVolumes(): Record<AudioBus, number> {
+    return { ...this.busVolumes };
+  }
+
+  getBusGains(): Record<AudioBus, number> {
+    const gains = {
+      master: this.muted ? 0 : sliderToGain(this.busVolumes.master),
+      sfx: sliderToGain(this.busVolumes.sfx),
+      ui: sliderToGain(this.busVolumes.ui),
+      voice: sliderToGain(this.busVolumes.voice),
+      ambience: sliderToGain(this.busVolumes.ambience),
+    };
+    return gains;
+  }
+
+  getBusDb(): Record<AudioBus, number | null> {
+    const gains = this.getBusGains();
+    return {
+      master: gainToDb(gains.master),
+      sfx: gainToDb(gains.sfx),
+      ui: gainToDb(gains.ui),
+      voice: gainToDb(gains.voice),
+      ambience: gainToDb(gains.ambience),
+    };
+  }
+
+  /** Voice output bus gain (slider², muted when master mute) for VoiceClient integration. */
+  getVoiceOutputGain(): number {
+    return this.muted ? 0 : sliderToGain(this.busVolumes.voice);
+  }
+
   setMasterVolume(volume: number): void {
-    this.masterVolume = clamp01(volume);
-    if (this.masterGain) {
-      this.masterGain.gain.value = this.muted ? 0 : this.masterVolume;
-    }
+    this.setBusVolume('master', volume);
+  }
+
+  setBusVolume(bus: AudioBus, volume: number): void {
+    const value = clamp01(volume);
+    this.busVolumes = { ...this.busVolumes, [bus]: value };
+    if (bus === 'master') this.masterVolume = value;
+    this.settingsStore.update({ [bus]: value });
+    this.applyBusGains();
     this.emit();
+  }
+
+  private applyBusGains(): void {
+    if (this.masterGain) {
+      this.masterGain.gain.value = this.muted ? 0 : sliderToGain(this.busVolumes.master);
+    }
+    for (const bus of ['sfx', 'ui', 'voice', 'ambience'] as const) {
+      const node = this.busNodes[bus];
+      if (node) node.gain.value = sliderToGain(this.busVolumes[bus]);
+    }
   }
 
   setCategoryVolume(category: AudioCategory, volume: number): void {
     const value = clamp01(volume);
     this.categoryVolumes.set(category, value);
-    const node = this.categoryGains.get(category);
-    if (node) node.gain.value = value;
+    const pair = this.categoryGains.get(category);
+    if (pair) {
+      pair.normal.gain.value = value;
+      pair.critical.gain.value = value;
+    } else if (this.context) {
+      // Materialize the legacy category bus node so getVolumes/debug reflects it.
+      this.destinationForCategory(this.context, category, false);
+    }
     this.emit();
   }
 
   setMuted(muted: boolean): void {
     this.muted = muted;
+    this.settingsStore.update({ muted });
     if (this.masterGain) {
-      this.masterGain.gain.value = this.muted ? 0 : this.masterVolume;
+      this.masterGain.gain.value = this.muted ? 0 : sliderToGain(this.busVolumes.master);
     }
     this.emit();
   }
 
-  getVolumes(): { master: number; muted: boolean; categories: Record<string, number> } {
+  /** Duck SFX/Ambience under active voice; dedicated duck nodes never touch player sliders. */
+  setVoiceActivity(active: boolean): void {
+    if (this.voiceDucking === active) return;
+    this.voiceDucking = active;
+    const apply = (): void => {
+      if (this.sfxDuckGain) {
+        this.sfxDuckGain.gain.value = active ? dbToGain(VOICE_DUCK_SFX_DB) : 1;
+      }
+      if (this.ambienceDuckGain) {
+        this.ambienceDuckGain.gain.value = active ? dbToGain(VOICE_DUCK_AMB_DB) : 1;
+      }
+    };
+    if (this.context) apply();
+    this.emit();
+  }
+
+  setVoiceDucking(active: boolean): void {
+    this.setVoiceActivity(active);
+  }
+
+  /** Scale graded feedback (small/medium/large) with #153/#154 reduce-motion/shake settings. */
+  setFeedbackIntensity(patch: FeedbackIntensitySettings): void {
+    this.feedbackSettings = { ...this.feedbackSettings, ...patch };
+    const reduced = this.feedbackSettings.reducedMotion ? 0.7 : 1;
+    const shake = clamp01(this.feedbackSettings.shakeIntensity ?? 1);
+    const hitStop = clamp01(this.feedbackSettings.hitStopScale ?? 1);
+    const scale = reduced * (0.6 + 0.4 * shake) * (0.85 + 0.15 * hitStop);
+    this.feedbackScale = Math.max(FEEDBACK_SCALE_MIN, Math.min(1, scale));
+    this.emit();
+  }
+
+  getFeedbackScale(): number {
+    return this.feedbackScale;
+  }
+
+  /** Test-only digital sample peak tap after Master (AnalyserNode, no extra speaker path). */
+  sampleMasterPeak(samples = 2048): number | null {
+    if (!this.analyser) return null;
+    const size = Math.max(32, Math.floor(samples));
+    if (!this.analyserBuffer || this.analyserBuffer.length !== size) {
+      this.analyserBuffer = new Float32Array(size);
+    }
+    this.analyser.getFloatTimeDomainData(this.analyserBuffer);
+    let peak = 0;
+    for (let i = 0; i < this.analyserBuffer.length; i += 1) {
+      const a = Math.abs(this.analyserBuffer[i]);
+      if (a > peak) peak = a;
+    }
+    return peak;
+  }
+
+  getVolumes(): { master: number; muted: boolean; categories: Record<string, number>; buses: Record<AudioBus, number> } {
     return {
       master: this.masterVolume,
       muted: this.muted,
       categories: Object.fromEntries(this.categoryVolumes),
+      buses: { ...this.busVolumes },
     };
   }
 
@@ -656,6 +1070,15 @@ export class AudioEngine {
     this.emit();
   }
 
+  getDegradedReason(): string | null {
+    if (this.contextAttempted && !this.context) {
+      return 'Web Audio 不可用：当前浏览器或设备不支持音频输出，音效已降级为静音';
+    }
+    if (this.resumeError) return this.resumeError;
+    if (this.context?.state === 'closed') return '音频上下文已关闭，音效不可用';
+    return null;
+  }
+
   getDebugState(): AudioDebugState {
     const keySlots = this.slots.filter((slot) => slot.key);
     let readyKeySlots = 0;
@@ -687,10 +1110,23 @@ export class AudioEngine {
       preempted: this.preempted,
       lastPlayed: this.lastPlayed,
       slots,
+      busVolumes: { ...this.busVolumes },
+      busGains: this.getBusGains(),
+      busDb: this.getBusDb(),
+      voiceDucking: this.voiceDucking,
+      paused: this.pageHidden,
+      degraded: this.getDegradedReason(),
+      panSupported: Boolean(this.context?.createStereoPanner),
+      analyserAvailable: Boolean(this.analyser),
+      feedbackScale: this.feedbackScale,
     };
   }
 }
 
 export function createDefaultAudioEngine(options: AudioEngineOptions = {}): AudioEngine {
   return new AudioEngine(options);
+}
+
+export function audioSettingsDefaults(): AudioRuntimeSettings {
+  return new AudioSettingsStore(null).get();
 }

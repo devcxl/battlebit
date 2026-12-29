@@ -11,6 +11,7 @@ import {
   mapServerEventToSounds,
   soundEventKeyForSlot,
   weaponFireEventKey,
+  type SoundEventContext,
   type SoundEventRouterDebug,
 } from './event-mapping';
 import type { AudioLoader, PlayOptions, PlayResult } from './types';
@@ -465,5 +466,166 @@ describe('T31 APC 25mm shell event mapping', () => {
     expect(sounds).toHaveLength(1);
     expect(sounds[0].key).toBe('explosion');
     expect(sounds[0].position).toEqual({ x: 10, y: 1, z: -30 });
+  });
+});
+
+describe('full combat feedback chain event coverage (#169)', () => {
+  function soundsOf(
+    kind: EventKind,
+    partial: Partial<Event> = {},
+    ctx: SoundEventContext = { localPlayerId: 1 },
+  ) {
+    return mapServerEventToSounds(ev({ kind, ...partial }), ctx).map((t) => t.key);
+  }
+
+  it('maps local/remote shot, reload, dry fire, hit, headshot, kill, damage, downed, death, explosion and destruction', () => {
+    // weapon fire per category -> 9 fire slots
+    const categorySlots: Array<[number, string]> = [
+      [1, 'weapon_fire_ar'],
+      [2, 'weapon_fire_pistol'],
+    ];
+    for (const [id, slot] of categorySlots) {
+      expect(weaponFireEventKey(id)).toBe(slot);
+    }
+    for (const id of [
+      'weapon_fire_rifle',
+      'weapon_fire_pistol',
+      'weapon_fire_carbine',
+      'weapon_fire_pdw',
+      'weapon_fire_smg',
+      'weapon_fire_lsg',
+      'weapon_fire_lmg',
+      'weapon_fire_dmr',
+      'weapon_fire_sniper',
+    ]) {
+      expect(SOUND_EVENT_MAP[soundEventKeyForSlot(id)!].variants).toContain(id);
+    }
+    // local shot echo skipped; remote mapped; RPG launch always maps
+    expect(soundsOf(EventKind.ShotFired, { actorId: 1, param1: 1 })).toEqual([]);
+    expect(soundsOf(EventKind.ShotFired, { actorId: 2, param1: 1 })).toEqual(['weapon_fire_ar']);
+    expect(soundsOf(EventKind.ShotFired, { actorId: 1, param1: 200 })).toEqual(['weapon_fire_sniper']);
+
+    expect(soundsOf(EventKind.ReloadStarted, { actorId: 1, targetId: 1 })).toEqual(['weapon_reload']);
+    expect(soundsOf(EventKind.WeaponSwitched, { actorId: 1, targetId: 1 })).toEqual(['weapon_switch']);
+    expect(soundsOf(EventKind.CombatDamage, { actorId: 1, targetId: 2, param2: 0 })).toEqual(['hit']);
+    expect(soundsOf(EventKind.CombatDamage, { actorId: 1, targetId: 2, param2: 1 })).toEqual(['headshot']);
+    expect(soundsOf(EventKind.CombatDamage, { actorId: 2, targetId: 1 })).toEqual(['damage_taken']);
+    expect(
+      soundsOf(
+        EventKind.PlayerDied,
+        { actorId: 1, targetId: 2 },
+        { localPlayerId: 1, lookupPosition: () => ({ x: 3, y: 0, z: 4 }) },
+      ),
+    ).toEqual(expect.arrayContaining(['kill', 'player_death']));
+    expect(
+      soundsOf(
+        EventKind.PlayerDowned,
+        { actorId: 1, targetId: 2, param2: 1 },
+        { localPlayerId: 1, lookupPosition: () => ({ x: 1, y: 0, z: 1 }) },
+      ),
+    ).toEqual(expect.arrayContaining(['kill', 'headshot', 'player_death']));
+    expect(
+      soundsOf(
+        EventKind.PlayerDowned,
+        { actorId: 2, targetId: 1 },
+        { localPlayerId: 1 },
+      ),
+    ).toEqual(['player_downed']);
+    expect(soundsOf(EventKind.RPGExploded, { actorId: 2, posX: 1, posY: 0, posZ: 1 })).toEqual([
+      'explosion',
+    ]);
+    expect(soundsOf(EventKind.VehicleShellExploded, { actorId: 2, posX: 1, posY: 0, posZ: 1 })).toEqual([
+      'explosion',
+    ]);
+    expect(soundsOf(EventKind.PartDamaged, { actorId: 2, posX: 1, posY: 0, posZ: 1 })).toEqual([
+      'part_damaged',
+    ]);
+    expect(soundsOf(EventKind.PartDestroyed, { actorId: 2, posX: 1, posY: 0, posZ: 1 })).toEqual([
+      'part_destroyed',
+    ]);
+    expect(soundsOf(EventKind.StructureCollapsed, { actorId: 2, posX: 1, posY: 0, posZ: 1 })).toEqual([
+      'structure_collapsed',
+    ]);
+  });
+
+  it('maps movement/local actions, capture, tickets, victory/defeat, UI, vehicles and medical', () => {
+    // Local action -> mapping key -> slot
+    const keyToSlot = (key: string) => SOUND_EVENT_MAP[key].variants[0];
+    for (const [action, key, slot] of [
+      ['footstep', 'footstep', 'player_footstep'],
+      ['sprint', 'sprint', 'player_sprint'],
+      ['jump', 'jump', 'player_jump'],
+      ['land', 'land', 'player_land'],
+      ['reload', 'weapon_reload', 'weapon_reload'],
+      ['dry_fire', 'weapon_dry_fire', 'weapon_dry_fire'],
+      ['switch', 'weapon_switch', 'weapon_switch'],
+      ['ads', 'weapon_ads', 'weapon_ads'],
+      ['bandage', 'medical_bandage', 'medical_bandage_use'],
+      ['revive', 'medical_revive', 'medical_revive'],
+      ['medkit', 'medical_kit', 'medical_kit_place'],
+      ['grenade_throw', 'grenade_throw', 'grenade_throw'],
+      ['vehicle_horn', 'vehicle_horn', 'vehicle_horn'],
+      ['vehicle_weapon', 'vehicle_weapon', 'vehicle_weapon'],
+    ] as const) {
+      const triggers = mapLocalActionToTriggers(action, { slot: 'weapon_fire_rifle' });
+      expect(triggers[0].key).toBe(key);
+      expect(keyToSlot(triggers[0].key)).toBe(slot);
+    }
+
+    // UI / match result / ticket warning
+    expect(soundsOf(EventKind.CaptureProgress)).toEqual(['ui_capture']);
+    expect(SOUND_EVENT_MAP.ui_ticket_warning.variants).toEqual(['ui_ticket_warning']);
+    expect(SOUND_EVENT_MAP.ui_victory.variants).toEqual(['ui_victory']);
+    expect(SOUND_EVENT_MAP.ui_defeat.variants).toEqual(['ui_defeat']);
+    expect(
+      mapServerEventToSounds(ev({ kind: EventKind.MatchEnded, actorId: 1 }), { localTeam: 1 }).map(
+        (t) => t.key,
+      ),
+    ).toEqual(['ui_victory']);
+    expect(
+      mapServerEventToSounds(ev({ kind: EventKind.MatchEnded, actorId: 2 }), { localTeam: 1 }).map(
+        (t) => t.key,
+      ),
+    ).toEqual(['ui_defeat']);
+    expect(mapServerEventToSounds(ev({ kind: EventKind.MatchEnded, actorId: 0 }), { localTeam: 1 })).toEqual([
+      { key: 'ui_match_end' },
+    ]);
+    expect(mapServerEventToSounds(ev({ kind: EventKind.MatchEnded })).map((t) => t.key)).toEqual([
+      'ui_match_end',
+    ]);
+
+    // Vehicles
+    expect(soundsOf(EventKind.VehicleEntered, { actorId: 1 })).toEqual(['vehicle_collision']);
+    expect(soundsOf(EventKind.VehicleExited, { actorId: 1 })).toEqual(['vehicle_collision']);
+    expect(soundsOf(EventKind.VehicleSeatChanged, { actorId: 1 })).toEqual(['weapon_switch']);
+    expect(soundsOf(EventKind.VehicleDamaged, { actorId: 2, targetId: 3 })).toEqual(['part_damaged']);
+    expect(soundsOf(EventKind.VehicleDestroyed, { actorId: 2, targetId: 3 })).toEqual(['explosion']);
+    expect(soundsOf(EventKind.VehicleDenied, { actorId: 1 })).toEqual(['ui_error']);
+    expect(soundsOf(EventKind.VehicleGunFired, { actorId: 1, targetId: 3 })).toEqual(['vehicle_weapon']);
+
+    // Medical
+    expect(soundsOf(EventKind.BandageUsed, { actorId: 1, targetId: 1 })).toEqual(['medical_bandage']);
+    expect(soundsOf(EventKind.PlayerRevived, { actorId: 1, targetId: 2 })).toEqual(['medical_revive']);
+    expect(
+      soundsOf(EventKind.PlayerRevived, { actorId: 2, targetId: 1 }, { localPlayerId: 1 }),
+    ).toEqual(['ui_confirm']);
+    expect(soundsOf(EventKind.MedicalHeal, { actorId: 2, targetId: 1 })).toEqual(['medical_revive']);
+    expect(soundsOf(EventKind.MedicKitPlaced, { actorId: 1, posX: 1, posY: 0, posZ: 1 })).toEqual([
+      'medical_kit',
+    ]);
+    expect(soundsOf(EventKind.MedicalDenied, { actorId: 1 })).toEqual(['ui_error']);
+  });
+
+  it('keeps failed/rejected/denied UI feedback and key visual-audio cues readable', () => {
+    expect(soundsOf(EventKind.RespawnDenied)).toEqual(['ui_error']);
+    expect(soundsOf(EventKind.ToolDenied, { actorId: 1 })).toEqual(['ui_error']);
+    expect(soundsOf(EventKind.PlaceableDenied, { actorId: 1 })).toEqual(['ui_error']);
+    expect(soundsOf(EventKind.SpecialDenied, { actorId: 1 })).toEqual(['ui_error']);
+    expect(soundsOf(EventKind.DroneDenied, { actorId: 1 })).toEqual(['ui_error']);
+    // Every required mapping still points to an existing slot id.
+    const slotIds = new Set(defaultAudioManifest.slots.map((s) => s.id));
+    for (const mapping of SOUND_EVENT_MAPPINGS) {
+      for (const slotId of mapping.variants) expect(slotIds.has(slotId)).toBe(true);
+    }
   });
 });

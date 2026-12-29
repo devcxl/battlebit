@@ -347,6 +347,10 @@ export class GameSession {
   private suppressServerSound = false;
   private wasGrounded = true;
   private stepAccum = 0;
+  private lastAudioListenerKey = '';
+  private lastAudioFeedbackKey = '';
+  private lastAiming = false;
+  private ticketWarningLatched = false;
   private readonly weaponFeel = new WeaponFeelController();
 
   constructor(options: GameSessionOptions) {
@@ -1222,6 +1226,65 @@ export class GameSession {
   }
 
   /** 第一人称相机使用的本地玩家显示位姿（含预测平滑偏移）。 */
+  private getLocalTeam(): number {
+    const localId = this.combat.getLocalPlayerId() || this.predictor.playerId;
+    if (!localId || !this.snapshot) return 0;
+    const self = this.snapshot.entities.find((entity) => entity.id === localId);
+    return self?.team ?? 0;
+  }
+
+  /** Low-ticket warning chime for the local team (edge-triggered with hysteresis). */
+  private onMatchStateForAudio(): void {
+    if (!this.matchState) return;
+    const team = this.getLocalTeam();
+    if (!team) return;
+    const tickets = team === 1 ? this.matchState.blueTickets : this.matchState.redTickets;
+    if (tickets <= 50 && tickets > 0 && !this.ticketWarningLatched) {
+      this.ticketWarningLatched = true;
+      this.audioRouter.trigger('ui_ticket_warning', { priority: 9 });
+    } else if (tickets > 60) {
+      this.ticketWarningLatched = false;
+    }
+  }
+
+  /** Keep spatial listener and #153/#154 feedback intensity synced with the audio mixer. */
+  private syncRuntimeAudio(settings: { reducedMotion: boolean; shakeIntensity: number; hitStopScale: number }): void {
+    const api = (
+      globalThis as unknown as {
+        __battlebitAudio?: {
+          setListener?: (position: { x: number; y: number; z: number }, yaw?: number) => void;
+          setFeedbackIntensity?: (patch: {
+            reducedMotion?: boolean;
+            shakeIntensity?: number;
+            hitStopScale?: number;
+          }) => void;
+        };
+      }
+    ).__battlebitAudio;
+    if (!api) return;
+    try {
+      const pose = this.getLocalPose();
+      if (pose) {
+        const key = `${pose.pos.x.toFixed(1)}:${pose.pos.y.toFixed(1)}:${pose.pos.z.toFixed(1)}:${pose.yaw.toFixed(2)}`;
+        if (key !== this.lastAudioListenerKey) {
+          this.lastAudioListenerKey = key;
+          api.setListener?.(pose.pos, pose.yaw);
+        }
+      }
+      const feedbackKey = `${settings.reducedMotion ? 1 : 0}:${settings.shakeIntensity.toFixed(2)}:${settings.hitStopScale.toFixed(2)}`;
+      if (feedbackKey !== this.lastAudioFeedbackKey) {
+        this.lastAudioFeedbackKey = feedbackKey;
+        api.setFeedbackIntensity?.({
+          reducedMotion: settings.reducedMotion,
+          shakeIntensity: settings.shakeIntensity,
+          hitStopScale: settings.hitStopScale,
+        });
+      }
+    } catch {
+      // Runtime audio sync must never break input/network ticks.
+    }
+  }
+
   getLocalPose(): {
     pos: Vec3;
     yaw: number;
@@ -1433,6 +1496,7 @@ export class GameSession {
       }
       case MessageType.MatchState: {
         this.matchState = decodeMatchState(data);
+        this.onMatchStateForAudio();
         break;
       }
       case MessageType.VehiclesState: {
@@ -1611,6 +1675,7 @@ export class GameSession {
         const localPosition = this.getLocalPose()?.pos;
         this.audioRouter.handleServerEvent(ev, {
           localPlayerId: this.combat.getLocalPlayerId(),
+          localTeam: this.getLocalTeam(),
           localPosition,
           lookupPosition: (id) => this.entityPositions.get(id),
         });
@@ -1955,6 +2020,7 @@ export class GameSession {
           buttons: this.input.buttons,
         };
         const settings = getGameSettings();
+        this.syncRuntimeAudio(settings);
         const weapon = this.getActiveWeaponConfig();
         this.weaponFeel.setReducedMotion(settings.reducedMotion);
         this.weaponFeel.setWeapon(weapon);
@@ -1979,6 +2045,28 @@ export class GameSession {
         const st = this.predictor.getDisplayState();
         const aimingNow =
           this.inputController.isHeld('aim') || (input.buttons & Button.ADS) !== 0;
+        if (aimingNow && !this.lastAiming) {
+          this.audioRouter.handleLocalAction('ads', {
+            position: { x: st.pos.x, y: st.pos.y + 1.4, z: st.pos.z },
+          });
+        }
+        this.lastAiming = aimingNow;
+        if (
+          firingHeld &&
+          hudNow.ammo <= 0 &&
+          !this.predictor.isRiding &&
+          !this.specialState?.shieldActive &&
+          !hudNow.dead &&
+          !hudNow.downed &&
+          !this.medicalState?.downed &&
+          !this.medicalState?.dead &&
+          !hudNow.reloading &&
+          !hudNow.switching
+        ) {
+          this.audioRouter.handleLocalAction('dry_fire', {
+            position: { x: st.pos.x, y: st.pos.y + 1.4, z: st.pos.z },
+          });
+        }
         const feelStep = this.weaponFeel.update(FIXED_DT, {
           firing: firingAllowed,
           aiming: aimingNow,

@@ -1,3 +1,7 @@
+import type { AudioBus } from './settings';
+
+export type { AudioBus } from './settings';
+
 export type AudioCategory = 'ui' | 'weapon' | 'movement' | 'combat' | 'vehicle' | 'ambient' | 'destruction' | 'medical';
 
 export interface AudioSourceRecord {
@@ -117,6 +121,23 @@ export interface ConvolverNodeLike extends AudioNodeLike {
   buffer: AudioBufferLike | null;
 }
 
+export interface StereoPannerNodeLike extends AudioNodeLike {
+  pan: AudioParamLike;
+}
+
+export interface AnalyserNodeLike extends AudioNodeLike {
+  fftSize?: number;
+  getFloatTimeDomainData(array: Float32Array): void;
+}
+
+export interface DynamicsCompressorNodeLike extends AudioNodeLike {
+  threshold: AudioParamLike;
+  knee: AudioParamLike;
+  ratio: AudioParamLike;
+  attack: AudioParamLike;
+  release: AudioParamLike;
+}
+
 export interface AudioContextLike {
   readonly state: string;
   readonly currentTime: number;
@@ -126,18 +147,29 @@ export interface AudioContextLike {
   createBufferSource(): AudioBufferSourceLike;
   createGain(): GainNodeLike;
   createConvolver?(): ConvolverNodeLike;
+  createStereoPanner?(): StereoPannerNodeLike;
+  createAnalyser?(): AnalyserNodeLike;
+  createDynamicsCompressor?(): DynamicsCompressorNodeLike;
   decodeAudioData?(audioData: ArrayBuffer): Promise<AudioBufferLike>;
   resume?(): Promise<void>;
+  suspend?(): Promise<void>;
   close?(): Promise<void>;
 }
 
 export type SlotLoadStatus = 'pending' | 'loading' | 'ready' | 'fallback' | 'failed';
+
+export interface PlayVariationOverride {
+  pitchSemitones?: number;
+  volumeDb?: number;
+}
 
 export interface PlayOptions {
   volume?: number;
   priority?: number;
   position?: Vec3Position;
   listener?: Vec3Position;
+  listenerYaw?: number;
+  variation?: PlayVariationOverride;
 }
 
 export interface PlayResult {
@@ -150,6 +182,10 @@ export interface PlayResult {
   distance?: number;
   fallback?: boolean;
   priority?: number;
+  bus?: AudioBus;
+  pan?: number;
+  pitchSemitones?: number;
+  volumeDb?: number;
 }
 
 export interface AudioDebugState {
@@ -174,6 +210,18 @@ export interface AudioDebugState {
     status: SlotLoadStatus;
     fallback: boolean;
   }>;
+  /** 滑条值 0..1（gain² 前的界面值）。 */
+  busVolumes: Record<AudioBus, number>;
+  /** 总线线性增益（slider²，静音时 master 为 0）。 */
+  busGains: Record<AudioBus, number>;
+  /** 总线 dB；null 表示静音/0。 */
+  busDb: Record<AudioBus, number | null>;
+  voiceDucking: boolean;
+  paused: boolean;
+  degraded: string | null;
+  panSupported: boolean;
+  analyserAvailable: boolean;
+  feedbackScale: number;
 }
 
 export type AudioLoader = (slot: AudioSlot, context: AudioContextLike) => Promise<AudioBufferLike>;
