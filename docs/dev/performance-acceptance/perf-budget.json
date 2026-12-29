@@ -1,0 +1,156 @@
+{
+  "generatedAt": "2026-12-29T03:38:43.772Z",
+  "distDir": "/data/Projects/battlebit-worktrees/t-perf-accept/client/dist",
+  "budget": {
+    "distTotalBytes": 15728640,
+    "entryCriticalGzipBytes": 1572864,
+    "entryPlusWorldGzipBytes": 1572864,
+    "maxNonVoiceJsBytes": 1048576,
+    "interactiveMs": 2000,
+    "worldReadyMs": 5000
+  },
+  "distTotalBytes": 11986306,
+  "entryCriticalBytes": 412028,
+  "worldAssetBytes": 438481,
+  "entryPlusWorldBytes": 850509,
+  "entryAssets": [
+    {
+      "url": "/index.html",
+      "gzipBytes": 426
+    },
+    {
+      "url": "/assets/index-B0aLoTCM.js",
+      "gzipBytes": 65,
+      "rawBytes": 45
+    },
+    {
+      "url": "/assets/rolldown-runtime-Czjbc987.js",
+      "gzipBytes": 145,
+      "rawBytes": 172
+    },
+    {
+      "url": "/assets/ui-vendor-D8mvXX49.js",
+      "gzipBytes": 58806,
+      "rawBytes": 189566
+    },
+    {
+      "url": "/assets/three-AOldHWQt.js",
+      "gzipBytes": 135314,
+      "rawBytes": 544734
+    },
+    {
+      "url": "/assets/map-data-C9ROU24h.js",
+      "gzipBytes": 5001,
+      "rawBytes": 13487
+    },
+    {
+      "url": "/assets/models-DRodXF7s.js",
+      "gzipBytes": 3698,
+      "rawBytes": 10098
+    },
+    {
+      "url": "/assets/ui-OQf6RWSI.js",
+      "gzipBytes": 42067,
+      "rawBytes": 144082
+    },
+    {
+      "url": "/assets/client-CQbrqGyr.js",
+      "gzipBytes": 158730,
+      "rawBytes": 723708
+    },
+    {
+      "url": "/assets/ui-QOW9xyG3.css",
+      "gzipBytes": 7776,
+      "rawBytes": 38250
+    }
+  ],
+  "worldAssets": [
+    {
+      "url": "/maps/saltline-2km/render.meta.json",
+      "gzipBytes": 9577,
+      "rawBytes": 58361
+    },
+    {
+      "url": "/maps/saltline-2km/terrain.bin.gz",
+      "gzipBytes": 288554,
+      "rawBytes": 288554
+    },
+    {
+      "url": "/maps/saltline-2km/source.order.json",
+      "gzipBytes": 661,
+      "rawBytes": 7582
+    },
+    {
+      "url": "/models/models.baked.json.gz",
+      "gzipBytes": 139689,
+      "rawBytes": 139689
+    }
+  ],
+  "largestJsChunks": [
+    {
+      "file": "assets/rnnoise-B9O5Qtbm.js",
+      "bytes": 4819491
+    },
+    {
+      "file": "assets/client-CQbrqGyr.js",
+      "bytes": 723708
+    },
+    {
+      "file": "assets/three-AOldHWQt.js",
+      "bytes": 544734
+    },
+    {
+      "file": "assets/ui-vendor-D8mvXX49.js",
+      "bytes": 189566
+    },
+    {
+      "file": "assets/ui-OQf6RWSI.js",
+      "bytes": 144082
+    },
+    {
+      "file": "assets/map-data-C9ROU24h.js",
+      "bytes": 13487
+    },
+    {
+      "file": "assets/models-DRodXF7s.js",
+      "bytes": 10098
+    },
+    {
+      "file": "assets/voice-capture-worklet-BoXVA0PQ.js",
+      "bytes": 1756
+    }
+  ],
+  "checks": [
+    {
+      "name": "dist total <= 15 MiB",
+      "actual": 11986306,
+      "budget": 15728640,
+      "pass": true
+    },
+    {
+      "name": "entry critical transfer <= 1.5 MiB gzip",
+      "actual": 412028,
+      "budget": 1572864,
+      "pass": true
+    },
+    {
+      "name": "entry + default map/model transfer <= 1.5 MiB gzip",
+      "actual": 850509,
+      "budget": 1572864,
+      "pass": true
+    },
+    {
+      "name": "no raw 15MB baked render/collision json in dist",
+      "actual": [],
+      "budget": [],
+      "pass": true
+    },
+    {
+      "name": "largest non-voice JS chunk <= 1 MiB",
+      "actual": 723708,
+      "budget": 1048576,
+      "pass": true
+    }
+  ],
+  "ok": true
+}

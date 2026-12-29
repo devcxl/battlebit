@@ -1,0 +1,260 @@
+{
+  "generatedAt": "2026-12-29T03:37:35.440Z",
+  "base": "https://localhost:18454",
+  "tiers": {
+    "low": {
+      "quality": {
+        "tier": "low",
+        "preference": "low",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "stats": {
+        "drawCalls": 23,
+        "triangles": 36920,
+        "totalTriangles": 524288,
+        "chunks": {
+          "total": 256,
+          "visible": 256
+        },
+        "meshes": {
+          "total": 55,
+          "visible": 23,
+          "terrain": 16,
+          "static": 3,
+          "destructible": 3,
+          "instanced": 1
+        },
+        "instances": {
+          "total": 9,
+          "visible": 9,
+          "instancedMeshes": 1
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": true
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": null,
+        "quality": {
+          "tier": "low",
+          "preference": "low",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 31,
+          "triangles": 47610
+        },
+        "destruction": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "debrisActive": 0,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        },
+        "particles": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "active": 0,
+          "capacity": 512,
+          "stress": false
+        }
+      },
+      "qualitySelect": null,
+      "errors": []
+    },
+    "medium": {
+      "quality": {
+        "tier": "medium",
+        "preference": "medium",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "stats": {
+        "drawCalls": 23,
+        "triangles": 36920,
+        "totalTriangles": 524288,
+        "chunks": {
+          "total": 256,
+          "visible": 256
+        },
+        "meshes": {
+          "total": 55,
+          "visible": 23,
+          "terrain": 16,
+          "static": 3,
+          "destructible": 3,
+          "instanced": 1
+        },
+        "instances": {
+          "total": 9,
+          "visible": 9,
+          "instancedMeshes": 1
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": false
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": {
+          "ms": 4,
+          "budgetMs": 2,
+          "withinBudget": false
+        },
+        "quality": {
+          "tier": "medium",
+          "preference": "medium",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 39,
+          "triangles": 51764
+        },
+        "destruction": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "debrisActive": 0,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        },
+        "particles": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "active": 0,
+          "capacity": 512,
+          "stress": false
+        }
+      },
+      "qualitySelect": null,
+      "errors": []
+    },
+    "high": {
+      "quality": {
+        "tier": "high",
+        "preference": "high",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "stats": {
+        "drawCalls": 23,
+        "triangles": 36920,
+        "totalTriangles": 524288,
+        "chunks": {
+          "total": 256,
+          "visible": 256
+        },
+        "meshes": {
+          "total": 55,
+          "visible": 23,
+          "terrain": 16,
+          "static": 3,
+          "destructible": 3,
+          "instanced": 1
+        },
+        "instances": {
+          "total": 9,
+          "visible": 9,
+          "instancedMeshes": 1
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": false
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": {
+          "ms": 11.599999964237213,
+          "budgetMs": 2,
+          "withinBudget": false
+        },
+        "quality": {
+          "tier": "high",
+          "preference": "high",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 39,
+          "triangles": 51764
+        },
+        "destruction": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "debrisActive": 0,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        },
+        "particles": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "active": 0,
+          "capacity": 512,
+          "stress": false
+        }
+      },
+      "qualitySelect": null,
+      "errors": []
+    }
+  },
+  "notice": {
+    "text": "帧率偏低，已自动降档（第 1 级）：关闭泛光/后处理抗锯齿。可在设置/调试面板手动选择画质。",
+    "role": "status",
+    "visible": true,
+    "quality": {
+      "tier": "medium",
+      "preference": "medium",
+      "detectedTier": "low",
+      "degradationLevel": 1,
+      "resolutionScale": 0.95
+    }
+  }
+}
