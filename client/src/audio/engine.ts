@@ -23,6 +23,7 @@ import type {
   AudioLoader,
   AudioManifest,
   AudioNodeLike,
+  AudioParamLike,
   AudioSlot,
   ConvolverNodeLike,
   GainNodeLike,
@@ -47,8 +48,20 @@ interface Voice {
   priority: number;
   source: ReturnType<AudioContextLike['createBufferSource']>;
   gain: GainNodeLike;
+  panner?: StereoPannerNodeLike;
   active: boolean;
   loop: boolean;
+}
+
+interface LoopSpec {
+  id: string;
+  slotId: string;
+  options: PlayOptions;
+  targetGain: number;
+  attenuation: number;
+  distance?: number;
+  pan: number;
+  voice?: Voice;
 }
 
 interface CategoryNodes {
@@ -81,6 +94,8 @@ export type AudioDebugApi = {
   setFeedbackIntensity?: (patch: { reducedMotion?: boolean; shakeIntensity?: number; hitStopScale?: number }) => void;
   setListener?: (position: Vec3Position, yaw?: number) => void;
   sampleMasterPeak?: () => number | null;
+  setLoop?: (id: string, slotId: string, options?: PlayOptions) => PlayResult;
+  stopLoop?: (id: string) => void;
   playEvent?: (key: string, options?: SoundTriggerOptions) => boolean;
   handleLocalAction?: (action: LocalSoundAction, options?: LocalSoundOptions) => boolean[];
   getEventDebugState?: () => SoundEventRouterDebug;
@@ -94,6 +109,8 @@ export const MAX_VARIATION_DB = 2;
 export const VOICE_DUCK_SFX_DB = -6;
 export const VOICE_DUCK_AMB_DB = -9;
 export const FEEDBACK_SCALE_MIN = 0.4;
+/** Loop gain/pan smoothing time (seconds) for enter/exit/speed/position updates. */
+export const LOOP_FADE_SECONDS = 0.15;
 
 function defaultCreateContext(): AudioContextLike | null {
   const g = globalThis as unknown as {
@@ -196,6 +213,7 @@ export class AudioEngine {
   private readonly slotStates = new Map<string, SlotRuntime>();
   private readonly playFallbackBuffers = new Map<string, AudioBufferLike>();
   private readonly activeVoices = new Map<number, Voice>();
+  private readonly loopSpecs = new Map<string, LoopSpec>();
   private readonly categoryGains = new Map<AudioCategory, CategoryNodes>();
   private readonly categoryVolumes = new Map<string, number>();
   private readonly listeners = new Set<(state: AudioDebugState) => void>();
@@ -472,6 +490,7 @@ export class AudioEngine {
           state.buffer = null;
         }
       }
+      if (this.loopSpecs.size > 0) this.reconcileLoops();
       this.emit();
     })();
     state.promise = promise;
@@ -644,6 +663,256 @@ export class AudioEngine {
     };
   }
 
+  private rampParam(
+    param: AudioParamLike,
+    target: number,
+    ctx: AudioContextLike,
+    duration = LOOP_FADE_SECONDS,
+  ): void {
+    const now = ctx.currentTime || 0;
+    try {
+      if (typeof param.cancelScheduledValues === 'function') param.cancelScheduledValues(now);
+      if (typeof param.linearRampToValueAtTime === 'function') {
+        param.linearRampToValueAtTime(target, now + Math.max(0, duration));
+        return;
+      }
+      if (typeof param.setTargetAtTime === 'function') {
+        param.setTargetAtTime(target, now, Math.max(0.001, duration / 3));
+        return;
+      }
+    } catch {
+      // Fall through to a direct assignment when automation is unavailable.
+    }
+    param.value = target;
+  }
+
+  private loopTarget(
+    slot: AudioSlot,
+    options: PlayOptions,
+  ): { gain: number; attenuation: number; distance?: number; pan: number } {
+    let attenuation = 1;
+    let distance: number | undefined;
+    let pan = 0;
+    if (slot.spatial && options.position) {
+      const listener = options.listener ?? this.listener;
+      const yaw = options.listenerYaw ?? this.listenerYaw;
+      distance = computeDistance(options.position, listener);
+      if (distance >= slot.maxDistance) {
+        attenuation = 0;
+      } else {
+        attenuation = computeAttenuation(distance, slot.refDistance, slot.maxDistance, slot.rolloff);
+        pan = computeStereoPan(options.position, listener, yaw, distance);
+      }
+    }
+    const gain = attenuation * slot.volume * (options.volume ?? 1);
+    return { gain, attenuation, distance, pan };
+  }
+
+  private releaseLoopVoice(
+    voice: Voice | undefined,
+    ctx: AudioContextLike,
+    fade = LOOP_FADE_SECONDS,
+  ): void {
+    if (!voice || !voice.active) return;
+    voice.active = false;
+    this.activeVoices.delete(voice.id);
+    try {
+      this.rampParam(voice.gain.gain, 0, ctx, fade);
+    } catch {
+      // ignore
+    }
+    const stopAt = (ctx.currentTime || 0) + Math.max(0, fade);
+    const cleanup = () => {
+      try {
+        voice.source.disconnect?.();
+        voice.gain.disconnect?.();
+        voice.panner?.disconnect?.();
+      } catch {
+        // ignore disconnect failures
+      }
+    };
+    try {
+      voice.source.onended = cleanup;
+    } catch {
+      // ignore
+    }
+    try {
+      voice.source.stop(stopAt);
+    } catch {
+      try {
+        voice.source.stop();
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  private reconcileLoops(): void {
+    if (this.muted || this.pageHidden || !this.isUnlocked()) return;
+    const specs = [...this.loopSpecs.values()];
+    for (const spec of specs) {
+      if (spec.voice?.active) continue;
+      const result = this.setLoop(spec.id, spec.slotId, spec.options);
+      if (!result.played) {
+        // Keep the spec; GameSession retries while loading/unavailable.
+        const current = this.loopSpecs.get(spec.id);
+        if (current && !current.voice) {
+          current.targetGain = result.gain ?? current.targetGain;
+        }
+      }
+    }
+  }
+
+  /**
+   * Start or update a named continuous loop (ambience, vehicle engine).
+   * Idempotent: updating the same id reuses the running source with smoothed
+   * gain/pan; switching slot fades out the old source first. Specs requested
+   * before unlock/mute are retained and reconciled automatically.
+   */
+  setLoop(id: string, slotId: string, options: PlayOptions = {}): PlayResult {
+    const slot = this.slotMap.get(slotId);
+    if (!slot) return this.recordResult({ slotId, played: false, reason: 'unknown-slot' });
+    if (!slot.loop) return this.recordResult({ slotId, played: false, reason: 'not-loop' });
+    const ctx = this.ensureContext();
+    if (!ctx) return this.recordResult({ slotId, played: false, reason: 'no-context' });
+    if (!this.masterGain) {
+      return this.recordResult({ slotId, played: false, reason: 'no-context' });
+    }
+    const existing = this.loopSpecs.get(id);
+    if (existing && existing.slotId !== slotId) {
+      this.releaseLoopVoice(existing.voice, ctx);
+    }
+    const params = this.loopTarget(slot, options);
+    const spec: LoopSpec = {
+      id,
+      slotId,
+      options: { ...options, position: options.position ? { ...options.position } : undefined },
+      targetGain: params.gain,
+      attenuation: params.attenuation,
+      distance: params.distance,
+      pan: params.pan,
+      voice: existing && existing.slotId === slotId ? existing.voice : undefined,
+    };
+    this.loopSpecs.set(id, spec);
+    const baseResult = {
+      slotId,
+      attenuation: params.attenuation,
+      distance: params.distance,
+      gain: params.gain,
+      priority: options.priority ?? slot.priority,
+      bus: busForCategory(slot.category),
+      pan: params.pan,
+    };
+    if (!this.isUnlocked()) {
+      this.releaseLoopVoice(spec.voice, ctx);
+      spec.voice = undefined;
+      return this.recordResult({ ...baseResult, played: false, reason: 'locked' });
+    }
+    if (this.pageHidden) {
+      return this.recordResult({ ...baseResult, played: false, reason: 'paused' });
+    }
+    if (this.muted) {
+      this.releaseLoopVoice(spec.voice, ctx);
+      spec.voice = undefined;
+      return this.recordResult({ ...baseResult, played: false, reason: 'muted' });
+    }
+    if (slot.spatial && options.position && params.attenuation <= 0) {
+      this.releaseLoopVoice(spec.voice, ctx);
+      spec.voice = undefined;
+      return this.recordResult({ ...baseResult, played: false, reason: 'out-of-range' });
+    }
+    const state = this.slotStates.get(slotId);
+    if (!state || state.status === 'pending' || state.status === 'loading') {
+      // Lazy load only after unlock; GameSession retries while the buffer loads.
+      if (state?.status !== 'loading' || !state.promise) void this.loadSlot(slot);
+      return this.recordResult({ ...baseResult, played: false, reason: 'loading' });
+    }
+    if (spec.voice?.active) {
+      try {
+        this.rampParam(spec.voice.gain.gain, spec.targetGain, ctx);
+        if (spec.voice.panner) this.rampParam(spec.voice.panner.pan, spec.pan, ctx);
+      } catch {
+        // ignore update errors; keep existing voice
+      }
+      const result: PlayResult = {
+        ...baseResult,
+        played: true,
+        voiceId: spec.voice.id,
+      };
+      this.lastPlayed = result;
+      this.emit();
+      return result;
+    }
+    const { buffer, fallback } = this.bufferForPlay(slot);
+    if (!buffer) return this.recordResult({ ...baseResult, played: false, reason: 'no-buffer' });
+    try {
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.loop = true;
+      source.playbackRate.value = 1;
+      const gainNode = ctx.createGain();
+      gainNode.gain.value = 0;
+      source.connect(gainNode);
+      let output: AudioNodeLike = gainNode;
+      let panner: StereoPannerNodeLike | undefined;
+      if (slot.spatial && ctx.createStereoPanner) {
+        try {
+          panner = ctx.createStereoPanner();
+          panner.pan.value = spec.pan;
+          gainNode.connect(panner);
+          output = panner;
+        } catch {
+          panner = undefined;
+        }
+      }
+      const categoryDest = this.destinationForCategory(ctx, slot.category, false);
+      output.connect(categoryDest);
+      this.connectReverb(ctx, slot, output);
+      const voiceSeq = (this.voiceSeq += 1);
+      const voice: Voice = {
+        id: voiceSeq,
+        seq: voiceSeq,
+        slotId: slot.id,
+        priority: options.priority ?? slot.priority,
+        source,
+        gain: gainNode,
+        panner,
+        active: true,
+        loop: true,
+      };
+      this.activeVoices.set(voice.id, voice);
+      source.onended = () => {
+        if (spec.voice?.id === voice.id) spec.voice = undefined;
+        this.finishVoice(voice);
+      };
+      source.start(0);
+      this.rampParam(gainNode.gain, spec.targetGain, ctx);
+      spec.voice = voice;
+      this.totalPlayed += 1;
+      const result: PlayResult = {
+        ...baseResult,
+        played: true,
+        voiceId: voice.id,
+        fallback,
+      };
+      this.lastPlayed = result;
+      this.emit();
+      return result;
+    } catch {
+      return this.recordResult({ ...baseResult, played: false, reason: 'start-error' });
+    }
+  }
+
+  /** Stop a named continuous loop with a short fade-out. */
+  stopLoop(id: string): void {
+    const spec = this.loopSpecs.get(id);
+    if (!spec) return;
+    this.loopSpecs.delete(id);
+    const ctx = this.context;
+    if (ctx) this.releaseLoopVoice(spec.voice, ctx);
+    this.emit();
+  }
+
   /**
    * Plays a slot through the voice pool with per-slot and global concurrency
    * limits, priority preemption/drop, distance attenuation, stereo panning,
@@ -755,11 +1024,13 @@ export class AudioEngine {
       gainNode.gain.value = effectiveGain;
       source.connect(gainNode);
       let output: AudioNodeLike = gainNode;
+      let pannerNode: StereoPannerNodeLike | undefined;
       if (slot.spatial && ctx.createStereoPanner) {
         try {
           const panner: StereoPannerNodeLike = ctx.createStereoPanner();
           panner.pan.value = pan;
           gainNode.connect(panner);
+          pannerNode = panner;
           output = panner;
         } catch {
           // Panning is optional; keep mono path.
@@ -777,6 +1048,7 @@ export class AudioEngine {
         priority,
         source,
         gain: gainNode,
+        panner: pannerNode,
         active: true,
         loop: slot.loop,
       };
@@ -850,6 +1122,7 @@ export class AudioEngine {
     }
     this.resumeError = null;
     this.unlocked = true;
+    this.reconcileLoops();
     this.emit();
     return true;
   }
@@ -881,10 +1154,13 @@ export class AudioEngine {
           })
           .then(() => {
             this.visibilityResumePromise = null;
+            this.reconcileLoops();
             this.emit();
           });
       }
       await this.visibilityResumePromise;
+    } else {
+      this.reconcileLoops();
     }
   }
 
@@ -970,10 +1246,21 @@ export class AudioEngine {
   }
 
   setMuted(muted: boolean): void {
+    const changed = this.muted !== muted;
     this.muted = muted;
     this.settingsStore.update({ muted });
     if (this.masterGain) {
       this.masterGain.gain.value = this.muted ? 0 : sliderToGain(this.busVolumes.master);
+    }
+    if (changed && this.context) {
+      if (muted) {
+        for (const spec of this.loopSpecs.values()) {
+          this.releaseLoopVoice(spec.voice, this.context);
+          spec.voice = undefined;
+        }
+      } else {
+        this.reconcileLoops();
+      }
     }
     this.emit();
   }
@@ -1051,6 +1338,7 @@ export class AudioEngine {
   }
 
   stopAll(): void {
+    this.loopSpecs.clear();
     for (const voice of [...this.activeVoices.values()]) {
       this.stopVoice(voice);
     }
@@ -1119,6 +1407,15 @@ export class AudioEngine {
       panSupported: Boolean(this.context?.createStereoPanner),
       analyserAvailable: Boolean(this.analyser),
       feedbackScale: this.feedbackScale,
+      loops: [...this.loopSpecs.values()].map((spec) => ({
+        id: spec.id,
+        slotId: spec.slotId,
+        active: Boolean(spec.voice?.active),
+        gain: spec.targetGain,
+        attenuation: spec.attenuation,
+        distance: spec.distance,
+        pan: spec.pan,
+      })),
     };
   }
 }

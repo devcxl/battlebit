@@ -64,7 +64,8 @@
 - `GameSession` 持有 `SoundEventRouter`（可注入以便测试），默认 sink 调用 `window.__battlebitAudio.play`。
 - 收到协议 `Event` 时先调用 `audioRouter.handleServerEvent(ev, { localPlayerId, localPosition, lookupPosition })`，再抑制 `CombatEffects` 的重复服务端音并更新视觉/HUD；`localPlayerId`/实体位置来自快照。
 - 本地开火经 `CombatEffects` sound 回调走 `audioRouter.triggerSlot`；60Hz 循环根据本地预测速度/落地/起跳触发 `footstep`/`sprint`/`jump`/`land`。
-- 暴露调试：`window.__battlebitAudio.playEvent(key, opts)`、`handleLocalAction`、`getEventDebugState()`；`GameSession.getDebug().audio` 输出路由统计。
+- 暴露调试：`window.__battlebitAudio.playEvent(key, opts)`、`handleLocalAction`、`getEventDebugState()`、`setLoop`/`stopLoop`；`GameSession.getDebug().audio` 输出路由统计。
+- #184 触发补齐（详见 `docs/dev/audio-triggers.md`）：`GameSession` 接入环境风 loop（进入对局启动/回大厅或静音停止）、本地乘坐载具引擎/旋翼 loop（位置/速度音量/平滑切换，离开/死亡/切图停止）、`vehicleHorn` 输入（默认 J）/HUD 鸣笛按钮、本地载具速度骤降 `vehicle_collision`、`MatchState` 最后 5 秒/重生倒计时 `ui_countdown`、开局/1 分钟 `ui_announce`、本地击杀 `ui_score`、远程快照脚步/冲刺；`PartDestroyed`/`StructureCollapsed` 追加 `rubble_debris`；全局 `ui_click` 按钮钩子（排除禁用/拖动/指针锁/标记静音）；`grenade_throw`/`grenade_bounce` 因无手雷玩法保留映射/本地动作。
 
 ## 3. 256 人性能预算
 

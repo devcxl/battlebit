@@ -11,6 +11,7 @@ import {
 import type { AudioDebugState } from './types';
 import { getGameSettings, subscribeGameSettings } from '../input/settings';
 import { setVoiceOutputBusGain } from '../voice/gateway-bridge';
+import { installUiClickSound } from './ui-click';
 
 const BUS_LABELS: Record<AudioBus, { label: string; testId: string; hint: string }> = {
   master: { label: '主音量', testId: 'audio-master-volume', hint: '全局总音量' },
@@ -49,6 +50,8 @@ export function AudioControls() {
       setFeedbackIntensity: (patch) => engine.setFeedbackIntensity(patch),
       setListener: (position, yaw) => engine.setListener(position, yaw),
       sampleMasterPeak: () => engine.sampleMasterPeak(),
+      setLoop: (id, slotId, options) => engine.setLoop(id, slotId, options),
+      stopLoop: (id) => engine.stopLoop(id),
       playEvent: (key, options) => router.trigger(key, options),
       handleLocalAction: (action, options) => router.handleLocalAction(action as LocalSoundAction, options),
       getEventDebugState: () => router.getDebugState(),
@@ -74,11 +77,18 @@ export function AudioControls() {
       if (document.hidden) onVisibility();
     }
     setVoiceOutputBusGain(engine.getVoiceOutputGain());
+    const uninstallUiClick = installUiClickSound({
+      onUiClick: () => {
+        // Keep pre-unlock lazy loading untouched; click tones only after unlock.
+        if (engine.getDebugState().unlocked) router.trigger('ui_click');
+      },
+    });
     // Audio assets (53 WAVs) are intentionally NOT fetched on page load.
     // `engine.unlock()` starts loading key slots from the first user gesture;
     // remaining slots follow asynchronously. Individual plays also lazy-load
     // their slot and fall back to procedural synthesis if fetching fails.
     return () => {
+      uninstallUiClick();
       unsubscribe();
       unsubscribeGame();
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
@@ -162,6 +172,7 @@ export function AudioControls() {
         type="button"
         className="btn secondary"
         data-testid="audio-unlock"
+        data-ui-sound="off"
         onClick={handleUnlock}
         disabled={busy}
       >

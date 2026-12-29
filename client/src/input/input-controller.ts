@@ -245,6 +245,7 @@ export class InputController {
         if (this.takePressed('switchWeapon', true, now)) actions.push('switchWeapon');
         if (this.takePressed('weaponSlot1', true, now)) actions.push('weaponSlot1');
         if (this.takePressed('weaponSlot2', true, now)) actions.push('weaponSlot2');
+        if (this.takePressed('vehicleHorn', true, now)) actions.push('vehicleHorn');
       } else {
         if (this.takePressed('switchWeapon', !ctx.switching, now)) {
           buttons |= Button.SwitchWeapon;

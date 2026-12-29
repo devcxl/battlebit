@@ -1,4 +1,5 @@
 import type { GameSessionDebug } from '../net/game-client';
+import { formatBindingKey, getGameSettings } from '../input/settings';
 import {
   localGunState,
   vehicleSeatLabel,
@@ -11,13 +12,14 @@ export interface VehicleHudProps {
   onExit?: () => void;
   onSwitchSeat?: (seat: number) => void;
   onCycleSeat?: () => void;
+  onHorn?: () => void;
 }
 
 /**
  * 载具 HUD：显示当前乘坐载具的座位/速度/血量/乘客，以及靠近载具时的
  * 上下车交互提示。数据来自 10Hz 节流的服务器载具状态/事件。
  */
-export function VehicleHud({ debug, onEnter, onExit, onSwitchSeat, onCycleSeat }: VehicleHudProps) {
+export function VehicleHud({ debug, onEnter, onExit, onSwitchSeat, onCycleSeat, onHorn }: VehicleHudProps) {
   const local = debug?.localVehicle ?? null;
   const near = debug?.nearVehicle ?? null;
   const notice = debug?.vehicleNotice ?? null;
@@ -121,6 +123,14 @@ export function VehicleHud({ debug, onEnter, onExit, onSwitchSeat, onCycleSeat }
               onClick={() => onCycleSeat?.()}
             >
               切换座位（Q）
+            </button>
+            <button
+              type="button"
+              className="btn secondary"
+              data-testid="vehicle-horn"
+              onClick={() => onHorn?.()}
+            >
+              鸣笛（{formatBindingKey(getGameSettings().bindings.vehicleHorn)}）
             </button>
             <button
               type="button"

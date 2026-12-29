@@ -339,10 +339,14 @@ describe('SoundEventRouter variants, throttling and priority', () => {
     const router = new SoundEventRouter({ sink, now: () => 0, random: () => 0 });
     router.handleServerEvent(ev({ kind: EventKind.StructureCollapsed, posX: 4, posY: 0, posZ: 4 }));
     router.handleLocalAction('fire', { slot: 'weapon_fire_rifle', position: { x: 0, y: 1.4, z: 0 } });
-    expect(sink.calls.map((c) => c.slotId)).toEqual(['structure_collapsed', 'weapon_fire_rifle']);
+    expect(sink.calls.map((c) => c.slotId)).toEqual([
+      'structure_collapsed',
+      'rubble_debris',
+      'weapon_fire_rifle',
+    ]);
     const debug: SoundEventRouterDebug = router.getDebugState();
-    expect(debug.attempted).toBe(2);
-    expect(debug.played).toBe(2);
+    expect(debug.attempted).toBe(3);
+    expect(debug.played).toBe(3);
   });
 });
 
@@ -407,8 +411,8 @@ describe('256-player event flood performance budget', () => {
     const elapsedMs = performance.now() - started;
     const debug = router.getDebugState();
     const state = engine.getDebugState();
-    // 12,800 shots + 40 destruction events attempted, but throttling keeps plays bounded.
-    expect(debug.attempted).toBe(12840);
+    // 12,800 shots + 40 PartDestroyed events (each maps part_destroyed + rubble_debris = 80 triggers).
+    expect(debug.attempted).toBe(12880);
     expect(debug.played).toBeLessThanOrEqual(600);
     expect(debug.throttled + debug.merged).toBeGreaterThan(10000);
     expect(ctx.createdSources.length).toBeLessThanOrEqual(600);
@@ -542,9 +546,11 @@ describe('full combat feedback chain event coverage (#169)', () => {
     ]);
     expect(soundsOf(EventKind.PartDestroyed, { actorId: 2, posX: 1, posY: 0, posZ: 1 })).toEqual([
       'part_destroyed',
+      'rubble_debris',
     ]);
     expect(soundsOf(EventKind.StructureCollapsed, { actorId: 2, posX: 1, posY: 0, posZ: 1 })).toEqual([
       'structure_collapsed',
+      'rubble_debris',
     ]);
   });
 
@@ -594,11 +600,14 @@ describe('full combat feedback chain event coverage (#169)', () => {
       'ui_match_end',
     ]);
 
-    // Vehicles
-    expect(soundsOf(EventKind.VehicleEntered, { actorId: 1 })).toEqual(['vehicle_collision']);
-    expect(soundsOf(EventKind.VehicleExited, { actorId: 1 })).toEqual(['vehicle_collision']);
+    // Vehicles (enter/exit use low-volume switch clunk; collision reserved for impacts)
+    expect(soundsOf(EventKind.VehicleEntered, { actorId: 1 })).toEqual(['weapon_switch']);
+    expect(soundsOf(EventKind.VehicleExited, { actorId: 1 })).toEqual(['weapon_switch']);
     expect(soundsOf(EventKind.VehicleSeatChanged, { actorId: 1 })).toEqual(['weapon_switch']);
     expect(soundsOf(EventKind.VehicleDamaged, { actorId: 2, targetId: 3 })).toEqual(['part_damaged']);
+    expect(
+      soundsOf(EventKind.VehicleDamaged, { actorId: 2, targetId: 3, text: 'collision' }),
+    ).toEqual(['vehicle_collision']);
     expect(soundsOf(EventKind.VehicleDestroyed, { actorId: 2, targetId: 3 })).toEqual(['explosion']);
     expect(soundsOf(EventKind.VehicleDenied, { actorId: 1 })).toEqual(['ui_error']);
     expect(soundsOf(EventKind.VehicleGunFired, { actorId: 1, targetId: 3 })).toEqual(['vehicle_weapon']);

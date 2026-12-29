@@ -115,6 +115,7 @@ export function RoomView({
       onExit={() => session?.requestVehicleExit()}
       onSwitchSeat={(seat) => session?.requestSeat(seat)}
       onCycleSeat={() => session?.requestCycleSeat()}
+      onHorn={() => session?.triggerVehicleHorn()}
     />
   );
 

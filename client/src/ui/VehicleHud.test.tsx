@@ -63,12 +63,14 @@ describe('VehicleHud', () => {
     const onExit = vi.fn();
     const onSwitchSeat = vi.fn();
     const onCycleSeat = vi.fn();
+    const onHorn = vi.fn();
     render(
       <VehicleHud
         debug={baseDebug({ localVehicle: truckLocal })}
         onExit={onExit}
         onSwitchSeat={onSwitchSeat}
         onCycleSeat={onCycleSeat}
+        onHorn={onHorn}
       />,
     );
     expect(screen.getByTestId('vehicle-status').textContent).toContain('座位 1/6 · 驾驶');
@@ -86,6 +88,8 @@ describe('VehicleHud', () => {
     expect(onSwitchSeat).toHaveBeenCalledWith(1);
     fireEvent.click(screen.getByTestId('vehicle-cycle-seat'));
     expect(onCycleSeat).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId('vehicle-horn'));
+    expect(onHorn).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByTestId('vehicle-exit'));
     expect(onExit).toHaveBeenCalledTimes(1);
   });

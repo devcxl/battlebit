@@ -43,6 +43,7 @@ export type GameActionId =
   | 'giveUp'
   | 'beacon'
   | 'detonate'
+  | 'vehicleHorn'
   | 'voiceSpatial'
   | 'voiceSquad';
 
@@ -78,6 +79,7 @@ export const GAME_ACTIONS: GameActionMeta[] = [
   { id: 'giveUp', label: '放弃治疗', group: '战地与支援' },
   { id: 'beacon', label: '放置小队信标', group: '战地与支援' },
   { id: 'detonate', label: '引爆 C4', group: '战地与支援' },
+  { id: 'vehicleHorn', label: '载具喇叭（乘车）', group: '战地与支援' },
   { id: 'voiceSpatial', label: '空间语音（按住）', group: '语音', voice: true },
   { id: 'voiceSquad', label: '小队语音（按住）', group: '语音', voice: true },
 ];
@@ -107,6 +109,7 @@ export function defaultGameBindings(): GameBindingMap {
     giveUp: 'KeyX',
     beacon: 'KeyN',
     detonate: 'KeyC',
+    vehicleHorn: 'KeyJ',
     voiceSpatial: 'KeyV',
     voiceSquad: 'KeyB',
   };

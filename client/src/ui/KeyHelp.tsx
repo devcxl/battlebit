@@ -49,6 +49,7 @@ function buildGroups(bindings: GameBindingMap): KeyBindingGroup[] {
         { keys: [key('gadget')], action: '使用兵种装备' },
         { keys: [key('medicKitPlace')], action: '放置治疗包' },
         { keys: [key('detonate')], action: '引爆 C4' },
+        { keys: [key('vehicleHorn')], action: '载具喇叭（乘车）' },
         { keys: [key('beacon')], action: '放置小队信标' },
         { keys: ['Z'], action: '标记前方（可在标记面板改键）' },
         { keys: [key('interact')], action: '上车 / 下车' },

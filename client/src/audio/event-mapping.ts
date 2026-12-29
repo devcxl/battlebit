@@ -313,10 +313,18 @@ export function mapServerEventToSounds(ev: Event, ctx: SoundEventContext = {}): 
       return [{ key: 'part_damaged', position: eventPos(ev), actorId: ev.actorId }];
     }
     case EventKind.PartDestroyed: {
-      return [{ key: 'part_destroyed', position: eventPos(ev), actorId: ev.actorId }];
+      const pos = eventPos(ev);
+      return [
+        { key: 'part_destroyed', position: pos, actorId: ev.actorId },
+        { key: 'rubble_debris', position: pos, actorId: ev.actorId, volume: 0.65 },
+      ];
     }
     case EventKind.StructureCollapsed: {
-      return [{ key: 'structure_collapsed', position: eventPos(ev), actorId: ev.actorId }];
+      const pos = eventPos(ev);
+      return [
+        { key: 'structure_collapsed', position: pos, actorId: ev.actorId },
+        { key: 'rubble_debris', position: pos, actorId: ev.actorId, volume: 0.85 },
+      ];
     }
     case EventKind.VehicleGunFired: {
       const pos = hasEventPos(ev) ? eventPos(ev) : lookup(ev.targetId);
@@ -376,17 +384,20 @@ export function mapServerEventToSounds(ev: Event, ctx: SoundEventContext = {}): 
     case EventKind.VehicleEntered: {
       if (!isLocalActor) return [];
       const pos = lookup(ev.actorId);
-      return [{ key: 'vehicle_collision', position: pos, volume: 0.45 }];
+      return [{ key: 'weapon_switch', position: pos, volume: 0.35 }];
     }
     case EventKind.VehicleExited: {
       if (!isLocalActor) return [];
       const pos = lookup(ev.actorId);
-      return [{ key: 'vehicle_collision', position: pos, volume: 0.4 }];
+      return [{ key: 'weapon_switch', position: pos, volume: 0.3 }];
     }
     case EventKind.VehicleSeatChanged: {
       return isLocalActor ? [{ key: 'weapon_switch', volume: 0.55 }] : [];
     }
     case EventKind.VehicleDamaged: {
+      if (ev.text === 'collision') {
+        return [{ key: 'vehicle_collision', position: lookup(ev.targetId), actorId: ev.actorId }];
+      }
       return [{ key: 'part_damaged', position: lookup(ev.targetId), actorId: ev.actorId }];
     }
     case EventKind.VehicleDestroyed: {
@@ -582,6 +593,9 @@ export function mapLocalActionToTriggers(
 
 export interface SoundSink {
   play: (slotId: string, options?: PlayOptions) => PlayResult | void;
+  /** Optional continuous loop support (#184); engine sink forwards to setLoop. */
+  setLoop?: (loopId: string, slotId: string, options?: PlayOptions) => PlayResult | void;
+  stopLoop?: (loopId: string) => void;
 }
 
 export interface SoundEventRouterOptions {
@@ -780,6 +794,35 @@ export class SoundEventRouter {
     return triggers.map((trigger) => this.trigger(trigger.key, trigger));
   }
 
+  /** Start/update a continuous loop mapping (ambience/vehicle engine). */
+  setLoop(key: string, options: PlayOptions = {}): boolean {
+    const map = this.mappings[key];
+    if (!map || map.variants.length === 0) {
+      this.unknown += 1;
+      return false;
+    }
+    const slotId = map.variants[0];
+    try {
+      const result = this.sink.setLoop?.(key, slotId, options);
+      if (result && typeof result === 'object' && 'played' in result) {
+        return Boolean(result.played);
+      }
+      return Boolean(this.sink.setLoop);
+    } catch {
+      this.failed += 1;
+      return false;
+    }
+  }
+
+  /** Stop a previously requested continuous loop. */
+  stopLoop(key: string): void {
+    try {
+      this.sink.stopLoop?.(key);
+    } catch {
+      this.failed += 1;
+    }
+  }
+
   reset(): void {
     this.last.clear();
     this.attempted = 0;
@@ -813,19 +856,36 @@ export class SoundEventRouter {
  * exposed by AudioControls (window.__battlebitAudio) and never throws.
  */
 export function createWindowAudioSink(): SoundSink {
+  const api = () =>
+    (
+      globalThis as unknown as {
+        __battlebitAudio?: {
+          play?: (slot: string, opts?: PlayOptions) => PlayResult | void;
+          setLoop?: (id: string, slot: string, opts?: PlayOptions) => PlayResult | void;
+          stopLoop?: (id: string) => void;
+        };
+      }
+    ).__battlebitAudio;
   return {
     play(slotId: string, options?: PlayOptions): PlayResult | void {
       try {
-        const api = (
-          globalThis as unknown as {
-            __battlebitAudio?: {
-              play?: (slot: string, opts?: PlayOptions) => PlayResult | void;
-            };
-          }
-        ).__battlebitAudio;
-        return api?.play?.(slotId, options);
+        return api()?.play?.(slotId, options);
       } catch {
         return undefined;
+      }
+    },
+    setLoop(loopId: string, slotId: string, options?: PlayOptions): PlayResult | void {
+      try {
+        return api()?.setLoop?.(loopId, slotId, options);
+      } catch {
+        return undefined;
+      }
+    },
+    stopLoop(loopId: string): void {
+      try {
+        api()?.stopLoop?.(loopId);
+      } catch {
+        // ignore debug API failures
       }
     },
   };

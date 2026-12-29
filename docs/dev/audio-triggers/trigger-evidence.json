@@ -1,0 +1,111 @@
+{
+  "browser": "Chromium headless (SwiftShader)",
+  "uiClick": {
+    "attempted": 1,
+    "played": 1,
+    "throttled": 0,
+    "merged": 0
+  },
+  "loops": {
+    "ambienceStarted": {
+      "id": "ambience_wind",
+      "slotId": "ambience_wind",
+      "active": true,
+      "gain": 0.175,
+      "attenuation": 1,
+      "pan": 0
+    },
+    "ambienceMuted": {
+      "id": "ambience_wind",
+      "slotId": "ambience_wind",
+      "active": false,
+      "gain": 0.175,
+      "attenuation": 1,
+      "pan": 0
+    },
+    "ambienceUnmuted": {
+      "id": "ambience_wind",
+      "slotId": "ambience_wind",
+      "active": true,
+      "gain": 0.175,
+      "attenuation": 1,
+      "pan": 0
+    },
+    "vehicleTruck": {
+      "id": "vehicle_loop",
+      "slotId": "vehicle_engine",
+      "active": true,
+      "gain": 0.48,
+      "attenuation": 1,
+      "distance": 0,
+      "pan": 0
+    },
+    "vehicleHeli": {
+      "id": "vehicle_loop",
+      "slotId": "vehicle_engine_heli",
+      "active": true,
+      "gain": 0.5850000000000001,
+      "attenuation": 1,
+      "distance": 4,
+      "pan": 0.75
+    },
+    "vehicleHeliActiveVoices": 1,
+    "vehicleStopped": null
+  },
+  "slots": {
+    "played": {
+      "rubble_debris": true,
+      "ui_countdown": true,
+      "ui_announce": true,
+      "ui_score": true,
+      "vehicle_horn": true
+    },
+    "lastPlayed": {
+      "slotId": "vehicle_horn",
+      "played": true,
+      "voiceId": 12,
+      "gain": 0.7812184624423345,
+      "attenuation": 1,
+      "distance": 2,
+      "fallback": false,
+      "priority": 6,
+      "bus": "sfx",
+      "pan": 0.75,
+      "pitchSemitones": -0.13536324617071602,
+      "volumeDb": 0.3542246994972288
+    },
+    "byKey": {
+      "rubble_debris": {
+        "attempted": 1,
+        "played": 1,
+        "throttled": 0,
+        "merged": 0
+      },
+      "ui_countdown": {
+        "attempted": 1,
+        "played": 1,
+        "throttled": 0,
+        "merged": 0
+      },
+      "ui_announce": {
+        "attempted": 1,
+        "played": 1,
+        "throttled": 0,
+        "merged": 0
+      },
+      "ui_score": {
+        "attempted": 1,
+        "played": 1,
+        "throttled": 0,
+        "merged": 0
+      },
+      "vehicle_horn": {
+        "attempted": 1,
+        "played": 1,
+        "throttled": 0,
+        "merged": 0
+      }
+    }
+  },
+  "notes": "Browser preview E2E covers real UI click + loop lifecycle + mapped slot playback via debug API; GameSession trigger wiring is covered by client/src/net/game-client-audio.test.ts."
+}

@@ -11,7 +11,7 @@
 
 1. **资产合规/响度**：通过。`audio-import verify` 校验 53 个 WAV：来源/许可（全部 `procedural` / `project-generated` / `CC0-1.0`）、`rawGameAssetsIncluded=false`、SHA-256、slots/manifest 一致性、槽位连续覆盖、无原始游戏音频/工具目录零音频；综合响度 **-24.00 LUFS**（范围 -24.0003..-24.0002，目标 -24±2），最大真峰值 **-4.34 dBTP**（上限 -1 dBTP）。
 2. **运行时信号/总线/降级**：通过自动化测试与真实 Chromium E2E。解锁前零 WAV、解锁后关键音优先加载、其余 48 槽懒加载；滑条 gain²→dB、0 静音与持久化；master mute；独立 duck（SFX -6 dB / Ambience -9 dB，不覆盖滑条，关键反馈旁路）；空间声像 ±0.75 与距离衰减；变体限幅 ±1 半音/±2 dB；切标签页暂停/恢复；无 Web Audio 降级、资源 500 回退确定性程序化 DSP；页内无异常。
-3. **事件覆盖**：核心战斗反馈全链路（分武器开火、换弹、空仓、开镜、命中/爆头/击杀、受击/倒地/阵亡、爆炸、破坏、脚步/冲刺/跳跃/落地、占点、票数警告、胜负播报、UI 错误/确认、载具武器/上下车、侦察、工兵、医疗）已接入运行时触发；**11 个槽位/能力未接入实际玩法或全局 UI**（详见 §3，已如实标 ❌/⚠ 并派生补齐票 #184），未将其写成已覆盖。
+3. **事件覆盖**：核心战斗反馈全链路（分武器开火、换弹、空仓、开镜、命中/爆头/击杀、受击/倒地/阵亡、爆炸、破坏、脚步/冲刺/跳跃/落地、占点、票数警告、胜负播报、UI 错误/确认、载具武器/上下车、侦察、工兵、医疗）已接入运行时触发；#184 已补齐环境风声、残骸碎屑、载具引擎/旋翼循环、载具喇叭、全局 UI 点击、倒计时/播报/记分、远程脚步，并修正 `vehicle_collision` 语义；**仅 `grenade_throw`/`grenade_bounce` 因项目尚无手雷投掷/弹道系统保持保留（仅映射/本地动作/调试）**，详见 §3 与 `docs/dev/audio-triggers.md`。
 4. **真实浏览器**：通过。独立 preview 端口 4273/4274（未触碰共享栈/密钥/环境文件）运行：audio E2E **5 passed**、voice E2E **6 passed**。证据来自 headless Chromium + SwiftShader。
 5. **回归**：通过。`npm run typecheck`、`npm test -- run`（108 files / 613 tests）、`npm run build`、`npm run perf:budget`、`cd server && go test ./...`（含协议 golden）与 `go build ./...` 全部通过。
 6. **主观听感**：**未验证**。本环境无真实扬声器/耳机人工试听，不能宣称听感、混音主观平衡或手机扬声器效果通过；§5 为可执行试听清单，明确标注自动化已验证项与需人工评价项。
@@ -24,10 +24,10 @@
 | Go 构建 | `cd server && go build ./...` | 通过 |
 | 音频合规/响度门禁 | `cd server && go run ./cmd/audio-import verify -dir ../shared/audio -tools ../tools/audio-import` | `ok: ../shared/audio verified (slots, sources, hashes, loudness, no raw game audio)`；`loudness: 53 assets measured, integrated -24.00..-24.00 LUFS (target -24±2 LUFS), max true peak -4.34 dBTP (ceiling -1.0 dBTP) [compliant]`；`ok: ../tools/audio-import verified (no raw audio fixtures committed)` |
 | 客户端类型检查 | `npm run typecheck` | 通过 |
-| 客户端单测 | `npm test -- run` | 108 files / 613 tests passed |
+| 客户端单测 | `npm test -- run` | 108 files / 613 tests passed（#170 基线；#184 后 rebase main 含 #162 为 113 files / 641 tests） |
 | 客户端构建 | `npm run build` | 通过（53 WAV 作为独立资源输出，未内联进 JS） |
 | 性能预算 | `npm run perf:budget` | 5 项全部 PASS：dist 11.37 MiB；entry 391.1 KiB gzip；entry+map/model 819.3 KiB gzip；无 15MB JSON；最大非语音 JS 684.0 KiB |
-| 浏览器 audio E2E | `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium E2E_AUDIO_URL=http://127.0.0.1:4273 E2E_AUDIO_EVIDENCE_DIR=../docs/dev/audio-acceptance npx playwright test --config playwright.audio.config.ts --output /tmp/opencode/e2e-t170-audio` | **5 passed**（独立 preview；`/api/health` 代理 ECONNREFUSED 为无后端 preview 的预期日志，页面无异常） |
+| 浏览器 audio E2E | `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium E2E_AUDIO_URL=http://127.0.0.1:4273 E2E_AUDIO_EVIDENCE_DIR=../docs/dev/audio-acceptance npx playwright test --config playwright.audio.config.ts --output /tmp/opencode/e2e-t170-audio` | **5 passed**（#170 基线；#184 后 **6 passed**，见 `docs/dev/audio-triggers.md`；独立 preview，`/api/health` ECONNREFUSED 为无后端 preview 的预期日志） |
 | 浏览器 voice E2E | `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium E2E_VOICE_URL=http://127.0.0.1:4274 npx playwright test --config playwright.voice.config.ts --output /tmp/opencode/e2e-t170-voice` | **6 passed**（独立 preview，fake/full Chromium 音频设备） |
 
 测试辅助改动（本分支验收改动）：
@@ -91,12 +91,12 @@
 | 阵亡 | `player_death` | `PlayerDied` 本地/远端位置；`PlayerDowned` 远端低音量位置声 | ✅ |
 | 世界/肉体弹着 | `bullet_impact_world` / `bullet_impact_flesh` | `BulletImpact`（surface 0/1）、`CombatDamage` 第三方目标、`ShieldBlocked` | ✅ |
 | 爆炸 | `explosion` | `RPGExploded`、`VehicleShellExploded`、`PlaceableDetonated`/`PlaceableTriggered`、`DroneDetonated`、`VehicleDestroyed` | ✅ |
-| 手雷投掷 | `grenade_throw` | 映射存在；服务端未发送 `EventGrenadeThrown`，本地未调用 `handleLocalAction('grenade_throw')` | ❌ 仅映射/调试 |
-| 手雷弹跳 | `grenade_bounce` | 映射存在；无协议事件/本地触发 | ❌ 仅映射/调试 |
+| 手雷投掷 | `grenade_throw` | 映射/本地动作保留；项目尚无手雷投掷玩法（服务端仅维护计数、不发 `EventGrenadeThrown`），#184 不伪造触发 | ⚠ 保留（见 `audio-triggers.md`） |
+| 手雷弹跳 | `grenade_bounce` | 映射保留；无手雷弹道/碰撞事件与玩法，#184 不伪造触发 | ⚠ 保留（见 `audio-triggers.md`） |
 | 破坏：部件受损/摧毁/结构坍塌 | `part_damaged` / `part_destroyed` / `structure_collapsed` | `PartDamaged`、`PartDestroyed`、`StructureCollapsed`、`VehicleDamaged`、`PlaceableDamaged/Repair*`、`Melee*`、`AmmoKit*`/`MedicKitRemoved` | ✅ |
-| 残骸碎屑 | `rubble_debris` | 映射存在；无事件/触发源 | ❌ 仅映射/调试 |
-| 脚步（随机变体） | `player_footstep` / `player_footstep_alt` | 本地预测落地移动每 0.42 s → `footstep`（RNG 选变体） | ⚠ 仅本地玩家，无远程玩家脚步 |
-| 冲刺脚步 | `player_sprint` | 本地冲刺移动每 0.3 s → `sprint` | ⚠ 仅本地玩家 |
+| 残骸碎屑 | `rubble_debris` | #184：`PartDestroyed`（音量 0.65）与 `StructureCollapsed`（音量 0.85）随事件位置触发，90ms 节流/2m 合并/并发 3/priority 6 | ✅ |
+| 脚步（随机变体） | `player_footstep` / `player_footstep_alt` | 本地预测落地移动每 0.42 s → `footstep`（RNG 选变体）；#184 远程快照实体按步幅 1.6m/速度与标志过滤触发（≤30m，单快照最多 2 候选，120ms 节流） | ✅（本地+远程） |
+| 冲刺脚步 | `player_sprint` | 本地冲刺移动每 0.3 s → `sprint`；#184 远程 Sprinting/速度>5.8 步幅 2.2m 触发 | ✅（本地+远程） |
 | 跳跃 / 落地 | `player_jump` / `player_land` | 本地 grounded 边沿检测 | ✅（仅本地） |
 
 ### 3.2 医疗、载具、侦察、工兵
@@ -106,9 +106,9 @@
 | 绷带使用 | `medical_bandage_use` | `BandageUsed`（本地/远端） | ✅（事件驱动） |
 | 救起 / 治疗 | `medical_revive`；被救本地 `ui_confirm` | `PlayerRevived`（施救者 `medical_revive`，本地被救 `ui_confirm`）、`MedicalHeal` | ✅（事件驱动） |
 | 医疗包放置/移除/拒绝 | `medical_kit_place` / `part_damaged` / `ui_error` | `MedicKitPlaced`、`MedicKitRemoved`（仅本地）、`MedicalDenied` | ✅（事件驱动） |
-| 载具武器/装填/上下车/座位/损坏/摧毁/拒绝 | `vehicle_weapon` / `weapon_reload` / `vehicle_collision` / `weapon_switch` / `part_damaged` / `explosion` / `ui_error` | `VehicleGunFired`、`VehicleGunReloadStarted`、`VehicleEntered/Exited`（本地低音量）、`VehicleSeatChanged`、`VehicleDamaged/VehicleDestroyed`、`VehicleDenied` | ✅（`vehicle_collision` 借用为上下车提示，非真实碰撞事件） |
-| 载具引擎 / 直升机旋翼循环 | `vehicle_engine` / `vehicle_engine_heli` | 槽位与映射存在；GameSession 未按载具状态启动/停止持久循环 | ❌ 仅映射/调试 |
-| 载具喇叭 | `vehicle_horn` | 映射 + 本地动作存在；输入/载具未调用 | ❌ 仅映射/调试 |
+| 载具武器/装填/上下车/座位/损坏/摧毁/拒绝 | `vehicle_weapon` / `weapon_reload` / `vehicle_collision` / `weapon_switch` / `part_damaged` / `explosion` / `ui_error` | `VehicleGunFired`、`VehicleGunReloadStarted`、`VehicleEntered/Exited`（#184 改用低音量 `weapon_switch` 机械声）、`VehicleSeatChanged`、`VehicleDamaged/VehicleDestroyed`、`VehicleDenied`；#184 `vehicle_collision` 仅用于本地乘坐载具速度骤降撞击（及未来 `VehicleDamaged(text=collision)`） | ✅（碰撞为客户端推导） |
+| 载具引擎 / 直升机旋翼循环 | `vehicle_engine` / `vehicle_engine_heli` | #184：GameSession 按本地乘坐载具状态启动/更新/停止 named loop（位置跟随、速度音量、0.15s 平滑 gain/pan、切型淡出切换、离开/死亡/断线/切图/静音停止，解锁/取消静音/加载完成 reconcile） | ✅ |
+| 载具喇叭 | `vehicle_horn` | #184：新增可重绑定动作 `vehicleHorn` 默认 `J`（乘车触发）+ `VehicleHud` 鸣笛按钮 → `triggerVehicleHorn()` → 本地 `handleLocalAction('vehicle_horn')`；无协议广播（本地） | ✅（本地） |
 | 侦察（无人机部署/探测/引爆/移除/拒绝） | `ui_confirm` / `ui_click`（`future_marker_ping`）/ `explosion` / `weapon_switch` / `ui_error` | `DroneDeployed`、`DroneDetected`（仅本地）、`DroneDetonated`、`DroneRemoved`、`DroneDenied` | ✅（`DroneDetected` 经预留键 `future_marker_ping` 映射到 `ui_click`） |
 | 工兵（RPG/弹药切换/维修拒绝/弹药包） | `weapon_fire_sniper` / `explosion` / `weapon_switch` / `ui_error` / `ui_confirm` / `part_damaged` / `part_destroyed` | `ShotFired`（RPG）、`RPGExploded`、`AmmoVariantChanged`、`ToolDenied`、`RepairState`（无音）、`AmmoKitResupplied`（本地 `ui_confirm`）、`AmmoKitPlaced/Removed` | ✅ |
 
@@ -122,12 +122,12 @@
 | 结算回退 | `ui_match_end` | `MatchEnded` 无本地队伍或平局时回退 | ✅（回退） |
 | UI 确认 | `ui_confirm` | 音频解锁按钮；`PlayerSpawned` 本地；`PlayerRevived` 本地被救；`AmmoKitResupplied` 本地；`DroneDeployed` | ⚠ 非全局按钮通用确认 |
 | UI 错误/拒绝 | `ui_error` | `RespawnDenied`、`ToolDenied`、`PlaceableDenied`、`SpecialDenied`、`DroneDenied`、`VehicleDenied`、`MedicalDenied`（及 CombatEffects 侧本地拒绝） | ✅ |
-| UI 点击 | `ui_click` | 映射存在；未全局劫持业务按钮（仅调试 `playEvent` / 预留键） | ❌ 未全局接入 |
-| 倒计时 / 播报 / 记分 | `ui_countdown` / `ui_announce` / `ui_score` | 映射存在；无倒计时/播报/记分触发源 | ❌ 仅映射/调试 |
-| 环境风声 | `ambience_wind` | 映射存在；未自动启动循环（仅 E2E/调试手动 play） | ❌ 仅映射/调试 |
+| UI 点击 | `ui_click` | #184：`installUiClickSound` 全局冒泡 click（启用 button/role=button/a.btn），排除 disabled/aria-disabled/拖动>8px/指针锁/`data-ui-sound=off`/已取消；未解锁前不播放，不劫持事件 | ✅ |
+| 倒计时 / 播报 / 记分 | `ui_countdown` / `ui_announce` / `ui_score` | #184：MatchState 最后 5 秒整秒边沿 + 重生倒计时整秒边沿 → `ui_countdown`；开局首次 Running 与剩余 ≤60s → `ui_announce`；本地 `hud.kills` 增长 → `ui_score`（均节流/边沿） | ✅ |
+| 环境风声 | `ambience_wind` | #184：进入已连接对局自动 named loop（音量 0.55、priority 2）；回大厅/断线/静音停止，取消静音 reconcile；保持解锁后懒加载与首屏零 WAV | ✅ |
 | 语音（非 53 槽，独立 AudioContext） | Voice 总线 + VoiceClient 输出 | `VoicePanel` 真实 PTT/说话指示/重连提示/设备降级；`setVoiceActivity` 驱动 duck；`gateway-bridge` Voice 总线增益；voice E2E 6 项 | ✅（与游戏音 duck 由单测+audio E2E API 覆盖，未在单个实机对局中同时采集人声+枪声） |
 
-汇总：53 个槽位全部在 `SOUND_EVENT_MAP` 与 manifest 中有槽位引用且资源存在；实际运行时未接入的槽位/能力：`grenade_throw`、`grenade_bounce`、`rubble_debris`、`vehicle_engine`、`vehicle_engine_heli`、`vehicle_horn`、`ambience_wind`、`ui_click`（全局）、`ui_countdown`、`ui_announce`、`ui_score`。已派生补齐票 **#184**，不将其视为已覆盖。
+汇总：53 个槽位全部在 `SOUND_EVENT_MAP` 与 manifest 中有槽位引用且资源存在。#170 时未接入的 11 项/能力中 9 项由 **#184** 补齐（`rubble_debris`、`vehicle_engine`、`vehicle_engine_heli`、`vehicle_horn`、`ambience_wind`、`ui_click`、`ui_countdown`、`ui_announce`、`ui_score`）并修正 `vehicle_collision` 语义、新增远程脚步；**`grenade_throw`/`grenade_bounce` 因无手雷玩法保留为映射/本地动作就绪**（见 `docs/dev/audio-triggers.md`）。#184 补齐后 51/53 槽位具备实际运行时触发路径（2 个手雷槽保留）。
 
 ## 4. 人工试听清单（需真实扬声器/耳机，本环境未验证）
 
@@ -152,12 +152,12 @@
 
 1. **主观听感未验证**：无人工扬声器/耳机试听，无法验证真实听感、混音主观平衡、手机扬声器档位、疲劳度与空间定位自然度。
 2. **混音后响度未回采**：-24 LUFS / ≤-1 dBTP 是单资产离线 Go 近似测量；未用 `ffmpeg ebur128` 或硬件回采测量 256 人混音 + 语音后的综合响度/真峰值。Master limiter 仅防削波兜底。
-3. **未接入玩法槽位**：§3 列出的 11 个槽位/能力仅映射或部分接入，已派生 #184；`vehicle_collision` 当前用于上下车提示而非物理碰撞；远程玩家脚步/跳跃/落地/开火位置声未接入（仅本地移动音 + 远端战斗事件）。
-4. **GameSession 级集成未逐项自动化**：票数警告/胜负/载具/手雷等通过代码核对 + 映射单测覆盖；缺少真实双客户端实机对局录音/录像与 GameSession 级票数/胜负音频断言。
+3. **未接入玩法槽位（#184 后）**：`grenade_throw`/`grenade_bounce` 因项目无手雷投掷/弹道系统保留（仅映射/本地动作/调试），未伪造触发；`vehicle_horn`/`vehicle_collision`/载具循环为本地客户端路径（喇叭未跨客户端广播、碰撞为速度骤降启发式）；远程脚步为快照推导；其余详见 `docs/dev/audio-triggers.md`。
+4. **GameSession 级集成自动化**：#184 已新增 `client/src/net/game-client-audio.test.ts`（Fake WebSocket + 注入音频 sink）覆盖票数警告/胜负/倒计时/播报/记分/载具/破坏/环境/远程脚步/喇叭/碰撞；浏览器 E2E 在独立 preview 覆盖真实点击/loop/播放入口，仍缺真实双客户端实机对局录音/录像与主观听感。
 5. **浏览器环境**：headless Chromium + SwiftShader，无独立 GPU/真实声卡；未在共享 Compose 全栈重跑玩法 E2E（未修改服务端/协议/资产，仅验收测试配置微调）；`/api/health` 代理错误为独立 preview 无后端时的预期日志。
 6. **测量实现限制**：Go 响度测量是 BS.1770 风格近似（非认证实现）；短音频按单块近似；不同采样率/编码器未覆盖。
 
 ## 6. 验收后续
 
-- 补齐票：#184（未接入玩法的音效槽位）。
+- 补齐票：#184（未接入玩法的音效槽位）已实施，补齐结果/证据/限制见 `docs/dev/audio-triggers.md`；手雷槽位保留待手雷玩法系统。
 - 资产/映射文档：`docs/dev/audio-pipeline.md`、`docs/dev/sound-events.md`、`docs/dev/audio-b.md`、`docs/dev/feel-b.md`。
