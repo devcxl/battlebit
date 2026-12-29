@@ -45,11 +45,16 @@
 
 - 角色动画表固定顺序与实体 `anim` 低 7 位对齐：`0 idle`（0.6s）、`1 run`（0.45s 走跑摆腿/屈膝/躯干前倾/持枪手稳定）、`2 fire`（0.2s 后坐躯干后仰 + 双臂回收，同时第三人称武器后移 0.035m / 上抬 0.012m / 枪口上抬 0.07rad）、`3 hit`（0.15s 侧向硬直 + 头部偏转）、`4 downed`（0.4s 单膝跪倒 + 前倾）、`5 death`（0.5s 仰面倒地恒定姿态）。
 - 12 关节骨架（root/pelvis/spine/head/arm_l/forearm_l/arm_r/forearm_r/leg_l/shin_l/leg_r/shin_r）使用父级相对 rest 偏移，肘/膝/肩/髋按真实枢轴旋转；VAT delta 蒙皮在 CPU 采样与 GPU 着色器一致。
+- 服务端状态接线（#209，复用既有 `EntityState.Anim` 8 bit 字段，无协议/golden 变更）：
+  - 权威状态枚举 `idle=0 / run=1 / fire=2 / hit=3 / downed=4 / death=5`，优先级 `death > downed > hit > fire > run > idle`；
+  - 开火被接受的 tick 刷新 `fire` 短 hold（0.2s，VAT fire 片段长度）；任意权威伤害触发 `hit` 短 hold（0.15s）；倒地/阵亡/救起/重生清除短暂 hold 并立即切换；移动按每 tick 位移速度（>0.1m/s）写入 `run`，静止写入 `idle`；
+  - 每个快照阶段从权威状态推导，delta 仅在值变化时带 `Anim` 字段（1 字节），不改变关键帧布局、256 实体预算或 AOI 带宽测试；
+  - 真人/Bot 共用同一 `Player`/快照路径，Bot 开火、受击、倒地、死亡、重生均随快照同步给 AOI 内监听者。
 - 客户端状态解析（`EntitiesRenderer`）：
-  - `flags & Dead` 或 `health <= 0` → `death`；`flags & Downed` → `downed`；
-  - 实体 `anim` 低 7 位非 0 时直接选择对应索引（1 run / 2 fire / 3 hit / 4 downed / 5 death）；
-  - `anim=0` 时按速度自动 `run/idle`；生命值下降触发 0.22s `hit` 硬直；`fire` 可由显式 anim=2 或调试接口驱动（协议/服务端 `Anim` 字段未改，当前服务器仍发 0）；
-  - 倒地/死亡/隐藏状态不渲染第三人称武器，避免悬空掉枪；存活角色武器锚点对齐持枪手位（右侧 `0.20m` / 前 `0.10m` / 高 `1.20m`）。
+  - 显式 `anim` 低 7 位非 0 时直接选择对应索引（1 run / 2 fire / 3 hit / 4 downed / 5 death），不被本地速度/受击回退覆盖；
+  - `flags & Dead` 或 `health <= 0` → `death`；`flags & Downed` → `downed`（与显式 4/5 一致，兼容旧快照）；
+  - `anim=0` 时按速度自动 `run/idle`，生命值下降触发 0.22s `hit` 硬直（兼容仍发 0 的旧服务端/调试场景）；`fire` 由服务端 anim=2 或调试接口驱动；
+  - 倒地/死亡/隐藏状态不渲染第三人称武器，避免悬空掉枪；开火状态驱动第三人称武器后移 0.035m / 上抬 0.012m / 枪口上抬 0.07rad；存活角色武器锚点对齐持枪手位（右侧 `0.20m` / 前 `0.10m` / 高 `1.20m`）。
 - 调试/验收接口：`window.__worldDebug.setCharacterAnimOverride(index | null)`（0–5 或 null），便于截图验收关键姿态；`getModelLayerInfo()` 返回每兵种三角面/实例数。
 - 缺失/损坏模型仍回退程序化占位（`buildCharacterGeometry()`），不阻塞进入对局；`getModelInfo().errors` 可查。
 
@@ -97,17 +102,18 @@ PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node client/scripts/golden-char
 | `npm run bake:models:check` | 通过（baked 最新） |
 | `cd server && go test ./... && go build ./...` | 全部包通过 / 构建通过（`modelgen` 增加 6 动画/12 关节/600–1500 tris 门禁） |
 | `npm run typecheck` | 通过 |
-| `npm test -- run` | **122 files / 686 tests 通过**（新增角色状态映射/死亡隐藏武器/生命下降受击/override 用例） |
+| `npm test -- run` | **122 files / 686 tests 通过**（新增角色状态映射/死亡隐藏武器/生命下降受击/override 用例；#209 另增服务端驱动 Anim→VAT 映射、重生恢复与第三人称开火后坐断言） |
 | `npm run build` | 通过（39 sidecars 4002.6 KiB） |
 | `npm run perf:budget` | 5/5 PASS（dist 14.25 MiB ≤15 MiB；entry 445.1 KiB gzip；entry+map/model 916.1 KiB gzip；最大非语音 JS 745.3 KiB；硬件项 environment-skipped） |
 | `npm run perf:render:check` | 通过（默认基准 12 reports，硬件项 environment-skipped） |
+| Go 动画状态测试（#209） | `TestPlayerAnimIdleRunFireHitDownedDeathRespawn`、`TestBotFireSetsFireAnimAndHumanSnapshotSyncs`：idle/run/fire 边沿+hold 衰减/hit/downed/death/respawn、Bot 开火与真人 delta 快照同步通过 |
 | 金路径 E2E `golden-gameplay.spec.ts` | 1 passed（3.4m，独立栈；0 错误/0 失败请求） |
 | 视觉验收脚本 `golden-character-check.mjs` | `ok=true`，9 截图，0 错误，5/5 无 fallback，实体 55 draws / 243,442 tris |
 
 ## 6. 未验证项 / 已知限制
 
 1. **真机 GPU 帧率/后处理 p95 ≤2ms**：本机无独立 GPU，全部浏览器证据为 headless Chromium + ANGLE SwiftShader 软件渲染；`perf:budget` 硬件项标记 environment-skipped。软件帧率/后处理不代表 RTX 3060 / GTX 1050 / 核显，需真机复测。
-2. **真实联机中 Bot 开火姿态**：服务端协议 `EntityState.Anim` 仍固定为 0（本票未改协议/服务端规则）；`fire` 姿态由显式 anim=2 或调试/override 驱动，实际对局中 Bot 开火目前不会自动切 fire VAT 帧；`hit`（生命下降）、`downed`/`death`（flags）已客户端自动映射。如需对局内全员开火 VAT 姿态，需后续在协议/服务端追加 firing 状态或客户端事件接线。
+2. **真实联机中 Bot/玩家动画姿态**：#209 已补齐服务端 `EntityState.Anim` 写入（复用既有 8 bit 字段，无协议/golden 变更），真实对局中开火/受击/倒地/死亡/重生会驱动对应 VAT 帧与第三人称武器姿态；仍需在真实 Compose 栈 + 真实浏览器中最终签收 Bot 交火姿态观感（自动化 Go/客户端单测与 headless 证据已覆盖状态接线与渲染映射）。
 3. **外部 CC0 角色模型**：未接入外部下载角色，全部模型仍为 `project_generated` 自有生成；后续若替换需按 `docs/dev/guides/cc0-asset-policy.md` 落库并重跑 `model-import verify`/`bake:models`。
 4. **LOD1 运行时切换 / 阴影 VAT**：保持现状（baked 仅 LOD0；阴影深度仍用绑定姿态），未在本票扩展。
 5. **主观观感**：低模战术士兵细节已可近看，但方块低模风格仍与写实角色有差距；真机高刷手感/近景观感需用户本机签收。

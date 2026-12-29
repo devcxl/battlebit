@@ -130,6 +130,7 @@ func (r *Room) stageCombatLocked() {
 		for _, act := range actions {
 			switch act.Kind {
 			case combat.ActionFire:
+				r.markFireAnimLocked(p)
 				r.spawnProjectileLocked(p, act)
 			case combat.ActionReloadStart:
 				r.pendingEvents = append(r.pendingEvents, protocol.Event{
@@ -423,6 +424,9 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 		}
 		victim.Health = res.NewHealth
 		victim.Armor = res.NewArmor
+		if res.Damage > 0 {
+			r.markHitAnimLocked(victim)
+		}
 		if attacker, ok := r.players[proj.OwnerID]; ok && attacker != nil {
 			attacker.LastCombatTick = r.tick
 		}
@@ -573,6 +577,7 @@ func (r *Room) TeleportPlayer(playerID uint32, pos mapbake.Vec3, yaw, pitch floa
 	}
 	p.Move.Pos = pos
 	p.Move.Vel = mapbake.Vec3{}
+	p.AnimSpeed = 0
 	p.Move.Yaw = yaw
 	p.Move.Pitch = pitch
 	p.Move.Grounded = true

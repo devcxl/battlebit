@@ -41,7 +41,7 @@
 
 ## 4. 快照/带宽/CPU 预算
 
-- Bot 是快照实体（`EntityState`：位置/朝向/速度/血量/护甲/队伍/标志），参与 AOI（128m、16m 滞回），客户端无需新字段、无协议变更/golden 变更。
+- Bot 是快照实体（`EntityState`：位置/朝向/速度/血量/护甲/队伍/标志/动画状态），参与 AOI（128m、16m 滞回），客户端无需新字段、无协议变更/golden 变更；`Anim` 复用既有 8 bit 字段，写入 idle/run/fire/hit/downed/death（#209），delta 仅在变化时传 1 字节。
 - **不为 Bot 生成出站帧**：`sortedOutboundPlayersLocked` 仅返回真实会话玩家；快照/权威状态/事件/聊天/个人化状态帧只发给真人；Bot 不写 `destructionPending`/`placeablesPending` 等脏标记，避免每 tick 误编码全量状态；Bot 加入/重生/换弹不广播个人 Loadout 事件。
 - 房间列表/统计数据中的 `bots` 单独计数，`players` 保持只算真人；`/internal/stats` 的 `battlebit_game_bots` 继续反映 Bot 数。
 - 预算实测（本仓库开发机，单 Room 12 Bot、`saltline-2km` 真实地图，`BenchmarkRoomBotFill12`）：约 **0.02–0.1 ms/tick**（22µs 量级）、约 4KB/tick 分配；12 Bot 的内存占用可忽略。满配 4 个官方房 × 16 Bot 的仿真开销远低于 4C8G 预算；快照开销只随真人监听者 AOI 内实体数增长（Bot 仅在 128m AOI 内时额外占一条实体记录，约数十字节）。

@@ -159,7 +159,13 @@ type Player struct {
 	RespawnCount     uint32
 
 	// T20 medical/downed state.
-	Downed                    bool
+	Downed bool
+	// Short-lived animation holds (server ticks; see room_anim.go).
+	FireAnimUntilTick uint32
+	HitAnimUntilTick  uint32
+	// AnimSpeed is the authoritative horizontal speed measured from per-tick
+	// movement displacement (snapshot Vel only carries vertical motion).
+	AnimSpeed                 float64
 	BleedEndTick              uint32
 	DownedBy                  uint32
 	DownedWeapon              uint32
@@ -635,6 +641,7 @@ func (r *Room) stepPlaceholdersLocked() {
 			Grounded: true,
 			Stamina:  r.cfg.Move.StaminaMax,
 		}
+		p.AnimSpeed = math.Hypot(vx, vz)
 	}
 }
 
@@ -1063,6 +1070,7 @@ func (r *Room) Step() []Outbound {
 			if p.placeholder {
 				continue
 			}
+			oldX, oldZ := p.Move.Pos[0], p.Move.Pos[2]
 			if p.RidingVehicle != 0 {
 				if v := r.vehicleByID[p.RidingVehicle]; v != nil && v.Alive && int(p.VehicleSeat) < len(v.Seats) && v.Seats[p.VehicleSeat] == p.ID {
 					r.syncOccupantPoseLocked(p, v, int(p.VehicleSeat))
@@ -1070,39 +1078,41 @@ func (r *Room) Step() []Outbound {
 					p.RidingVehicle = 0
 					p.VehicleSeat = 0
 				}
-				if p.RidingVehicle != 0 {
-					continue
+			}
+			if p.RidingVehicle == 0 {
+				if !p.Dead && !p.Downed {
+					if p.Grapple.Active && r.specialCfg != nil {
+						r.stepGrappleMovementLocked(p)
+					} else {
+						moveCfg := r.cfg.Move
+						mult := p.MoveSpeedMultiplier
+						if mult <= 0 {
+							mult = 1
+						}
+						if p.ShieldActive && r.specialCfg != nil {
+							mult *= r.specialCfg.RiotShield.MoveSpeedMultiplier
+						}
+						if p.dragging != 0 {
+							mult *= r.medicalCfg.DragSpeedMultiplier
+						}
+						moveCfg.WalkSpeed *= mult
+						moveCfg.SprintSpeed *= mult
+						input := p.currentInput
+						if p.ShieldActive && r.specialCfg != nil && !r.specialCfg.RiotShield.SprintAllowed {
+							input.Buttons &^= protocol.ButtonSprint
+						}
+						StepMovement(r.world, moveCfg, &p.Move, input, r.dt)
+					}
+				} else {
+					// Downed/dead players cannot self-move; only look direction updates.
+					p.Move.Yaw = p.currentInput.Yaw
+					p.Move.Pitch = p.currentInput.Pitch
+					p.Move.Vel = mapbake.Vec3{}
+					p.Move.Sprinting = false
 				}
 			}
-			if !p.Dead && !p.Downed {
-				if p.Grapple.Active && r.specialCfg != nil {
-					r.stepGrappleMovementLocked(p)
-				} else {
-					moveCfg := r.cfg.Move
-					mult := p.MoveSpeedMultiplier
-					if mult <= 0 {
-						mult = 1
-					}
-					if p.ShieldActive && r.specialCfg != nil {
-						mult *= r.specialCfg.RiotShield.MoveSpeedMultiplier
-					}
-					if p.dragging != 0 {
-						mult *= r.medicalCfg.DragSpeedMultiplier
-					}
-					moveCfg.WalkSpeed *= mult
-					moveCfg.SprintSpeed *= mult
-					input := p.currentInput
-					if p.ShieldActive && r.specialCfg != nil && !r.specialCfg.RiotShield.SprintAllowed {
-						input.Buttons &^= protocol.ButtonSprint
-					}
-					StepMovement(r.world, moveCfg, &p.Move, input, r.dt)
-				}
-			} else {
-				// Downed/dead players cannot self-move; only look direction updates.
-				p.Move.Yaw = p.currentInput.Yaw
-				p.Move.Pitch = p.currentInput.Pitch
-				p.Move.Vel = mapbake.Vec3{}
-				p.Move.Sprinting = false
+			if r.dt > 0 {
+				p.AnimSpeed = math.Hypot(p.Move.Pos[0]-oldX, p.Move.Pos[2]-oldZ) / r.dt
 			}
 		}
 		r.syncDraggedTargetsLocked()
@@ -1159,7 +1169,7 @@ func (r *Room) buildOutboundLocked() []Outbound {
 			ID:  p.ID,
 			Pos: aoi.Vec3{X: p.Move.Pos[0], Y: p.Move.Pos[1], Z: p.Move.Pos[2]},
 		}
-		states[p.ID] = entityStateLocked(p)
+		states[p.ID] = entityStateLocked(p, r.tick)
 	}
 	for i, p := range real {
 		listeners[i] = p.ID
@@ -1360,13 +1370,13 @@ func (r *Room) Snapshot() protocol.Snapshot {
 func (r *Room) snapshotLocked(players []*Player) protocol.Snapshot {
 	entities := make([]protocol.EntityState, 0, len(players))
 	for _, p := range players {
-		entities = append(entities, entityStateLocked(p))
+		entities = append(entities, entityStateLocked(p, r.tick))
 	}
 	sort.Slice(entities, func(i, j int) bool { return entities[i].ID < entities[j].ID })
 	return protocol.Snapshot{Tick: r.tick, Entities: entities, Removed: []uint32{}}
 }
 
-func entityStateLocked(p *Player) protocol.EntityState {
+func entityStateLocked(p *Player, tick uint32) protocol.EntityState {
 	flags := combatFlagsLocked(p)
 	return protocol.EntityState{
 		ID:     p.ID,
@@ -1377,7 +1387,7 @@ func entityStateLocked(p *Player) protocol.EntityState {
 		Health: p.Health,
 		Armor:  p.Armor,
 		Team:   p.Team,
-		Anim:   0,
+		Anim:   p.animStateAtTick(tick),
 		Flags:  flags,
 	}
 }
@@ -1477,6 +1487,9 @@ func (r *Room) Digest() string {
 		} else {
 			h.Write([]byte{0})
 		}
+		writeU32(p.FireAnimUntilTick)
+		writeU32(p.HitAnimUntilTick)
+		writeF64(p.AnimSpeed)
 		writeU32(p.LastAcceptedSeq)
 		writeU32(p.LastProcessedSeq)
 		writeU32(p.RespawnReadyTick)
