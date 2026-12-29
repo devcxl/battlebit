@@ -59,6 +59,7 @@ func TestServersCacheAndResponseFields(t *testing.T) {
 					"maxPlayers": 32,
 					"status":     "open",
 					"queue":      2,
+					"bots":       3,
 				},
 			},
 		})
@@ -89,7 +90,7 @@ func TestServersCacheAndResponseFields(t *testing.T) {
 	}
 	s := servers[0]
 	if s.ID != "room-1" || s.Map != "training-400m" || s.Mode != "conquest" ||
-		s.Players != 4 || s.MaxPlayers != 32 || s.Status != "open" || s.Queue != 2 {
+		s.Players != 4 || s.MaxPlayers != 32 || s.Status != "open" || s.Queue != 2 || s.Bots != 3 {
 		t.Fatalf("unexpected server fields: %+v", s)
 	}
 	if hits.Load() != 1 {

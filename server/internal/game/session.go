@@ -694,7 +694,12 @@ func (s *Server) reserveSession(tr transport, claims *auth.Claims, requestedRoom
 	s.wg.Add(1)
 	slog.Info("gateway session accepted", "event", "gateway.session_accepted", "session_id", sess.id,
 		"user_id", sess.userID, "transport", tr.Name(), "player_id", sess.PlayerID(), "room_id", roomID, "queued", queued)
-	return sess, roomID, s.pool.MapID(), queued, queuePos, protocol.ErrorOK, ""
+	mapRoomID := roomID
+	if mapRoomID == "" {
+		// Queued for a specific room (e.g. training): keep the target room map.
+		mapRoomID = requestedRoom
+	}
+	return sess, roomID, s.pool.MapIDForRoom(mapRoomID), queued, queuePos, protocol.ErrorOK, ""
 }
 
 func (s *Server) runSession(sess *Session) {

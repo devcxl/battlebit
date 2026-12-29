@@ -36,6 +36,9 @@ const (
 	// RoomPresetConquest256 is the official 128v128 (256-player) conquest room
 	// on the 2km saltline map.
 	RoomPresetConquest256 = "conquest-256"
+	// TrainingRoomID is the reserved requested room id that lazily creates the
+	// optional training-400m practice room (separate from official rooms).
+	TrainingRoomID = "training"
 )
 
 const (
@@ -44,6 +47,8 @@ const (
 	conquest256Mode       = "conquest-256"
 	legacyDebugMaxPlayers = 32
 	officialConquestMax   = 256
+	trainingMaxPlayers    = 8
+	trainingBotsPerTeam   = 2
 )
 
 // RoomTemplate configures an official room pool template.
@@ -69,9 +74,30 @@ type RoomTemplate struct {
 
 // RoomPoolConfig configures room lifecycle management.
 type RoomPoolConfig struct {
-	Template             RoomTemplate
+	Template RoomTemplate
+	// Training optionally configures a dedicated training-400m practice room
+	// created on demand when a client requests room id "training". It is not
+	// part of quick-join order, official capacity or the 256-player preset.
+	// Zero Map disables the training room.
+	Training             RoomTemplate
 	IDPrefix             string
 	ReclaimCheckInterval time.Duration
+}
+
+// DefaultTrainingRoomTemplate returns the optional training-400m practice room
+// template: existing debug map, conquest rules, 8 slots, 2 bots per team for
+// immediate shooting targets. Formal 30-minute/500-ticket rules stay unchanged.
+func DefaultTrainingRoomTemplate() RoomTemplate {
+	return RoomTemplate{
+		Map:               legacyDebugMap,
+		Mode:              "conquest",
+		MaxPlayers:        trainingMaxPlayers,
+		FullPolicy:        FullPolicyQueue,
+		MaxRooms:          1,
+		InitialRooms:      0,
+		EmptyReclaimDelay: 30 * time.Second,
+		BotsPerTeam:       trainingBotsPerTeam,
+	}
 }
 
 // DefaultRoomPoolConfig returns the default official room pool configuration:
@@ -88,6 +114,7 @@ func DefaultRoomPoolConfig() RoomPoolConfig {
 			InitialRooms:      1,
 			EmptyReclaimDelay: 30 * time.Second,
 		},
+		Training: DefaultTrainingRoomTemplate(),
 		IDPrefix: "room",
 	}
 }
@@ -107,6 +134,7 @@ func DefaultConquest256RoomPoolConfig() RoomPoolConfig {
 			EmptyReclaimDelay: 30 * time.Second,
 			BotsPerTeam:       6,
 		},
+		Training: DefaultTrainingRoomTemplate(),
 		IDPrefix: "room",
 	}
 }
@@ -187,6 +215,51 @@ func (c RoomPoolConfig) normalize() (RoomPoolConfig, error) {
 	if c.Template.FullPolicy == FullPolicyNewRoom && c.Template.MaxRooms > 0 && c.Template.InitialRooms > c.Template.MaxRooms {
 		return c, errors.New("initial rooms exceeds max rooms")
 	}
+	if c.Training.Map != "" {
+		def := DefaultTrainingRoomTemplate()
+		if c.Training.Mode == "" {
+			c.Training.Mode = def.Mode
+		}
+		if c.Training.MaxPlayers == 0 {
+			c.Training.MaxPlayers = def.MaxPlayers
+		}
+		if c.Training.FullPolicy == "" {
+			c.Training.FullPolicy = def.FullPolicy
+		}
+		if c.Training.MaxRooms == 0 {
+			c.Training.MaxRooms = def.MaxRooms
+		}
+		if c.Training.InitialRooms == 0 {
+			c.Training.InitialRooms = def.InitialRooms
+		}
+		if c.Training.EmptyReclaimDelay <= 0 {
+			c.Training.EmptyReclaimDelay = def.EmptyReclaimDelay
+		}
+		if c.Training.Bots < 0 {
+			return c, errors.New("training room bots must not be negative")
+		}
+		if c.Training.Bots > 1024 {
+			return c, errors.New("training room bots must not exceed 1024")
+		}
+		if c.Training.BotsPerTeam < 0 {
+			return c, errors.New("training room bots per team must not be negative")
+		}
+		if c.Training.BotsPerTeam > 64 {
+			return c, errors.New("training room bots per team must not exceed 64")
+		}
+		if c.Training.Map == legacyDebugMap && c.Training.MaxPlayers > legacyDebugMaxPlayers {
+			return c, fmt.Errorf("training room map %q supports at most %d players, got %d", legacyDebugMap, legacyDebugMaxPlayers, c.Training.MaxPlayers)
+		}
+		if c.Training.Mode == conquest256Mode && c.Training.Map != officialConquestMap {
+			return c, fmt.Errorf("training room mode %q requires map %q, got %q", conquest256Mode, officialConquestMap, c.Training.Map)
+		}
+		if c.Training.MaxPlayers > legacyDebugMaxPlayers && c.Training.Map != officialConquestMap {
+			return c, fmt.Errorf("training room above %d players must use official map %q, got %q", legacyDebugMaxPlayers, officialConquestMap, c.Training.Map)
+		}
+		if c.Training.FullPolicy != FullPolicyQueue && c.Training.FullPolicy != FullPolicyNewRoom {
+			return c, fmt.Errorf("unknown training room full policy %q", c.Training.FullPolicy)
+		}
+	}
 	if c.ReclaimCheckInterval <= 0 {
 		interval := c.Template.EmptyReclaimDelay / 4
 		if interval < 10*time.Millisecond {
@@ -227,6 +300,8 @@ type RoomPool struct {
 	now   func() time.Time
 
 	mapPath         string
+	training        RoomTemplate
+	trainingMapPath string
 	weaponsPath     string
 	rulesPath       string
 	rulesCfg        rules.Config
@@ -267,11 +342,27 @@ func newRoomPool(cfg RoomPoolConfig, mapPath, weaponsPath, rulesPath string, rul
 	if normalized.Template.MapPath == "" {
 		return nil, fmt.Errorf("map %q: baked collision package not found", normalized.Template.Map)
 	}
+	trainingMapPath := ""
+	if normalized.Training.Map != "" {
+		trainingMapPath = normalized.Training.MapPath
+		if trainingMapPath == "" {
+			if mapPath != "" && normalized.Training.Map == normalized.Template.Map {
+				trainingMapPath = mapPath
+			} else {
+				trainingMapPath = simroom.FindMapPath(normalized.Training.Map)
+			}
+		}
+		if trainingMapPath == "" {
+			return nil, fmt.Errorf("training map %q: baked collision package not found", normalized.Training.Map)
+		}
+	}
 	p := &RoomPool{
 		cfg:             normalized,
 		rooms:           make(map[string]*Room),
 		now:             time.Now,
 		mapPath:         normalized.Template.MapPath,
+		training:        normalized.Training,
+		trainingMapPath: trainingMapPath,
 		weaponsPath:     weaponsPath,
 		rulesPath:       rulesPath,
 		rulesCfg:        rulesCfg,
@@ -312,6 +403,18 @@ func (p *RoomPool) createRoomLocked() (*Room, error) {
 	return room, nil
 }
 
+// createTrainingRoomLocked lazily creates the optional training room. It is
+// stored in p.rooms under TrainingRoomID but deliberately not appended to
+// p.order so quick-join never assigns official players into the training room.
+func (p *RoomPool) createTrainingRoomLocked() (*Room, error) {
+	room, err := newRoom(p.training, TrainingRoomID, p.trainingMapPath, p.weaponsPath, p.rulesPath, p.rulesCfg, p.destructionPath, p.destructionCfg, p.classesPath, p.medicalPath, p.medicalCfg, p.simSeed+100000, p.placeholders, p.inputLimits, p.aoiConfig, p.chatConfig, p.markerConfig, p.voiceConfig, p.reporter)
+	if err != nil {
+		return nil, fmt.Errorf("create training room %s: %w", TrainingRoomID, err)
+	}
+	p.rooms[TrainingRoomID] = room
+	return room, nil
+}
+
 // assign places a session into a room or the waiting queue. requestedRoomID
 // may be empty to let the pool pick any available room. Invalid loadouts are
 // returned as validation errors before queueing.
@@ -324,6 +427,16 @@ func (p *RoomPool) assign(sess *Session, requestedRoomID string) (string, bool, 
 	loadout := sess.loadout
 	hasLoadout := !loadout.Empty()
 	if requestedRoomID != "" {
+		if requestedRoomID == TrainingRoomID {
+			if p.training.Map == "" {
+				return "", false, 0, ErrRoomNotFound
+			}
+			if _, ok := p.rooms[TrainingRoomID]; !ok {
+				if _, err := p.createTrainingRoomLocked(); err != nil {
+					return "", false, 0, err
+				}
+			}
+		}
 		room, ok := p.rooms[requestedRoomID]
 		if !ok {
 			return "", false, 0, ErrRoomNotFound
@@ -493,6 +606,17 @@ func (p *RoomPool) MapID() string {
 	return p.cfg.Template.Map
 }
 
+// MapIDForRoom returns the map id of the assigned room, falling back to the
+// official pool map when a session is queued (empty room id).
+func (p *RoomPool) MapIDForRoom(roomID string) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if room := p.rooms[roomID]; room != nil {
+		return room.mapName
+	}
+	return p.cfg.Template.Map
+}
+
 // Rooms returns a snapshot of all active rooms sorted by id.
 func (p *RoomPool) Rooms() []roomStats {
 	p.mu.Lock()
@@ -510,6 +634,11 @@ func (p *RoomPool) Rooms() []roomStats {
 	sort.SliceStable(out, func(i, j int) bool {
 		return roomOrderKey(out[i].ID) < roomOrderKey(out[j].ID)
 	})
+	if training := p.rooms[TrainingRoomID]; training != nil {
+		st := training.stats()
+		st.Queue = p.queueCountForRoomLocked(TrainingRoomID)
+		out = append(out, st)
+	}
 	return out
 }
 
@@ -572,8 +701,12 @@ func (p *RoomPool) reclaimEmpty() {
 		if room.memberCount() != 0 || room.hasBots() {
 			continue
 		}
+		roomDelay := delay
+		if id == TrainingRoomID && p.training.EmptyReclaimDelay > 0 {
+			roomDelay = p.training.EmptyReclaimDelay
+		}
 		since := room.emptySinceTime()
-		if since.IsZero() || now.Sub(since) < delay {
+		if since.IsZero() || now.Sub(since) < roomDelay {
 			continue
 		}
 		delete(p.rooms, id)

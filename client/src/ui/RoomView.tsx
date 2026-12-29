@@ -10,6 +10,12 @@ import { ReconHud } from './ReconHud';
 import { LoadoutPanel } from './LoadoutPanel';
 import { MatchSettlement } from './MatchSettlement';
 import { KeyHelp } from './KeyHelp';
+import { OnboardingCard } from './OnboardingCard';
+import {
+  markOnboardingCompleted,
+  markOnboardingSkipped,
+  shouldAutoShowOnboarding,
+} from './onboarding-model';
 
 export interface RoomViewProps {
   session: GameSession | null;
@@ -22,6 +28,10 @@ export interface RoomViewProps {
   onMenuClose: () => void;
   onOpenSettings: () => void;
   onLeaveRoom: () => void;
+  /** 大厅/设置/菜单请求重看新手引导（当前对局内或下一次进房生效）。 */
+  onboardingReplayRequested?: boolean;
+  onOnboardingReplayConsumed?: () => void;
+  onReplayOnboarding?: () => void;
 }
 
 const COMPACT_MAX_WIDTH = 1200;
@@ -56,11 +66,25 @@ export function RoomView({
   onMenuClose,
   onOpenSettings,
   onLeaveRoom,
+  onboardingReplayRequested = false,
+  onOnboardingReplayConsumed,
+  onReplayOnboarding,
 }: RoomViewProps) {
   const [pointerLocked, setPointerLocked] = useState(false);
   const compact = useCompactHud();
   const [panelsOpen, setPanelsOpen] = useState(!compact);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [onboardingVisible, setOnboardingVisible] = useState(
+    () => onboardingReplayRequested || shouldAutoShowOnboarding(),
+  );
+  const [onboardingReset, setOnboardingReset] = useState(0);
+
+  useEffect(() => {
+    if (!onboardingReplayRequested) return;
+    setOnboardingVisible(true);
+    setOnboardingReset((value) => value + 1);
+    onOnboardingReplayConsumed?.();
+  }, [onboardingReplayRequested, onOnboardingReplayConsumed]);
 
   useEffect(() => {
     setPanelsOpen(!compact);
@@ -76,6 +100,7 @@ export function RoomView({
 
   const hud = debug?.combat?.hud;
   const displayRoomId = debug?.roomId || roomId || '—';
+  const isTraining = displayRoomId === 'training';
   const hasVehicleAlert = Boolean(debug?.localVehicle || debug?.nearVehicle || debug?.vehicleNotice);
 
   const handleLoadoutChange = (loadout: PlayerLoadout) => {
@@ -179,6 +204,11 @@ export function RoomView({
         <span className="game-room-label" data-testid="join-joined">
           已加入服务器 {displayRoomId}
         </span>
+        {isTraining && (
+          <span className="game-training-label" data-testid="training-badge">
+            训练场 · 随时可离开回大厅
+          </span>
+        )}
         <span
           className="pointer-lock-hint"
           data-testid="pointer-lock-hint"
@@ -228,6 +258,20 @@ export function RoomView({
         onDeleteMarker={(markerId) => session?.deleteMarker(markerId)}
       />
 
+      <OnboardingCard
+        debug={debug}
+        visible={hudVisible && onboardingVisible}
+        resetKey={`${displayRoomId}:${onboardingReset}`}
+        onSkip={() => {
+          markOnboardingSkipped();
+          setOnboardingVisible(false);
+        }}
+        onComplete={() => {
+          markOnboardingCompleted();
+          setOnboardingVisible(false);
+        }}
+      />
+
       <MatchSettlement
         match={debug?.match ?? null}
         hud={hud ? { kills: hud.kills, deaths: hud.deaths, score: hud.kills * 100 } : null}
@@ -265,6 +309,19 @@ export function RoomView({
               >
                 设置
               </button>
+              {onReplayOnboarding && (
+                <button
+                  type="button"
+                  className="btn secondary"
+                  data-testid="menu-onboarding-replay"
+                  onClick={() => {
+                    onReplayOnboarding();
+                    onMenuClose();
+                  }}
+                >
+                  重看新手引导
+                </button>
+              )}
               <button
                 type="button"
                 className="btn secondary"

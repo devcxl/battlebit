@@ -182,6 +182,13 @@ export function App() {
   const [joinState, setJoinState] = useState<JoinUiState>({ phase: 'idle' });
   const [hudVisible, setHudVisible] = useState(true);
   const [gameMenuOpen, setGameMenuOpen] = useState(false);
+  const [onboardingReplayRequested, setOnboardingReplayRequested] = useState(false);
+  const requestOnboardingReplay = useCallback(() => setOnboardingReplayRequested(true), []);
+  const consumeOnboardingReplay = useCallback(() => setOnboardingReplayRequested(false), []);
+  const replayOnboardingFromSettings = useCallback(() => {
+    setSettingsOpen(false);
+    setOnboardingReplayRequested(true);
+  }, []);
 
   const debug = useThrottledSessionDebug(session, Boolean(session));
 
@@ -784,6 +791,17 @@ export function App() {
                   战绩
                 </button>
               )}
+              {auth.status === 'authenticated' && (
+                <button
+                  type="button"
+                  className="btn secondary small"
+                  data-testid="lobby-onboarding-replay"
+                  title="重看三步新手引导"
+                  onClick={requestOnboardingReplay}
+                >
+                  新手引导
+                </button>
+              )}
             </div>
           </header>
 
@@ -916,20 +934,40 @@ export function App() {
                     <h2>开始游戏</h2>
                     <p className="hint">选择一个服务器加入，或快速加入匹配一个可用房间。</p>
                   </div>
-                  <button
-                    type="button"
-                    className="btn primary-join"
-                    data-testid="net-connect"
-                    onClick={() => void joinRoom('')}
-                    disabled={joinBusy}
-                  >
-                    {joinState.phase === 'connecting'
-                      ? '连接中…'
-                      : joinState.phase === 'queued'
-                        ? '排队中…'
-                        : '快速加入'}
-                  </button>
+                  <div className="start-actions">
+                    <button
+                      type="button"
+                      className="btn primary-join"
+                      data-testid="net-connect"
+                      onClick={() => void joinRoom('')}
+                      disabled={joinBusy}
+                    >
+                      {joinState.phase === 'connecting'
+                        ? '连接中…'
+                        : joinState.phase === 'queued'
+                          ? '排队中…'
+                          : '快速加入'}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn secondary"
+                      data-testid="training-enter"
+                      onClick={() => void joinRoom('training')}
+                      disabled={joinBusy}
+                      title="进入 400m 训练场立即练枪，随时离开返回大厅"
+                    >
+                      训练场 / 靶场
+                    </button>
+                  </div>
                 </div>
+                <p className="hint training-entry-hint" data-testid="training-entry-hint">
+                  训练场可立即练枪（移动 / 开火 / 换弹 / 开镜 / 命中与受击反馈），随时离开回大厅；不影响正式 256 人 / 30 分钟 / 500 票对局。
+                </p>
+                {onboardingReplayRequested && (
+                  <p className="notice" data-testid="onboarding-replay-pending">
+                    已选择重看新手引导：进入对局后将显示三步任务卡。
+                  </p>
+                )}
 
                 {joinState.phase !== 'idle' && (
                   <div className="join-status" data-testid="join-status">
@@ -986,6 +1024,9 @@ export function App() {
           onMenuClose={() => setGameMenuOpen(false)}
           onOpenSettings={() => openSettings('game')}
           onLeaveRoom={handleLeaveRoom}
+          onboardingReplayRequested={onboardingReplayRequested}
+          onOnboardingReplayConsumed={consumeOnboardingReplay}
+          onReplayOnboarding={requestOnboardingReplay}
         />
       )}
 
@@ -1173,6 +1214,7 @@ export function App() {
           onUnbindGitHub={() => void handleUnbindGitHub()}
           onChangePassword={(e) => void handleChangePassword(e)}
           onResetPassword={(e) => void handleResetPassword(e)}
+          onReplayOnboarding={replayOnboardingFromSettings}
         />
     </main>
   );

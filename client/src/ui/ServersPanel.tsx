@@ -101,6 +101,9 @@ export function ServersPanel({ onJoinRoom, activeRoomId = null, busy = false }: 
                 <span data-testid={`server-${server.id}-count`}>
                   人数 {server.players} / {server.maxPlayers}
                 </span>
+                {typeof server.bots === 'number' && server.bots > 0 && (
+                  <span data-testid={`server-${server.id}-bots`}>Bot {server.bots}</span>
+                )}
                 <span>
                   状态{' '}
                   <span data-testid={`server-${server.id}-status`}>{statusLabel(server.status)}</span>

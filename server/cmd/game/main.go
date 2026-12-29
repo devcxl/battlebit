@@ -57,6 +57,11 @@ func main() {
 	roomPool.Template.EmptyReclaimDelay = durationEnv("GAME_ROOM_EMPTY_RECLAIM_DELAY", roomPool.Template.EmptyReclaimDelay)
 	roomPool.Template.Bots = nonNegIntEnv("GAME_SIM_BOTS", roomPool.Template.Bots)
 	roomPool.Template.BotsPerTeam = nonNegIntEnv("GAME_BOTS_PER_TEAM", roomPool.Template.BotsPerTeam)
+	// Optional on-demand training-400m room (requested room id "training").
+	// Enabled by default in both presets; GAME_TRAINING_ROOM=0 disables it.
+	if v := strings.ToLower(strings.TrimSpace(os.Getenv("GAME_TRAINING_ROOM"))); v == "0" || v == "off" || v == "false" {
+		roomPool.Training = game.RoomTemplate{}
+	}
 
 	// Conquest rule overrides (all values are design parameters; see
 	// docs/dev/rules.md). GAME_RULES_PATH loads a full rules.json; individual
