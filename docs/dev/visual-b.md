@@ -132,8 +132,8 @@ bash scripts/security-check.sh
 
 ## 6. 未验证项 / 后续
 
-- **真实 GPU 帧率与后处理 ≤2ms**：本机仅 SwiftShader，需在 RTX 3060 / GTX 1050 / 核显复测（#152）。
-- **真实联机对局中的第一人称动作**：服务器 `Reloading/Switching` 状态接线与本地开火计数已由 `GameSession.getLocalWeaponAnimationState()` + 单测覆盖；完整联机房内换弹/切枪/连续射击的实机观感仍需 #152 真机试玩确认（未修改协议）。
+- **真实 GPU 帧率与后处理 ≤2ms**：本机仅 SwiftShader，需在 RTX 3060 / GTX 1050 / 核显复测（#152 验收已归档 SwiftShader 结果，真机 GPU 未验证，见 `docs/dev/visual-acceptance.md`）。
+- **真实联机对局中的第一人称动作**：服务器 `Reloading/Switching` 状态接线与本地开火计数已由 `GameSession.getLocalWeaponAnimationState()` + 单测覆盖；#152 已在独立 Compose 栈真实浏览器（SwiftShader）走通快速加入后的 hip/ADS/真实开火/换弹/切枪与菜单配装（`docs/dev/visual-acceptance/play-02..07`），真机观感仍待用户签收（未修改协议）。
 - **多材质分区仍合并为单批**：分区通过顶点色实现（不增加 draw call）；金属度/粗糙度仍取首材质因子，若后续需要金属高光差异可在 VAT 着色器加分区参数。
 - **LOD1 运行时切换**：保持现状（baked 仅 LOD0，模型 JSON 保留 LOD 元数据）。
 - **动作手感调参**：bob/sway/recoil/reload/switch 默认曲线为基线；相机震动、准星扩散、hit-stop、武器专属手感参数由 #153/#154 接续。

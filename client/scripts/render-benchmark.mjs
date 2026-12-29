@@ -56,7 +56,11 @@ try {
     const partIds = destructibleParts(mapId);
     for (const quality of qualities) {
       for (const preset of presets) {
-        const page = await browser.newPage({ viewport, deviceScaleFactor: 1 });
+        const page = await browser.newPage({
+          viewport,
+          deviceScaleFactor: 1,
+          ignoreHTTPSErrors: base.startsWith('https'),
+        });
         const errors = [];
         page.on('pageerror', (e) => errors.push(e.message));
         await page.goto(`${base}/?map=${mapId}&quality=${quality}`);
