@@ -23,7 +23,6 @@
 | 新图全图鸟瞰 `overview` | `?map=saltline-2km` 默认机位 | 2048m 地形完整覆盖、据点/聚落分布、道路与远山/天空、无缺块/空洞；预算内 | 通过：23 draw calls / 36,920 三角形 / 256/256 逻辑 chunk（16 地形 tile LOD2），预算余量充足（Screenshot 核对，见 `docs/dev/visual-a/`） |
 | 高空俯视 `overview-top` | 点击「高空俯视」 | 16×16 共 256 个 128m chunk 拼合完整 | 通过：地形 16 tile LOD2 拼合完整 / 23 draw calls 量级 / 256 逻辑 chunk |
 | 地图中心 `center` | 点击「地图中心」 | 中心地形、道路交叉与远处聚落/远山可见，高度起伏正常 | 通过：17 draw calls / 98,360 三角形 / 104 可见 chunk（Screenshot 核对） |
-| 地图中心 `center` | 点击「地图中心」 | 中心地形、道路交叉与远处聚落/远山可见，高度起伏正常 | 通过：17 draw calls / 98,360 三角形 / 104 可见 chunk（Screenshot 核对） |
 | 红方出生区 `red-spawn` | 点击「红方出生区」 | 东侧镜像出生区与聚落 | 通过：21 draw calls / 81,976 三角形 / 169 可见 chunk（Screenshot 核对） |
 | 据点 A Harbor `cp-a` | 点击「据点 Harbor」 | 仓库/民居/掩体与树木群，初始归属蓝色 | 通过：11 draw calls / 61,496 三角形 / 33 可见 chunk |
 | 据点 B Quarry `cp-b` | 点击「据点 Quarry」 | 民居/掩体/集装箱与树林 | 通过：15 draw calls / 51,256 三角形 / 68 可见 chunk |
@@ -47,6 +46,7 @@
 - 调试叠加层：独立场景渲染（线框不产生三角形）；不计入主渲染统计；所有调试对象不在 `BuiltWorld`/`computeFrameStats` 内。
 - 旧 400m 回归：26 draw calls / 80,252 三角形（与 `render-check-400m.md` 基线一致）。
 - 视觉/光照/材质/预算说明与前后对比截图见 `docs/dev/visual-style.md`、`docs/dev/visual-a/`、`docs/dev/visual-a-render-benchmark.json`。
+- #152 验收复验（最新 main、真实浏览器 Compose 栈、紧凑懒加载管线、256 实体压力与旧 400m 回归）：见 `docs/dev/visual-acceptance.md` 与 `docs/dev/visual-acceptance/`。
 
 ## 验证方式
 

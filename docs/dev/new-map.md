@@ -65,7 +65,7 @@ CI（`.github/workflows/ci.yml`）除 `go test ./...` 固定哈希门禁外，�
 
 ## 客户端地图加载
 
-- 注册表：`client/src/render/map-registry.ts`，内置 `training-400m`（默认）与 `saltline-2km`；2km 渲染包通过动态 `?raw` chunk 按需加载，不进入首屏 bundle。`loadWorldPackageFromUrl(url)` 复用 `fetchWorldPackage` 可加载任意烘焙渲染包。
+- 注册表：`client/src/render/map-registry.ts`，内置 `training-400m`（默认）与 `saltline-2km`；两图渲染/碰撞包已改为 #164 的紧凑懒加载（`render.meta.json` + `terrain.bin.gz` + `source.order.json`，按地图 id 按需 fetch，不进入首屏 bundle），详见 `docs/dev/client-loading-budget.md`。`loadWorldPackageFromUrl(url)` 复用 `fetchWorldPackage` 可加载任意烘焙渲染包。
 - URL 参数：`?map=saltline-2km`（缺省 `training-400m`）与 `?debug=1`；调试面板内也提供地图切换链接。
 - 渲染器按包参数自适应：地形尺寸/可玩边界/机位（`camera-presets.ts` 按地形尺寸与据点/出生区生成）、雾距、相机远裁剪面、轨道相机最大距离与移动速度；地形 chunk 按 `terrain.renderResolution` 采样；128m chunk 材质合批与 `InstancedMesh` 适用于两张图。
 

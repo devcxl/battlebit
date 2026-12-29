@@ -1,0 +1,3348 @@
+{
+  "generatedAt": "2026-12-29T00:07:00.269Z",
+  "base": "https://localhost:18443",
+  "viewport": {
+    "width": 960,
+    "height": 540
+  },
+  "renderer": "headless Chromium + SwiftShader (software WebGL; GPU frame rate not measured)",
+  "shots": [
+    "saltline-2km-high-overview.jpg",
+    "saltline-2km-high-blue-spawn.jpg",
+    "saltline-2km-high-red-spawn.jpg",
+    "saltline-2km-high-center.jpg",
+    "saltline-2km-high-cp-a.jpg",
+    "saltline-2km-high-cp-b.jpg",
+    "saltline-2km-high-cp-c.jpg",
+    "saltline-2km-high-cp-d.jpg",
+    "saltline-2km-high-cp-e.jpg",
+    "saltline-2km-high-ground-cp-a.jpg",
+    "saltline-2km-high-character-closeup.jpg",
+    "saltline-2km-high-vehicle-closeup.jpg",
+    "training-400m-high-debug-overview.jpg",
+    "training-400m-high-overview.jpg",
+    "play-01-lobby.jpg",
+    "play-02-joined-hip.jpg",
+    "play-03-ads.jpg",
+    "play-04-fire.jpg",
+    "play-05-reload.jpg",
+    "play-06-switch.jpg",
+    "play-07-menu.jpg"
+  ],
+  "scene": {
+    "load": {
+      "interactiveMs": 720,
+      "worldReadyMs": 1807.6000000238419,
+      "coreTransferBytes": 349905,
+      "coreDecodedBytes": 1564539,
+      "mapModelTransferBytes": 436929,
+      "mapModelDecodedBytes": 492862,
+      "wavRequests": 0,
+      "requests": [
+        "https://localhost:18443/assets/index-CVwQpA8q.js",
+        "https://localhost:18443/assets/rolldown-runtime-Czjbc987.js",
+        "https://localhost:18443/assets/ui-vendor-D8mvXX49.js",
+        "https://localhost:18443/assets/three-AOldHWQt.js",
+        "https://localhost:18443/assets/map-data-C9ROU24h.js",
+        "https://localhost:18443/assets/models-DRodXF7s.js",
+        "https://localhost:18443/assets/ui-9_n2a_Pm.js",
+        "https://localhost:18443/assets/ui-Diu3cnem.css",
+        "https://localhost:18443/assets/client-0cI1Qfke.js",
+        "https://localhost:18443/maps/saltline-2km/render.meta.json",
+        "https://localhost:18443/maps/saltline-2km/terrain.bin.gz",
+        "https://localhost:18443/maps/saltline-2km/source.order.json",
+        "https://localhost:18443/models/models.baked.json.gz",
+        "https://localhost:18443/api/health",
+        "https://localhost:18443/favicon.ico"
+      ]
+    },
+    "assets": {
+      "compactMapRequested": true,
+      "terrainGzipRequested": true,
+      "modelsGzipRequested": true,
+      "rawRenderOrCollision": [],
+      "wavRequests": 0,
+      "allRequests": [
+        "https://localhost:18443/?map=saltline-2km&quality=high",
+        "https://localhost:18443/assets/index-CVwQpA8q.js",
+        "https://localhost:18443/assets/rolldown-runtime-Czjbc987.js",
+        "https://localhost:18443/assets/ui-vendor-D8mvXX49.js",
+        "https://localhost:18443/assets/three-AOldHWQt.js",
+        "https://localhost:18443/assets/map-data-C9ROU24h.js",
+        "https://localhost:18443/assets/models-DRodXF7s.js",
+        "https://localhost:18443/assets/ui-9_n2a_Pm.js",
+        "https://localhost:18443/assets/client-0cI1Qfke.js",
+        "https://localhost:18443/assets/ui-Diu3cnem.css",
+        "https://localhost:18443/maps/saltline-2km/render.meta.json",
+        "https://localhost:18443/maps/saltline-2km/terrain.bin.gz",
+        "https://localhost:18443/maps/saltline-2km/source.order.json",
+        "https://localhost:18443/models/models.baked.json.gz",
+        "https://localhost:18443/api/health"
+      ]
+    },
+    "initial": {
+      "quality": {
+        "tier": "high",
+        "preference": "high",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "stats": {
+        "drawCalls": 23,
+        "triangles": 36920,
+        "totalTriangles": 524288,
+        "chunks": {
+          "total": 256,
+          "visible": 256
+        },
+        "meshes": {
+          "total": 55,
+          "visible": 23,
+          "terrain": 16,
+          "static": 3,
+          "destructible": 3,
+          "instanced": 1
+        },
+        "instances": {
+          "total": 9,
+          "visible": 9,
+          "instancedMeshes": 1
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": true
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": {
+          "ms": 2,
+          "budgetMs": 2,
+          "withinBudget": true
+        },
+        "quality": {
+          "tier": "high",
+          "preference": "high",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 32,
+          "triangles": 47612
+        },
+        "destruction": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "debrisActive": 0,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        }
+      },
+      "models": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 34,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "vehicles": {
+          "name": "apc",
+          "fallback": false,
+          "vatHeight": 32,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "weapon": {
+          "name": "m4a1",
+          "fallback": false,
+          "vertexCount": 352,
+          "triangleCount": 178
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "vehicleLayers": {
+          "apc": {
+            "name": "apc",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "truck": {
+            "name": "truck",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "helicopter": {
+            "name": "helicopter",
+            "fallback": false,
+            "vatHeight": 58,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "weaponLayers": {},
+        "weaponId": "m4a1",
+        "characterClass": "assault",
+        "errors": []
+      }
+    },
+    "presets": {
+      "overview": {
+        "drawCalls": 23,
+        "triangles": 36920,
+        "stats": {
+          "drawCalls": 23,
+          "triangles": 36920,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 256
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 23,
+            "terrain": 16,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": {
+            "ms": 0.9000000357627869,
+            "budgetMs": 2,
+            "withinBudget": true
+          },
+          "quality": {
+            "tier": "high",
+            "preference": "high",
+            "resolutionScale": 1,
+            "pixelRatio": 1,
+            "degradationLevel": 0
+          },
+          "gpu": {
+            "calls": 32,
+            "triangles": 47612
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        },
+        "set": true
+      },
+      "blue-spawn": {
+        "drawCalls": 21,
+        "triangles": 81976,
+        "stats": {
+          "drawCalls": 21,
+          "triangles": 81976,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 169
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 21,
+            "terrain": 14,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": {
+            "ms": 1.9000000357627869,
+            "budgetMs": 2,
+            "withinBudget": true
+          },
+          "quality": {
+            "tier": "high",
+            "preference": "high",
+            "resolutionScale": 1,
+            "pixelRatio": 1,
+            "degradationLevel": 0
+          },
+          "gpu": {
+            "calls": 37,
+            "triangles": 96820
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        },
+        "set": true
+      },
+      "red-spawn": {
+        "drawCalls": 21,
+        "triangles": 81976,
+        "stats": {
+          "drawCalls": 21,
+          "triangles": 81976,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 169
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 21,
+            "terrain": 14,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": false
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": {
+            "ms": 5.199999988079071,
+            "budgetMs": 2,
+            "withinBudget": false
+          },
+          "quality": {
+            "tier": "high",
+            "preference": "high",
+            "resolutionScale": 0.95,
+            "pixelRatio": 0.95,
+            "degradationLevel": 1
+          },
+          "gpu": {
+            "calls": 37,
+            "triangles": 96820
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        },
+        "set": true
+      },
+      "center": {
+        "drawCalls": 17,
+        "triangles": 98360,
+        "stats": {
+          "drawCalls": 17,
+          "triangles": 98360,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 104
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 17,
+            "terrain": 10,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": {
+            "ms": 1.399999976158142,
+            "budgetMs": 2,
+            "withinBudget": true
+          },
+          "quality": {
+            "tier": "high",
+            "preference": "high",
+            "resolutionScale": 0.95,
+            "pixelRatio": 0.95,
+            "degradationLevel": 1
+          },
+          "gpu": {
+            "calls": 33,
+            "triangles": 113204
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        },
+        "set": true
+      },
+      "cp-a": {
+        "drawCalls": 11,
+        "triangles": 61496,
+        "stats": {
+          "drawCalls": 11,
+          "triangles": 61496,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 33
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 11,
+            "terrain": 4,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": {
+            "ms": 1,
+            "budgetMs": 2,
+            "withinBudget": true
+          },
+          "quality": {
+            "tier": "high",
+            "preference": "high",
+            "resolutionScale": 0.95,
+            "pixelRatio": 0.95,
+            "degradationLevel": 1
+          },
+          "gpu": {
+            "calls": 27,
+            "triangles": 76340
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        },
+        "set": true
+      },
+      "cp-b": {
+        "drawCalls": 15,
+        "triangles": 51256,
+        "stats": {
+          "drawCalls": 15,
+          "triangles": 51256,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 68
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 15,
+            "terrain": 8,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": false
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": {
+            "ms": 2.299999952316284,
+            "budgetMs": 2,
+            "withinBudget": false
+          },
+          "quality": {
+            "tier": "high",
+            "preference": "high",
+            "resolutionScale": 0.95,
+            "pixelRatio": 0.95,
+            "degradationLevel": 1
+          },
+          "gpu": {
+            "calls": 24,
+            "triangles": 61948
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        },
+        "set": true
+      },
+      "cp-c": {
+        "drawCalls": 15,
+        "triangles": 88120,
+        "stats": {
+          "drawCalls": 15,
+          "triangles": 88120,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 64
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 15,
+            "terrain": 8,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": {
+            "ms": 2,
+            "budgetMs": 2,
+            "withinBudget": true
+          },
+          "quality": {
+            "tier": "high",
+            "preference": "high",
+            "resolutionScale": 0.8999999999999999,
+            "pixelRatio": 0.8999999999999999,
+            "degradationLevel": 2
+          },
+          "gpu": {
+            "calls": 24,
+            "triangles": 98812
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        },
+        "set": true
+      },
+      "cp-d": {
+        "drawCalls": 12,
+        "triangles": 69688,
+        "stats": {
+          "drawCalls": 12,
+          "triangles": 69688,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 42
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 12,
+            "terrain": 5,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": false
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": {
+            "ms": 4.800000011920929,
+            "budgetMs": 2,
+            "withinBudget": false
+          },
+          "quality": {
+            "tier": "high",
+            "preference": "high",
+            "resolutionScale": 0.8999999999999999,
+            "pixelRatio": 0.8999999999999999,
+            "degradationLevel": 2
+          },
+          "gpu": {
+            "calls": 21,
+            "triangles": 80380
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        },
+        "set": true
+      },
+      "cp-e": {
+        "drawCalls": 11,
+        "triangles": 61496,
+        "stats": {
+          "drawCalls": 11,
+          "triangles": 61496,
+          "totalTriangles": 524288,
+          "chunks": {
+            "total": 256,
+            "visible": 38
+          },
+          "meshes": {
+            "total": 55,
+            "visible": 11,
+            "terrain": 4,
+            "static": 3,
+            "destructible": 3,
+            "instanced": 1
+          },
+          "instances": {
+            "total": 9,
+            "visible": 9,
+            "instancedMeshes": 1
+          },
+          "materials": [
+            "concrete",
+            "foliage",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": {
+            "ms": 1.199999988079071,
+            "budgetMs": 2,
+            "withinBudget": true
+          },
+          "quality": {
+            "tier": "high",
+            "preference": "high",
+            "resolutionScale": 0.8999999999999999,
+            "pixelRatio": 0.8999999999999999,
+            "degradationLevel": 2
+          },
+          "gpu": {
+            "calls": 20,
+            "triangles": 72188
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          }
+        },
+        "set": true
+      }
+    },
+    "ground": {
+      "stats": {
+        "drawCalls": 12,
+        "triangles": 88120,
+        "totalTriangles": 524288,
+        "chunks": {
+          "total": 256,
+          "visible": 29
+        },
+        "meshes": {
+          "total": 55,
+          "visible": 12,
+          "terrain": 5,
+          "static": 3,
+          "destructible": 3,
+          "instanced": 1
+        },
+        "instances": {
+          "total": 9,
+          "visible": 9,
+          "instancedMeshes": 1
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": false
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": {
+          "ms": 3.100000023841858,
+          "budgetMs": 2,
+          "withinBudget": false
+        },
+        "quality": {
+          "tier": "high",
+          "preference": "high",
+          "resolutionScale": 0.8999999999999999,
+          "pixelRatio": 0.8999999999999999,
+          "degradationLevel": 2
+        },
+        "gpu": {
+          "calls": 31,
+          "triangles": 103310
+        },
+        "destruction": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "debrisActive": 0,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        }
+      },
+      "animation": {
+        "config": {
+          "enabled": true,
+          "reducedMotion": false,
+          "reducedMotionScale": 0.25,
+          "muzzleFlashSeconds": 0.055,
+          "bob": {
+            "frequency": 7.5,
+            "lateral": 0.005,
+            "vertical": 0.0035,
+            "roll": 0.012,
+            "maxSpeed": 5.2,
+            "sprintScale": 1.35
+          },
+          "sway": {
+            "maxYaw": 0.05,
+            "maxPitch": 0.04,
+            "smoothing": 14,
+            "maxRate": 4.5,
+            "positionX": 0.12,
+            "positionY": 0.1,
+            "rotation": 1
+          },
+          "recoil": {
+            "back": 0.014,
+            "up": 0.008,
+            "pitch": 0.022,
+            "roll": 0.03,
+            "yaw": 0.012,
+            "recovery": 10,
+            "maxBack": 0.05,
+            "maxPitch": 0.09
+          },
+          "ads": {
+            "transitionSeconds": 0.18,
+            "fovScale": 0.7
+          },
+          "reload": {
+            "duration": 2.4,
+            "dip": 0.12,
+            "back": 0.045,
+            "roll": 0.45,
+            "pitch": 0.22
+          },
+          "switch": {
+            "duration": 0.35,
+            "lower": 0.2,
+            "roll": 0.35,
+            "back": 0.04
+          }
+        },
+        "aiming": false,
+        "adsBlend": 0,
+        "fovScale": 1,
+        "bobPhase": 0,
+        "bobAmount": 0,
+        "recoil": {
+          "back": 0,
+          "up": 0,
+          "pitch": 0,
+          "roll": 0,
+          "yaw": 0
+        },
+        "sway": {
+          "yaw": 0,
+          "pitch": 0
+        },
+        "reloadProgress": 0,
+        "reloadBlend": 0,
+        "switchProgress": 1,
+        "switchBlend": 0,
+        "muzzleFlash": 0,
+        "effectiveScale": 1,
+        "shotCount": 0,
+        "baseFov": 58.715507085582544,
+        "horizontalFov": 90,
+        "fov": 58.715507085582544,
+        "hipPosition": [
+          0.235,
+          -0.2,
+          -0.44
+        ],
+        "adsPosition": [
+          0,
+          -0.14079999792575837,
+          -0.34
+        ],
+        "meshPosition": [
+          0.235,
+          -0.2,
+          -0.44
+        ],
+        "meshRotation": [
+          0.02,
+          0.09,
+          -0.02
+        ],
+        "hands": {
+          "visible": true,
+          "gloves": 10,
+          "sleeves": 4,
+          "triangles": 168,
+          "pistol": false
+        },
+        "muzzleVisible": false,
+        "modelName": "m4a1",
+        "usingFallback": false
+      }
+    },
+    "closeups": {
+      "stats": {
+        "drawCalls": 72,
+        "triangles": 195306,
+        "totalTriangles": 524288,
+        "chunks": {
+          "total": 256,
+          "visible": 88
+        },
+        "meshes": {
+          "total": 55,
+          "visible": 17,
+          "terrain": 10,
+          "static": 3,
+          "destructible": 3,
+          "instanced": 1
+        },
+        "instances": {
+          "total": 9,
+          "visible": 9,
+          "instancedMeshes": 1
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": false
+        },
+        "entities": {
+          "characters": 240,
+          "vehicles": 16,
+          "instancedMeshes": 8,
+          "drawCalls": 55,
+          "triangles": 146098
+        },
+        "postProcess": {
+          "ms": 2.300000011920929,
+          "budgetMs": 2,
+          "withinBudget": false
+        },
+        "quality": {
+          "tier": "high",
+          "preference": "high",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 84,
+          "triangles": 206344
+        },
+        "destruction": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "debrisActive": 0,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        }
+      },
+      "models": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 34,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "vehicles": {
+          "name": "apc",
+          "fallback": false,
+          "vatHeight": 32,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "weapon": {
+          "name": "m4a1",
+          "fallback": false,
+          "vertexCount": 352,
+          "triangleCount": 178
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "vehicleLayers": {
+          "apc": {
+            "name": "apc",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "truck": {
+            "name": "truck",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "helicopter": {
+            "name": "helicopter",
+            "fallback": false,
+            "vatHeight": 58,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "weaponLayers": {
+          "acr": {
+            "name": "acr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak15": {
+            "name": "ak15",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak5c": {
+            "name": "ak5c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak74": {
+            "name": "ak74",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "aug_a3": {
+            "name": "aug_a3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "f2000": {
+            "name": "f2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "fal": {
+            "name": "fal",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "famas": {
+            "name": "famas",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g36c": {
+            "name": "g36c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "hk419": {
+            "name": "hk419",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m4a1": {
+            "name": "m4a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scar_h": {
+            "name": "scar_h",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sg550": {
+            "name": "sg550",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "as_val": {
+            "name": "as_val",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scorpion_evo": {
+            "name": "scorpion_evo",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "groza": {
+            "name": "groza",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "honey_badger": {
+            "name": "honey_badger",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "p90": {
+            "name": "p90",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "kriss_vector": {
+            "name": "kriss_vector",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp5": {
+            "name": "mp5",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp7": {
+            "name": "mp7",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp19": {
+            "name": "pp19",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp2000": {
+            "name": "pp2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ump45": {
+            "name": "ump45",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l86a1": {
+            "name": "l86a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mg36": {
+            "name": "mg36",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m249": {
+            "name": "m249",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ultimax_100": {
+            "name": "ultimax_100",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g3": {
+            "name": "g3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m110": {
+            "name": "m110",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk14_ebr": {
+            "name": "mk14_ebr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk20": {
+            "name": "mk20",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "svd": {
+            "name": "svd",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l96": {
+            "name": "l96",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m200": {
+            "name": "m200",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "msr": {
+            "name": "msr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "r700": {
+            "name": "r700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rem700": {
+            "name": "rem700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ssg69": {
+            "name": "ssg69",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sv98": {
+            "name": "sv98",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "desert_eagle": {
+            "name": "desert_eagle",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "glock18": {
+            "name": "glock18",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m9": {
+            "name": "m9",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp443": {
+            "name": "mp443",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rsh12": {
+            "name": "rsh12",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "unica": {
+            "name": "unica",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "usp": {
+            "name": "usp",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          }
+        },
+        "weaponId": "m4a1",
+        "characterClass": "assault",
+        "errors": []
+      },
+      "layers": [
+        {
+          "kind": "character",
+          "id": "assault",
+          "key": "character:assault",
+          "model": "assault",
+          "fallback": false,
+          "triangles": 374,
+          "active": 48
+        },
+        {
+          "kind": "character",
+          "id": "medic",
+          "key": "character:medic",
+          "model": "medic",
+          "fallback": false,
+          "triangles": 375,
+          "active": 48
+        },
+        {
+          "kind": "character",
+          "id": "engineer",
+          "key": "character:engineer",
+          "model": "engineer",
+          "fallback": false,
+          "triangles": 385,
+          "active": 48
+        },
+        {
+          "kind": "character",
+          "id": "support",
+          "key": "character:support",
+          "model": "support",
+          "fallback": false,
+          "triangles": 413,
+          "active": 48
+        },
+        {
+          "kind": "character",
+          "id": "recon",
+          "key": "character:recon",
+          "model": "recon",
+          "fallback": false,
+          "triangles": 400,
+          "active": 48
+        },
+        {
+          "kind": "vehicle",
+          "id": "apc",
+          "key": "vehicle:apc",
+          "model": "apc",
+          "fallback": false,
+          "triangles": 695,
+          "active": 6
+        },
+        {
+          "kind": "vehicle",
+          "id": "truck",
+          "key": "vehicle:truck",
+          "model": "truck",
+          "fallback": false,
+          "triangles": 650,
+          "active": 5
+        },
+        {
+          "kind": "vehicle",
+          "id": "helicopter",
+          "key": "vehicle:helicopter",
+          "model": "helicopter",
+          "fallback": false,
+          "triangles": 397,
+          "active": 5
+        },
+        {
+          "kind": "weapon",
+          "id": "acr",
+          "key": "weapon:acr",
+          "model": "acr",
+          "fallback": false,
+          "triangles": 177,
+          "active": 6
+        },
+        {
+          "kind": "weapon",
+          "id": "ak15",
+          "key": "weapon:ak15",
+          "model": "ak15",
+          "fallback": false,
+          "triangles": 169,
+          "active": 6
+        },
+        {
+          "kind": "weapon",
+          "id": "ak5c",
+          "key": "weapon:ak5c",
+          "model": "ak5c",
+          "fallback": false,
+          "triangles": 178,
+          "active": 6
+        },
+        {
+          "kind": "weapon",
+          "id": "ak74",
+          "key": "weapon:ak74",
+          "model": "ak74",
+          "fallback": false,
+          "triangles": 187,
+          "active": 6
+        }
+      ]
+    }
+  },
+  "training400m": {
+    "debug": {
+      "debug": {
+        "enabled": true,
+        "layers": {
+          "collision": true,
+          "heightfield": true,
+          "controlPoints": true,
+          "spawnZones": true,
+          "vehicleSpawns": true
+        },
+        "counts": {
+          "collisionBoxes": 21,
+          "destructibleBoxes": 5,
+          "heightfieldSegments": 5100,
+          "controlPoints": 3,
+          "spawnZones": 2,
+          "spawnPoints": 8,
+          "vehicleSpawns": 6
+        },
+        "render": {
+          "calls": 44,
+          "triangles": 0
+        }
+      },
+      "debugRender": {
+        "calls": 44,
+        "triangles": 0
+      },
+      "stats": {
+        "drawCalls": 26,
+        "triangles": 80252,
+        "totalTriangles": 80252,
+        "chunks": {
+          "total": 16,
+          "visible": 16
+        },
+        "meshes": {
+          "total": 26,
+          "visible": 26,
+          "terrain": 16,
+          "static": 3,
+          "destructible": 5,
+          "instanced": 2
+        },
+        "instances": {
+          "total": 7,
+          "visible": 7,
+          "instancedMeshes": 2
+        },
+        "materials": [
+          "concrete",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": false
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": {
+          "ms": 3.5,
+          "budgetMs": 2,
+          "withinBudget": false
+        },
+        "quality": {
+          "tier": "high",
+          "preference": "high",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 33,
+          "triangles": 83566
+        },
+        "destruction": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "debrisActive": 0,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        }
+      },
+      "models": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 34,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "vehicles": {
+          "name": "apc",
+          "fallback": false,
+          "vatHeight": 32,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "weapon": {
+          "name": "m4a1",
+          "fallback": false,
+          "vertexCount": 352,
+          "triangleCount": 178
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "vehicleLayers": {
+          "apc": {
+            "name": "apc",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "truck": {
+            "name": "truck",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "helicopter": {
+            "name": "helicopter",
+            "fallback": false,
+            "vatHeight": 58,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "weaponLayers": {},
+        "weaponId": "m4a1",
+        "characterClass": "assault",
+        "errors": []
+      }
+    },
+    "overviewStats": {
+      "drawCalls": 26,
+      "triangles": 80252,
+      "totalTriangles": 80252,
+      "chunks": {
+        "total": 16,
+        "visible": 16
+      },
+      "meshes": {
+        "total": 26,
+        "visible": 26,
+        "terrain": 16,
+        "static": 3,
+        "destructible": 5,
+        "instanced": 2
+      },
+      "instances": {
+        "total": 7,
+        "visible": 7,
+        "instancedMeshes": 2
+      },
+      "materials": [
+        "concrete",
+        "terrain",
+        "wood"
+      ],
+      "budget": {
+        "maxDrawCalls": 400,
+        "maxTriangles": 600000,
+        "withinBudget": false
+      },
+      "entities": {
+        "characters": 0,
+        "vehicles": 0,
+        "instancedMeshes": 0,
+        "drawCalls": 0,
+        "triangles": 0
+      },
+      "postProcess": {
+        "ms": 2.899999976158142,
+        "budgetMs": 2,
+        "withinBudget": false
+      },
+      "quality": {
+        "tier": "high",
+        "preference": "high",
+        "resolutionScale": 1,
+        "pixelRatio": 1,
+        "degradationLevel": 0
+      },
+      "gpu": {
+        "calls": 40,
+        "triangles": 83746
+      },
+      "destruction": {
+        "drawCalls": 0,
+        "triangles": 0,
+        "debrisActive": 0,
+        "debrisCapacity": 256,
+        "rubbleBoxes": 0
+      }
+    },
+    "assets": {
+      "compactMapRequested": true,
+      "terrainGzipRequested": true,
+      "saltlineRequested": false,
+      "rawRenderOrCollision": [],
+      "wavRequests": 0
+    }
+  },
+  "playthrough": {
+    "lobby": {
+      "startGameVisible": true,
+      "quickJoinText": "快速加入",
+      "lobbyVisible": true
+    },
+    "joined": {
+      "mapId": "saltline-2km",
+      "firstPerson": true,
+      "stats": {
+        "drawCalls": 20,
+        "triangles": 77725,
+        "totalTriangles": 524288,
+        "chunks": {
+          "total": 256,
+          "visible": 57
+        },
+        "meshes": {
+          "total": 55,
+          "visible": 13,
+          "terrain": 6,
+          "static": 3,
+          "destructible": 3,
+          "instanced": 1
+        },
+        "instances": {
+          "total": 9,
+          "visible": 9,
+          "instancedMeshes": 1
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": true
+        },
+        "entities": {
+          "characters": 2,
+          "vehicles": 8,
+          "instancedMeshes": 5,
+          "drawCalls": 7,
+          "triangles": 5989
+        },
+        "postProcess": null,
+        "quality": {
+          "tier": "low",
+          "preference": "auto",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 32,
+          "triangles": 88763
+        },
+        "destruction": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "debrisActive": 0,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        }
+      },
+      "modelInfo": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 34,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "vehicles": {
+          "name": "apc",
+          "fallback": false,
+          "vatHeight": 32,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "weapon": {
+          "name": "m4a1",
+          "fallback": false,
+          "vertexCount": 352,
+          "triangleCount": 178
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "vehicleLayers": {
+          "apc": {
+            "name": "apc",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "truck": {
+            "name": "truck",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "helicopter": {
+            "name": "helicopter",
+            "fallback": false,
+            "vatHeight": 58,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "weaponLayers": {
+          "ak15": {
+            "name": "ak15",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "f2000": {
+            "name": "f2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          }
+        },
+        "weaponId": "m4a1",
+        "characterClass": "assault",
+        "errors": []
+      },
+      "weapon": {
+        "config": {
+          "enabled": true,
+          "reducedMotion": false,
+          "reducedMotionScale": 0.25,
+          "muzzleFlashSeconds": 0.055,
+          "bob": {
+            "frequency": 7.5,
+            "lateral": 0.005,
+            "vertical": 0.0035,
+            "roll": 0.012,
+            "maxSpeed": 5.2,
+            "sprintScale": 1.35
+          },
+          "sway": {
+            "maxYaw": 0.05,
+            "maxPitch": 0.04,
+            "smoothing": 14,
+            "maxRate": 4.5,
+            "positionX": 0.12,
+            "positionY": 0.1,
+            "rotation": 1
+          },
+          "recoil": {
+            "back": 0.014,
+            "up": 0.008,
+            "pitch": 0.022,
+            "roll": 0.03,
+            "yaw": 0.012,
+            "recovery": 10,
+            "maxBack": 0.05,
+            "maxPitch": 0.09
+          },
+          "ads": {
+            "transitionSeconds": 0.18,
+            "fovScale": 0.7
+          },
+          "reload": {
+            "duration": 2.4,
+            "dip": 0.12,
+            "back": 0.045,
+            "roll": 0.45,
+            "pitch": 0.22
+          },
+          "switch": {
+            "duration": 0.35,
+            "lower": 0.2,
+            "roll": 0.35,
+            "back": 0.04
+          }
+        },
+        "aiming": false,
+        "adsBlend": 0,
+        "fovScale": 1,
+        "bobPhase": 0,
+        "bobAmount": 0,
+        "recoil": {
+          "back": 0,
+          "up": 0,
+          "pitch": 0,
+          "roll": 0,
+          "yaw": 0
+        },
+        "sway": {
+          "yaw": 0,
+          "pitch": 0
+        },
+        "reloadProgress": 0,
+        "reloadBlend": 0,
+        "switchProgress": 1,
+        "switchBlend": 0,
+        "muzzleFlash": 0,
+        "effectiveScale": 1,
+        "shotCount": 0,
+        "baseFov": 58.715507085582544,
+        "horizontalFov": 90,
+        "fov": 58.715507085582544,
+        "hipPosition": [
+          0.235,
+          -0.2,
+          -0.44
+        ],
+        "adsPosition": [
+          0,
+          -0.14079999792575837,
+          -0.34
+        ],
+        "meshPosition": [
+          0.235,
+          -0.2,
+          -0.44
+        ],
+        "meshRotation": [
+          0.02,
+          0.09,
+          -0.02
+        ],
+        "hands": {
+          "visible": true,
+          "gloves": 10,
+          "sleeves": 4,
+          "triangles": 168,
+          "pistol": false
+        },
+        "muzzleVisible": false,
+        "modelName": "m4a1",
+        "usingFallback": false
+      },
+      "net": {
+        "status": "connected",
+        "displayedPos": {
+          "x": -620.046875,
+          "y": 2.4304021712114423,
+          "z": -90.375
+        },
+        "match": {
+          "status": 1,
+          "blueTickets": 500,
+          "redTickets": 500,
+          "timeRemainingMs": 1798700,
+          "elapsedMs": 1300,
+          "durationMs": 1800000,
+          "winner": 0,
+          "reason": "",
+          "points": [
+            {
+              "id": "A",
+              "owner": 1,
+              "progress": 0,
+              "progressTeam": 0,
+              "spawnLocked": false,
+              "posX": -500,
+              "posY": 1.573,
+              "posZ": -420,
+              "radius": 70,
+              "name": "Harbor"
+            },
+            {
+              "id": "B",
+              "owner": 0,
+              "progress": 0,
+              "progressTeam": 0,
+              "spawnLocked": false,
+              "posX": -120,
+              "posY": 4.294,
+              "posZ": 120,
+              "radius": 65,
+              "name": "Quarry"
+            },
+            {
+              "id": "C",
+              "owner": 0,
+              "progress": 0,
+              "progressTeam": 0,
+              "spawnLocked": false,
+              "posX": 220,
+              "posY": 5.51,
+              "posZ": -220,
+              "radius": 70,
+              "name": "Crossroads"
+            },
+            {
+              "id": "D",
+              "owner": 0,
+              "progress": 0,
+              "progressTeam": 0,
+              "spawnLocked": false,
+              "posX": -300,
+              "posY": 3.705,
+              "posZ": 480,
+              "radius": 75,
+              "name": "Ridge"
+            },
+            {
+              "id": "E",
+              "owner": 2,
+              "progress": 0,
+              "progressTeam": 0,
+              "spawnLocked": false,
+              "posX": 480,
+              "posY": 5.119,
+              "posZ": 420,
+              "radius": 80,
+              "name": "Airfield"
+            }
+          ],
+          "spawns": [
+            {
+              "id": "base",
+              "kind": 0,
+              "available": true,
+              "locked": false,
+              "name": "基地"
+            },
+            {
+              "id": "cp:A",
+              "kind": 1,
+              "available": true,
+              "locked": false,
+              "name": "据点 A"
+            }
+          ],
+          "dead": false,
+          "respawnRemainingMs": 0,
+          "canRespawn": false,
+          "team": 1,
+          "tick": 78
+        }
+      },
+      "hud": {
+        "weaponName": "M4A1",
+        "ammo": "30 / 120",
+        "objectives": 10
+      }
+    },
+    "ads": {
+      "animation": {
+        "config": {
+          "enabled": true,
+          "reducedMotion": false,
+          "reducedMotionScale": 0.25,
+          "muzzleFlashSeconds": 0.055,
+          "bob": {
+            "frequency": 7.5,
+            "lateral": 0.005,
+            "vertical": 0.0035,
+            "roll": 0.012,
+            "maxSpeed": 5.2,
+            "sprintScale": 1.35
+          },
+          "sway": {
+            "maxYaw": 0.05,
+            "maxPitch": 0.04,
+            "smoothing": 14,
+            "maxRate": 4.5,
+            "positionX": 0.12,
+            "positionY": 0.1,
+            "rotation": 1
+          },
+          "recoil": {
+            "back": 0.014,
+            "up": 0.008,
+            "pitch": 0.022,
+            "roll": 0.03,
+            "yaw": 0.012,
+            "recovery": 10,
+            "maxBack": 0.05,
+            "maxPitch": 0.09
+          },
+          "ads": {
+            "transitionSeconds": 0.18,
+            "fovScale": 0.7
+          },
+          "reload": {
+            "duration": 2.4,
+            "dip": 0.12,
+            "back": 0.045,
+            "roll": 0.45,
+            "pitch": 0.22
+          },
+          "switch": {
+            "duration": 0.35,
+            "lower": 0.2,
+            "roll": 0.35,
+            "back": 0.04
+          }
+        },
+        "aiming": true,
+        "adsBlend": 1,
+        "fovScale": 0.7,
+        "bobPhase": 0,
+        "bobAmount": 0,
+        "recoil": {
+          "back": 0,
+          "up": 0,
+          "pitch": 0,
+          "roll": 0,
+          "yaw": 0
+        },
+        "sway": {
+          "yaw": 0,
+          "pitch": 0
+        },
+        "reloadProgress": 0,
+        "reloadBlend": 0,
+        "switchProgress": 1,
+        "switchBlend": 0,
+        "muzzleFlash": 0,
+        "effectiveScale": 1,
+        "shotCount": 0,
+        "baseFov": 58.715507085582544,
+        "horizontalFov": 67.36436130018812,
+        "fov": 41.10085495990778,
+        "hipPosition": [
+          0.235,
+          -0.2,
+          -0.44
+        ],
+        "adsPosition": [
+          0,
+          -0.14079999792575837,
+          -0.34
+        ],
+        "meshPosition": [
+          0,
+          -0.14079999792575837,
+          -0.34
+        ],
+        "meshRotation": [
+          0,
+          0,
+          0
+        ],
+        "hands": {
+          "visible": true,
+          "gloves": 10,
+          "sleeves": 4,
+          "triangles": 168,
+          "pistol": false
+        },
+        "muzzleVisible": false,
+        "modelName": "m4a1",
+        "usingFallback": false
+      },
+      "hudAds": true
+    },
+    "fireBefore": {
+      "animation": {
+        "config": {
+          "enabled": true,
+          "reducedMotion": false,
+          "reducedMotionScale": 0.25,
+          "muzzleFlashSeconds": 0.6,
+          "bob": {
+            "frequency": 7.5,
+            "lateral": 0.005,
+            "vertical": 0.0035,
+            "roll": 0.012,
+            "maxSpeed": 5.2,
+            "sprintScale": 1.35
+          },
+          "sway": {
+            "maxYaw": 0.05,
+            "maxPitch": 0.04,
+            "smoothing": 14,
+            "maxRate": 4.5,
+            "positionX": 0.12,
+            "positionY": 0.1,
+            "rotation": 1
+          },
+          "recoil": {
+            "back": 0.014,
+            "up": 0.008,
+            "pitch": 0.022,
+            "roll": 0.03,
+            "yaw": 0.012,
+            "recovery": 2.5,
+            "maxBack": 0.05,
+            "maxPitch": 0.09
+          },
+          "ads": {
+            "transitionSeconds": 0.18,
+            "fovScale": 0.7
+          },
+          "reload": {
+            "duration": 2.4,
+            "dip": 0.12,
+            "back": 0.045,
+            "roll": 0.45,
+            "pitch": 0.22
+          },
+          "switch": {
+            "duration": 0.35,
+            "lower": 0.2,
+            "roll": 0.35,
+            "back": 0.04
+          }
+        },
+        "aiming": false,
+        "adsBlend": 0,
+        "fovScale": 1,
+        "bobPhase": 0,
+        "bobAmount": 0,
+        "recoil": {
+          "back": 0,
+          "up": 0,
+          "pitch": 0,
+          "roll": 0,
+          "yaw": 0
+        },
+        "sway": {
+          "yaw": 0,
+          "pitch": 0
+        },
+        "reloadProgress": 0,
+        "reloadBlend": 0,
+        "switchProgress": 1,
+        "switchBlend": 0,
+        "muzzleFlash": 0,
+        "effectiveScale": 1,
+        "shotCount": 0,
+        "baseFov": 58.715507085582544,
+        "horizontalFov": 90,
+        "fov": 58.715507085582544,
+        "hipPosition": [
+          0.235,
+          -0.2,
+          -0.44
+        ],
+        "adsPosition": [
+          0,
+          -0.14079999792575837,
+          -0.34
+        ],
+        "meshPosition": [
+          0.235,
+          -0.2,
+          -0.44
+        ],
+        "meshRotation": [
+          0.02,
+          0.09,
+          -0.02
+        ],
+        "hands": {
+          "visible": true,
+          "gloves": 10,
+          "sleeves": 4,
+          "triangles": 168,
+          "pistol": false
+        },
+        "muzzleVisible": false,
+        "modelName": "m4a1",
+        "usingFallback": false
+      }
+    },
+    "fire": {
+      "animation": {
+        "config": {
+          "enabled": true,
+          "reducedMotion": false,
+          "reducedMotionScale": 0.25,
+          "muzzleFlashSeconds": 0.6,
+          "bob": {
+            "frequency": 7.5,
+            "lateral": 0.005,
+            "vertical": 0.0035,
+            "roll": 0.012,
+            "maxSpeed": 5.2,
+            "sprintScale": 1.35
+          },
+          "sway": {
+            "maxYaw": 0.05,
+            "maxPitch": 0.04,
+            "smoothing": 14,
+            "maxRate": 4.5,
+            "positionX": 0.12,
+            "positionY": 0.1,
+            "rotation": 1
+          },
+          "recoil": {
+            "back": 0.014,
+            "up": 0.008,
+            "pitch": 0.022,
+            "roll": 0.03,
+            "yaw": 0.012,
+            "recovery": 2.5,
+            "maxBack": 0.05,
+            "maxPitch": 0.09
+          },
+          "ads": {
+            "transitionSeconds": 0.18,
+            "fovScale": 0.7
+          },
+          "reload": {
+            "duration": 2.4,
+            "dip": 0.12,
+            "back": 0.045,
+            "roll": 0.45,
+            "pitch": 0.22
+          },
+          "switch": {
+            "duration": 0.35,
+            "lower": 0.2,
+            "roll": 0.35,
+            "back": 0.04
+          }
+        },
+        "aiming": false,
+        "adsBlend": 0,
+        "fovScale": 1,
+        "bobPhase": 0,
+        "bobAmount": 0,
+        "recoil": {
+          "back": 0.004439569133251892,
+          "up": 0.0025368966475725094,
+          "pitch": 0.006976465780824401,
+          "roll": 0.00951336242839691,
+          "yaw": -0.003805344971358765
+        },
+        "sway": {
+          "yaw": 0,
+          "pitch": 0
+        },
+        "reloadProgress": 0,
+        "reloadBlend": 0,
+        "switchProgress": 1,
+        "switchBlend": 0,
+        "muzzleFlash": 0.14060000002384188,
+        "effectiveScale": 1,
+        "shotCount": 1,
+        "baseFov": 58.715507085582544,
+        "horizontalFov": 90,
+        "fov": 58.715507085582544,
+        "hipPosition": [
+          0.235,
+          -0.2,
+          -0.44
+        ],
+        "adsPosition": [
+          0,
+          -0.14079999792575837,
+          -0.34
+        ],
+        "meshPosition": [
+          0.23484778620114563,
+          -0.1974631033524275,
+          -0.4355604308667481
+        ],
+        "meshRotation": [
+          0.026976465780824403,
+          0.08866812926002443,
+          -0.01048663757160309
+        ],
+        "hands": {
+          "visible": true,
+          "gloves": 10,
+          "sleeves": 4,
+          "triangles": 168,
+          "pistol": false
+        },
+        "muzzleVisible": true,
+        "modelName": "m4a1",
+        "usingFallback": false
+      },
+      "hud": {
+        "ammo": "25 / 120"
+      }
+    },
+    "reload": {
+      "animation": {
+        "config": {
+          "enabled": true,
+          "reducedMotion": false,
+          "reducedMotionScale": 0.25,
+          "muzzleFlashSeconds": 0.055,
+          "bob": {
+            "frequency": 7.5,
+            "lateral": 0.005,
+            "vertical": 0.0035,
+            "roll": 0.012,
+            "maxSpeed": 5.2,
+            "sprintScale": 1.35
+          },
+          "sway": {
+            "maxYaw": 0.05,
+            "maxPitch": 0.04,
+            "smoothing": 14,
+            "maxRate": 4.5,
+            "positionX": 0.12,
+            "positionY": 0.1,
+            "rotation": 1
+          },
+          "recoil": {
+            "back": 0.014,
+            "up": 0.008,
+            "pitch": 0.022,
+            "roll": 0.03,
+            "yaw": 0.012,
+            "recovery": 10,
+            "maxBack": 0.05,
+            "maxPitch": 0.09
+          },
+          "ads": {
+            "transitionSeconds": 0.18,
+            "fovScale": 0.7
+          },
+          "reload": {
+            "duration": 2.4,
+            "dip": 0.12,
+            "back": 0.045,
+            "roll": 0.45,
+            "pitch": 0.22
+          },
+          "switch": {
+            "duration": 0.35,
+            "lower": 0.2,
+            "roll": 0.35,
+            "back": 0.04
+          }
+        },
+        "aiming": false,
+        "adsBlend": 0,
+        "fovScale": 1,
+        "bobPhase": 0,
+        "bobAmount": 0,
+        "recoil": {
+          "back": 0,
+          "up": 0,
+          "pitch": 0,
+          "roll": 0,
+          "yaw": 0
+        },
+        "sway": {
+          "yaw": 0,
+          "pitch": 0
+        },
+        "reloadProgress": 0.3379155672791766,
+        "reloadBlend": 0.2653897089373575,
+        "switchProgress": 1,
+        "switchBlend": 0,
+        "muzzleFlash": 0,
+        "effectiveScale": 1,
+        "shotCount": 1,
+        "baseFov": 58.715507085582544,
+        "horizontalFov": 90,
+        "fov": 58.715507085582544,
+        "hipPosition": [
+          0.235,
+          -0.2,
+          -0.44
+        ],
+        "adsPosition": [
+          0,
+          -0.14079999792575837,
+          -0.34
+        ],
+        "meshPosition": [
+          0.235,
+          -0.30477598152113494,
+          -0.4007090069295744
+        ],
+        "meshRotation": [
+          0.212089299455414,
+          0.09,
+          0.3630728367099698
+        ],
+        "hands": {
+          "visible": true,
+          "gloves": 10,
+          "sleeves": 4,
+          "triangles": 168,
+          "pistol": false
+        },
+        "muzzleVisible": false,
+        "modelName": "m4a1",
+        "usingFallback": false
+      },
+      "hudReloading": true
+    },
+    "switch": {
+      "captured": true,
+      "before": {
+        "id": "m4a1",
+        "infoId": "m4a1"
+      },
+      "after": {
+        "animation": {
+          "config": {
+            "enabled": true,
+            "reducedMotion": false,
+            "reducedMotionScale": 0.25,
+            "muzzleFlashSeconds": 0.055,
+            "bob": {
+              "frequency": 7.5,
+              "lateral": 0.005,
+              "vertical": 0.0035,
+              "roll": 0.012,
+              "maxSpeed": 5.2,
+              "sprintScale": 1.35
+            },
+            "sway": {
+              "maxYaw": 0.05,
+              "maxPitch": 0.04,
+              "smoothing": 14,
+              "maxRate": 4.5,
+              "positionX": 0.12,
+              "positionY": 0.1,
+              "rotation": 1
+            },
+            "recoil": {
+              "back": 0.014,
+              "up": 0.008,
+              "pitch": 0.022,
+              "roll": 0.03,
+              "yaw": 0.012,
+              "recovery": 10,
+              "maxBack": 0.05,
+              "maxPitch": 0.09
+            },
+            "ads": {
+              "transitionSeconds": 0.18,
+              "fovScale": 0.7
+            },
+            "reload": {
+              "duration": 2.4,
+              "dip": 0.12,
+              "back": 0.045,
+              "roll": 0.45,
+              "pitch": 0.22
+            },
+            "switch": {
+              "duration": 0.35,
+              "lower": 0.2,
+              "roll": 0.35,
+              "back": 0.04
+            }
+          },
+          "aiming": false,
+          "adsBlend": 0,
+          "fovScale": 1,
+          "bobPhase": 0,
+          "bobAmount": 0,
+          "recoil": {
+            "back": 0,
+            "up": 0,
+            "pitch": 0,
+            "roll": 0,
+            "yaw": 0
+          },
+          "sway": {
+            "yaw": 0,
+            "pitch": 0
+          },
+          "reloadProgress": 0,
+          "reloadBlend": 0,
+          "switchProgress": 1,
+          "switchBlend": 0,
+          "muzzleFlash": 0,
+          "effectiveScale": 1,
+          "shotCount": 1,
+          "baseFov": 58.715507085582544,
+          "horizontalFov": 90,
+          "fov": 58.715507085582544,
+          "hipPosition": [
+            0.235,
+            -0.2,
+            -0.44
+          ],
+          "adsPosition": [
+            0,
+            -0.09459999817609788,
+            -0.34
+          ],
+          "meshPosition": [
+            0.235,
+            -0.2,
+            -0.44
+          ],
+          "meshRotation": [
+            0.02,
+            0.09,
+            -0.02
+          ],
+          "hands": {
+            "visible": true,
+            "gloves": 10,
+            "sleeves": 4,
+            "triangles": 168,
+            "pistol": true
+          },
+          "muzzleVisible": false,
+          "modelName": "m9",
+          "usingFallback": false
+        },
+        "modelInfo": {
+          "name": "m9",
+          "fallback": false,
+          "vertexCount": 274,
+          "triangleCount": 140
+        },
+        "weaponId": "m9",
+        "hudWeaponName": "M9"
+      }
+    },
+    "switchBack": {
+      "weaponId": "m4a1",
+      "modelInfo": {
+        "name": "m4a1",
+        "fallback": false,
+        "vertexCount": 352,
+        "triangleCount": 178
+      },
+      "animation": {
+        "config": {
+          "enabled": true,
+          "reducedMotion": false,
+          "reducedMotionScale": 0.25,
+          "muzzleFlashSeconds": 0.055,
+          "bob": {
+            "frequency": 7.5,
+            "lateral": 0.005,
+            "vertical": 0.0035,
+            "roll": 0.012,
+            "maxSpeed": 5.2,
+            "sprintScale": 1.35
+          },
+          "sway": {
+            "maxYaw": 0.05,
+            "maxPitch": 0.04,
+            "smoothing": 14,
+            "maxRate": 4.5,
+            "positionX": 0.12,
+            "positionY": 0.1,
+            "rotation": 1
+          },
+          "recoil": {
+            "back": 0.014,
+            "up": 0.008,
+            "pitch": 0.022,
+            "roll": 0.03,
+            "yaw": 0.012,
+            "recovery": 10,
+            "maxBack": 0.05,
+            "maxPitch": 0.09
+          },
+          "ads": {
+            "transitionSeconds": 0.18,
+            "fovScale": 0.7
+          },
+          "reload": {
+            "duration": 2.4,
+            "dip": 0.12,
+            "back": 0.045,
+            "roll": 0.45,
+            "pitch": 0.22
+          },
+          "switch": {
+            "duration": 0.35,
+            "lower": 0.2,
+            "roll": 0.35,
+            "back": 0.04
+          }
+        },
+        "aiming": false,
+        "adsBlend": 0,
+        "fovScale": 1,
+        "bobPhase": 0,
+        "bobAmount": 0,
+        "recoil": {
+          "back": 0,
+          "up": 0,
+          "pitch": 0,
+          "roll": 0,
+          "yaw": 0
+        },
+        "sway": {
+          "yaw": 0,
+          "pitch": 0
+        },
+        "reloadProgress": 0,
+        "reloadBlend": 0,
+        "switchProgress": 0.5394285714626312,
+        "switchBlend": 0.9923381002176904,
+        "muzzleFlash": 0,
+        "effectiveScale": 1,
+        "shotCount": 1,
+        "baseFov": 58.715507085582544,
+        "horizontalFov": 90,
+        "fov": 58.715507085582544,
+        "hipPosition": [
+          0.235,
+          -0.2,
+          -0.44
+        ],
+        "adsPosition": [
+          0,
+          -0.14079999792575837,
+          -0.34
+        ],
+        "meshPosition": [
+          0.235,
+          -0.3984676200435381,
+          -0.4003064759912924
+        ],
+        "meshRotation": [
+          0.02,
+          0.09,
+          0.3273183350761916
+        ],
+        "hands": {
+          "visible": true,
+          "gloves": 10,
+          "sleeves": 4,
+          "triangles": 168,
+          "pistol": false
+        },
+        "muzzleVisible": false,
+        "modelName": "m4a1",
+        "usingFallback": false
+      }
+    },
+    "menu": {
+      "menu": true,
+      "loadout": true
+    },
+    "assets": {
+      "compactMapRequested": true,
+      "terrainGzipRequested": true,
+      "modelsGzipRequested": true,
+      "rawRenderOrCollision": [],
+      "wavRequests": 53
+    },
+    "worldDebug": {
+      "stats": {
+        "drawCalls": 20,
+        "triangles": 77725,
+        "totalTriangles": 524288,
+        "chunks": {
+          "total": 256,
+          "visible": 57
+        },
+        "meshes": {
+          "total": 55,
+          "visible": 13,
+          "terrain": 6,
+          "static": 3,
+          "destructible": 3,
+          "instanced": 1
+        },
+        "instances": {
+          "total": 9,
+          "visible": 9,
+          "instancedMeshes": 1
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": true
+        },
+        "entities": {
+          "characters": 2,
+          "vehicles": 8,
+          "instancedMeshes": 5,
+          "drawCalls": 7,
+          "triangles": 5989
+        },
+        "postProcess": null,
+        "quality": {
+          "tier": "low",
+          "preference": "auto",
+          "resolutionScale": 0.8499999999999999,
+          "pixelRatio": 0.8499999999999999,
+          "degradationLevel": 3
+        },
+        "gpu": {
+          "calls": 32,
+          "triangles": 88763
+        },
+        "destruction": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "debrisActive": 0,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        }
+      },
+      "models": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 34,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "vehicles": {
+          "name": "apc",
+          "fallback": false,
+          "vatHeight": 32,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "weapon": {
+          "name": "m4a1",
+          "fallback": false,
+          "vertexCount": 352,
+          "triangleCount": 178
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 34,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "vehicleLayers": {
+          "apc": {
+            "name": "apc",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "truck": {
+            "name": "truck",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "helicopter": {
+            "name": "helicopter",
+            "fallback": false,
+            "vatHeight": 58,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "weaponLayers": {
+          "ak15": {
+            "name": "ak15",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "f2000": {
+            "name": "f2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          }
+        },
+        "weaponId": "m4a1",
+        "characterClass": "assault",
+        "errors": []
+      },
+      "layers": [
+        {
+          "kind": "character",
+          "id": "assault",
+          "key": "character:assault",
+          "model": "assault",
+          "fallback": false,
+          "triangles": 374,
+          "active": 1
+        },
+        {
+          "kind": "character",
+          "id": "medic",
+          "key": "character:medic",
+          "model": "medic",
+          "fallback": false,
+          "triangles": 375,
+          "active": 1
+        },
+        {
+          "kind": "vehicle",
+          "id": "apc",
+          "key": "vehicle:apc",
+          "model": "apc",
+          "fallback": false,
+          "triangles": 695,
+          "active": 4
+        },
+        {
+          "kind": "vehicle",
+          "id": "truck",
+          "key": "vehicle:truck",
+          "model": "truck",
+          "fallback": false,
+          "triangles": 650,
+          "active": 2
+        },
+        {
+          "kind": "vehicle",
+          "id": "helicopter",
+          "key": "vehicle:helicopter",
+          "model": "helicopter",
+          "fallback": false,
+          "triangles": 397,
+          "active": 2
+        },
+        {
+          "kind": "weapon",
+          "id": "ak15",
+          "key": "weapon:ak15",
+          "model": "ak15",
+          "fallback": false,
+          "triangles": 169,
+          "active": 1
+        },
+        {
+          "kind": "weapon",
+          "id": "f2000",
+          "key": "weapon:f2000",
+          "model": "f2000",
+          "fallback": false,
+          "triangles": 197,
+          "active": 1
+        }
+      ]
+    }
+  },
+  "errors": [],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "httpErrors": []
+}

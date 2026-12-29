@@ -64,7 +64,7 @@
 - [x] 三档画质切换与自动降级逻辑未回归（`quality.test.ts` 通过）；`?quality=low|medium|high` 与 `?map=training-400m|saltline-2km` 组合可加载。
 - [x] 400m 旧图碰撞/调试叠加层/机位/统计不回归（26 draws / 80,252 tris 与旧基线一致）。
 - [ ] **真机 GPU 帧率与后处理 p95 ≤2ms 待复测**：本机 SwiftShader 仅验证计数/正确性/稳定性；high/medium 后处理在软件渲染下 p95 仍 >2ms（见下），需在 RTX 3060 / GTX 1050 / 核显上用 `client/scripts/render-benchmark.mjs` 复测并归档。
-- [ ] **真实第一人称试玩**（武器层光照统一视觉、动态战斗/破坏/粒子压力）待 #152 验收票在真实浏览器/真机补测。
+- [x] **真实浏览器第一人称试玩与动态压力**（#152 验收）：真实 Chromium/SwiftShader + 本地独立 Compose 栈走通登录→快速加入→hip/ADS/开火/换弹/切枪→2km 关键机位→旧 400m，errors=0；256 实体+破坏压力基准 draw max 80 / 三角形 max 246,642；证据与未验证项见 `docs/dev/visual-acceptance.md`。真机 GPU 观感/帧率仍未验证。
 
 ## 5. 基准与预算
 
