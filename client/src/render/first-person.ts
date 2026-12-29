@@ -7,6 +7,12 @@ import { resolveCatalogModel, weaponModelKey } from '../models/mappings';
 import { WORLD_LIGHTING } from './lighting';
 import { createFirstPersonHands, type FirstPersonHands } from './first-person-hands';
 import {
+  loadRifleHandsSource,
+  prepareRifleHands,
+  type PreparedRifleHands,
+  type RifleHandsSource,
+} from './first-person-gltf';
+import {
   WeaponAnimator,
   createDefaultWeaponAnimationConfig,
   type WeaponAnimationConfig,
@@ -154,6 +160,18 @@ export interface WeaponLayerAnimationDebug extends WeaponAnimationDebug {
   muzzleVisible: boolean;
   modelName: string;
   usingFallback: boolean;
+  gltf: {
+    enabled: boolean;
+    loaded: boolean;
+    active: boolean;
+    failed: boolean;
+    error: string | null;
+    animations: string[];
+    fireClip: string | null;
+    meshCount: number;
+    vertexCount: number;
+    triangleCount: number;
+  };
 }
 
 export interface WeaponLayerOptions {
@@ -168,6 +186,10 @@ export interface WeaponLayerOptions {
   weaponId?: string;
   animation?: WeaponAnimationConfigPatch;
   reducedMotion?: boolean;
+  /** Enable lazy CC0 GLB rifle/hands asset loading (world renderer opts in). */
+  enableGltf?: boolean;
+  /** Test hook / custom source for the rifle GLB (defaults to bundled asset). */
+  gltfSource?: () => Promise<RifleHandsSource>;
 }
 
 /**
@@ -197,7 +219,7 @@ export class WeaponLayer {
   private readonly catalogErrors: string[];
   private readonly explicitModel: BakedModel | null | undefined;
   private readonly hasInventoryWeapons: boolean;
-  private readonly hipPosition = new THREE.Vector3(0.235, -0.2, -0.44);
+  private readonly hipPosition = new THREE.Vector3(0.235, -0.15, -0.48);
   private readonly hipRotation = new THREE.Euler(0.02, 0.09, -0.02, 'XYZ');
   private readonly adsPosition = new THREE.Vector3(0, -0.16, -0.34);
   private readonly adsRotation = new THREE.Euler(0, 0, 0, 'XYZ');
@@ -207,6 +229,14 @@ export class WeaponLayer {
   private readonly muzzleMaterial: THREE.MeshBasicMaterial;
   private muzzleBaseZ = -0.6;
   private muzzleBaseY = 0.02;
+  private readonly enableGltf: boolean;
+  private readonly gltfSource?: () => Promise<RifleHandsSource>;
+  private rifleAsset: PreparedRifleHands | null = null;
+  private rifleLoadPromise: Promise<boolean> | null = null;
+  private rifleActive = false;
+  private gltfError: string | null = null;
+  private readonly emptyGeometry = new THREE.BufferGeometry();
+  private disposed = false;
 
   constructor(options: WeaponLayerOptions = {}) {
     const aspect = options.aspect ?? 16 / 9;
@@ -219,6 +249,8 @@ export class WeaponLayer {
     this.catalogErrors = [...catalog.errors];
     this.modelErrors = [...catalog.errors];
     this.explicitModel = options.model;
+    this.enableGltf = options.enableGltf === true;
+    this.gltfSource = options.gltfSource;
     this.hasInventoryWeapons = catalog.keys().some((key) => key.startsWith('weapon:'));
     const initialId = options.weaponId ?? null;
     this.weaponId = initialId;
@@ -384,6 +416,77 @@ export class WeaponLayer {
     }
   }
 
+  /**
+   * Lazily load the CC0 rifle/hands GLB. Never blocks match start: callers
+   * schedule this after startup; on failure the procedural weapon/hands stay.
+   */
+  async loadRifleAsset(): Promise<boolean> {
+    if (!this.enableGltf) return false;
+    if (this.rifleAsset) return true;
+    if (this.rifleLoadPromise) return this.rifleLoadPromise;
+    const source = this.gltfSource ?? (() => loadRifleHandsSource());
+    this.rifleLoadPromise = (async () => {
+      try {
+        const loaded = await source();
+        if (this.disposed) return false;
+        const prepared = prepareRifleHands(loaded);
+        if (this.disposed) {
+          prepared.dispose();
+          return false;
+        }
+        this.rifleAsset = prepared;
+        this.gltfError = null;
+        this.syncRifleMount();
+        this.applyPose(this.lastPose);
+        return true;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        this.gltfError = message;
+        this.modelErrors.push(`weapon: gltf load failed: ${message}`);
+        this.syncRifleMount();
+        return false;
+      }
+    })();
+    return this.rifleLoadPromise;
+  }
+
+  private shouldUseRifleAsset(): boolean {
+    if (!this.rifleAsset) return false;
+    const id = this.weaponId ?? '';
+    return !/pistol|eagle|revolver|magnum/i.test(id);
+  }
+
+  /** Mount/unmount the GLB rig over the procedural weapon/hands. */
+  private syncRifleMount(): void {
+    const asset = this.rifleAsset;
+    const useAsset = this.shouldUseRifleAsset();
+    this.rifleActive = useAsset;
+    if (useAsset && asset) {
+      if (!asset.root.parent && this.mesh) this.mesh.add(asset.root);
+      asset.root.visible = true;
+      if (this.hands) this.hands.group.visible = false;
+      if (this.mesh && this.mesh.geometry !== this.emptyGeometry) {
+        this.mesh.geometry = this.emptyGeometry;
+      }
+      // Keep the top of the GLB below the view centre in ADS.
+      const box = this.geometry.boundingBox;
+      const top = Math.max(box?.max.y ?? 0, asset.bounds.max[1]);
+      this.adsPosition.set(0, -top - 0.02, -0.34);
+      this.muzzleBaseZ = asset.bounds.min[2] - 0.07;
+      this.muzzleBaseY = (asset.bounds.max[1] + asset.bounds.min[1]) * 0.25;
+      if (this.muzzleFlash) {
+        this.muzzleFlash.position.set(0, this.muzzleBaseY, this.muzzleBaseZ);
+      }
+    } else {
+      if (asset) asset.root.visible = false;
+      if (this.hands) this.hands.group.visible = true;
+      if (this.mesh && this.mesh.geometry !== this.geometry) {
+        this.mesh.geometry = this.geometry;
+      }
+      this.updateWeaponLayout();
+    }
+  }
+
   private rebuildHands(): void {
     if (this.hands) {
       this.mesh?.remove(this.hands.group);
@@ -466,10 +569,15 @@ export class WeaponLayer {
 
   /** 每帧推进程序化动画（速度/鼠标增量/服务器换弹切枪状态），仅本地表现。 */
   update(dt: number, input: Omit<WeaponLayerAnimationInput, 'dt'> & { dt?: number } = {}): WeaponAnimationPose {
+    const step = input.dt ?? dt;
     const pose = this.animator.update({
       ...input,
-      dt: input.dt ?? dt,
+      dt: step,
     });
+    if (this.rifleAsset) {
+      this.rifleAsset.setTimeScale(this.animator.animationConfig.enabled ? 1 : 0);
+      this.rifleAsset.update(step);
+    }
     this.applyPose(pose);
     return pose;
   }
@@ -481,6 +589,13 @@ export class WeaponLayer {
   /** 本地开火视觉后坐 kick + 枪口闪光（只在本地表现，不涉及弹道/伤害）。 */
   notifyFire(strength = 1): void {
     this.animator.triggerFire(strength);
+    if (
+      this.rifleActive &&
+      this.animator.animationConfig.enabled &&
+      this.rifleAsset?.triggerFire()
+    ) {
+      // GLB `fire` clip (0.29s bone kick) plays alongside the procedural recoil.
+    }
     this.applyPose(this.animator.getPose());
   }
 
@@ -526,6 +641,7 @@ export class WeaponLayer {
     this.mesh.material = this.material;
     this.rebuildHands();
     this.attachHandsToMesh();
+    this.syncRifleMount();
     if (changed) this.animator.notifyWeaponChanged();
     this.applyPose(this.animator.getPose());
     if (previousGeometry && previousGeometry !== this.geometry) previousGeometry.dispose();
@@ -577,6 +693,18 @@ export class WeaponLayer {
       muzzleVisible: this.muzzleFlash.visible,
       modelName: this.modelName,
       usingFallback: this.usingFallback,
+      gltf: {
+        enabled: this.enableGltf,
+        loaded: this.rifleAsset !== null,
+        active: this.rifleActive,
+        failed: this.gltfError !== null,
+        error: this.gltfError,
+        animations: this.rifleAsset?.animations ?? [],
+        fireClip: this.rifleAsset?.fireClipName ?? null,
+        meshCount: this.rifleAsset?.meshCount ?? 0,
+        vertexCount: this.rifleAsset?.vertexCount ?? 0,
+        triangleCount: this.rifleAsset?.triangleCount ?? 0,
+      },
     };
   }
 
@@ -610,11 +738,16 @@ export class WeaponLayer {
   }
 
   dispose(): void {
+    this.disposed = true;
+    this.syncRifleMount();
+    this.rifleAsset?.dispose();
+    this.rifleAsset = null;
     this.geometry.dispose();
     this.material.dispose();
     this.hands?.dispose();
     this.muzzleGeometry.dispose();
     this.muzzleMaterial.dispose();
+    this.emptyGeometry.dispose();
     this.scene.removeFromParent();
   }
 }

@@ -643,13 +643,28 @@ export class WorldRenderer {
       const reducedSearch =
         options.urlSearch ?? (typeof window !== 'undefined' ? window.location.search : '');
       this.urlReducedMotion = /(?:^|[?&])reducedMotion=1(?:&|$)/.test(reducedSearch);
+      const gltfSearch = options.urlSearch ?? (typeof window !== 'undefined' ? window.location.search : '');
+      const urlGltfEnabled = !/(?:^|[?&])fpGltf=0(?:&|$)/.test(gltfSearch);
       this.weaponLayer = new WeaponLayer({
         fov: this.camera.fov,
         aspect: width / height,
         weaponId: this.localWeaponId,
         reducedMotion: this.urlReducedMotion || this.gameSettings.reducedMotion,
         catalog: options.modelCatalog,
+        enableGltf: urlGltfEnabled,
       });
+      if (urlGltfEnabled) {
+        // Lazy: load the CC0 rifle/hands GLB after startup so it never blocks
+        // entering the match; failures keep the procedural weapon/hands.
+        const startGltf = () => {
+          void this.weaponLayer.loadRifleAsset();
+        };
+        if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(startGltf, { timeout: 1500 });
+        } else if (typeof setTimeout === 'function') {
+          setTimeout(startGltf, 0);
+        }
+      }
       this.lastAppliedReducedMotion = null;
       this.destructionView = new DestructionView({
         pkg,

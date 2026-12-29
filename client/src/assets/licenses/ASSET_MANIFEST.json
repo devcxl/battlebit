@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "battlebit.asset-manifest/v1",
+  "assets": [
+    {
+      "id": "fp_rifle_hands_robin_lamb",
+      "name": "Low Poly FPS Rifle and Hands (rifle.glb)",
+      "role": "fps_weapon",
+      "files": [
+        {
+          "path": "client/src/assets/models/fp/rifle_hands.glb",
+          "sha256": "96fb56cca8bcc2c73e0c3870924d8b1bfd2986b5f4fc4aca3e8483d57e656b0c",
+          "bytes": 56920
+        }
+      ],
+      "source": {
+        "site": "OpenGameArt.org",
+        "page": "https://opengameart.org/content/low-poly-fps-rifle-and-hands",
+        "url": "https://opengameart.org/sites/default/files/rifle_0.zip",
+        "file": "rifle/rifle.glb (inside rifle_0.zip, zip sha256 fc6c9f95513dacbce7931bda65e373a29cedadcc9897cb33662851ab76c76a14)"
+      },
+      "author": "Robin Lamb",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "downloadDate": "2026-12-30",
+      "localChanges": [
+        "Extracted rifle.glb unchanged from rifle_0.zip (no geometry edit).",
+        "Runtime: normalized uniform scale/orientation to weapon-local meters, procedural PBR materials (metal/polymer/glove), AnimationMixer fire clip + procedural idle/ADS/recoil/reload/switch curves.",
+        "Original .blend/.fbx/.obj and zip archive are not committed."
+      ],
+      "notes": "3 skinned meshes (gun, gun furniture, two hands), 1 skin, 1 animation 'fire', 492 triangles, no embedded textures."
+    }
+  ]
+}

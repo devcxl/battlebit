@@ -313,7 +313,29 @@ func TestSynthDeterminismAndCommittedSharedAudioSync(t *testing.T) {
 	}
 
 	audioDir := repoPath("shared", "audio")
+	committedManifest, err := os.ReadFile(filepath.Join(audioDir, "manifest.json"))
+	if err != nil {
+		t.Fatalf("read committed manifest: %v", err)
+	}
+	var committedParsed Manifest
+	if err := json.Unmarshal(committedManifest, &committedParsed); err != nil {
+		t.Fatalf("decode committed manifest: %v", err)
+	}
+	cc0IDs := make(map[string]bool)
+	cc0Files := make(map[string]bool)
+	cc0Entries := make(map[string]SlotEntry)
+	for _, entry := range committedParsed.Slots {
+		if entry.Asset.Source.Type == SourceCC0 {
+			cc0IDs[entry.ID] = true
+			cc0Files[entry.Asset.File] = true
+			cc0Entries[entry.ID] = entry
+		}
+	}
 	for name, data := range files {
+		if cc0Files[name] {
+			// CC0-imported slots are verified by hash/loudness via VerifyAudioDir below.
+			continue
+		}
 		committed, err := os.ReadFile(filepath.Join(audioDir, filepath.FromSlash(name)))
 		if err != nil {
 			t.Fatalf("read committed asset %s: %v", name, err)
@@ -322,12 +344,19 @@ func TestSynthDeterminismAndCommittedSharedAudioSync(t *testing.T) {
 			t.Fatalf("shared/audio/%s is stale; regenerate with audio-import synthesize", name)
 		}
 	}
-	committedManifest, err := os.ReadFile(filepath.Join(audioDir, "manifest.json"))
-	if err != nil {
-		t.Fatalf("read committed manifest: %v", err)
+	expected := *manifest
+	expected.Slots = append([]SlotEntry(nil), manifest.Slots...)
+	for i := range expected.Slots {
+		if cc0IDs[expected.Slots[i].ID] {
+			expected.Slots[i] = cc0Entries[expected.Slots[i].ID]
+		}
 	}
-	if string(committedManifest) != string(mb1) {
-		t.Fatal("shared/audio/manifest.json is stale; regenerate with audio-import synthesize")
+	expectedBytes, err := MarshalIndented(&expected)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if string(committedManifest) != string(expectedBytes) {
+		t.Fatal("shared/audio/manifest.json is stale; regenerate procedural slots with audio-import synthesize and re-import CC0 slots with audio-import convert")
 	}
 	if err := VerifyAudioDir(audioDir); err != nil {
 		t.Fatalf("VerifyAudioDir(shared/audio): %v", err)
