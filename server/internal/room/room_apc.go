@@ -133,6 +133,9 @@ func (r *Room) stageVehicleCrushLocked(v *vehicleEntry) {
 		}
 		p.Armor = uint8(armor)
 		p.Health = uint8(health)
+		if total > 0 {
+			r.markHitAnimLocked(p)
+		}
 		p.LastCombatTick = r.tick
 		if attackerID != 0 {
 			if a, ok := r.players[attackerID]; ok {

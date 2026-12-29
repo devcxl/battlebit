@@ -205,6 +205,9 @@ func (r *Room) applyExplosionCoreTypedLocked(center mapbake.Vec3, params destruc
 		}
 		p.Health = uint8(health)
 		p.Armor = uint8(armor)
+		if total > 0 {
+			r.markHitAnimLocked(p)
+		}
 		ev := protocol.Event{
 			Kind: protocol.EventCombatDamage, Tick: r.tick, ActorID: actorID,
 			TargetID: p.ID, Param2: 2, // bit1 marks explosion damage

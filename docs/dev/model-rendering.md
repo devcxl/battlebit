@@ -64,8 +64,8 @@ flowchart LR
   - 对每个顶点按 `aSkinIndex`/`aSkinWeight` 最多 4 个关节分别采样 VAT 纹理中两帧的 4 列纹素，插值重建 delta 矩阵并做线性混合蒙皮（`position` 与 `normal` 均应用 delta 旋转），再乘实例矩阵/模型矩阵；
   - 片元着色器：legacy 模型使用 `uBaseColor × instanceColor`；分区模型启用 `USE_PART_COLOR`，用 `aPartColor.rgb`（顶点分区色）乘 `mix(1, instanceColor, aPartColor.a)`（仅队伍标识顶点受队伍色影响），再叠加半球环境 + 方向光；`uTime` 每帧由 `EntitiesRenderer.update({elapsedSeconds})` 更新。
 - 动画状态：
-  - `entity.anim` 低 7 位（`0x7f`）作为显式状态：`0` 为 idle/自动，`1` 为 run，其余按索引钳制；位 7（`0x80`）保留为 T12 载具标记。
-  - 状态 0 且水平速度 > 0.1 时自动切到 `run`（若模型存在同名动画），否则 `idle`；模型无对应动画时回退到 `animations[0]`。
+  - `entity.anim` 低 7 位（`0x7f`）作为显式状态，与角色动画表/VAT 顺序对齐：`0 idle / 1 run / 2 fire / 3 hit / 4 downed / 5 death`，其余按索引钳制；位 7（`0x80`）保留为 T12 载具占位标记（服务端不设置）。服务端在既有 `EntityState.Anim` 字段填写权威状态（开火/受击短 hold、倒地/死亡、重生恢复、移动/静止；无协议/golden 变更），客户端显式非 0 值优先消费。
+  - 状态 0（旧服务端/静止）且水平速度 > 0.1 时自动切到 `run`（若模型存在同名动画），否则 `idle`；生命值下降在状态 0 时兜底触发 0.22s `hit`；模型无对应动画时回退到 `animations[0]`。
   - CPU 参考采样器 `sampleVatVertex` / `sampleVatJointMatrix` 与着色器采用相同帧插值/矩阵布局，测试断言 idle/run 顶点位移（躯干关节 ±0.01m、头部随骨骼层级继承位移）、循环与时间偏移。
 - 车辆模型同样走 VAT 管线；T36 载具带车轮/旋翼关节与 `idle`/`run` 动画（合成载具无骨骼时烘焙为恒等 1 关节动画 `idle` 2 帧）。
 - 阴影：`castShadow` 仍开启；当前阴影深度材质使用绑定姿态几何，未实现 VAT 深度变形（见未验证项）。

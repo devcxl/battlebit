@@ -454,6 +454,9 @@ func (r *Room) handleMeleeSwingLocked(p *Player, cmd protocol.SpecialCommand) er
 		}
 		victim.Health = uint8(health)
 		victim.Armor = uint8(armor)
+		if total > 0 {
+			r.markHitAnimLocked(victim)
+		}
 		victim.LastCombatTick = r.tick
 		p.LastCombatTick = r.tick
 		r.pendingEvents = append(r.pendingEvents, protocol.Event{

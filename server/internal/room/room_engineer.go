@@ -768,6 +768,9 @@ func (r *Room) explodeRPGLocked(ownerID uint32, ownerTeam uint8, variantID strin
 		}
 		p.Health = uint8(health)
 		p.Armor = uint8(armor)
+		if total > 0 {
+			r.markHitAnimLocked(p)
+		}
 		r.pendingEvents = append(r.pendingEvents, protocol.Event{
 			Kind:     protocol.EventCombatDamage,
 			Tick:     r.tick,

@@ -270,6 +270,75 @@ describe('data-driven VAT instanced entities renderer', () => {
     }
   });
 
+  it('consumes server-driven character anim values and recovers after respawn', () => {
+    const renderer = new EntitiesRenderer();
+    try {
+      const live = [
+        entity(1, 0, 1, { anim: 0, classId: 'assault', weaponId: 'm4a1' }), // server idle
+        entity(2, 2, 2, { anim: 1, classId: 'assault', weaponId: 'm4a1' }), // server run (no vel)
+        entity(3, 4, 1, { anim: 2, classId: 'assault', weaponId: 'm4a1' }), // server fire
+        entity(4, 6, 2, { anim: 3, classId: 'assault', weaponId: 'm4a1' }), // server hit
+      ];
+      renderer.update(live, { elapsedSeconds: 1 });
+      const anim = instanceAttr(renderer.characterGeometry, 'aAnimState');
+      expect(Array.from({ length: 4 }, (_, i) => anim.getX(i))).toEqual([0, 1, 2, 3]);
+      // Upright states keep the third-person weapon (fire drives recoil pose).
+      expect(renderer.getStats().weapons).toBe(4);
+
+      // Downed/death arrive purely from server anim bits, even without flags/health.
+      renderer.update(
+        [
+          entity(5, 8, 1, { anim: 4, classId: 'assault', weaponId: 'm4a1' }),
+          entity(6, 10, 2, { anim: 5, classId: 'assault', weaponId: 'm4a1' }),
+        ],
+        { elapsedSeconds: 2 },
+      );
+      expect([anim.getX(0), anim.getX(1)]).toEqual([4, 5]);
+      expect(renderer.getStats().weapons).toBe(0);
+
+      // Respawn resets the server anim back to idle (weapon restored).
+      renderer.update([entity(6, 10, 2, { anim: 0, classId: 'assault', weaponId: 'm4a1' })], {
+        elapsedSeconds: 3,
+      });
+      expect(anim.getX(0)).toBe(0);
+      expect(renderer.getStats().weapons).toBe(1);
+    } finally {
+      renderer.dispose();
+    }
+  });
+
+  it('drives third-person weapon recoil pose from server fire anim', () => {
+    const renderer = new EntitiesRenderer();
+    try {
+      const idle = entity(1, 0, 1, { anim: 0, classId: 'assault', weaponId: 'm4a1' });
+      renderer.update([idle], { elapsedSeconds: 1 });
+      const weaponMesh = renderer.group.children.find(
+        (child) => child.visible && child !== renderer.characterMesh,
+      ) as THREE.InstancedMesh | undefined;
+      expect(weaponMesh).toBeInstanceOf(THREE.InstancedMesh);
+      const idleMatrix = new THREE.Matrix4();
+      weaponMesh!.getMatrixAt(0, idleMatrix);
+      const idlePos = new THREE.Vector3().setFromMatrixPosition(idleMatrix);
+      const idleQuat = new THREE.Quaternion().setFromRotationMatrix(idleMatrix);
+
+      renderer.update([entity(1, 0, 1, { anim: 2, classId: 'assault', weaponId: 'm4a1' })], {
+        elapsedSeconds: 2,
+      });
+      const fireMatrix = new THREE.Matrix4();
+      weaponMesh!.getMatrixAt(0, fireMatrix);
+      const firePos = new THREE.Vector3().setFromMatrixPosition(fireMatrix);
+      const fireQuat = new THREE.Quaternion().setFromRotationMatrix(fireMatrix);
+      const forwardX = -Math.sin(idle.yaw);
+      const forwardZ = -Math.cos(idle.yaw);
+      const recoilBack = (firePos.x - idlePos.x) * forwardX + (firePos.z - idlePos.z) * forwardZ;
+      expect(recoilBack).toBeCloseTo(-0.035, 5);
+      expect(firePos.y).toBeCloseTo(idlePos.y + 0.012, 5);
+      expect(idleQuat.angleTo(fireQuat)).toBeGreaterThan(0.05);
+    } finally {
+      renderer.dispose();
+    }
+  });
+
   it('falls back to procedural placeholders when models are missing or corrupt', () => {
     const missingCatalog = createModelCatalog({
       schemaVersion: 'battlebit.model-baked-bundle/v1',

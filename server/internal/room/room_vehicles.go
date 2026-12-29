@@ -705,6 +705,9 @@ func (r *Room) applyVehicleDamageLocked(v *vehicleEntry, attackerID uint32, rawD
 								h = 0
 							}
 							p.Health = uint8(h)
+							if dmg > 0 {
+								r.markHitAnimLocked(p)
+							}
 							r.pendingEvents = append(r.pendingEvents, protocol.Event{
 								Kind:     protocol.EventCombatDamage,
 								Tick:     r.tick,

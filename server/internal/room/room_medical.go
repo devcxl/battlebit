@@ -192,6 +192,7 @@ func (r *Room) enterDownedLocked(p *Player, attackerID, weaponNumeric uint32, he
 	}
 	p.Downed = true
 	p.Health = 0
+	r.resetAnimLocked(p)
 	p.BleedEndTick = r.tick + medical.Ticks(r.medicalCfg.BleedDurationSeconds, r.cfg.TickRate)
 	p.DownedBy = attackerID
 	p.DownedWeapon = weaponNumeric
@@ -246,6 +247,7 @@ func (r *Room) finalizeDeathLocked(p *Player, reason string) {
 	p.Dead = true
 	p.Downed = false
 	p.Health = 0
+	r.resetAnimLocked(p)
 	p.BleedEndTick = 0
 	if r.rules != nil && r.rules.Status() == rules.StatusRunning {
 		// Start the respawn cooldown immediately on final death so a GiveUp
@@ -683,6 +685,7 @@ func (r *Room) completeReviveLocked(reviver, target *Player) {
 
 	target.Downed = false
 	target.BleedEndTick = 0
+	r.resetAnimLocked(target)
 	target.Health = r.medicalCfg.ReviveHealth
 	if target.MaxHealth > 0 && target.Health > target.MaxHealth {
 		target.Health = target.MaxHealth

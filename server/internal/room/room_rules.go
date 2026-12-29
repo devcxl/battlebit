@@ -513,6 +513,7 @@ func (r *Room) respawnPlayerLocked(p *Player, opt SpawnOption) {
 	r.clearOwnerC4Locked(p.ID, "respawn")
 	r.clearOwnerAmmoKitsLocked(p.ID, "respawn")
 	r.resetMedicalOnRespawnLocked(p)
+	r.resetAnimLocked(p)
 	p.Dead = false
 	p.RidingVehicle = 0
 	p.VehicleSeat = 0
