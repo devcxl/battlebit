@@ -101,7 +101,7 @@ async function waitConnectedWithEffectiveStats(page: Page): Promise<void> {
       { timeout: 15_000, intervals: [150] },
     )
     .not.toBe('');
-  await expect(page.getByTestId('loadout-effective-source-primary')).toHaveText('服务器权威');
+  await expect(page.getByTestId('loadout-effective-source-primary')).toHaveText('服务器确认');
 }
 
 /** Asserts the displayed primary effective stats equal the server LoadoutState. */
@@ -122,7 +122,7 @@ async function assertClientServerStatConsistency(page: Page, slot: 'primary' | '
           if (!stats) return ['missing role stats'];
           const issues: string[] = [];
           const source = document.querySelector(`[data-testid="loadout-effective-source-${slotName}"]`);
-          if (source?.textContent?.trim() !== '服务器权威') issues.push('source not server');
+          if (source?.textContent?.trim() !== '服务器确认') issues.push('source not server');
           const root = document.querySelector(`[data-testid="loadout-effective-${slotName}"]`);
           if (root?.getAttribute('data-source') !== 'server') issues.push('root data-source not server');
           if (document.querySelector(`[data-testid="loadout-effective-mismatch-${slotName}"]`)) {
