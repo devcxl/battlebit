@@ -1,0 +1,82 @@
+{
+  "generatedAt": "2026-12-29T12:40:00Z",
+  "baseCommit": "26fc5a5",
+  "stack": {
+    "composeProject": "bb-t155",
+    "httpPort": 18095,
+    "httpsPort": 18455,
+    "wtUdpPort": 14445,
+    "envFile": "/tmp/opencode/bb155.env (not committed, removed after down)",
+    "browser": "headless Chromium + ANGLE SwiftShader (software WebGL)",
+    "host": "AMD Ryzen 7 5700X / 32GB / no discrete GPU; host load avg ~21-24 during E2E",
+    "cleaned": "docker compose -p bb-t155 down -v + temp env removed"
+  },
+  "commands": [
+    {
+      "command": "npm run typecheck && npm test -- run && npm run build",
+      "exit": 0,
+      "result": "typecheck pass; 117 files / 661 tests pass; build+precompress pass (31 sidecars)"
+    },
+    {
+      "command": "npm run perf:budget",
+      "exit": 0,
+      "result": "5/5 PASS: dist 11.43 MiB, entry gzip 402.4 KiB, entry+map/model 830.6 KiB, no raw 15MB json, largest non-voice JS 706.7 KiB"
+    },
+    {
+      "command": "npm run perf:render:check",
+      "exit": 0,
+      "result": "ok=true reports=12 maxDraw=81/<400 maxTris=252786/<600000 hardwareVerified=0 softwareSkipped=12"
+    },
+    {
+      "command": "cd server && go test ./... && go build ./...",
+      "exit": 0,
+      "result": "28 packages ok, includes protocol golden tests; build pass"
+    },
+    {
+      "command": "node client/scripts/ttk-report.mjs > /tmp/opencode/bb155-ttk.md && diff -q docs/dev/feel-b-ttk.md /tmp/opencode/bb155-ttk.md",
+      "exit": 0,
+      "result": "TTK table unchanged (47 weapons x 6 distance bands, 282 rows)"
+    },
+    {
+      "command": "node --experimental-strip-types client/scripts/feel-acceptance-metrics.mjs --out docs/dev/feel-acceptance/quantitative.json",
+      "exit": 0,
+      "result": "ok=true: 47 weapons x 3 FPS fire cadence max |delta|=1; TTK 282 rows outOfBand=0; recoil ok; ADS ratio 90->0.6665 / 105->0.6469; feedback ok"
+    },
+    {
+      "command": "PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node client/scripts/feel-acceptance.mjs --base https://localhost:18455 --out-dir docs/dev/feel-acceptance",
+      "exit": 0,
+      "result": "ok=true: 10 JPEG screenshots + browser-acceptance.json; ads/fire/reload/switch/feedback/focusIsolation/pointerLock/hudLayout all ok; 0 console/page/failed/http errors"
+    },
+    {
+      "command": "PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium node client/scripts/visual-acceptance.mjs --base https://localhost:18455 --out-dir /tmp/opencode/bb155-visual",
+      "exit": 0,
+      "result": "21 shots, 0 errors; saltline-2km 9 presets + entity/destruction closeups, compact map/model assets only, no WAV/raw json; training-400m overview 26 draws; playthrough real fire/ADS/reload/switch/menu OK; models errors []"
+    },
+    {
+      "command": "cd client && E2E_BASE_URL=https://localhost:18455 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npx playwright test e2e/feel-a.spec.ts e2e/feel-b.spec.ts e2e/ui-hud.spec.ts e2e/ui-lobby.spec.ts",
+      "exit": 0,
+      "result": "7 passed (3.6m): feel-a 2, feel-b 1, ui-hud 2, ui-lobby 2"
+    },
+    {
+      "command": "cd client && E2E_BASE_URL=https://localhost:18455 PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/bin/chromium npx playwright test e2e/onboarding.spec.ts",
+      "exit": 1,
+      "result": "1 failed twice (5.5m/run): timed out at onboarding.spec.ts:307 waiting for capture completion; page snapshot shows player '已阵亡' killed by bot#2 in training under host load ~21-24; same pre-existing slow-SwiftShader/auto-walk robustness flake documented in docs/dev/performance-acceptance.md (passed there after load dropped). Not a regression in feel/visual/UI code (branch has no changes to onboarding/game/server)."
+    },
+    {
+      "command": "switch game service to debug-400m / 32 players / 75s, then: E2E_BASE_URL=https://localhost:18455 npx playwright test --config playwright.playable.config.ts",
+      "exit": 0,
+      "result": "1 passed (2.2m): legacy 400m debug room playable loop (login/join/move/shoot/capture/markers/capacity/settlement)"
+    },
+    {
+      "command": "switch game service to debug-400m / 32 players (default match duration), then: npx playwright test e2e/vehicles.spec.ts",
+      "exit": 0,
+      "result": "1 passed (1.5m): real browser truck enter/drive/seat switch/Q cycle/exit + headless passenger sync. (First attempt with 75s match duration failed because match ended and settlement dialog intercepted HUD click — stack config interaction, not app regression.)"
+    }
+  ],
+  "notes": [
+    "E2E test artifacts under client/test-results and docs/dev/feel-b were produced by existing suites; feel-b image overwrites were reverted (evidence kept in docs/dev/feel-acceptance).",
+    "Real Pointer Lock was acquired via a real canvas click in headless Chromium; release was verified by exitPointerLock and pointerlockchange; desktop OS Esc behavior remains unverified.",
+    "Visual acceptance was run on the same latest-main build stack; old evidence in docs/dev/visual-acceptance untouched.",
+    "Host load average was ~21-24 due to other parallel agents during E2E; onboarding timeout is attributed to the known bot-kill/no-respawn flake under software rendering."
+  ]
+}
