@@ -220,7 +220,7 @@ func buildShapeConfig(raw modelimport.RawModel, targetPrefix string, textureTarg
 	}
 	anim := modelimport.AnimationConfig{}
 	if len(raw.Animations) > 0 {
-		anim.Keep = []string{"idle", "run"}
+		anim.Keep = []string{"idle", "run", "fire", "hit", "downed", "death"}
 		anim.RemoveUnused = true
 	}
 	return modelimport.ShapeConfig{

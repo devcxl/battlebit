@@ -19,6 +19,14 @@ func vCross(a, b vec3) vec3 {
 	}
 }
 
+func vScale(a vec3, s float64) vec3 { return vec3{a[0] * s, a[1] * s, a[2] * s} }
+
+func vDot(a, b vec3) float64 { return a[0]*b[0] + a[1]*b[1] + a[2]*b[2] }
+
+func vLerp(a, b vec3, t float64) vec3 {
+	return vec3{a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t, a[2] + (b[2]-a[2])*t}
+}
+
 func vNormalize(a vec3) vec3 {
 	l := math.Sqrt(a[0]*a[0] + a[1]*a[1] + a[2]*a[2])
 	if l < 1e-12 {
@@ -78,6 +86,47 @@ func (b *meshBuilder) addTaperedBox(center, size [3]float64, topScaleX, topScale
 	b.addQuad(b00, b10, b11, b01, joint) // -y
 	b.addQuad(b10, b00, t00, t10, joint) // -z
 	b.addQuad(b01, b11, t11, t01, joint) // +z
+}
+
+// addSegment adds an oriented, optionally tapered rectangular beam between two
+// points. Character limbs, gloves, boots and gear straps use it so poses can
+// bend at elbows/knees while staying low-poly (12 triangles per segment).
+func (b *meshBuilder) addSegment(p0, p1 [3]float64, w0, d0, w1, d1 float64, joint uint16) {
+	a := vec3{p0[0], p0[1], p0[2]}
+	c := vec3{p1[0], p1[1], p1[2]}
+	dir := vNormalize(vSub(c, a))
+	ref := vec3{0, 0, 1}
+	if math.Abs(dir[2]) > 0.9 {
+		ref = vec3{0, 1, 0}
+	}
+	side := vNormalize(vCross(ref, dir))
+	up := vNormalize(vCross(dir, side))
+	corner := func(base vec3, x, y float64) vec3 {
+		return vAdd(base, vAdd(vScale(side, x), vScale(up, y)))
+	}
+	p000 := corner(a, -w0/2, -d0/2)
+	p100 := corner(a, w0/2, -d0/2)
+	p110 := corner(a, w0/2, d0/2)
+	p010 := corner(a, -w0/2, d0/2)
+	q000 := corner(c, -w1/2, -d1/2)
+	q100 := corner(c, w1/2, -d1/2)
+	q110 := corner(c, w1/2, d1/2)
+	q010 := corner(c, -w1/2, d1/2)
+	mid := vScale(vAdd(vAdd(p000, p110), vAdd(q000, q110)), 0.25)
+	face := func(v0, v1, v2, v3 vec3) {
+		n := vCross(vSub(v1, v0), vSub(v2, v0))
+		fc := vScale(vAdd(vAdd(v0, v1), vAdd(v2, v3)), 0.25)
+		if vDot(n, vSub(fc, mid)) < 0 {
+			v1, v3 = v3, v1
+		}
+		b.addQuad(v0, v1, v2, v3, joint)
+	}
+	face(p000, p100, q100, q000)
+	face(p100, p110, q110, q100)
+	face(p110, p010, q010, q110)
+	face(p010, p000, q000, q010)
+	face(p000, p010, p110, p100)
+	face(q000, q100, q110, q010)
 }
 
 // addCylinder adds a low-poly (optionally tapered) cylinder aligned with the

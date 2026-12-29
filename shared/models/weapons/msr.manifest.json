@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.3",
+    "gameVersion": "project-model-gen/1.4",
     "inputName": "msr.raw.json",
-    "inputSha256": "79112b7fbbbe9ccc1424ce0095ee9706f62983e01dbfbcb48562bd5df3606db2"
+    "inputSha256": "9417c09de0ae176d970c8223c4ecb0b4db59e15e30a03484cb0b8be92f83d30e"
   },
   "model": {
     "name": "msr",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.3 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",

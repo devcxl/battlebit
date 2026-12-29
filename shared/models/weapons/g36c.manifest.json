@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.3",
+    "gameVersion": "project-model-gen/1.4",
     "inputName": "g36c.raw.json",
-    "inputSha256": "f5ce6eb070863b3c372152a64d70c49cfbe6aaf2a92d6aa2c57d0c2bba0ea106"
+    "inputSha256": "110b7251158f348207d6654aefcedb1b86702904c7c8dff9aea755b03344a8ae"
   },
   "model": {
     "name": "g36c",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.3 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",

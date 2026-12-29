@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.3",
+    "gameVersion": "project-model-gen/1.4",
     "inputName": "p90.raw.json",
-    "inputSha256": "e0cff4dee38abc8b37bfbdd2f061ef27f20b9b0895118309e9beb57f3c14552e"
+    "inputSha256": "70245640ab7b96f4a2bae88a682fa0ca4f0a15c1448848ab246d90f1c3f0c6a2"
   },
   "model": {
     "name": "p90",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.3 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",

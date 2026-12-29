@@ -23,6 +23,8 @@ function entity(
     classId?: string;
     vehicleType?: string;
     weaponId?: string;
+    health?: number;
+    flags?: number;
   } = {},
 ): RenderEntity {
   const out: RenderEntity = {
@@ -32,10 +34,10 @@ function entity(
     pitch: 0,
     vel: { x: options.vx ?? 0, y: 0, z: 0 },
     team,
-    health: 100,
+    health: options.health ?? 100,
     armor: 0,
     anim: options.anim ?? 0,
-    flags: 1,
+    flags: options.flags ?? 1,
   };
   if (options.classId !== undefined) out.classId = options.classId;
   if (options.vehicleType !== undefined) out.vehicleType = options.vehicleType;
@@ -117,7 +119,11 @@ describe('data-driven VAT instanced entities renderer', () => {
       const info = renderer.getModelInfo();
       expect(Object.keys(info.characterLayers)).toEqual([...CHARACTER_CLASS_IDS]);
       expect(Object.keys(info.vehicleLayers).sort()).toEqual(['apc', 'helicopter', 'truck']);
-      for (const layer of [...Object.values(info.characterLayers), ...Object.values(info.vehicleLayers)]) {
+      for (const layer of Object.values(info.characterLayers)) {
+        expect(layer.fallback).toBe(false);
+        expect(layer.animations).toEqual(['idle', 'run', 'fire', 'hit', 'downed', 'death']);
+      }
+      for (const layer of Object.values(info.vehicleLayers)) {
         expect(layer.fallback).toBe(false);
         expect(layer.animations).toEqual(['idle', 'run']);
       }
@@ -219,6 +225,46 @@ describe('data-driven VAT instanced entities renderer', () => {
       const vehicleTime = instanceAttr(renderer.vehicleGeometry, 'aTimeOffset');
       expect(vehicleAnim.getX(0)).toBe(0);
       expect(vehicleTime.getX(0)).toBeCloseTo(instanceTimeOffset(9), 6);
+    } finally {
+      renderer.dispose();
+    }
+  });
+
+  it('maps tactical character fire/hit/downed/death states and hides dropped weapons', () => {
+    const renderer = new EntitiesRenderer();
+    try {
+      const base = [
+        entity(1, 0, 1, { anim: 0, classId: 'assault', weaponId: 'm4a1' }),
+        entity(2, 2, 2, { anim: 2, classId: 'assault', weaponId: 'm4a1' }),
+        entity(3, 4, 1, { anim: 3, classId: 'assault', weaponId: 'm4a1' }),
+        entity(4, 6, 2, { anim: 0, classId: 'assault', weaponId: 'm4a1', flags: 1 << 7 }),
+        entity(5, 8, 1, { anim: 0, classId: 'assault', weaponId: 'm4a1', flags: 1 << 2 }),
+        entity(6, 10, 2, { anim: 0, classId: 'assault', weaponId: 'm4a1', health: 0 }),
+      ];
+      renderer.update(base, { elapsedSeconds: 1 });
+      const anim = instanceAttr(renderer.characterGeometry, 'aAnimState');
+      expect(Array.from({ length: 6 }, (_, i) => anim.getX(i))).toEqual([0, 2, 3, 4, 5, 5]);
+      // Only the three upright characters keep a held third-person weapon.
+      expect(renderer.getStats().weapons).toBe(3);
+
+      // Health drop triggers a short hit flinch, then returns to idle.
+      renderer.update([entity(1, 0, 1, { anim: 0, classId: 'assault', health: 70 })], {
+        elapsedSeconds: 2,
+      });
+      expect(anim.getX(0)).toBe(3);
+      renderer.update([entity(1, 0, 1, { anim: 0, classId: 'assault', health: 70 })], {
+        elapsedSeconds: 3,
+      });
+      expect(anim.getX(0)).toBe(0);
+
+      // Debug override forces one pose across all characters.
+      renderer.setCharacterAnimOverride(4);
+      renderer.update([entity(1, 0, 1, { anim: 0, classId: 'assault', weaponId: 'm4a1' })], {
+        elapsedSeconds: 4,
+      });
+      expect(anim.getX(0)).toBe(4);
+      expect(renderer.getStats().weapons).toBe(0);
+      renderer.setCharacterAnimOverride(null);
     } finally {
       renderer.dispose();
     }

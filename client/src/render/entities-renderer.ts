@@ -21,11 +21,22 @@ import {
   getInstanceAnimAttribute,
   getInstanceTimeAttribute,
 } from '../models/runtime';
-import { instanceTimeOffset, resolveAnimationIndex } from '../models/vat-baker';
+import { findAnimationIndex, instanceTimeOffset, resolveAnimationIndex } from '../models/vat-baker';
 import { createVatMaterial, setVatMaterialTime } from './vat-material';
 
 /** 占位实体 anim 字段位 7 标记载具（仅占位渲染约定）。 */
 export const ENTITY_ANIM_VEHICLE = 0x80;
+
+/** 角色状态索引（与模型动画表/实体 anim 低 7 位一致）。 */
+export const CHARACTER_ANIM_IDLE = 0;
+export const CHARACTER_ANIM_RUN = 1;
+export const CHARACTER_ANIM_FIRE = 2;
+export const CHARACTER_ANIM_HIT = 3;
+export const CHARACTER_ANIM_DOWNED = 4;
+export const CHARACTER_ANIM_DEATH = 5;
+const ENTITY_FLAG_DEAD = 1 << 2;
+const ENTITY_FLAG_DOWNED = 1 << 7;
+const HIT_ANIM_SECONDS = 0.22;
 
 export const TEAM_COLOR_BLUE = 0x3b82f6;
 export const TEAM_COLOR_RED = 0xef4444;
@@ -197,7 +208,12 @@ export class EntitiesRenderer {
   private readonly euler = new THREE.Euler();
   private readonly scale = new THREE.Vector3(1, 1, 1);
   private readonly up = new THREE.Vector3(0, 1, 0);
+  private readonly xAxis = new THREE.Vector3(1, 0, 0);
+  private readonly recoilQuat = new THREE.Quaternion();
   private readonly color = new THREE.Color();
+  private characterAnimOverride: number | null = null;
+  private readonly lastHealth = new Map<number, number>();
+  private readonly hitUntil = new Map<number, number>();
   private activeCharacters = 0;
   private activeVehicles = 0;
   private activeWeapons = 0;
@@ -390,6 +406,11 @@ export class EntitiesRenderer {
     );
   }
 
+  /** Debug/acceptance hook: force a character animation index for all remote entities (null restores state-driven mapping). */
+  setCharacterAnimOverride(index: number | null): void {
+    this.characterAnimOverride = index === null ? null : Math.max(0, Math.floor(index));
+  }
+
   /** Primary character layer (assault/first class or legacy generic). */
   get characterMesh(): THREE.InstancedMesh {
     return (this.characterLayers.values().next().value as ModelLayer).mesh;
@@ -474,22 +495,45 @@ export class EntitiesRenderer {
         layer.active += 1;
         touched.add(layer);
       } else {
+        const previousHealth = this.lastHealth.get(entity.id);
+        if (previousHealth !== undefined && entity.health < previousHealth && elapsedSeconds > 0) {
+          this.hitUntil.set(entity.id, elapsedSeconds + HIT_ANIM_SECONDS);
+        }
+        this.lastHealth.set(entity.id, entity.health);
         const layer = this.characterLayerFor(classIdForEntity(entity));
         if (layer.active >= layer.capacity) continue;
-        this.writeInstance(layer, layer.active, entity, entity.pos, entity.yaw, layer.model);
+        this.writeInstance(
+          layer,
+          layer.active,
+          entity,
+          entity.pos,
+          entity.yaw,
+          layer.model,
+          { elapsedSeconds },
+        );
         layer.active += 1;
         touched.add(layer);
-        if (this.thirdPersonWeapons) {
+        const charAnim = this.resolvedCharacterAnim(layer.model, entity, elapsedSeconds);
+        const incapacitated = this.isIncapacitated(entity);
+        const weaponHidden =
+          incapacitated ||
+          charAnim === CHARACTER_ANIM_DOWNED ||
+          charAnim === CHARACTER_ANIM_DEATH;
+        if (this.thirdPersonWeapons && !weaponHidden) {
           const weaponLayer = this.weaponLayerFor(weaponIdForEntity(entity));
           if (weaponLayer.active < weaponLayer.capacity) {
             const forwardX = -Math.sin(entity.yaw);
             const forwardZ = -Math.cos(entity.yaw);
             const rightX = Math.cos(entity.yaw);
             const rightZ = -Math.sin(entity.yaw);
+            const firing = charAnim === CHARACTER_ANIM_FIRE;
+            const recoilBack = firing ? 0.035 : 0;
+            // Held-rifle anchor aligns with the character's trigger/support
+            // hands (built into the tactical model); recoil kicks back + up.
             const weaponPos = {
-              x: entity.pos.x + rightX * 0.27 + forwardX * 0.16,
-              y: entity.pos.y + 1.02,
-              z: entity.pos.z + rightZ * 0.27 + forwardZ * 0.16,
+              x: entity.pos.x + rightX * 0.2 + forwardX * (0.1 - recoilBack),
+              y: entity.pos.y + 1.2 + (firing ? 0.012 : 0),
+              z: entity.pos.z + rightZ * 0.2 + forwardZ * (0.1 - recoilBack),
             };
             this.writeInstance(
               weaponLayer,
@@ -498,6 +542,7 @@ export class EntitiesRenderer {
               weaponPos,
               entity.yaw,
               weaponLayer.model,
+              { weaponRecoil: firing },
             );
             weaponLayer.active += 1;
             touched.add(weaponLayer);
@@ -505,6 +550,8 @@ export class EntitiesRenderer {
         }
       }
     }
+    if (this.lastHealth.size > 4096) this.lastHealth.clear();
+    if (this.hitUntil.size > 4096) this.hitUntil.clear();
 
     let characters = 0;
     let vehicles = 0;
@@ -529,6 +576,45 @@ export class EntitiesRenderer {
     this.activeWeapons = weapons;
   }
 
+  private isIncapacitated(entity: RenderEntity): boolean {
+    return (
+      (entity.flags & (ENTITY_FLAG_DEAD | ENTITY_FLAG_DOWNED)) !== 0 ||
+      entity.health <= 0
+    );
+  }
+
+  private resolvedCharacterAnim(
+    model: BakedModel | null,
+    entity: RenderEntity,
+    elapsedSeconds: number,
+  ): number {
+    if (!model || model.type !== 'character') {
+      return model ? resolveAnimationIndex(model, { anim: entity.anim, speed: 0 }) : 0;
+    }
+    const count = model.animations.length;
+    if (count <= 0) return 0;
+    if (this.characterAnimOverride !== null) {
+      return Math.min(this.characterAnimOverride, count - 1);
+    }
+    const byName = (name: string, fallback: number): number => {
+      const idx = findAnimationIndex(model, name);
+      return idx >= 0 ? idx : Math.min(fallback, count - 1);
+    };
+    if ((entity.flags & ENTITY_FLAG_DOWNED) !== 0) return byName('downed', CHARACTER_ANIM_DOWNED);
+    if ((entity.flags & ENTITY_FLAG_DEAD) !== 0 || entity.health <= 0) {
+      return byName('death', count - 1);
+    }
+    const bits = entity.anim & 0x7f;
+    if (bits > 0) return resolveAnimationIndex(model, { anim: entity.anim, speed: 0 });
+    const hitUntil = this.hitUntil.get(entity.id);
+    if (hitUntil !== undefined && elapsedSeconds < hitUntil) {
+      return byName('hit', CHARACTER_ANIM_HIT);
+    }
+    const speed = Math.hypot(entity.vel.x, entity.vel.z);
+    if (speed > 0.1) return byName('run', CHARACTER_ANIM_RUN);
+    return byName('idle', CHARACTER_ANIM_IDLE);
+  }
+
   private writeInstance(
     layer: ModelLayer,
     index: number,
@@ -536,6 +622,7 @@ export class EntitiesRenderer {
     position: { x: number; y: number; z: number },
     yaw: number,
     model: BakedModel | null,
+    options: { elapsedSeconds?: number; weaponRecoil?: boolean } = {},
   ): void {
     this.position.set(position.x, position.y, position.z);
     // 协议 yaw=0 朝 -Z；几何正面沿 -Z 构建，直接使用 yaw。载具额外应用
@@ -545,6 +632,10 @@ export class EntitiesRenderer {
       this.quaternion.setFromEuler(this.euler);
     } else {
       this.quaternion.setFromAxisAngle(this.up, yaw);
+      if (options.weaponRecoil) {
+        this.recoilQuat.setFromAxisAngle(this.xAxis, 0.07);
+        this.quaternion.multiply(this.recoilQuat);
+      }
     }
     this.scale.setScalar(1);
     this.matrix.compose(this.position, this.quaternion, this.scale);
@@ -557,7 +648,12 @@ export class EntitiesRenderer {
     const timeAttr = getInstanceTimeAttribute(layer.mesh.geometry);
     if (animAttr) {
       const speed = Math.hypot(entity.vel.x, entity.vel.z);
-      const animIndex = model ? resolveAnimationIndex(model, { anim: entity.anim, speed }) : 0;
+      const animIndex =
+        layer.kind === 'character'
+          ? this.resolvedCharacterAnim(model, entity, options.elapsedSeconds ?? 0)
+          : model
+            ? resolveAnimationIndex(model, { anim: entity.anim, speed })
+            : 0;
       animAttr.setX(index, animIndex);
     }
     if (timeAttr) {

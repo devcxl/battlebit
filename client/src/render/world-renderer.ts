@@ -242,6 +242,8 @@ export interface WorldDebugApi {
   applyCombatFeedbackConfig(patch: Record<string, unknown>): CombatFeedbackState | null;
   setCharacterClass(classId: string): boolean;
   getCharacterClass(): string;
+  /** 调试/验收：强制全部远景角色播放指定动画索引（0 idle,1 run,2 fire,3 hit,4 downed,5 death；null 恢复自动）。 */
+  setCharacterAnimOverride(index: number | null): void;
   setLocalPose(pose: LocalPlayerPose | null): void;
   runBenchmark(options?: Partial<BenchmarkParams>): boolean;
   getBenchmarkReport(): BenchmarkReport | null;
@@ -1499,6 +1501,7 @@ export class WorldRenderer {
       },
       setCharacterClass: (classId) => this.setCharacterClass(classId),
       getCharacterClass: () => this.localCharacterClass,
+      setCharacterAnimOverride: (index) => this.entitiesRenderer.setCharacterAnimOverride(index),
       setLocalPose: (pose) => this.setLocalPose(pose),
       runBenchmark: (options) => this.runBenchmark(options),
       getBenchmarkReport: () => this.benchmarkReport,
