@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.3",
+    "gameVersion": "project-model-gen/1.4",
     "inputName": "honey_badger.raw.json",
-    "inputSha256": "26a337133c4a3f1f7d4778ff44156b62f56e56a70761ccb0996584babdb79dad"
+    "inputSha256": "0cb6f764686fd8abf24f686381053254fe6129e2b80e91f4119462e8c6387e98"
   },
   "model": {
     "name": "honey_badger",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.3 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",

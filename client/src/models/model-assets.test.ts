@@ -98,7 +98,7 @@ describe('T36 model inventory and mappings', () => {
     expect(stress.weaponDrawCalls).toBe(47);
     expect(stress.totalEntityDrawCalls).toBe(55);
     expect(stress.totalEntityTriangles).toBeGreaterThan(50_000);
-    expect(stress.totalEntityTriangles).toBeLessThan(200_000);
+    expect(stress.totalEntityTriangles).toBeLessThan(300_000);
     // New partitioned models carry per-vertex colors + team markers while staying
     // within the 256-entity / 600k visible-triangle render budget.
     const assault = bundle.models['character:assault'];

@@ -59,28 +59,68 @@ func weaponAccent(id, category string) [4]float64 {
 func buildCharacterRaw(spec CharacterClass) modelimport.RawModel {
 	height := spec.HeightScale
 	shoulder := spec.ShoulderScale
+	h := height
+	s := shoulder
 	tag := spec.ID
 	accentColor := characterAccent(spec.ID)
 
+	// Skeleton: proper parent-relative rest offsets so delta skinning rotates
+	// limbs around real pivots (shoulders, elbows, hips, knees) rather than
+	// model-space origins. 12 joints keep the VAT compact (48-texel width).
+	const (
+		jRoot   = uint16(0)
+		jPelvis = uint16(1)
+		jSpine  = uint16(2)
+		jHead   = uint16(3)
+		jArmL   = uint16(4)
+		jForeL  = uint16(5)
+		jArmR   = uint16(6)
+		jForeR  = uint16(7)
+		jLegL   = uint16(8)
+		jShinL  = uint16(9)
+		jLegR   = uint16(10)
+		jShinR  = uint16(11)
+	)
 	nodes := []modelimport.Node{
 		{Name: "orig_root", Parent: -1},
-		{Name: "orig_spine", Parent: 0},
-		{Name: "orig_head", Parent: 1},
-		{Name: "orig_arm_l", Parent: 1},
-		{Name: "orig_arm_r", Parent: 1},
-		{Name: "orig_leg_l", Parent: 0},
-		{Name: "orig_leg_r", Parent: 0},
+		{Name: "orig_pelvis", Parent: 0},
+		{Name: "orig_spine", Parent: 1},
+		{Name: "orig_head", Parent: 2},
+		{Name: "orig_arm_l", Parent: 2},
+		{Name: "orig_forearm_l", Parent: 4},
+		{Name: "orig_arm_r", Parent: 2},
+		{Name: "orig_forearm_r", Parent: 6},
+		{Name: "orig_leg_l", Parent: 1},
+		{Name: "orig_shin_l", Parent: 8},
+		{Name: "orig_leg_r", Parent: 1},
+		{Name: "orig_shin_r", Parent: 10},
 	}
+	pelvisT := modelimport.Vec3{0, 0.93 * h, 0}
+	spineT := modelimport.Vec3{0, 0.17 * h, 0}
+	headT := modelimport.Vec3{0, 0.37 * h, 0}
+	armLT := modelimport.Vec3{-0.24 * s, 0.22 * h, 0}
+	foreLT := modelimport.Vec3{0.18 * s, -0.16 * h, -0.18}
+	armRT := modelimport.Vec3{0.24 * s, 0.22 * h, 0}
+	foreRT := modelimport.Vec3{0.08 * s, -0.16 * h, -0.03}
+	legLT := modelimport.Vec3{-0.11 * s, -0.03 * h, 0}
+	shinLT := modelimport.Vec3{-0.01 * s, -0.42 * h, -0.01}
+	legRT := modelimport.Vec3{0.11 * s, -0.03 * h, 0}
+	shinRT := modelimport.Vec3{0.01 * s, -0.42 * h, -0.01}
 	skeleton := &modelimport.Skeleton{
 		Name: "orig_rig",
 		Joints: []modelimport.Joint{
 			restJoint("orig_root_bone", -1, modelimport.Vec3{0, 0, 0}),
-			restJoint("orig_spine_bone", 0, modelimport.Vec3{0, 0.9 * height, 0}),
-			restJoint("orig_head_bone", 1, modelimport.Vec3{0, 1.5 * height, 0}),
-			restJoint("orig_arm_l_bone", 1, modelimport.Vec3{0.34 * shoulder, 1.2 * height, 0}),
-			restJoint("orig_arm_r_bone", 1, modelimport.Vec3{-0.34 * shoulder, 1.2 * height, 0}),
-			restJoint("orig_leg_l_bone", 0, modelimport.Vec3{0.16 * shoulder, 0.72 * height, 0}),
-			restJoint("orig_leg_r_bone", 0, modelimport.Vec3{-0.16 * shoulder, 0.72 * height, 0}),
+			restJoint("orig_pelvis_bone", 0, pelvisT),
+			restJoint("orig_spine_bone", 1, spineT),
+			restJoint("orig_head_bone", 2, headT),
+			restJoint("orig_arm_l_bone", 2, armLT),
+			restJoint("orig_forearm_l_bone", 4, foreLT),
+			restJoint("orig_arm_r_bone", 2, armRT),
+			restJoint("orig_forearm_r_bone", 6, foreRT),
+			restJoint("orig_leg_l_bone", 1, legLT),
+			restJoint("orig_shin_l_bone", 8, shinLT),
+			restJoint("orig_leg_r_bone", 1, legRT),
+			restJoint("orig_shin_r_bone", 10, shinRT),
 		},
 	}
 
@@ -92,197 +132,275 @@ func buildCharacterRaw(spec CharacterClass) modelimport.RawModel {
 		rawMaterial("orig_unused_mat", [4]float64{0.5, 0.5, 0.5, 1}, 0, 1, ""),
 	}
 
-	const (
-		jRoot  = uint16(0)
-		jSpine = uint16(1)
-		jHead  = uint16(2)
-		jArmL  = uint16(3)
-		jArmR  = uint16(4)
-		jLegL  = uint16(5)
-		jLegR  = uint16(6)
-	)
-	_ = jRoot
-
 	primary := newMeshBuilder("orig_primary_mesh", 1, matPrimary, true)
 	detail := newMeshBuilder("orig_detail_mesh", 1, matDetail, true)
 	accent := newMeshBuilder("orig_head_mesh", 2, matAccent, true)
 	team := newMeshBuilder("orig_team_mesh", 1, matTeam, true)
 
-	// --- Core body proportions (tapered torso + limbs for readable silhouette) ---
-	primary.addTaperedBox([3]float64{0, 0.72 * height, 0}, [3]float64{0.42 * shoulder, 0.2 * height, 0.27 * shoulder}, 1.04, 1.0, jSpine)
-	primary.addTaperedBox([3]float64{0, 0.94 * height, 0}, [3]float64{0.44 * shoulder, 0.34 * height, 0.28 * shoulder}, 1.16, 1.1, jSpine)
-	primary.addTaperedBox([3]float64{0, 1.16 * height, 0}, [3]float64{0.58 * shoulder, 0.3 * height, 0.34 * shoulder}, 0.88, 0.86, jSpine)
-	detail.addTaperedBox([3]float64{0, 1.28 * height, 0}, [3]float64{0.6 * shoulder, 0.1 * height, 0.3 * shoulder}, 0.78, 0.8, jSpine)
-	detail.addBox([3]float64{0, 1.35 * height, 0}, [3]float64{0.15, 0.09 * height, 0.15}, jSpine)
+	pt := func(x, y, z float64) [3]float64 { return [3]float64{x, y, z} }
+	seg := func(b *meshBuilder, a, c [3]float64, w0, d0, w1, d1 float64, joint uint16) {
+		b.addSegment(a, c, w0, d0, w1, d1, joint)
+	}
+	band := func(b *meshBuilder, a, c [3]float64, t0, t1, w, d float64, joint uint16) {
+		p0 := vLerp(vec3{a[0], a[1], a[2]}, vec3{c[0], c[1], c[2]}, t0)
+		p1 := vLerp(vec3{a[0], a[1], a[2]}, vec3{c[0], c[1], c[2]}, t1)
+		b.addSegment(p0, p1, w, d, w, d, joint)
+	}
 
-	// Head/face + helmet (accent = face/visor, primary = helmet shell).
-	accent.addTaperedBox([3]float64{0, 1.47 * height, 0}, [3]float64{0.25, 0.25 * height, 0.24}, 0.9, 0.92, jHead)
-	accent.addBox([3]float64{0, 1.51 * height, -0.13}, [3]float64{0.17, 0.05, 0.03}, jHead) // visor/goggles
-	primary.addTaperedBox([3]float64{0, 1.6 * height, 0}, [3]float64{0.33, 0.21 * height, 0.32}, 0.72, 0.74, jHead)
-	detail.addBox([3]float64{0, 1.51 * height, 0.14}, [3]float64{0.27, 0.1 * height, 0.06}, jHead) // neck guard
-	// Team helmet band (bright marker visible from front/back).
-	team.addBox([3]float64{0, 1.64 * height, 0}, [3]float64{0.345, 0.045, 0.335}, jHead)
+	// --- Core torso / pelvis / vest (human proportions, tactical silhouette) ---
+	primary.addTaperedBox([3]float64{0, 0.93 * h, 0}, [3]float64{0.34 * s, 0.18 * h, 0.24 * s}, 1.02, 1.0, jPelvis)
+	detail.addBox([3]float64{0, 0.995 * h, 0}, [3]float64{0.36 * s, 0.055, 0.255 * s}, jPelvis)
+	primary.addTaperedBox([3]float64{0, 1.06 * h, 0}, [3]float64{0.38 * s, 0.17 * h, 0.25 * s}, 1.02, 1.0, jSpine)
+	primary.addTaperedBox([3]float64{0, 1.215 * h, 0}, [3]float64{0.46 * s, 0.25 * h, 0.285 * s}, 0.94, 0.92, jSpine)
+	detail.addTaperedBox([3]float64{0, 1.325 * h, 0}, [3]float64{0.42 * s, 0.10 * h, 0.25 * s}, 0.78, 0.80, jSpine)
+
+	// Plate carrier / vest front + back + side cummerbund + mag pouches.
+	detail.addTaperedBox([3]float64{0, 1.18 * h, -0.145 * s}, [3]float64{0.37 * s, 0.31 * h, 0.085}, 0.94, 1.0, jSpine)
+	detail.addTaperedBox([3]float64{0, 1.18 * h, 0.145 * s}, [3]float64{0.37 * s, 0.30 * h, 0.085}, 0.94, 1.0, jSpine)
+	detail.addBox([3]float64{0.185 * s, 1.17 * h, 0}, [3]float64{0.045, 0.25 * h, 0.19 * s}, jSpine)
+	detail.addBox([3]float64{-0.185 * s, 1.17 * h, 0}, [3]float64{0.045, 0.25 * h, 0.19 * s}, jSpine)
+	for i := 0; i < 3; i++ {
+		x := (float64(i) - 1) * 0.105 * s
+		detail.addBox([3]float64{x, 1.065 * h, -0.20 * s}, [3]float64{0.082, 0.125, 0.055}, jSpine)
+		accent.addBox([3]float64{x, 1.118 * h, -0.206 * s}, [3]float64{0.05, 0.018, 0.02}, jSpine)
+	}
+	// Shoulder straps, belt pouches and sling.
+	detail.addBox([3]float64{0.12 * s, 1.325 * h, -0.02}, [3]float64{0.065, 0.045, 0.24 * s}, jSpine)
+	detail.addBox([3]float64{-0.12 * s, 1.325 * h, -0.02}, [3]float64{0.065, 0.045, 0.24 * s}, jSpine)
+	detail.addBox([3]float64{0.165 * s, 0.955 * h, -0.085}, [3]float64{0.09, 0.11, 0.10}, jPelvis)
+	detail.addBox([3]float64{-0.165 * s, 0.955 * h, -0.085}, [3]float64{0.09, 0.11, 0.10}, jPelvis)
+	seg(detail, pt(-0.19*s, 1.30*h, -0.14*s), pt(0.19*s, 1.06*h, -0.16*s), 0.035, 0.018, 0.035, 0.018, jSpine)
+
+	// Team identification: chest strip + back patch (only team material is tinted).
+	team.addBox([3]float64{0, 1.265 * h, -0.192 * s}, [3]float64{0.17, 0.05, 0.02}, jSpine)
+	team.addBox([3]float64{0, 1.245 * h, 0.192 * s}, [3]float64{0.22, 0.12, 0.02}, jSpine)
+
+	// --- Head: neck, balaclava/mask, goggles, helmet, ear pro, team band ---
+	detail.addBox([3]float64{0, 1.415 * h, 0}, [3]float64{0.12, 0.10 * h, 0.125}, jHead)
+	detail.addTaperedBox([3]float64{0, 1.505 * h, -0.005}, [3]float64{0.205 * s, 0.205 * h, 0.215}, 0.92, 0.92, jHead)
+	accent.addBox([3]float64{0, 1.535 * h, -0.115}, [3]float64{0.185, 0.055, 0.04}, jHead) // goggle lens
+	detail.addBox([3]float64{0, 1.535 * h, 0}, [3]float64{0.215 * s, 0.032, 0.22}, jHead)  // goggle strap
+	detail.addBox([3]float64{0, 1.465 * h, -0.112}, [3]float64{0.145, 0.075, 0.05}, jHead) // face mask
+	primary.addTaperedBox([3]float64{0, 1.60 * h, 0.005}, [3]float64{0.31 * s, 0.17 * h, 0.325}, 0.72, 0.74, jHead)
+	detail.addBox([3]float64{0, 1.548 * h, 0.005}, [3]float64{0.325 * s, 0.04, 0.34}, jHead) // helmet rim
+	detail.addBox([3]float64{0.165 * s, 1.515 * h, 0.01}, [3]float64{0.055, 0.11, 0.135}, jHead)
+	detail.addBox([3]float64{-0.165 * s, 1.515 * h, 0.01}, [3]float64{0.055, 0.11, 0.135}, jHead)
+	team.addBox([3]float64{0, 1.585 * h, 0.005}, [3]float64{0.33 * s, 0.045, 0.345}, jHead) // helmet band
 
 	// Class-specific headgear silhouette.
 	switch spec.ID {
 	case "assault":
-		detail.addBox([3]float64{0, 1.52 * height, -0.19}, [3]float64{0.31, 0.035, 0.07}, jHead)
-		accent.addBox([3]float64{0.14 * shoulder, 1.67 * height, 0.02}, [3]float64{0.05, 0.08, 0.16}, jHead) // side rail
+		detail.addBox([3]float64{0, 1.53 * h, -0.19}, [3]float64{0.28, 0.03, 0.06}, jHead) // helmet rail
+		accent.addBox([3]float64{0.165 * s, 1.65 * h, 0.02}, [3]float64{0.045, 0.075, 0.14}, jHead)
 	case "medic":
-		accent.addBox([3]float64{0, 1.7 * height, -0.06}, [3]float64{0.07, 0.03, 0.17}, jHead) // white cross
-		accent.addBox([3]float64{0, 1.7 * height, -0.06}, [3]float64{0.19, 0.03, 0.06}, jHead)
-		detail.addBox([3]float64{0, 1.56 * height, 0.04}, [3]float64{0.4, 0.06, 0.34}, jHead) // cap brim
+		accent.addBox([3]float64{0, 1.69 * h, -0.06}, [3]float64{0.065, 0.028, 0.16}, jHead)
+		accent.addBox([3]float64{0, 1.69 * h, -0.06}, [3]float64{0.17, 0.028, 0.055}, jHead)
+		detail.addBox([3]float64{0, 1.56 * h, 0.02}, [3]float64{0.34 * s, 0.045, 0.30}, jHead)
 	case "engineer":
-		detail.addTaperedBox([3]float64{0, 1.52 * height, -0.15}, [3]float64{0.32, 0.27 * height, 0.07}, 0.92, 1.0, jHead)
-		accent.addBox([3]float64{0, 1.55 * height, -0.19}, [3]float64{0.22, 0.055, 0.03}, jHead) // welding slit
-		detail.addBox([3]float64{0.18, 1.55 * height, 0}, [3]float64{0.09, 0.12, 0.22}, jHead)   // ear cups
-		detail.addBox([3]float64{-0.18, 1.55 * height, 0}, [3]float64{0.09, 0.12, 0.22}, jHead)
+		detail.addTaperedBox([3]float64{0, 1.51 * h, -0.115}, [3]float64{0.27 * s, 0.24 * h, 0.065}, 0.9, 1.0, jHead)
+		accent.addBox([3]float64{0, 1.535 * h, -0.155}, [3]float64{0.19, 0.05, 0.025}, jHead)
+		detail.addBox([3]float64{0.18 * s, 1.55 * h, 0}, [3]float64{0.08, 0.11, 0.20}, jHead)
+		detail.addBox([3]float64{-0.18 * s, 1.55 * h, 0}, [3]float64{0.08, 0.11, 0.20}, jHead)
 	case "support":
-		primary.addTaperedBox([3]float64{0, 1.65 * height, 0}, [3]float64{0.38, 0.17 * height, 0.36}, 0.7, 0.72, jHead)
-		detail.addTaperedBox([3]float64{0, 1.5 * height, 0.13}, [3]float64{0.4, 0.2 * height, 0.12}, 0.85, 1.0, jHead)
-		detail.addBox([3]float64{0, 1.54 * height, -0.18}, [3]float64{0.34, 0.04, 0.06}, jHead)
+		primary.addTaperedBox([3]float64{0, 1.62 * h, 0.01}, [3]float64{0.36 * s, 0.15 * h, 0.36}, 0.72, 0.74, jHead)
+		detail.addTaperedBox([3]float64{0, 1.50 * h, 0.125}, [3]float64{0.36 * s, 0.17 * h, 0.11}, 0.86, 1.0, jHead)
+		accent.addBox([3]float64{0, 1.545 * h, -0.125}, [3]float64{0.21, 0.065, 0.04}, jHead)
 	case "recon":
-		detail.addBox([3]float64{0, 1.6 * height, 0}, [3]float64{0.5, 0.04, 0.48}, jHead) // boonie/cloak brim
-		detail.addTaperedBox([3]float64{0, 1.3 * height, 0.18}, [3]float64{0.46 * shoulder, 0.42 * height, 0.14}, 0.78, 0.8, jSpine)
-		for i := 0; i < 4; i++ {
-			x := (float64(i) - 1.5) * 0.11 * shoulder
-			detail.addTaperedBox([3]float64{x, 1.14 * height, 0.255}, [3]float64{0.07, 0.32 * height, 0.035}, 0.7, 1.0, jSpine)
-		}
+		detail.addBox([3]float64{0, 1.565 * h, 0}, [3]float64{0.42 * s, 0.035, 0.43}, jHead) // boonie brim
+		primary.addTaperedBox([3]float64{0, 1.615 * h, 0}, [3]float64{0.27 * s, 0.10 * h, 0.28}, 0.8, 0.8, jHead)
 	}
 
-	// --- Arms + legs ---
-	for _, side := range []struct {
-		sign   float64
-		joint  uint16
-		padX   float64
-		mirror bool
-	}{
-		{1, jArmL, 1, false},
-		{-1, jArmR, -1, true},
-	} {
-		x := side.sign * 0.4 * shoulder
-		primary.addTaperedBox([3]float64{x, 1.16 * height, 0}, [3]float64{0.16 * shoulder, 0.3 * height, 0.19}, 0.88, 0.88, side.joint)
-		primary.addTaperedBox([3]float64{x, 0.88 * height, -0.02}, [3]float64{0.14 * shoulder, 0.28 * height, 0.16}, 0.84, 0.88, side.joint)
-		detail.addBox([3]float64{x, 0.7 * height, -0.04}, [3]float64{0.13 * shoulder, 0.14 * height, 0.16}, side.joint)
-		// Shoulder pad + team armband (marker).
-		detail.addTaperedBox([3]float64{side.sign * 0.42 * shoulder, 1.3 * height, 0}, [3]float64{0.2 * shoulder, 0.12 * height, 0.24 * shoulder}, 0.82, 0.82, side.joint)
-		team.addBox([3]float64{side.sign * 0.42 * shoulder, 1.07 * height, 0}, [3]float64{0.18 * shoulder, 0.075, 0.215}, side.joint)
-
-		legX := side.sign * 0.16 * shoulder
-		primary.addTaperedBox([3]float64{legX, 0.56 * height, 0}, [3]float64{0.2 * shoulder, 0.42 * height, 0.24}, 0.86, 0.88, side.joint+2)
-		primary.addTaperedBox([3]float64{legX, 0.23 * height, 0}, [3]float64{0.17 * shoulder, 0.32 * height, 0.21}, 0.86, 0.88, side.joint+2)
-		detail.addBox([3]float64{legX, 0.06 * height, -0.045}, [3]float64{0.19 * shoulder, 0.12 * height, 0.33}, side.joint+2)
-		detail.addBox([3]float64{legX, 0.39 * height, -0.12}, [3]float64{0.14 * shoulder, 0.12 * height, 0.07}, side.joint+2)
+	// --- Arms: shoulder pads, bent upper arms/forearms, elbow pads, gloves, team armbands ---
+	type armDef struct {
+		shoulder, elbow, hand [3]float64
+		upper, fore           uint16
+		sign                  float64
+	}
+	arms := []armDef{
+		{pt(-0.24*s, 1.32*h, 0), pt(-0.06*s, 1.16*h, -0.18), pt(0.17, 1.19*h, -0.44), jArmL, jForeL, -1}, // support arm across chest
+		{pt(0.24*s, 1.32*h, 0), pt(0.32*s, 1.16*h, -0.03), pt(0.20, 1.08*h, -0.14), jArmR, jForeR, 1},    // trigger arm
+	}
+	for _, arm := range arms {
+		detail.addTaperedBox([3]float64{arm.shoulder[0], arm.shoulder[1] + 0.01, arm.shoulder[2]}, [3]float64{0.17 * s, 0.11 * h, 0.22 * s}, 0.82, 0.82, arm.upper)
+		seg(primary, arm.shoulder, arm.elbow, 0.135*s, 0.15*s, 0.115*s, 0.13*s, arm.upper)
+		seg(detail, vLerp(vec3{arm.shoulder[0], arm.shoulder[1], arm.shoulder[2]}, vec3{arm.elbow[0], arm.elbow[1], arm.elbow[2]}, 0.72),
+			vLerp(vec3{arm.shoulder[0], arm.shoulder[1], arm.shoulder[2]}, vec3{arm.elbow[0], arm.elbow[1], arm.elbow[2]}, 0.94),
+			0.15*s, 0.16*s, 0.15*s, 0.16*s, arm.upper)
+		seg(primary, arm.elbow, arm.hand, 0.105*s, 0.115*s, 0.09*s, 0.10*s, arm.fore)
+		detail.addBox([3]float64{arm.hand[0], arm.hand[1], arm.hand[2]}, [3]float64{0.10, 0.095, 0.115}, arm.fore)                                 // glove
+		detail.addBox([3]float64{arm.hand[0] + arm.sign*0.045, arm.hand[1] - 0.075, arm.hand[2] - 0.01}, [3]float64{0.045, 0.075, 0.10}, arm.fore) // thumb/fingers
+		band(team, arm.shoulder, arm.elbow, 0.34, 0.56, 0.15*s, 0.165*s, arm.upper)
 	}
 
-	// --- Class gear (backpack/chest rig/bandolier) + team back panel ---
-	team.addBox([3]float64{0.2 * shoulder, 1.23 * height, -0.17}, [3]float64{0.13, 0.09, 0.035}, jSpine)
-	team.addBox([3]float64{-0.2 * shoulder, 1.23 * height, -0.17}, [3]float64{0.13, 0.09, 0.035}, jSpine)
-	team.addBox([3]float64{0, 1.2 * height, 0.3}, [3]float64{0.24, 0.16, 0.025}, jSpine)
+	// --- Legs: thighs, knee pads, shins, boots + toe caps, drop pouch ---
+	type legDef struct {
+		hip, knee, ankle [3]float64
+		leg, shin        uint16
+		sign             float64
+	}
+	legs := []legDef{
+		{pt(-0.11*s, 0.90*h, 0), pt(-0.12*s, 0.48*h, -0.01), pt(-0.12*s, 0.08*h, 0.01), jLegL, jShinL, -1},
+		{pt(0.11*s, 0.90*h, 0), pt(0.12*s, 0.48*h, -0.01), pt(0.12*s, 0.08*h, 0.01), jLegR, jShinR, 1},
+	}
+	for _, leg := range legs {
+		seg(primary, leg.hip, leg.knee, 0.175*s, 0.20*s, 0.145*s, 0.17*s, leg.leg)
+		detail.addBox([3]float64{leg.knee[0], leg.knee[1] + 0.005, leg.knee[2] - 0.075}, [3]float64{0.145 * s, 0.105, 0.09}, leg.leg) // knee pad
+		seg(primary, leg.knee, leg.ankle, 0.13*s, 0.15*s, 0.105*s, 0.12*s, leg.shin)
+		detail.addBox([3]float64{leg.ankle[0], 0.06 * h, -0.025}, [3]float64{0.145 * s, 0.12 * h, 0.27}, leg.shin)      // boot
+		detail.addBox([3]float64{leg.ankle[0], 0.045 * h, -0.155}, [3]float64{0.135 * s, 0.085 * h, 0.09}, leg.shin)    // toe cap
+		detail.addBox([3]float64{leg.hip[0] + leg.sign*0.095*s, 0.72 * h, 0.0}, [3]float64{0.075, 0.16, 0.14}, leg.leg) // thigh pouch/holster
+		team.addBox([3]float64{leg.hip[0] + leg.sign*0.11*s, 0.645 * h, 0}, [3]float64{0.035, 0.09, 0.12}, leg.leg)
+	}
+
+	// --- Backpack / radio / class gear ---
+	detail.addTaperedBox([3]float64{0, 1.17 * h, 0.205 * s}, [3]float64{0.30 * s, 0.30 * h, 0.15}, 0.9, 0.86, jSpine)
+	detail.addBox([3]float64{0, 1.29 * h, 0.20 * s}, [3]float64{0.24 * s, 0.05, 0.13}, jSpine)
+	detail.addBox([3]float64{0.125 * s, 1.23 * h, 0.18 * s}, [3]float64{0.075, 0.13, 0.065}, jSpine) // radio
+	accent.addCylinder([3]float64{0.15 * s, 1.43 * h, 0.19 * s}, 0.012, 0.008, 0.36, 1, 5, jSpine)
 
 	switch spec.GearKind {
 	case "medic_pack":
-		detail.addTaperedBox([3]float64{0, 1.08 * height, 0.25}, [3]float64{0.36, 0.42 * height, 0.19}, 0.92, 0.9, jSpine)
-		accent.addBox([3]float64{0, 1.1 * height, 0.36}, [3]float64{0.08, 0.22, 0.03}, jSpine)
-		accent.addBox([3]float64{0, 1.1 * height, 0.36}, [3]float64{0.22, 0.08, 0.03}, jSpine)
-		detail.addBox([3]float64{0.27 * shoulder, 0.86 * height, 0.08}, [3]float64{0.12, 0.24, 0.16}, jSpine)
-		detail.addBox([3]float64{-0.27 * shoulder, 0.86 * height, 0.08}, [3]float64{0.12, 0.24, 0.16}, jSpine)
+		detail.addTaperedBox([3]float64{0, 1.14 * h, 0.215 * s}, [3]float64{0.32 * s, 0.34 * h, 0.17}, 0.9, 0.9, jSpine)
+		accent.addBox([3]float64{0, 1.15 * h, 0.31 * s}, [3]float64{0.07, 0.19, 0.02}, jSpine)
+		accent.addBox([3]float64{0, 1.15 * h, 0.31 * s}, [3]float64{0.19, 0.07, 0.02}, jSpine)
+		detail.addBox([3]float64{0.225 * s, 0.96 * h, 0.06}, [3]float64{0.10, 0.20, 0.15}, jPelvis)
+		detail.addBox([3]float64{-0.225 * s, 0.96 * h, 0.06}, [3]float64{0.10, 0.20, 0.15}, jPelvis)
 	case "tool_pack":
-		detail.addTaperedBox([3]float64{0, 1.05 * height, 0.26}, [3]float64{0.42, 0.38 * height, 0.2}, 0.94, 0.88, jSpine)
-		accent.addCylinder([3]float64{0.14 * shoulder, 1.16 * height, 0.38}, 0.06, 0.06, 0.3, 1, 6, jSpine)
-		accent.addBox([3]float64{-0.14 * shoulder, 1.12 * height, 0.39}, [3]float64{0.08, 0.3, 0.04}, jSpine)
-		detail.addBox([3]float64{0.0, 0.98 * height, -0.19}, [3]float64{0.36, 0.22, 0.07}, jSpine)
+		detail.addTaperedBox([3]float64{0, 1.12 * h, 0.23 * s}, [3]float64{0.36 * s, 0.36 * h, 0.18}, 0.92, 0.88, jSpine)
+		accent.addCylinder([3]float64{0.11 * s, 1.18 * h, 0.34 * s}, 0.035, 0.035, 0.34, 0, 6, jSpine)
+		accent.addBox([3]float64{-0.12 * s, 1.16 * h, 0.33 * s}, [3]float64{0.06, 0.26, 0.035}, jSpine)
+		detail.addBox([3]float64{0, 1.03 * h, -0.185 * s}, [3]float64{0.30 * s, 0.14, 0.07}, jSpine)
+		detail.addBox([3]float64{0.24 * s, 0.94 * h, 0.02}, [3]float64{0.09, 0.18, 0.14}, jPelvis)
 	case "ammo_pack":
-		detail.addTaperedBox([3]float64{0, 1.12 * height, 0.28}, [3]float64{0.52, 0.46 * height, 0.22}, 0.86, 0.86, jSpine)
+		detail.addTaperedBox([3]float64{0, 1.15 * h, 0.235 * s}, [3]float64{0.42 * s, 0.40 * h, 0.20}, 0.88, 0.86, jSpine)
 		for i := 0; i < 3; i++ {
-			x := (float64(i) - 1) * 0.15 * shoulder
-			accent.addBox([3]float64{x, 1.14 * height, 0.4}, [3]float64{0.1, 0.18, 0.05}, jSpine)
+			x := (float64(i) - 1) * 0.12 * s
+			accent.addBox([3]float64{x, 1.20 * h, 0.345 * s}, [3]float64{0.085, 0.15, 0.04}, jSpine)
 		}
-		for i := 0; i < 4; i++ {
-			x := (float64(i) - 1.5) * 0.11 * shoulder
-			detail.addBox([3]float64{x, (1.2 - float64(i)*0.09) * height, -0.22}, [3]float64{0.09, 0.16, 0.07}, jSpine)
+		detail.addBox([3]float64{0, 1.37 * h, 0.235 * s}, [3]float64{0.26 * s, 0.045, 0.15}, jSpine)
+		for i := 0; i < 3; i++ {
+			x := (float64(i) - 1) * 0.11 * s
+			detail.addBox([3]float64{x, 0.99 * h, -0.20 * s}, [3]float64{0.085, 0.13, 0.065}, jSpine)
 		}
-		detail.addBox([3]float64{0.33 * shoulder, 1.0 * height, 0.05}, [3]float64{0.14, 0.32, 0.2}, jSpine)
+		detail.addBox([3]float64{0.245 * s, 0.92 * h, 0.04}, [3]float64{0.10, 0.22, 0.17}, jPelvis)
 	case "recon_kit":
-		detail.addTaperedBox([3]float64{0, 1.12 * height, 0.22}, [3]float64{0.34, 0.36 * height, 0.16}, 0.88, 0.86, jSpine)
-		accent.addCylinder([3]float64{0.18 * shoulder, 1.46 * height, 0.22}, 0.018, 0.012, 0.55, 1, 5, jSpine)
-		accent.addBox([3]float64{-0.12 * shoulder, 1.18 * height, 0.33}, [3]float64{0.16, 0.12, 0.04}, jSpine)
-		detail.addBox([3]float64{0.28 * shoulder, 0.84 * height, 0.04}, [3]float64{0.13, 0.26, 0.16}, jSpine)
-	default: // assault chest_rig
-		detail.addTaperedBox([3]float64{0, 1.08 * height, -0.19}, [3]float64{0.44 * shoulder, 0.34 * height, 0.1}, 0.92, 0.9, jSpine)
-		for i := 0; i < 3; i++ {
-			x := (float64(i) - 1) * 0.13 * shoulder
-			detail.addBox([3]float64{x, 1.04 * height, -0.25}, [3]float64{0.09, 0.16, 0.07}, jSpine)
+		detail.addTaperedBox([3]float64{0, 1.14 * h, 0.20 * s}, [3]float64{0.28 * s, 0.30 * h, 0.14}, 0.88, 0.86, jSpine)
+		accent.addCylinder([3]float64{-0.14 * s, 1.47 * h, 0.20 * s}, 0.015, 0.01, 0.55, 1, 5, jSpine)
+		detail.addBox([3]float64{0.10 * s, 1.19 * h, 0.30 * s}, [3]float64{0.14, 0.11, 0.035}, jSpine)
+		// Ghillie shoulder/back strips.
+		for i := 0; i < 4; i++ {
+			x := (float64(i) - 1.5) * 0.09 * s
+			detail.addTaperedBox([3]float64{x, 1.20 * h, 0.295 * s}, [3]float64{0.065, 0.26 * h, 0.03}, 0.7, 1.0, jSpine)
 		}
-		detail.addTaperedBox([3]float64{0, 1.12 * height, 0.21}, [3]float64{0.36 * shoulder, 0.32 * height, 0.15}, 0.9, 0.86, jSpine)
-		accent.addBox([3]float64{0, 1.24 * height, -0.2}, [3]float64{0.18, 0.06, 0.04}, jSpine)
+		detail.addBox([3]float64{0.235 * s, 0.94 * h, 0.02}, [3]float64{0.09, 0.18, 0.14}, jPelvis)
+	default: // assault chest rig
+		detail.addBox([3]float64{0, 1.26 * h, -0.19 * s}, [3]float64{0.14, 0.055, 0.035}, jSpine)
+		detail.addBox([3]float64{0.22 * s, 0.94 * h, 0.02}, [3]float64{0.09, 0.18, 0.14}, jPelvis)
 	}
 
-	spineRest := 0.9 * height
+	// --- Animations (state indices line up with entity anim bits):
+	// 0 idle, 1 run, 2 fire, 3 hit, 4 downed, 5 death ---
+	// fps 20: idle 0.6s (13 rows), run 0.45s (10), fire 0.2s (5), hit 0.15s (4),
+	// downed 0.4s (9), death 0.5s (11) => 52 rows x 48 texels.
+	q := func(axis [3]float64, angle float64) []float64 { return quatVec(quatAxis(axis, angle)) }
+	rotChan := func(joint int, times []float64, axes [][3]float64, angles []float64) modelimport.AnimationChannel {
+		vals := make([][]float64, len(times))
+		for i := range times {
+			vals[i] = q(axes[i], angles[i])
+		}
+		return modelimport.AnimationChannel{Joint: joint, Property: "rotation", Times: times, Values: vals}
+	}
+	transChan := func(joint int, times []float64, base modelimport.Vec3, dys []float64) modelimport.AnimationChannel {
+		vals := make([][]float64, len(times))
+		for i := range times {
+			vals[i] = []float64{base[0], base[1] + dys[i], base[2]}
+		}
+		return modelimport.AnimationChannel{Joint: joint, Property: "translation", Times: times, Values: vals}
+	}
+	xAxis := [3]float64{1, 0, 0}
+	zAxis := [3]float64{0, 0, 1}
+	yAxis := [3]float64{0, 1, 0}
+
 	animIdle := modelimport.Animation{
 		Name:     "idle",
-		Duration: 1.0,
+		Duration: 0.6,
 		Channels: []modelimport.AnimationChannel{
-			{Joint: 1, Property: "translation", Times: []float64{0, 0.5, 1}, Values: [][]float64{
-				{0, spineRest, 0}, {0, spineRest + 0.02, 0}, {0, spineRest, 0},
-			}},
-			{Joint: 3, Property: "rotation", Times: []float64{0, 0.5, 1}, Values: [][]float64{
-				quatVec(quatAxis([3]float64{1, 0, 0}, 0.04)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, -0.04)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, 0.04)),
-			}},
-			{Joint: 4, Property: "rotation", Times: []float64{0, 0.5, 1}, Values: [][]float64{
-				quatVec(quatAxis([3]float64{1, 0, 0}, -0.04)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, 0.04)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, -0.04)),
-			}},
+			transChan(1, []float64{0, 0.3, 0.6}, pelvisT, []float64{0, 0.008 * h, 0}),
+			rotChan(2, []float64{0, 0.3, 0.6}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0.02, -0.015, 0.02}),
+			rotChan(3, []float64{0, 0.3, 0.6}, [][3]float64{yAxis, yAxis, yAxis}, []float64{-0.05, 0.05, -0.05}),
+			rotChan(6, []float64{0, 0.3, 0.6}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0.015, -0.01, 0.015}),
+			rotChan(4, []float64{0, 0.3, 0.6}, [][3]float64{xAxis, xAxis, xAxis}, []float64{-0.015, 0.01, -0.015}),
 		},
 	}
 	animRun := modelimport.Animation{
 		Name:     "run",
-		Duration: 0.6,
+		Duration: 0.45,
 		Channels: []modelimport.AnimationChannel{
-			{Joint: 1, Property: "translation", Times: []float64{0, 0.15, 0.3, 0.45, 0.6}, Values: [][]float64{
-				{0, spineRest, 0}, {0, spineRest + 0.04, 0}, {0, spineRest, 0}, {0, spineRest + 0.04, 0}, {0, spineRest, 0},
-			}},
-			{Joint: 5, Property: "rotation", Times: []float64{0, 0.3, 0.6}, Values: [][]float64{
-				quatVec(quatAxis([3]float64{1, 0, 0}, 0.5)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, -0.5)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, 0.5)),
-			}},
-			{Joint: 6, Property: "rotation", Times: []float64{0, 0.3, 0.6}, Values: [][]float64{
-				quatVec(quatAxis([3]float64{1, 0, 0}, -0.5)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, 0.5)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, -0.5)),
-			}},
-			{Joint: 3, Property: "rotation", Times: []float64{0, 0.3, 0.6}, Values: [][]float64{
-				quatVec(quatAxis([3]float64{1, 0, 0}, -0.35)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, 0.35)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, -0.35)),
-			}},
-			{Joint: 4, Property: "rotation", Times: []float64{0, 0.3, 0.6}, Values: [][]float64{
-				quatVec(quatAxis([3]float64{1, 0, 0}, 0.35)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, -0.35)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, 0.35)),
-			}},
+			transChan(1, []float64{0, 0.1125, 0.225, 0.3375, 0.45}, pelvisT, []float64{0, 0.022 * h, 0, 0.022 * h, 0}),
+			rotChan(2, []float64{0, 0.225, 0.45}, [][3]float64{xAxis, xAxis, xAxis}, []float64{-0.11, -0.09, -0.11}),
+			rotChan(10, []float64{0, 0.225, 0.45}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0.58, -0.58, 0.58}),
+			rotChan(11, []float64{0, 0.225, 0.45}, [][3]float64{xAxis, xAxis, xAxis}, []float64{-0.18, -0.85, -0.18}),
+			rotChan(8, []float64{0, 0.225, 0.45}, [][3]float64{xAxis, xAxis, xAxis}, []float64{-0.58, 0.58, -0.58}),
+			rotChan(9, []float64{0, 0.225, 0.45}, [][3]float64{xAxis, xAxis, xAxis}, []float64{-0.85, -0.18, -0.85}),
+			rotChan(6, []float64{0, 0.225, 0.45}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0.03, -0.02, 0.03}),
+			rotChan(4, []float64{0, 0.225, 0.45}, [][3]float64{xAxis, xAxis, xAxis}, []float64{-0.025, 0.03, -0.025}),
+		},
+	}
+	animFire := modelimport.Animation{
+		Name:     "fire",
+		Duration: 0.2,
+		Channels: []modelimport.AnimationChannel{
+			rotChan(2, []float64{0, 0.05, 0.2}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0, 0.075, 0}),
+			rotChan(6, []float64{0, 0.05, 0.2}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0, 0.07, 0}),
+			rotChan(4, []float64{0, 0.05, 0.2}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0, 0.055, 0}),
+			rotChan(3, []float64{0, 0.05, 0.2}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0, -0.06, 0}),
+		},
+	}
+	animHit := modelimport.Animation{
+		Name:     "hit",
+		Duration: 0.15,
+		Channels: []modelimport.AnimationChannel{
+			rotChan(2, []float64{0, 0.04, 0.15}, [][3]float64{zAxis, zAxis, zAxis}, []float64{0, 0.15, 0}),
+			rotChan(3, []float64{0, 0.04, 0.15}, [][3]float64{zAxis, zAxis, zAxis}, []float64{0, -0.18, 0}),
+			rotChan(6, []float64{0, 0.04, 0.15}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0, 0.12, 0}),
+			rotChan(4, []float64{0, 0.04, 0.15}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0, 0.10, 0}),
+		},
+	}
+	animDowned := modelimport.Animation{
+		Name:     "downed",
+		Duration: 0.4,
+		Channels: []modelimport.AnimationChannel{
+			transChan(1, []float64{0, 0.2, 0.4}, pelvisT, []float64{-0.30 * h, -0.285 * h, -0.30 * h}),
+			rotChan(2, []float64{0, 0.2, 0.4}, [][3]float64{xAxis, xAxis, xAxis}, []float64{-0.38, -0.34, -0.38}),
+			rotChan(3, []float64{0, 0.2, 0.4}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0.30, 0.26, 0.30}),
+			rotChan(10, []float64{0, 0.2, 0.4}, [][3]float64{xAxis, xAxis, xAxis}, []float64{1.15, 1.10, 1.15}),
+			rotChan(11, []float64{0, 0.2, 0.4}, [][3]float64{xAxis, xAxis, xAxis}, []float64{-1.55, -1.50, -1.55}),
+			rotChan(8, []float64{0, 0.2, 0.4}, [][3]float64{xAxis, xAxis, xAxis}, []float64{-0.25, -0.22, -0.25}),
+			rotChan(9, []float64{0, 0.2, 0.4}, [][3]float64{xAxis, xAxis, xAxis}, []float64{-1.25, -1.20, -1.25}),
+			rotChan(6, []float64{0, 0.2, 0.4}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0.55, 0.50, 0.55}),
+			rotChan(4, []float64{0, 0.2, 0.4}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0.45, 0.42, 0.45}),
 		},
 	}
 	animDeath := modelimport.Animation{
-		Name:     "legacy_death",
-		Duration: 0.8,
+		Name:     "death",
+		Duration: 0.5,
 		Channels: []modelimport.AnimationChannel{
-			{Joint: 1, Property: "rotation", Times: []float64{0, 0.8}, Values: [][]float64{
-				quatVec(quatAxis([3]float64{1, 0, 0}, 0)),
-				quatVec(quatAxis([3]float64{1, 0, 0}, 1.4)),
+			{Joint: 0, Property: "translation", Times: []float64{0, 0.25, 0.5}, Values: [][]float64{
+				{0, 0.14 * h, 0}, {0, 0.145 * h, 0}, {0, 0.14 * h, 0},
 			}},
+			rotChan(0, []float64{0, 0.25, 0.5}, [][3]float64{xAxis, xAxis, xAxis}, []float64{1.45, 1.43, 1.45}),
+			rotChan(6, []float64{0, 0.25, 0.5}, [][3]float64{zAxis, zAxis, zAxis}, []float64{0.45, 0.42, 0.45}),
+			rotChan(4, []float64{0, 0.25, 0.5}, [][3]float64{zAxis, zAxis, zAxis}, []float64{-0.55, -0.52, -0.55}),
+			rotChan(10, []float64{0, 0.25, 0.5}, [][3]float64{xAxis, xAxis, xAxis}, []float64{0.18, 0.16, 0.18}),
+			rotChan(8, []float64{0, 0.25, 0.5}, [][3]float64{xAxis, xAxis, xAxis}, []float64{-0.22, -0.20, -0.22}),
 		},
 	}
 	animUnused := modelimport.Animation{
 		Name:     "unused_reload",
 		Duration: 0.7,
 		Channels: []modelimport.AnimationChannel{
-			{Joint: 3, Property: "translation", Times: []float64{0, 0.7}, Values: [][]float64{
-				{0.34 * shoulder, 1.2 * height, 0}, {0.34 * shoulder, 1.1 * height, 0.1},
+			{Joint: 6, Property: "translation", Times: []float64{0, 0.7}, Values: [][]float64{
+				{armRT[0], armRT[1], armRT[2]}, {armRT[0], armRT[1] - 0.1, armRT[2] + 0.1},
 			}},
 		},
 	}
@@ -294,15 +412,15 @@ func buildCharacterRaw(spec CharacterClass) modelimport.RawModel {
 		SourceKind:    modelimport.SourceProjectGenerated,
 		GameVersion:   GeneratorVersion,
 		Metadata: modelimport.Metadata{
-			Description:    fmt.Sprintf("Project-generated detailed low-poly %s class model with material partitions and team markers (deterministic, no original game assets).", spec.DisplayName),
-			Tags:           []string{"project-generated", "character", spec.ID, "class", "partitioned"},
-			UsedAnimations: []string{"idle", "run"},
+			Description:    fmt.Sprintf("Project-generated low-poly tactical %s soldier with helmet/goggles/vest/gear, articulated aiming arms, class silhouette and team markers (deterministic, no original game assets).", spec.DisplayName),
+			Tags:           []string{"project-generated", "character", spec.ID, "class", "partitioned", "tactical"},
+			UsedAnimations: []string{"idle", "run", "fire", "hit", "downed", "death"},
 		},
 		Nodes:      nodes,
 		Meshes:     []modelimport.Mesh{primary.build(), detail.build(), accent.build(), team.build()},
 		Materials:  mats,
 		Skeleton:   skeleton,
-		Animations: []modelimport.Animation{animIdle, animRun, animDeath, animUnused},
+		Animations: []modelimport.Animation{animIdle, animRun, animFire, animHit, animDowned, animDeath, animUnused},
 		LODs: []modelimport.LOD{
 			{Level: 0, ScreenRatio: 1.0, Meshes: []int{0, 1, 2, 3}},
 			{Level: 1, ScreenRatio: 0.35, Meshes: []int{0, 1, 2, 3}},

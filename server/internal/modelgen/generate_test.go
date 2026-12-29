@@ -302,8 +302,20 @@ func TestMaterialPartitionsDetailsAndBudget(t *testing.T) {
 		}
 		switch m.Type {
 		case "character":
-			if tris < 250 || tris > 600 {
-				t.Fatalf("%s: character tris %d outside detail budget 250..600", rel, tris)
+			if tris < 600 || tris > 1500 {
+				t.Fatalf("%s: character tris %d outside detail budget 600..1500", rel, tris)
+			}
+			animNames := map[string]bool{}
+			for _, anim := range m.Animations {
+				animNames[anim.Name] = true
+			}
+			for _, want := range []string{"idle", "run", "fire", "hit", "downed", "death"} {
+				if !animNames[want] {
+					t.Fatalf("%s: missing character animation %q", rel, want)
+				}
+			}
+			if m.Skeleton == nil || len(m.Skeleton.Joints) < 12 {
+				t.Fatalf("%s: expected articulated skeleton >=12 joints", rel)
 			}
 		case "weapon":
 			if tris < 120 || tris > 400 {
@@ -315,10 +327,10 @@ func TestMaterialPartitionsDetailsAndBudget(t *testing.T) {
 			}
 		}
 	}
-	if totalTris > 18000 {
-		t.Fatalf("total production triangles %d exceeds budget 18000", totalTris)
+	if totalTris > 22000 {
+		t.Fatalf("total production triangles %d exceeds budget 22000", totalTris)
 	}
-	if totalVerts > 28000 {
-		t.Fatalf("total production vertices %d exceeds budget 28000", totalVerts)
+	if totalVerts > 34000 {
+		t.Fatalf("total production vertices %d exceeds budget 34000", totalVerts)
 	}
 }

@@ -12,7 +12,7 @@
 
 因此本次交付的 55 个模型（5 兵种人物 + 47 武器 + 3 载具）是**项目自有的确定性离线生成模型集**，经 T34 的 `modelimport` 导入/改形管线产出：
 
-- 生成器：`server/internal/modelgen`（`project-model-gen/1.3`），由 `server/cmd/model-gen` 调用。
+- 生成器：`server/internal/modelgen`（`project-model-gen/1.4`，金路径角色升级），由 `server/cmd/model-gen` 调用。
 - 每个模型先生成内存中的 `battlebit.raw-unpack/v1` 中间文档，再走 `ImportAndShape`（导入 → 改形 → schema 校验 → manifest SHA-256），**raw 中间文档不落盘、不入库**。
 - manifest `source.kind = "project_generated"`、`source.gameVersion = "project-model-gen/1.2"`、`source.inputName = <id>.raw.json`、`source.inputSha256 = <raw 文档 SHA-256>`；`changes[0]` 为 `generate_raw`，记录生成器版本与基线说明；`compliance.rawGameAssetsIncluded = false`。
 - 该来源类型已加入 Go/TS 校验器与 `shared/models/schema/manifest.schema.json` 枚举，不冒充 `local_game_unpack`。
@@ -50,11 +50,11 @@ npm run bake:models
 
 | 模型 id | 名称 | 定位 | 改形减面后三角形 | 骨骼/动画 |
 | --- | --- | --- | --- | --- |
-| `assault` | Assault | 突击/破障 | 374 | 7 关节；`idle` / `run` |
-| `medic` | Medic | 医疗/救援 | 375 | 7 关节；`idle` / `run` |
-| `engineer` | Engineer | 反载具/维修 | 385 | 7 关节；`idle` / `run` |
-| `support` | Support | 压制/补给 | 413 | 7 关节；`idle` / `run` |
-| `recon` | Recon | 侦察/狙击 | 400 | 7 关节；`idle` / `run` |
+| `assault` | Assault | 突击/破障 | 742 | 12 关节；`idle/run/fire/hit/downed/death` |
+| `medic` | Medic | 医疗/救援 | 785 | 12 关节；`idle/run/fire/hit/downed/death` |
+| `engineer` | Engineer | 反载具/维修 | 807 | 12 关节；`idle/run/fire/hit/downed/death` |
+| `support` | Support | 压制/补给 | 828 | 12 关节；`idle/run/fire/hit/downed/death` |
+| `recon` | Recon | 侦察/狙击 | 813 | 12 关节；`idle/run/fire/hit/downed/death` |
 
 每个兵种有独立的比例、轮廓/头盔/装备几何（胸挂/医疗包/工具包/弹药包/侦察斗篷+天线）、分区材质（`primary/detail/accent/team`）与队伍标识（臂章/头盔环带/胸背贴片）；全部带 LOD0/LOD1 元数据、骨架 skin 权重、VAT 动画数据。Squad Leader 不是可选兵种（仅队长身份）。
 
@@ -120,11 +120,11 @@ go test ./internal/modelgen ./internal/modelimport ./cmd/model-import
 
 | 项目 | 体积 | 说明 |
 | --- | --- | --- |
-| `shared/models/` 总计 | 9,222,534 B（约 8.80 MiB） | 含 examples/baked；完整精度模型 JSON |
-| 生产模型 JSON + manifest（55+55 文件） | 7,189,951 B（约 6.86 MiB） | characters/weapons/vehicles |
-| `shared/models/baked/models.baked.json` | 1,991,844 B（约 1.90 MiB；gzip 141,260 B ≈ 138 KiB） | 58 模型（含 3 个 synthetic legacy），LOD0 几何 + 分区颜色 + VAT |
+| `shared/models/` 总计 | 11,440,278 B（约 10.91 MiB） | 含 examples/baked；完整精度模型 JSON（#206 角色升级后） |
+| 生产模型 JSON + manifest（55+55 文件） | 8,939,418 B（约 8.53 MiB） | characters/weapons/vehicles（#206 角色升级后） |
+| `shared/models/baked/models.baked.json` | 2,459,693 B（约 2.35 MiB；gzip 189,004 B ≈ 185 KiB） | 58 模型（含 3 个 synthetic legacy），LOD0 几何 + 分区颜色 + VAT（#206 角色升级后） |
 | 客户端 `dist/assets/index-*.js` | 3,549,713 B（约 3.39 MiB；gzip ≈516 kB） | 含世界包、baked 模型 bundle、React/Three 等（#151 后） |
-| 生产模型几何统计 | 23,759 顶点 / 12,157 三角形 | 5 人物 1,947 tris + 3 载具 1,742 tris + 47 武器 8,468 tris |
+| 生产模型几何统计 | 27,851 顶点 / 14,209 三角形 | 5 人物 3,975 tris（#206 战术士兵）+ 3 载具 1,742 tris + 47 武器 8,468 tris |
 
 ### 4.2 VRAM 估算（baked catalog 全部模型 + 最大实例缓冲）
 
@@ -141,10 +141,10 @@ go test ./internal/modelgen ./internal/modelimport ./cmd/model-import
 
 | 项 | 数值 |
 | --- | --- |
-| 角色：5 兵种批次（48×5 = 240 实例） | 5 draw calls / 93,456 三角形 |
+| 角色：5 兵种批次（48×5 = 240 实例） | 5 draw calls / 190,800 三角形（#206 战术士兵） |
 | 载具：3 类型批次（APC 6、卡车 5、直升机 5） | 3 draw calls / 9,405 三角形 |
 | 第三人称武器：47 武器批次（240 实例按 id 确定性分配） | 47 draw calls / 43,237 三角形 |
-| **实体合计** | **55 draw calls / 146,098 三角形** |
+| **实体合计** | **55 draw calls / 243,442 三角形** |
 | 叠加 training-400m 静态世界（高画质视觉检查帧统计） | 69 draw calls / 202,602 三角形 |
 | 预算 | draw calls <400 ✅、三角形 <600k ✅ |
 

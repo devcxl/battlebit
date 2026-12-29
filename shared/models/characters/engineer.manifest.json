@@ -2,24 +2,24 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.3",
+    "gameVersion": "project-model-gen/1.4",
     "inputName": "engineer.raw.json",
-    "inputSha256": "7517afe889eaea192bad52786273b214778351c250091f381fc1f1e2b9f41e8d"
+    "inputSha256": "14c30ecc8bac0a8b979197b6f234c369ae6ae15594829b33a13f9b6a275f9f90"
   },
   "model": {
     "name": "engineer",
     "type": "character",
     "file": "engineer.json",
-    "sha256": "2013e83f2a14d29d3b86087dbc049d35752b589c5f0377c73714d499da5a52fa",
+    "sha256": "12a4254342a3550837e6b994b82ec0d0e5831f9ff92f2eac929a3432dbf2b80b",
     "schemaVersion": "battlebit.model/v1",
-    "vertices": 771,
-    "triangles": 385,
+    "vertices": 1617,
+    "triangles": 807,
     "lodCount": 2
   },
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.3 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",
@@ -35,6 +35,14 @@
     },
     {
       "rule": "rename_node",
+      "summary": "orig_forearm_l -> forearm_l"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_forearm_r -> forearm_r"
+    },
+    {
+      "rule": "rename_node",
       "summary": "orig_head -> head"
     },
     {
@@ -47,7 +55,19 @@
     },
     {
       "rule": "rename_node",
+      "summary": "orig_pelvis -> pelvis"
+    },
+    {
+      "rule": "rename_node",
       "summary": "orig_root -> root"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_shin_l -> shin_l"
+    },
+    {
+      "rule": "rename_node",
+      "summary": "orig_shin_r -> shin_r"
     },
     {
       "rule": "rename_node",
@@ -63,6 +83,14 @@
     },
     {
       "rule": "rename_bone",
+      "summary": "orig_forearm_l_bone -> forearm_l"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_forearm_r_bone -> forearm_r"
+    },
+    {
+      "rule": "rename_bone",
       "summary": "orig_head_bone -> head"
     },
     {
@@ -75,7 +103,19 @@
     },
     {
       "rule": "rename_bone",
+      "summary": "orig_pelvis_bone -> pelvis"
+    },
+    {
+      "rule": "rename_bone",
       "summary": "orig_root_bone -> root"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_shin_l_bone -> shin_l"
+    },
+    {
+      "rule": "rename_bone",
+      "summary": "orig_shin_r_bone -> shin_r"
     },
     {
       "rule": "rename_bone",
@@ -115,23 +155,19 @@
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_primary_mesh: 144 -> 115 triangles (strategy collapse, ratio 0.800)"
+      "summary": "mesh orig_primary_mesh: 144 -> 130 triangles (strategy collapse, ratio 0.900)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_detail_mesh: 192 -> 154 triangles (strategy collapse, ratio 0.800)"
+      "summary": "mesh orig_detail_mesh: 552 -> 497 triangles (strategy collapse, ratio 0.900)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_head_mesh: 72 -> 58 triangles (strategy collapse, ratio 0.800)"
+      "summary": "mesh orig_head_mesh: 116 -> 104 triangles (strategy collapse, ratio 0.900)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_team_mesh: 72 -> 58 triangles (strategy collapse, ratio 0.800)"
-    },
-    {
-      "rule": "remove_animation",
-      "summary": "removed animation legacy_death"
+      "summary": "mesh orig_team_mesh: 84 -> 76 triangles (strategy collapse, ratio 0.900)"
     },
     {
       "rule": "remove_animation",

@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.3",
+    "gameVersion": "project-model-gen/1.4",
     "inputName": "l86a1.raw.json",
-    "inputSha256": "85c22b18fe0b711aeabc20706ed89c657050ddd37455c2dbdac85efdbd73d877"
+    "inputSha256": "dd0bf93507b5fab6e13e6f2a1c023aa9b8d5f47a5f15d1085ba61a96309f3abb"
   },
   "model": {
     "name": "l86a1",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.3 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",
