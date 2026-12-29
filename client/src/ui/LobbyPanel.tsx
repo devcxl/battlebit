@@ -243,7 +243,7 @@ export function LobbyPanel({
             <div className="start-header">
               <div>
                 <h2>开始游戏</h2>
-                <p className="hint">选择一个服务器加入，或快速加入匹配一个可用房间。</p>
+                <p className="hint">选择房间加入，或快速加入开始一局。</p>
               </div>
               <div className="start-actions">
                 <button
@@ -272,7 +272,7 @@ export function LobbyPanel({
               </div>
             </div>
             <p className="hint training-entry-hint" data-testid="training-entry-hint">
-              训练场可立即练枪（移动 / 开火 / 换弹 / 开镜 / 命中与受击反馈），随时离开回大厅；不影响正式 256 人 / 30 分钟 / 500 票对局。
+              训练场：立即练枪，随时可离开；不影响正式对局。
             </p>
             {onboardingReplayRequested && (
               <p className="notice" data-testid="onboarding-replay-pending">

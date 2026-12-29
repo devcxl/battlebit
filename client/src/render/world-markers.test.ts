@@ -264,6 +264,48 @@ describe('WorldMarkersView', () => {
     view.dispose();
   });
 
+  it('clamps world marker screen size by distance and hides point-blank nameplates', () => {
+    const view = new WorldMarkersView({ textureFactory: fakeTexture });
+    const markerAt = (x: number, z: number) =>
+      computeWorldMarkers({
+        entities: [entity(2, x, z, 1)],
+        localId: 1,
+        localTeam: 1,
+        origin: { x: 0, y: 0, z: 0 },
+      });
+    view.update(markerAt(0, 1));
+    const sprite = view.group.getObjectByName('marker:nameplate:2') as THREE.Sprite;
+    expect(sprite.visible).toBe(false);
+    expect((sprite.material as THREE.SpriteMaterial).opacity).toBeLessThan(0.5);
+
+    view.update(markerAt(14, 0));
+    expect(sprite.visible).toBe(true);
+    expect(sprite.scale.x).toBeCloseTo(2.5);
+    expect(sprite.scale.y).toBeCloseTo(0.62);
+    expect((sprite.material as THREE.SpriteMaterial).opacity).toBeCloseTo(0.9);
+
+    view.update(markerAt(140, 0));
+    expect(sprite.scale.x).toBeCloseTo(2.5 * 1.6);
+    expect(sprite.scale.y).toBeCloseTo(0.62 * 1.6);
+    view.dispose();
+  });
+
+  it('hides dead-entity nameplates while keeping control-point and beacon markers', () => {
+    const view = new WorldMarkersView({ textureFactory: fakeTexture });
+    view.update(
+      computeWorldMarkers({
+        entities: [entity(2, 10, 0, 1, { health: 0, flags: AuthorityFlags.Dead })],
+        localId: 1,
+        localTeam: 1,
+        origin: { x: 0, y: 0, z: 0 },
+      }),
+    );
+    const dead = view.group.getObjectByName('marker:nameplate:2') as THREE.Sprite;
+    expect(dead.visible).toBe(false);
+    expect((dead.material as THREE.SpriteMaterial).opacity).toBe(0);
+    view.dispose();
+  });
+
   it('renders and removes beacon marker sprites with debug counts', () => {
     const view = new WorldMarkersView({ textureFactory: fakeTexture });
     const marker: BeaconState = {

@@ -160,6 +160,17 @@ describe('OnboardingCard', () => {
     expect(screen.queryByTestId('onboarding-card')).not.toBeInTheDocument();
   });
 
+  it('can be collapsed and expanded without losing the current step', () => {
+    render(<OnboardingCard debug={makeDebug()} visible resetKey="r1" onSkip={vi.fn()} onComplete={vi.fn()} />);
+    expect(screen.getByTestId('onboarding-text')).toBeVisible();
+    fireEvent.click(screen.getByTestId('onboarding-collapse'));
+    expect(screen.getByTestId('onboarding-collapse')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('onboarding-card')).toHaveAttribute('data-collapsed', 'true');
+    expect(screen.getByTestId('onboarding-text')).not.toBeVisible();
+    fireEvent.click(screen.getByTestId('onboarding-collapse'));
+    expect(screen.getByTestId('onboarding-text')).toBeVisible();
+  });
+
   it('resets steps when resetKey changes for replay', () => {
     const current = makeDebug();
     const { rerender } = render(

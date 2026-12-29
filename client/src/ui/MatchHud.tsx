@@ -93,7 +93,7 @@ export function MatchHud({
         </span>
       </div>
       <p className="hint match-status-row" data-testid="match-status">
-        {finished ? '对局已结束' : '对局进行中'} · 你的队伍：{teamLabel(match.team)}
+        {finished ? '对局已结束' : '对局进行中'} · {teamLabel(match.team)}
         {modeNote && (
           <>
             {' · '}

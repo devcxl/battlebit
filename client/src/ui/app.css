@@ -5139,3 +5139,258 @@ html[data-reduced-motion='true'] .battle-hud .hud-crosshair.hit::after,
 html[data-reduced-motion='true'] .battle-hud .hud-crosshair .ch-hit {
   animation: none !important;
 }
+
+
+/* ==========================================================================
+   #207 Golden HUD Polish — 默认极简 HUD、边缘入口、紧凑引导与遮挡收敛
+   ========================================================================== */
+
+.game-topbar {
+  max-width: min(720px, calc(100vw - 24px));
+  gap: 4px;
+  padding: 4px 7px;
+  background: linear-gradient(90deg, rgba(6, 13, 16, 0.72), rgba(6, 13, 16, 0.26));
+}
+
+.game-topbar .btn.secondary {
+  padding: 3px 7px;
+  font-size: 10px;
+}
+
+.game-room-label {
+  color: var(--bb-text-dim);
+  font-size: 10px;
+  opacity: 0.8;
+}
+
+.game-training-label {
+  padding: 1px 5px;
+  border: 1px solid rgba(103, 220, 146, 0.35);
+  border-radius: 2px;
+  font-size: 9px;
+}
+
+.pointer-lock-hint {
+  color: var(--bb-text-muted);
+  font-size: 9px;
+  opacity: 0.85;
+}
+
+.hud-edge-toggle {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: var(--bb-z-topbar);
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border: 1px solid var(--bb-border);
+  border-left: 0;
+  border-right: 2px solid var(--bb-accent);
+  border-radius: 0 2px 2px 0;
+  background: linear-gradient(180deg, rgba(10, 22, 26, 0.74), rgba(6, 13, 16, 0.56));
+  backdrop-filter: blur(8px);
+  color: var(--bb-text-muted);
+  font-family: var(--bb-font);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  writing-mode: vertical-rl;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: color 140ms ease, background-color 140ms ease, border-color 140ms ease;
+}
+
+.hud-edge-toggle:hover {
+  color: var(--bb-text);
+  background: linear-gradient(180deg, rgba(16, 36, 40, 0.86), rgba(8, 18, 22, 0.7));
+  border-right-color: var(--bb-accent);
+}
+
+.hud-edge-toggle span {
+  writing-mode: horizontal-tb;
+  color: var(--bb-accent);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.battle-hud .hud-right {
+  width: min(250px, 23vw);
+  gap: 4px;
+}
+
+.battle-hud .hud-feed {
+  max-height: 118px;
+  width: 100%;
+  overflow: hidden;
+  gap: 2px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 78%, transparent 100%);
+}
+
+.battle-hud .hud-feed li {
+  padding: 2px 7px 2px 6px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.battle-hud .hud-feed li:nth-child(n + 4) {
+  opacity: 0.68;
+}
+
+.battle-hud .hud-feed li:nth-child(n + 5) {
+  opacity: 0.46;
+}
+
+.battle-hud .hud-social[data-collapsed='true'] {
+  margin-top: auto;
+  width: auto;
+}
+
+.battle-hud .hud-social[data-collapsed='true'] .hud-social-head {
+  padding: 3px 7px;
+  background: linear-gradient(155deg, rgba(12, 26, 30, 0.78), rgba(6, 13, 16, 0.52));
+}
+
+.hud-social-inner {
+  overflow-y: auto;
+}
+
+.battle-hud .hud-announcement {
+  top: calc(var(--hud-top-offset) + 136px);
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 3px 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  opacity: 0.92;
+  pointer-events: none;
+  animation: bb-announce-in 200ms ease-out both;
+}
+
+@keyframes bb-announce-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -4px);
+  }
+  to {
+    opacity: 0.92;
+    transform: translate(-50%, 0);
+  }
+}
+
+.hud-onboarding {
+  left: var(--hud-gutter);
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  transform: none;
+  width: min(320px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  padding: 7px 10px 8px;
+  background: linear-gradient(160deg, rgba(12, 27, 31, 0.86), rgba(6, 13, 16, 0.76));
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.32);
+  animation: bb-onboarding-left 220ms ease-out both;
+}
+
+.hud-onboarding[data-collapsed='true'] {
+  width: auto;
+  max-width: min(260px, calc(100vw - 24px));
+  padding: 5px 8px;
+}
+
+@keyframes bb-onboarding-left {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.hud-onboarding-head {
+  gap: 6px;
+}
+
+.hud-onboarding-head .hud-collapse-btn {
+  padding: 1px 5px;
+  font-size: 9px;
+}
+
+.hud-onboarding-step {
+  margin-top: 3px;
+  font-size: 11px;
+}
+
+.hud-onboarding-text {
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.hud-onboarding-hint {
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+.battle-hud .hud-top {
+  gap: 4px;
+}
+
+.match-hud.compact .match-status-row {
+  margin-top: 1px;
+  font-size: 9px;
+}
+
+@media (max-width: 1199px), (max-height: 679px) {
+  .hud-onboarding {
+    left: var(--hud-gutter);
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    width: min(290px, calc(100vw - 24px));
+    padding: 6px 8px 7px;
+    font-size: 10px;
+  }
+
+  .hud-onboarding[data-collapsed='true'] {
+    width: auto;
+  }
+
+  .battle-hud .hud-right {
+    width: min(240px, 40vw);
+  }
+
+  .battle-hud .hud-feed {
+    max-height: 96px;
+  }
+
+  .battle-hud .hud-announcement {
+    top: calc(var(--hud-top-offset) + 116px);
+    font-size: 10px;
+  }
+
+  .hud-edge-toggle {
+    padding: 6px 3px;
+    font-size: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-edge-toggle {
+    transition: none !important;
+  }
+
+  .battle-hud .hud-announcement {
+    animation: none !important;
+    opacity: 0.92;
+  }
+}
+
+html[data-reduced-motion='true'] .battle-hud .hud-announcement {
+  animation: none !important;
+  opacity: 0.92;
+}

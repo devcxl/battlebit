@@ -434,15 +434,16 @@ test.describe('Onboarding / solo acceptance (#163)', () => {
       expect(dom.objectivePoint).toBeTruthy();
       expect(dom.objectiveNext).toMatch(/前往|留在|占领|据點|据点/);
       expect(dom.modeNote).toContain('征服 2km');
-      expect(dom.modeNote).toContain('Bot');
       expect(dom.blueTickets).toBe('500');
       expect(dom.timer).toMatch(/^(29|30):\d{2}$/);
       expect(dom.health).toBe('100');
       expect(dom.ammo).toContain('/');
       expect(dom.weaponName.length).toBeGreaterThan(0);
-      expect(dom.hasVoicePanel).toBe(true);
-      expect(dom.hasMarkerPanel).toBe(true);
-      expect(dom.hasChatPanel).toBe(true);
+      expect(dom.socialOpen).toBe('true');
+      expect(dom.hasVoicePanel).toBe(false);
+      expect(dom.hasMarkerPanel).toBe(false);
+      expect(dom.hasChatPanel).toBe(false);
+      expect(dom.hasSquadPanel).toBe(false);
       const initialYaw = joined!.predictedYaw;
       const initialPos = joined!.displayedPos!;
       await shot(page, 'accept-03-official-joined');
@@ -670,10 +671,15 @@ test.describe('Onboarding / solo acceptance (#163)', () => {
       await page.evaluate(() => {
         if (document.pointerLockElement) document.exitPointerLock();
       });
+      await expect(page.getByTestId('hud-panels-edge-toggle')).toBeVisible();
+      await page.getByTestId('hud-panels-edge-toggle').click();
+      await expect(page.getByTestId('hud-side-left')).toBeVisible();
       if (await page.getByTestId('squad-create').isVisible().catch(() => false)) {
         await page.getByTestId('squad-create').click();
         await expect(page.getByTestId('squad-status')).toContainText('当前小队', { timeout: 5000 });
       }
+      await page.getByTestId('hud-social-toggle').click();
+      await expect(page.getByTestId('chat-input')).toBeVisible();
       await page.getByTestId('chat-input').fill('acceptance hello');
       await page.getByTestId('chat-send').click();
       await expect

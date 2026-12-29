@@ -72,7 +72,8 @@ export function RoomView({
 }: RoomViewProps) {
   const [pointerLocked, setPointerLocked] = useState(false);
   const compact = useCompactHud();
-  const [panelsOpen, setPanelsOpen] = useState(!compact);
+  // #207：进入对局默认收起非核心面板（所有视口），仅保留边缘入口与快捷键；按状态自动显示关键面板。
+  const [panelsOpen, setPanelsOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [onboardingVisible, setOnboardingVisible] = useState(
     () => onboardingReplayRequested || shouldAutoShowOnboarding(),
@@ -87,10 +88,6 @@ export function RoomView({
   }, [onboardingReplayRequested, onOnboardingReplayConsumed]);
 
   useEffect(() => {
-    setPanelsOpen(!compact);
-  }, [compact]);
-
-  useEffect(() => {
     if (typeof document === 'undefined') return;
     const onChange = () => setPointerLocked(Boolean(document.pointerLockElement));
     document.addEventListener('pointerlockchange', onChange);
@@ -102,6 +99,15 @@ export function RoomView({
   const displayRoomId = debug?.roomId || roomId || '—';
   const isTraining = displayRoomId === 'training';
   const hasVehicleAlert = Boolean(debug?.localVehicle || debug?.nearVehicle || debug?.vehicleNotice);
+  const engineerActive = Boolean(
+    debug?.tool ||
+      debug?.loadout?.classId === 'engineer' ||
+      debug?.loadout?.gadget === 'rpg7' ||
+      debug?.loadout?.gadget === 'repair_tool',
+  );
+  const medicalCritical = Boolean(debug?.medical && (debug.medical.downed || debug.medical.dead));
+  const hasCriticalExtra = hasVehicleAlert || engineerActive;
+  const autoSideVisible = medicalCritical || hasCriticalExtra;
 
   const handleLoadoutChange = (loadout: PlayerLoadout) => {
     saveLoadout(loadout);
@@ -153,6 +159,19 @@ export function RoomView({
     </div>
   );
 
+  const criticalExtraHud = hasCriticalExtra ? (
+    <div className="room-extra-hud" data-testid="room-extra-hud">
+      {hasVehicleAlert ? vehicleHud : null}
+      {engineerActive ? (
+        <EngineerHud
+          debug={debug}
+          onSelectVariant={(variant) => commands.selectRPGVariant(variant)}
+          onRepairVehicle={(vehicleId) => commands.requestRepairVehicle(vehicleId)}
+        />
+      ) : null}
+    </div>
+  ) : null;
+
   return (
     <>
       <div className="game-topbar" data-testid="game-topbar" data-ui-interactive="true">
@@ -163,7 +182,7 @@ export function RoomView({
           onClick={menuOpen ? onMenuClose : onMenuOpen}
           aria-expanded={menuOpen}
         >
-          {menuOpen ? '返回游戏' : '菜单 (Esc)'}
+          {menuOpen ? '返回游戏' : '菜单'}
         </button>
         <button
           type="button"
@@ -190,7 +209,7 @@ export function RoomView({
           aria-expanded={panelsOpen}
           aria-controls="hud-side-left"
         >
-          {panelsOpen ? '收起面板' : '展开面板'}
+          {panelsOpen ? '收起面板' : '面板'}
         </button>
         <button
           type="button"
@@ -200,14 +219,14 @@ export function RoomView({
           aria-expanded={helpOpen}
           aria-controls="hud-key-help"
         >
-          {helpOpen ? '收起按键' : '按键帮助'}
+          {helpOpen ? '收起帮助' : '按键帮助'}
         </button>
         <span className="game-room-label" data-testid="join-joined">
-          已加入服务器 {displayRoomId}
+          房间 {displayRoomId}
         </span>
         {isTraining && (
           <span className="game-training-label" data-testid="training-badge">
-            训练场 · 随时可离开回大厅
+            训练场
           </span>
         )}
         <span
@@ -215,11 +234,24 @@ export function RoomView({
           data-testid="pointer-lock-hint"
           data-locked={pointerLocked ? 'true' : 'false'}
         >
-          {pointerLocked
-            ? '按 Esc 释放鼠标'
-            : '鼠标已释放 · 点击画面锁定视角（按 Esc 打开菜单）'}
+          {pointerLocked ? '按 Esc 释放鼠标' : '点击画面锁定视角 · 按 Esc 菜单'}
         </span>
       </div>
+
+      {hudVisible && !panelsOpen && !autoSideVisible && (
+        <button
+          type="button"
+          className="hud-edge-toggle hud-edge-left"
+          data-testid="hud-panels-edge-toggle"
+          aria-label="展开左侧面板"
+          aria-expanded={panelsOpen}
+          aria-controls="hud-side-left"
+          onClick={() => setPanelsOpen(true)}
+        >
+          <span aria-hidden="true">›</span>
+          面板
+        </button>
+      )}
 
       {helpOpen && (
         <aside
@@ -249,9 +281,7 @@ export function RoomView({
         compact={compact}
         panelsOpen={panelsOpen}
         extra={extraHud}
-        criticalExtra={
-          hasVehicleAlert ? <div className="room-extra-hud">{vehicleHud}</div> : null
-        }
+        criticalExtra={criticalExtraHud}
         onRespawn={(spawnId) => commands.requestRespawn(spawnId)}
         onSquadAction={(action, squadId) => commands.sendSquadRequest(action, squadId ?? '')}
         onBeaconRequest={(action) => commands.sendBeaconRequest(action)}

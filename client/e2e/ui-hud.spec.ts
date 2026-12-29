@@ -162,10 +162,15 @@ test.describe('In-game HUD progressive disclosure, responsive safe area and tact
     expect(hudText).not.toContain('准星间距');
     expect(hudText).not.toMatch(/\bT\d+\b/);
 
-    // 默认非医疗兵且存活：医疗面板按场景隐藏；特殊装备（大锤）相关面板显示。
+    // #207：进入对局默认只保留核心 HUD；医疗/小队/信标/兵种装备/通讯全部收起。
     await expect(page.getByTestId('medical-hud')).toHaveCount(0);
     await expect(page.getByTestId('placeables-hud')).toHaveCount(0);
-    await expect(page.getByTestId('special-hud')).toBeVisible();
+    await expect(page.getByTestId('hud-side-left')).toHaveCount(0);
+    await expect(page.getByTestId('special-hud')).toHaveCount(0);
+    await expect(page.getByTestId('hud-panels-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('hud-panels-edge-toggle')).toBeVisible();
+    await expect(page.getByTestId('hud-social-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('chat-hud')).toBeHidden();
 
     const initial = await measureHud(page);
     expect(initial.compact).toBe('false');
@@ -183,26 +188,38 @@ test.describe('In-game HUD progressive disclosure, responsive safe area and tact
     await page.getByTestId('hud-help-toggle').click();
     await expect(page.getByTestId('hud-key-help')).toHaveCount(0);
 
-    // 社交/语音/标记/聊天可折叠并保留功能可达。
+    // 社交/语音/标记/聊天默认收起，真实鼠标点击展开后可再收起并保留功能可达。
+    await expect(page.getByTestId('hud-social-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await page.getByTestId('hud-social-toggle').click();
+    await expect(page.getByTestId('hud-social-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('chat-hud')).toBeVisible();
+    await page.getByTestId('hud-chat-toggle').click();
+    await expect(page.getByTestId('chat-hud')).toBeHidden();
+    await page.getByTestId('hud-chat-toggle').click();
     await expect(page.getByTestId('chat-hud')).toBeVisible();
     await page.getByTestId('hud-social-toggle').click();
     await expect(page.getByTestId('hud-social-toggle')).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByTestId('chat-hud')).toBeHidden();
-    await page.getByTestId('hud-social-toggle').click();
-    await expect(page.getByTestId('chat-hud')).toBeVisible();
-    await page.getByTestId('hud-chat-toggle').click();
-    await expect(page.getByTestId('chat-hud')).toBeHidden();
-    await page.getByTestId('hud-chat-toggle').click();
-    await expect(page.getByTestId('chat-hud')).toBeVisible();
 
-    // 场景面板可收起/展开；真实鼠标点击小队按钮成功。
+    // 场景面板默认收起：真实鼠标点击边缘按钮展开，顶栏按钮收起；小队按钮可用。
+    await page.getByTestId('hud-panels-edge-toggle').click();
+    await expect(page.getByTestId('hud-side-left')).toBeVisible();
+    await expect(page.getByTestId('special-hud')).toBeVisible();
+    await expect(page.getByTestId('hud-panels-edge-toggle')).toHaveCount(0);
+    await expect(page.getByTestId('hud-panels-toggle')).toHaveAttribute('aria-expanded', 'true');
     await page.getByTestId('squad-create').click();
     await expect(page.getByTestId('squad-status')).toContainText('当前小队：', { timeout: 5000 });
     await page.getByTestId('hud-panels-toggle').click();
     await expect(page.getByTestId('hud-panels-toggle')).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByTestId('hud-side-left')).toHaveCount(0);
-    await page.getByTestId('hud-panels-toggle').click();
+    await page.getByTestId('hud-panels-edge-toggle').click();
     await expect(page.getByTestId('hud-side-left')).toBeVisible();
+    const expandedPanelLayout = await measureHud(page);
+    expect(expandedPanelLayout.overlaps).toEqual([]);
+    expect(expandedPanelLayout.overflow).toEqual([]);
+    expect(expandedPanelLayout.centerHits).toEqual([]);
+    await page.getByTestId('hud-panels-toggle').click();
+    await expect(page.getByTestId('hud-side-left')).toHaveCount(0);
 
     // 顶部菜单真实鼠标可点且不被 HUD 拦截。
     await page.getByTestId('game-menu-button').click();
@@ -284,14 +301,29 @@ test.describe('In-game HUD progressive disclosure, responsive safe area and tact
         expect(helpBox!.x + helpBox!.width).toBeLessThanOrEqual(width);
         expect(helpBox!.y + helpBox!.height).toBeLessThanOrEqual(height);
         await page.getByTestId('hud-help-toggle').click();
-      } else if (width === 1280) {
-        expect(measured.compact).toBe('false');
-        await expect(page.getByTestId('hud-side-left')).toBeVisible();
-        await expect(page.getByTestId('chat-hud')).toBeVisible();
       } else {
         expect(measured.compact).toBe('false');
+        await expect(page.getByTestId('hud-side-left')).toHaveCount(0);
+        await expect(page.getByTestId('hud-panels-edge-toggle')).toBeVisible();
+        await expect(page.getByTestId('hud-social-toggle')).toHaveAttribute('aria-expanded', 'false');
+        await expect(page.getByTestId('chat-hud')).toBeHidden();
+        // 宽屏同样可通过真实鼠标点击边缘按钮展开，且展开后不遮挡中心/不溢出。
+        await page.getByTestId('hud-panels-edge-toggle').click();
         await expect(page.getByTestId('hud-side-left')).toBeVisible();
+        const wideOpen = await measureHud(page);
+        expect(wideOpen.overlaps, `${label} panels overlap`).toEqual([]);
+        expect(wideOpen.overflow, `${label} panels overflow`).toEqual([]);
+        expect(wideOpen.centerHits, `${label} panels center`).toEqual([]);
+        await page.getByTestId('hud-panels-toggle').click();
+        await expect(page.getByTestId('hud-side-left')).toHaveCount(0);
+        await page.getByTestId('hud-social-toggle').click();
         await expect(page.getByTestId('chat-hud')).toBeVisible();
+        const wideSocial = await measureHud(page);
+        expect(wideSocial.overlaps, `${label} social overlap`).toEqual([]);
+        expect(wideSocial.overflow, `${label} social overflow`).toEqual([]);
+        expect(wideSocial.centerHits, `${label} social center`).toEqual([]);
+        await page.getByTestId('hud-social-toggle').click();
+        await expect(page.getByTestId('chat-hud')).toBeHidden();
       }
 
       if (evidenceDir) {

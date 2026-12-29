@@ -69,7 +69,7 @@ describe('ServersPanel', () => {
     stubFetch([{ ...openServer, id: 'training', map: 'training-400m', maxPlayers: 8, bots: 3 }]);
     render(<ServersPanel onJoinRoom={vi.fn()} />);
     await waitFor(() => expect(screen.getByTestId('server-training')).toBeInTheDocument());
-    expect(screen.getByTestId('server-training-bots')).toHaveTextContent('Bot 3');
+    expect(screen.getByTestId('server-training-bots')).toHaveTextContent('AI 补位 3');
   });
 
   it('shows an empty-state hint without a duplicate quick-join button', async () => {

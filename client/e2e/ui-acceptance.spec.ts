@@ -200,7 +200,7 @@ test.describe('UI acceptance (#159): first-time path, real mouse clicks, single 
     await expect(page.getByTestId('world-debug')).toHaveCount(0);
     await expect(page.getByTestId('net-panel')).toBeHidden();
     await expect(page.getByTestId('game-topbar')).toBeVisible();
-    await expect(page.getByTestId('join-joined')).toContainText('已加入服务器');
+    await expect(page.getByTestId('join-joined')).toContainText('房间');
     await expect
       .poll(async () => firstPerson(page), { timeout: 30_000 })
       .toBe(true);
@@ -283,7 +283,8 @@ test.describe('UI acceptance (#159): first-time path, real mouse clicks, single 
       await expect(page.getByTestId('game-menu')).toHaveCount(0);
     }
 
-    // 聊天输入焦点隔离：聚焦输入框键入移动键不驱动角色/开火。
+    // 聊天输入焦点隔离：点击边缘「通讯」展开后聚焦输入框键入移动键不驱动角色/开火。
+    await page.getByTestId('hud-social-toggle').click();
     await expect(page.getByTestId('chat-input')).toBeVisible();
     const posBeforeType = (await readDebug(page))?.displayedPos;
     const ammoBeforeType = (await readDebug(page))?.combat.hud.ammo ?? 0;

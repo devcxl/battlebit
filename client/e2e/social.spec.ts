@@ -259,8 +259,13 @@ test.describe('T29 markers and text chat', () => {
       await page.getByTestId('net-connect').click();
       await expect(page.getByTestId('net-status')).toHaveText('connected', { timeout: 10_000 });
       await expect(page.getByTestId('battle-hud')).toBeVisible();
+      // #207：通讯与小队面板默认收起，按玩家路径点开后再验证功能。
+      await expect(page.getByTestId('chat-hud')).toBeHidden();
+      await page.getByTestId('hud-social-toggle').click();
       await expect(page.getByTestId('chat-hud')).toBeVisible();
       await expect(page.getByTestId('marker-hud')).toBeVisible();
+      await page.getByTestId('hud-panels-edge-toggle').click();
+      await expect(page.getByTestId('squad-hud')).toBeVisible();
 
       // Fetch the live room after the browser joined (idle empty room may be reclaimed).
       let servers: RoomRow[] = [];

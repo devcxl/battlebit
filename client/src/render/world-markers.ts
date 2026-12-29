@@ -20,6 +20,7 @@ export interface WorldMarker {
   team: number;
   health?: number;
   armor?: number;
+  dead?: boolean;
   progress?: number;
   spawnLocked?: boolean;
   distance?: number;
@@ -122,6 +123,7 @@ export function computeWorldMarkers(options: ComputeWorldMarkersOptions): WorldM
       team: entity.team,
       health: entity.health,
       armor: entity.armor,
+      dead: dead || undefined,
       distance: origin ? distance2D(origin, pos) : undefined,
     });
   }
@@ -297,6 +299,30 @@ const MARKER_SCALE: Record<WorldMarkerKind, [number, number]> = {
   beacon: [3.0, 0.85],
 };
 
+// #207：世界空间名牌/标记按距离收敛为近似恒定屏幕尺寸，近距离淡出/隐藏，
+// 避免贴脸队友名牌放大成巨型横幅遮挡中心视野。
+const MARKER_REFERENCE_DISTANCE = 14;
+const MARKER_MAX_SCALE = 1.6;
+const MARKER_MIN_SCALE = 0.12;
+const MARKER_NEAR_HIDE_DISTANCE = 1.5;
+
+function markerPresentation(
+  distance?: number,
+  dead = false,
+): { scale: number; opacity: number; visible: boolean } {
+  if (typeof distance !== 'number' || !Number.isFinite(distance)) {
+    return { scale: 1, opacity: dead ? 0 : 1, visible: !dead };
+  }
+  const d = Math.max(distance, 0.01);
+  const scale = Math.min(MARKER_MAX_SCALE, Math.max(MARKER_MIN_SCALE, d / MARKER_REFERENCE_DISTANCE));
+  const fade = Math.max(0.18, Math.min(1, (d - 1.2) / 2.4));
+  return {
+    scale,
+    opacity: dead ? 0 : 0.9 * fade,
+    visible: !dead && d >= MARKER_NEAR_HIDE_DISTANCE,
+  };
+}
+
 export interface WorldMarkersDebug {
   active: number;
   nameplates: number;
@@ -346,7 +372,9 @@ export class WorldMarkersView {
         });
         const sprite = new THREE.Sprite(material);
         const [w, h] = MARKER_SCALE[marker.kind];
-        sprite.scale.set(w, h, 1);
+        const presentation = markerPresentation(marker.distance, marker.dead);
+        sprite.scale.set(w * presentation.scale, h * presentation.scale, 1);
+        material.opacity = presentation.opacity;
         sprite.center.set(0.5, 0);
         sprite.renderOrder = 1000;
         sprite.userData = { markerKey: marker.key, markerKind: marker.kind };
@@ -365,8 +393,12 @@ export class WorldMarkersView {
         entry.signature = signature;
         this.textureUpdates += 1;
       }
+      const [w, h] = MARKER_SCALE[marker.kind];
+      const presentation = markerPresentation(marker.distance, marker.dead);
       entry.sprite.position.set(marker.pos.x, marker.pos.y, marker.pos.z);
-      entry.sprite.visible = true;
+      entry.sprite.scale.set(w * presentation.scale, h * presentation.scale, 1);
+      (entry.sprite.material as THREE.SpriteMaterial).opacity = presentation.opacity;
+      entry.sprite.visible = presentation.visible;
       entry.sprite.userData.text = marker.text;
       entry.sprite.userData.team = marker.team;
     }
