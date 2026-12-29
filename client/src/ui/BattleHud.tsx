@@ -370,8 +370,13 @@ export function BattleHud({
             {weapon.reloading && <span data-testid="hud-reload">换弹中</span>}
             {weapon.switching && <span data-testid="hud-switching">切枪中</span>}
             {weapon.ads && <span data-testid="hud-ads">开镜</span>}
-            {!weapon.reloading && !weapon.switching && !weapon.ads && <span>就绪</span>}
+            {!weapon.reloading && !weapon.switching && !weapon.ads && <span className="hud-ready">就绪</span>}
           </div>
+          {weapon.reloading && (
+            <div className="hud-reload-track" data-testid="hud-reload-progress" aria-hidden="true">
+              <span />
+            </div>
+          )}
         </div>
 
         <div className="hud-score" data-testid="hud-score">

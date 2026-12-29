@@ -91,6 +91,14 @@ export function OnboardingCard({
         <span className="hud-onboarding-progress" data-testid="onboarding-progress">
           第 {step + 1} / {ONBOARDING_STEP_COUNT} 步
         </span>
+        <span className="hud-onboarding-dots" aria-hidden="true">
+          {Array.from({ length: ONBOARDING_STEP_COUNT }, (_, index) => (
+            <span
+              key={index}
+              className={index === step ? 'is-active' : index < step ? 'is-done' : ''}
+            />
+          ))}
+        </span>
         <button
           type="button"
           className="hud-collapse-btn"
