@@ -10,7 +10,7 @@ import {
 describe('map registry', () => {
   it('lists the legacy 400m debug map and the 2km official map', () => {
     expect(DEFAULT_MAP_ID).toBe('saltline-2km');
-    expect(AVAILABLE_MAPS.map((m) => m.id)).toEqual(['training-400m', 'saltline-2km']);
+    expect(AVAILABLE_MAPS.map((m) => m.id)).toEqual(['training-400m', 'saltline-2km', 'golden-frontline']);
     const legacy = getMapDefinition('training-400m')!;
     expect(legacy.official).toBe(false);
     expect(legacy.recommendedPlayers).toBe(32);
@@ -18,6 +18,10 @@ describe('map registry', () => {
     expect(next.official).toBe(true);
     expect(next.recommendedPlayers).toBe(256);
     expect(next.defaultMode).toBe('conquest-256');
+    const golden = getMapDefinition('golden-frontline')!;
+    expect(golden.official).toBe(true);
+    expect(golden.recommendedPlayers).toBe(16);
+    expect(golden.defaultMode).toBe('golden');
   });
 
   it('parses ?map and ?debug query parameters', () => {

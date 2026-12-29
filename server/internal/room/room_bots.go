@@ -237,7 +237,11 @@ func (r *Room) runBotsLocked() {
 	if senseDue {
 		grid = buildBotSenseGrid(players)
 	}
-	giveUpTicks := uint32(math.Ceil(botGiveUpSeconds * float64(rate)))
+	tuning := r.botTuning
+	if tuning.SenseRange == 0 {
+		tuning = DefaultBotTuning()
+	}
+	giveUpTicks := uint32(math.Ceil(tuning.GiveUpSeconds * float64(rate)))
 	for _, p := range players {
 		brain := r.botBrains[p.ID]
 		if brain == nil || !p.bot {
@@ -303,6 +307,10 @@ func (r *Room) planBotLocked(p *Player, brain *botBrain, players []*Player, grid
 		rate = 60
 	}
 	team := teamToRules(p.Team)
+	tuning := r.botTuning
+	if tuning.SenseRange == 0 {
+		tuning = DefaultBotTuning()
+	}
 
 	// Objective selection: keep the current non-owned point, otherwise pick a
 	// deterministic spread across points not owned by the bot's team.
@@ -351,7 +359,7 @@ func (r *Room) planBotLocked(p *Player, brain *botBrain, players []*Player, grid
 		dx = objective.X - p.Move.Pos[0]
 		dz = objective.Z - p.Move.Pos[2]
 		distToObj = math.Hypot(dx, dz)
-		inside = distToObj <= objective.Radius*0.35
+		inside = distToObj <= objective.Radius*tuning.ObjectiveInsideRatio
 	}
 
 	// Enemy sensing (grid-accelerated) at sense rate; cached target otherwise.
@@ -367,7 +375,7 @@ func (r *Room) planBotLocked(p *Player, brain *botBrain, players []*Player, grid
 		e := r.players[brain.target]
 		if e == nil || e.placeholder || e.Dead || e.Downed || e.Team == p.Team {
 			brain.target = 0
-		} else if math.Hypot(e.Move.Pos[0]-p.Move.Pos[0], e.Move.Pos[2]-p.Move.Pos[2]) > botSenseRange*1.3 {
+		} else if math.Hypot(e.Move.Pos[0]-p.Move.Pos[0], e.Move.Pos[2]-p.Move.Pos[2]) > tuning.SenseRange*1.3 {
 			brain.target = 0
 		} else {
 			enemy = e
@@ -393,15 +401,15 @@ func (r *Room) planBotLocked(p *Player, brain *botBrain, players []*Player, grid
 		ez := enemy.Move.Pos[2]
 		edx, edz := ex-ox, ez-oz
 		horiz := math.Hypot(edx, edz)
-		yaw = math.Atan2(-edx, -edz) + (botNoise(p.ID, r.tick, 1)*2-1)*botAimErrorYaw
+		yaw = math.Atan2(-edx, -edz) + (botNoise(p.ID, r.tick, 1)*2-1)*tuning.AimErrorYaw
 		if horiz > 1e-6 {
-			pitch = math.Atan2(ey-oy, horiz) + (botNoise(p.ID, r.tick, 2)*2-1)*botAimErrorPitch
+			pitch = math.Atan2(ey-oy, horiz) + (botNoise(p.ID, r.tick, 2)*2-1)*tuning.AimErrorPitch
 		}
 		pitch = clamp(pitch, -1.2, 1.2)
-		reactTicks := uint32(math.Ceil((botReactionMinSec + botNoise(p.ID, brain.acquiredTick, 3)*botReactionVarSec) * float64(rate)))
+		reactTicks := uint32(math.Ceil((tuning.ReactionMinSeconds + botNoise(p.ID, brain.acquiredTick, 3)*tuning.ReactionJitterSeconds) * float64(rate)))
 		if r.tick >= brain.acquiredTick+reactTicks {
-			cycle := uint32(math.Ceil((botBurstCycleMin + botNoise(p.ID, 0, 4)*botBurstCycleVar) * float64(rate)))
-			on := uint32(math.Ceil((botBurstOnMin + botNoise(p.ID, 0, 5)*botBurstOnVar) * float64(rate)))
+			cycle := uint32(math.Ceil((tuning.BurstCycleMinSeconds + botNoise(p.ID, 0, 4)*tuning.BurstCycleJitterSeconds) * float64(rate)))
+			on := uint32(math.Ceil((tuning.BurstOnMinSeconds + botNoise(p.ID, 0, 5)*tuning.BurstOnJitterSeconds) * float64(rate)))
 			if cycle > 0 && (r.tick+p.ID*17)%cycle < on {
 				charging = true
 			}
@@ -460,7 +468,7 @@ func (r *Room) planBotLocked(p *Player, brain *botBrain, players []*Player, grid
 		buttons |= protocol.ButtonADS
 	}
 	moving := localX != 0 || localZ != 0
-	if moving && enemy == nil && haveObjective && !inside && distToObj > botSprintMinDist && p.Move.Stamina > 10 {
+	if moving && enemy == nil && haveObjective && !inside && distToObj > tuning.SprintMinDistance && p.Move.Stamina > 10 {
 		buttons |= protocol.ButtonSprint
 	}
 
@@ -564,8 +572,12 @@ func botCellKey(x, z float64) int64 {
 // senseBotEnemyLocked returns the nearest alive enemy within botSenseRange
 // with line of sight (deterministic tie-break by lowest ID).
 func (r *Room) senseBotEnemyLocked(p *Player, players []*Player, grid map[int64][]*Player) uint32 {
+	tuning := r.botTuning
+	if tuning.SenseRange == 0 {
+		tuning = DefaultBotTuning()
+	}
 	bestID := uint32(0)
-	bestD2 := botSenseRange * botSenseRange
+	bestD2 := tuning.SenseRange * tuning.SenseRange
 	ox, oz := p.Move.Pos[0], p.Move.Pos[2]
 	consider := func(e *Player) {
 		if e == nil || e.ID == p.ID || e.placeholder || e.Team == p.Team || e.Dead || e.Downed {
@@ -586,8 +598,12 @@ func (r *Room) senseBotEnemyLocked(p *Player, players []*Player, grid map[int64]
 	if grid != nil {
 		cx := int64(math.Floor(ox / botSenseCellSize))
 		cz := int64(math.Floor(oz / botSenseCellSize))
-		for dx := int64(-2); dx <= 2; dx++ {
-			for dz := int64(-2); dz <= 2; dz++ {
+		reach := int64(math.Ceil(tuning.SenseRange / botSenseCellSize))
+		if reach < 1 {
+			reach = 1
+		}
+		for dx := -reach; dx <= reach; dx++ {
+			for dz := -reach; dz <= reach; dz++ {
 				for _, e := range grid[(cx+dx)*100003+(cz+dz)] {
 					consider(e)
 				}

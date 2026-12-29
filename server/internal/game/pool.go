@@ -36,6 +36,10 @@ const (
 	// RoomPresetConquest256 is the official 128v128 (256-player) conquest room
 	// on the 2km saltline map.
 	RoomPresetConquest256 = "conquest-256"
+	// RoomPresetGolden is the compact 2-minute golden-path quick-play mode on
+	// the golden-frontline map: close spawns, dense cover, 8 bots per team and
+	// short 5-minute / 120-ticket rules. Existing presets are unchanged.
+	RoomPresetGolden = "golden"
 	// TrainingRoomID is the reserved requested room id that lazily creates the
 	// optional training-400m practice room (separate from official rooms).
 	TrainingRoomID = "training"
@@ -44,11 +48,24 @@ const (
 const (
 	legacyDebugMap        = "training-400m"
 	officialConquestMap   = "saltline-2km"
+	goldenFrontlineMap    = "golden-frontline"
 	conquest256Mode       = "conquest-256"
+	goldenMode            = "golden"
 	legacyDebugMaxPlayers = 32
 	officialConquestMax   = 256
 	trainingMaxPlayers    = 8
 	trainingBotsPerTeam   = 2
+	goldenMaxPlayers      = 16
+	goldenBotsPerTeam     = 8
+)
+
+// Golden path quick-play rule parameters (only applied to the golden preset;
+// rules.json defaults and conquest-256 / debug-400m keep 500 tickets / 30 min).
+const (
+	goldenInitialTickets    = 120
+	goldenMatchDurationSecs = 300
+	goldenRespawnDelaySecs  = 3
+	goldenCaptureRate       = 0.125
 )
 
 // RoomTemplate configures an official room pool template.
@@ -70,6 +87,12 @@ type RoomTemplate struct {
 	// bots (yielding as human players join that team). Official conquest-256
 	// rooms default to 6 per team (12 total); 0 disables auto-fill.
 	BotsPerTeam int
+	// Rules overlays non-zero Conquest rule fields for this template on top of
+	// the global rules file/env config (env GAME_* overrides still win).
+	Rules rules.Config
+	// BotTuning overrides bot AI aggression/timing for this template; zero
+	// fields keep the baseline solo-bot tuning.
+	BotTuning simroom.BotTuning
 }
 
 // RoomPoolConfig configures room lifecycle management.
@@ -139,6 +162,52 @@ func DefaultConquest256RoomPoolConfig() RoomPoolConfig {
 	}
 }
 
+// DefaultGoldenRoomPoolConfig returns the compact quick-play golden-path
+// preset: golden-frontline map, 16 slots, 8 bots per team and short 5-minute
+// / 120-ticket rules with a 3s respawn delay. It is opt-in via
+// GAME_ROOM_PRESET=golden; debug-400m/conquest-256 defaults are untouched.
+func DefaultGoldenRoomPoolConfig() RoomPoolConfig {
+	return RoomPoolConfig{
+		Template: RoomTemplate{
+			Map:               goldenFrontlineMap,
+			Mode:              goldenMode,
+			MaxPlayers:        goldenMaxPlayers,
+			FullPolicy:        FullPolicyQueue,
+			MaxRooms:          1,
+			InitialRooms:      1,
+			EmptyReclaimDelay: 30 * time.Second,
+			BotsPerTeam:       goldenBotsPerTeam,
+			Rules: rules.Config{
+				InitialTickets:               goldenInitialTickets,
+				MatchDurationSeconds:         goldenMatchDurationSecs,
+				TicketBleedPerPointPerSecond: 0.5,
+				DeathTicketCost:              1,
+				CaptureRatePerSecond:         goldenCaptureRate,
+				ExtraPlayerCaptureBonus:      0.5,
+				MaxCaptureSpeedMultiplier:    2,
+				RespawnDelaySeconds:          goldenRespawnDelaySecs,
+				TieRule:                      rules.TieRuleDraw,
+			},
+			BotTuning: simroom.BotTuning{
+				SenseRange:              80,
+				AimErrorYaw:             0.065,
+				AimErrorPitch:           0.040,
+				GiveUpSeconds:           6,
+				ReactionMinSeconds:      0.35,
+				ReactionJitterSeconds:   0.40,
+				BurstCycleMinSeconds:    0.85,
+				BurstCycleJitterSeconds: 0.45,
+				BurstOnMinSeconds:       0.28,
+				BurstOnJitterSeconds:    0.16,
+				SprintMinDistance:       15,
+				ObjectiveInsideRatio:    0.35,
+			},
+		},
+		Training: DefaultTrainingRoomTemplate(),
+		IDPrefix: "room",
+	}
+}
+
 // RoomPoolConfigForPreset returns the named official preset configuration.
 func RoomPoolConfigForPreset(preset string) (RoomPoolConfig, error) {
 	switch preset {
@@ -146,8 +215,10 @@ func RoomPoolConfigForPreset(preset string) (RoomPoolConfig, error) {
 		return DefaultRoomPoolConfig(), nil
 	case RoomPresetConquest256:
 		return DefaultConquest256RoomPoolConfig(), nil
+	case RoomPresetGolden:
+		return DefaultGoldenRoomPoolConfig(), nil
 	default:
-		return RoomPoolConfig{}, fmt.Errorf("unknown room preset %q (want %s or %s)", preset, RoomPresetDebug400m, RoomPresetConquest256)
+		return RoomPoolConfig{}, fmt.Errorf("unknown room preset %q (want %s, %s or %s)", preset, RoomPresetDebug400m, RoomPresetConquest256, RoomPresetGolden)
 	}
 }
 
@@ -194,6 +265,18 @@ func (c RoomPoolConfig) normalize() (RoomPoolConfig, error) {
 	}
 	if c.Template.BotsPerTeam > 64 {
 		return c, errors.New("room bots per team must not exceed 64")
+	}
+	if _, err := rules.DefaultConfig().Overlay(c.Template.Rules).Normalize(); err != nil {
+		return c, fmt.Errorf("room rules: %w", err)
+	}
+	if _, err := c.Template.BotTuning.Normalize(); err != nil {
+		return c, err
+	}
+	if c.Template.Mode == goldenMode && c.Template.Map != goldenFrontlineMap {
+		return c, fmt.Errorf("mode %q requires map %q, got %q", goldenMode, goldenFrontlineMap, c.Template.Map)
+	}
+	if c.Template.Map == goldenFrontlineMap && c.Template.MaxPlayers > legacyDebugMaxPlayers {
+		return c, fmt.Errorf("golden map %q supports at most %d players, got %d", goldenFrontlineMap, legacyDebugMaxPlayers, c.Template.MaxPlayers)
 	}
 	// Legacy 400m map is only allowed as a <=32-player isolated debug room.
 	// Official 128v128 (256-player) pool must use the 2km saltline map.
@@ -246,6 +329,12 @@ func (c RoomPoolConfig) normalize() (RoomPoolConfig, error) {
 		}
 		if c.Training.BotsPerTeam > 64 {
 			return c, errors.New("training room bots per team must not exceed 64")
+		}
+		if _, err := rules.DefaultConfig().Overlay(c.Training.Rules).Normalize(); err != nil {
+			return c, fmt.Errorf("training room rules: %w", err)
+		}
+		if _, err := c.Training.BotTuning.Normalize(); err != nil {
+			return c, err
 		}
 		if c.Training.Map == legacyDebugMap && c.Training.MaxPlayers > legacyDebugMaxPlayers {
 			return c, fmt.Errorf("training room map %q supports at most %d players, got %d", legacyDebugMap, legacyDebugMaxPlayers, c.Training.MaxPlayers)

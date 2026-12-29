@@ -3,6 +3,7 @@ package room
 import (
 	"errors"
 	"log"
+	"math"
 	"strings"
 
 	"github.com/devcxl/battlebit/server/internal/classes"
@@ -102,6 +103,12 @@ func (r *Room) joinPlayerLocked(resolved *classes.Resolved, userID int64, teamOv
 		}
 	}
 	pos := r.spawnPositionLocked(team, slot)
+	// Face the map center on initial spawn (consistent with base respawn yaw) so
+	// the player immediately sees the contested area instead of arbitrary -Z.
+	spawnYaw := 0.0
+	if pos[0] != 0 || pos[2] != 0 {
+		spawnYaw = math.Atan2(pos[0], pos[2])
+	}
 	p := &Player{
 		ID:      slot,
 		Team:    team,
@@ -111,6 +118,7 @@ func (r *Room) joinPlayerLocked(resolved *classes.Resolved, userID int64, teamOv
 		history: combat.NewPoseHistory(float64(r.cfg.TickRate), r.combatCfg.MaxRewindMs),
 		Move: MoveState{
 			Pos:      pos,
+			Yaw:      spawnYaw,
 			Grounded: true,
 			Stamina:  r.cfg.Move.StaminaMax,
 		},

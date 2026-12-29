@@ -12,7 +12,7 @@ export function createCollisionWorld(raw: unknown): CollisionWorld {
 }
 
 /** 可识别的碰撞地图 id（旧 400m 调试图与 2km 官方图）。 */
-export const COLLISION_MAP_IDS = ['training-400m', 'saltline-2km'] as const;
+export const COLLISION_MAP_IDS = ['training-400m', 'saltline-2km', 'golden-frontline'] as const;
 
 function mapAssetBase(mapId: string): string {
   const base = typeof import.meta !== 'undefined' && import.meta.env?.BASE_URL
@@ -50,6 +50,7 @@ async function fetchCompactCollisionWorld(mapId: string): Promise<CollisionWorld
 const collisionLoaders: Record<string, () => Promise<CollisionWorld>> = {
   'training-400m': async () => loadDefaultCollisionWorld(),
   'saltline-2km': async () => fetchCompactCollisionWorld('saltline-2km'),
+  'golden-frontline': async () => fetchCompactCollisionWorld('golden-frontline'),
 };
 
 const collisionCache = new Map<string, Promise<CollisionWorld>>();

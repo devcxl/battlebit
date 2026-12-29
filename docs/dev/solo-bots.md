@@ -76,3 +76,8 @@
 - Bot 寻路是直线 + 卡死侧移/跳跃，不是完整导航网格；复杂建筑群内可能绕路慢，但有目标点驻守/重生兜底；后续可加路点导航。
 - Bot 不参与载具驾驶、工事/爆破、兵种技能、医疗施救、小队/语音；它们仍作为可被真人互动的普通权威实体存在。
 - 协议/golden 未改动（无新增字段）；与并行任务 #160 若改协议仍按各自变更合并即可。
+
+## 8. 金路径快速预设（#198，文档见 `docs/dev/golden-gameplay.md`）
+
+- `GAME_ROOM_PRESET=golden` 使用紧凑地图 `golden-frontline`（16 槽、每队 8 Bot、5 分钟/120 票/3 秒重生），通过 `RoomTemplate.BotTuning`（`internal/room/config.go`）调成“更积极但普通偏易”（80m 感知、较宽瞄准误差、更频繁点射、6s 放弃），零值仍为本文 §3 基线行为；旧 `conquest-256` 仍 6/队、30 分钟/500 票，未改 `shared/data/rules.json` 与协议。
+- `RoomTemplate.Rules` 只对 golden 预设叠加短对局参数，全局 `GAME_INITIAL_TICKETS`/`GAME_MATCH_DURATION_SECONDS`/`GAME_RESPAWN_DELAY_SECONDS` 仍可覆盖；`GAME_BOTS_PER_TEAM=0` 或 `Room.SetBotFill(0)` 仍可关闭 Bot。

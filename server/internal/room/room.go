@@ -347,6 +347,7 @@ type Room struct {
 	markerRejectLog     []MarkerRejectRecord
 	// Bots (T-solo): auto-fill target per team and deterministic AI brains.
 	botFillPerTeam int
+	botTuning      BotTuning
 	botBrains      map[uint32]*botBrain
 
 	// alwaysSendFn returns extra always-send entity IDs per listener (squad,
@@ -407,6 +408,7 @@ func New(cfg Config) (*Room, error) {
 		hooks:                   make(map[Stage][]*stageHook),
 		combatCfg:               normalized.Combat,
 		combatRejectCounts:      make(map[string]uint64),
+		botTuning:               normalized.BotTuning,
 		botBrains:               make(map[uint32]*botBrain),
 		loadoutRejectCounts:     make(map[string]uint64),
 		loadoutDirty:            make(map[uint32]bool),

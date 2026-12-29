@@ -1,0 +1,145 @@
+{
+  "generatedFrom": "client/scripts/render-benchmark.mjs",
+  "mapId": "golden-frontline",
+  "entities": 256,
+  "reports": [
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "high",
+        "preference": "high",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "center",
+      "drawCallsMax": 131,
+      "trianglesMax": 215826,
+      "fps": 3.6101083032490973,
+      "postProcessP95Ms": null,
+      "postProcess": {
+        "lastMs": 3.399999976158142,
+        "maxMs": 454.69999998807907,
+        "p50Ms": 5,
+        "p95Ms": 454.69999998807907,
+        "fallback": false
+      },
+      "errors": []
+    },
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "high",
+        "preference": "high",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "overview",
+      "drawCallsMax": 187,
+      "trianglesMax": 290250,
+      "fps": 4.9255017854702965,
+      "postProcessP95Ms": null,
+      "postProcess": {
+        "lastMs": 2.800000011920929,
+        "maxMs": 9.199999988079071,
+        "p50Ms": 5.800000011920929,
+        "p95Ms": 9.199999988079071,
+        "fallback": false
+      },
+      "errors": []
+    },
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "medium",
+        "preference": "medium",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "center",
+      "drawCallsMax": 131,
+      "trianglesMax": 215826,
+      "fps": 5.515719801489883,
+      "postProcessP95Ms": null,
+      "postProcess": {
+        "lastMs": 4,
+        "maxMs": 8.5,
+        "p50Ms": 4.5,
+        "p95Ms": 8.5,
+        "fallback": false
+      },
+      "errors": []
+    },
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "medium",
+        "preference": "medium",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "overview",
+      "drawCallsMax": 187,
+      "trianglesMax": 290250,
+      "fps": 5.244755244755245,
+      "postProcessP95Ms": null,
+      "postProcess": {
+        "lastMs": 3.399999976158142,
+        "maxMs": 10,
+        "p50Ms": 4.899999976158142,
+        "p95Ms": 10,
+        "fallback": false
+      },
+      "errors": []
+    },
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "low",
+        "preference": "low",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "center",
+      "drawCallsMax": 131,
+      "trianglesMax": 215826,
+      "fps": 4.36871996505024,
+      "postProcessP95Ms": null,
+      "postProcess": {
+        "lastMs": 0,
+        "maxMs": 0,
+        "p50Ms": 0,
+        "p95Ms": 0,
+        "fallback": false
+      },
+      "errors": []
+    },
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "low",
+        "preference": "low",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "overview",
+      "drawCallsMax": 187,
+      "trianglesMax": 290250,
+      "fps": 3.518923991208986,
+      "postProcessP95Ms": null,
+      "postProcess": {
+        "lastMs": 0,
+        "maxMs": 0,
+        "p50Ms": 0,
+        "p95Ms": 0,
+        "fallback": false
+      },
+      "errors": []
+    }
+  ]
+}
