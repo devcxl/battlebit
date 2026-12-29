@@ -120,8 +120,20 @@ export function useWorldRenderer({
         // Yield one frame so the loading overlay paints and initial controls
         // stay responsive before the synchronous Three.js world build.
         await new Promise<void>((resolve) => {
-          if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => resolve());
-          else setTimeout(resolve, 0);
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            resolve();
+          };
+          // 后台标签页或被测试替换的 rAF 可能不触发，保留定时器兜底避免加载卡住。
+          const fallback = setTimeout(finish, 60);
+          if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(() => {
+              clearTimeout(fallback);
+              finish();
+            });
+          }
         });
         if (cancelled || !mountRef.current) return;
         report(0.9, '构建渲染场景');

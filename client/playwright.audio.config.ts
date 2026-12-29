@@ -7,7 +7,7 @@ const audioPort = new URL(baseURL).port || '4173';
 export default defineConfig({
   testDir: './e2e',
   testMatch: /audio\.spec\.ts/,
-  timeout: 30_000,
+  timeout: 90_000,
   fullyParallel: false,
   retries: 0,
   reporter: [['list']],

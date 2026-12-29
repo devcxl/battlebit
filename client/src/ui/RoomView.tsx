@@ -249,7 +249,9 @@ export function RoomView({
         compact={compact}
         panelsOpen={panelsOpen}
         extra={extraHud}
-        criticalExtra={hasVehicleAlert ? vehicleHud : null}
+        criticalExtra={
+          hasVehicleAlert ? <div className="room-extra-hud">{vehicleHud}</div> : null
+        }
         onRespawn={(spawnId) => commands.requestRespawn(spawnId)}
         onSquadAction={(action, squadId) => commands.sendSquadRequest(action, squadId ?? '')}
         onBeaconRequest={(action) => commands.sendBeaconRequest(action)}

@@ -351,10 +351,12 @@ test.describe('T25 assault/support special equipment browser + headless E2E', ()
       await expect
         .poll(async () => (await browserDebug(page))?.playerId ?? 0, { timeout: 10_000 })
         .toBeGreaterThan(0);
-      await expect(page.getByTestId('special-hud')).toBeVisible();
       await expect
         .poll(async () => (await browserDebug(page))?.loadout?.gadget ?? '', { timeout: 5_000 })
         .toBe('riot_shield');
+      // #158：紧凑视口默认折叠左侧面板，按玩家路径点击「展开面板」后再验证兵种 HUD。
+      await page.getByTestId('hud-panels-toggle').click();
+      await expect(page.getByTestId('special-hud')).toBeVisible();
       await page.getByTestId('special-btn-shield').click();
       await expect
         .poll(async () => (await browserDebug(page))?.special?.shieldActive ?? false, { timeout: 5_000 })
