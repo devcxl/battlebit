@@ -774,6 +774,7 @@ test.describe('Golden gameplay 2-minute path (#198)', () => {
       let deathInfo: Record<string, unknown> = {};
       let respawnInfo: Record<string, unknown> = {};
       const deathState0 = await readGoldenDebug(page);
+      let deathPos: { x: number; y: number; z: number } | null = deathState0?.displayedPos ?? null;
       if (deathState0?.match?.dead) {
         deathAtMs = Date.now() - enteredAt;
       } else {
@@ -781,7 +782,6 @@ test.describe('Golden gameplay 2-minute path (#198)', () => {
       }
       const respawnDeadline = Date.now() + 120_000;
       let phase: 'wait-death' | 'wait-respawn' = deathAtMs >= 0 ? 'wait-respawn' : 'wait-death';
-      let deathPos: { x: number; y: number; z: number } | null = null;
       while (Date.now() < respawnDeadline) {
         const state = await readGoldenDebug(page);
         if (!state?.match) break;

@@ -1,0 +1,193 @@
+{
+  "baseURL": "https://localhost:18488",
+  "scenes": {
+    "before-blue-spawn": {
+      "calls": 106,
+      "tris": 68822,
+      "golden": null
+    },
+    "before-center": {
+      "calls": 83,
+      "tris": 70182,
+      "golden": null
+    },
+    "before-overview": {
+      "calls": 170,
+      "tris": 147834,
+      "golden": null
+    },
+    "after-blue-spawn": {
+      "calls": 87,
+      "tris": 142270,
+      "golden": {
+        "active": true,
+        "assetsLoaded": true,
+        "hdri": "loaded",
+        "environmentIbl": true,
+        "texturesLoaded": 12,
+        "texturesFailed": 0,
+        "modelsLoaded": 6,
+        "modelsFailed": 0,
+        "propCounts": {
+          "barrier": 30,
+          "crate": 44,
+          "rock": 18,
+          "shrub": 26,
+          "ammo_box": 22,
+          "fort_wall": 4
+        },
+        "errors": []
+      }
+    },
+    "after-center": {
+      "calls": 133,
+      "tris": 189398,
+      "golden": {
+        "active": true,
+        "assetsLoaded": true,
+        "hdri": "loaded",
+        "environmentIbl": true,
+        "texturesLoaded": 12,
+        "texturesFailed": 0,
+        "modelsLoaded": 6,
+        "modelsFailed": 0,
+        "propCounts": {
+          "barrier": 30,
+          "crate": 44,
+          "rock": 18,
+          "shrub": 26,
+          "ammo_box": 22,
+          "fort_wall": 4
+        },
+        "errors": []
+      }
+    },
+    "after-overview": {
+      "calls": 192,
+      "tris": 263912,
+      "golden": {
+        "active": true,
+        "assetsLoaded": true,
+        "hdri": "loaded",
+        "environmentIbl": true,
+        "texturesLoaded": 12,
+        "texturesFailed": 0,
+        "modelsLoaded": 6,
+        "modelsFailed": 0,
+        "propCounts": {
+          "barrier": 30,
+          "crate": 44,
+          "rock": 18,
+          "shrub": 26,
+          "ammo_box": 22,
+          "fort_wall": 4
+        },
+        "errors": []
+      }
+    }
+  },
+  "errors": [],
+  "failedRequests": [],
+  "gameSpawn": {
+    "golden": {
+      "active": true,
+      "assetsLoaded": true,
+      "hdri": "loaded",
+      "environmentIbl": true,
+      "texturesLoaded": 12,
+      "texturesFailed": 0,
+      "modelsLoaded": 6,
+      "modelsFailed": 0,
+      "propCounts": {
+        "barrier": 30,
+        "crate": 44,
+        "rock": 18,
+        "shrub": 26,
+        "ammo_box": 22,
+        "fort_wall": 4
+      },
+      "errors": []
+    },
+    "renderer": {
+      "calls": 90,
+      "triangles": 145659,
+      "geometries": 114
+    },
+    "stats": {
+      "drawCalls": 84,
+      "triangles": 137649,
+      "totalTriangles": 135896,
+      "chunks": {
+        "total": 64,
+        "visible": 23
+      },
+      "meshes": {
+        "total": 130,
+        "visible": 48,
+        "terrain": 24,
+        "static": 8,
+        "destructible": 13,
+        "instanced": 3
+      },
+      "instances": {
+        "total": 13,
+        "visible": 6,
+        "instancedMeshes": 3
+      },
+      "materials": [
+        "concrete",
+        "foliage",
+        "metal",
+        "terrain",
+        "wood"
+      ],
+      "budget": {
+        "maxDrawCalls": 400,
+        "maxTriangles": 600000,
+        "withinBudget": false
+      },
+      "entities": {
+        "characters": 15,
+        "vehicles": 0,
+        "instancedMeshes": 5,
+        "drawCalls": 20,
+        "triangles": 8597
+      },
+      "postProcess": {
+        "ms": 2.199999988079071,
+        "budgetMs": 2,
+        "withinBudget": false
+      },
+      "quality": {
+        "tier": "high",
+        "preference": "high",
+        "resolutionScale": 1,
+        "pixelRatio": 1,
+        "degradationLevel": 0
+      },
+      "gpu": {
+        "calls": 90,
+        "triangles": 145659
+      },
+      "destruction": {
+        "drawCalls": 0,
+        "triangles": 0,
+        "debrisActive": 0,
+        "debrisCapacity": 256,
+        "rubbleBoxes": 0
+      },
+      "particles": {
+        "drawCalls": 0,
+        "triangles": 0,
+        "active": 0,
+        "capacity": 512,
+        "stress": false
+      },
+      "goldenScene": {
+        "drawCalls": 16,
+        "triangles": 77716
+      }
+    },
+    "firstPerson": true
+  }
+}

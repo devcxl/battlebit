@@ -1,0 +1,926 @@
+import * as THREE from 'three';
+import {
+  GOLDEN_PROP_TEXTURE_URLS,
+  GOLDEN_SCENE_ASSETS,
+  type GoldenTextureSetUrls,
+} from './golden-scene-assets';
+import { WORLD_LIGHTING } from './lighting';
+import type { SceneEnvironment } from './scene-dressing';
+import { sampleHeight, type RenderPackage } from './world-package';
+import type { MaterialCache } from './material-batching';
+
+export const GOLDEN_SCENE_MAP_ID = 'golden-frontline';
+
+export type GoldenPropKind = 'barrier' | 'crate' | 'rock' | 'shrub' | 'ammo_box' | 'fort_wall';
+
+export interface GoldenPropPlacement {
+  id: string;
+  kind: GoldenPropKind;
+  position: [number, number, number];
+  yawDeg: number;
+  /** Uniform height multiplier for scatter props (rock/shrub/ammo); ignored for box-fit props. */
+  scale: number;
+}
+
+export interface GoldenFlagPlacement {
+  id: string;
+  position: [number, number, number];
+  color: number;
+  yawDeg: number;
+}
+
+export interface GoldenSmokePlacement {
+  position: [number, number, number];
+  height: number;
+}
+
+export interface GoldenSceneLayout {
+  props: GoldenPropPlacement[];
+  counts: Record<GoldenPropKind, number>;
+  flags: GoldenFlagPlacement[];
+  smoke: GoldenSmokePlacement[];
+}
+
+function mulberry32(seed: number): () => number {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function rotateLocal(x: number, z: number, yawDeg: number): [number, number] {
+  const rad = (yawDeg * Math.PI) / 180;
+  const c = Math.cos(rad);
+  const s = Math.sin(rad);
+  return [x * c + z * s, -x * s + z * c];
+}
+
+interface InstanceLike {
+  id: string;
+  prefabId: string;
+  position: [number, number, number];
+  yawDeg?: number;
+}
+
+function collectInstances(pkg: RenderPackage): InstanceLike[] {
+  const byId = new Map<string, InstanceLike>();
+  for (const chunk of pkg.chunks) {
+    for (const inst of chunk.instances) {
+      if (!byId.has(inst.id)) byId.set(inst.id, inst as unknown as InstanceLike);
+    }
+  }
+  return Array.from(byId.values());
+}
+
+/**
+ * Deterministic placement of CC0 props, flags and smoke plumes on the compact
+ * golden-frontline battlefield. Box-fit props (barriers/crates/fort walls) are
+ * aligned to existing prefab collision boxes; terrain clutter (rocks/shrubs)
+ * and flags/smoke are purely decorative and documented as non-colliding.
+ */
+export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout {
+  const instances = collectInstances(pkg);
+  const props: GoldenPropPlacement[] = [];
+  const counts: Record<GoldenPropKind, number> = {
+    barrier: 0,
+    crate: 0,
+    rock: 0,
+    shrub: 0,
+    ammo_box: 0,
+    fort_wall: 0,
+  };
+  const add = (p: GoldenPropPlacement): void => {
+    props.push(p);
+    counts[p.kind] += 1;
+  };
+  const premfabPositions: Array<[number, number]> = instances.map((i) => [
+    i.position[0],
+    i.position[2],
+  ]);
+
+  let ammoIndex = 0;
+  for (const inst of instances) {
+    const yaw = inst.yawDeg ?? 0;
+    const [x, y, z] = inst.position;
+    if (inst.prefabId === 'barrier-4x1.2x1') {
+      add({
+        id: `prop:barrier:${inst.id}`,
+        kind: 'barrier',
+        position: [x, y, z],
+        yawDeg: yaw,
+        scale: 1,
+      });
+      continue;
+    }
+    if (inst.prefabId === 'crate-3x1.5x3') {
+      // Two wooden crates per 3x1.5x3 collision crate, kept inside its footprint.
+      const offA = rotateLocal(-0.74, -0.25, yaw);
+      const offB = rotateLocal(0.74, 0.35, yaw);
+      add({
+        id: `prop:crate:${inst.id}:a`,
+        kind: 'crate',
+        position: [x + offA[0], y, z + offA[1]],
+        yawDeg: yaw + 6,
+        scale: 1,
+      });
+      add({
+        id: `prop:crate:${inst.id}:b`,
+        kind: 'crate',
+        position: [x + offB[0], y, z + offB[1]],
+        yawDeg: yaw - 10,
+        scale: 1,
+      });
+      // Ammo box tucked at the edge of every crate footprint (decorative).
+      const offAmmo = rotateLocal(1.12, 1.08, yaw);
+      add({
+        id: `prop:ammo:${inst.id}`,
+        kind: 'ammo_box',
+        position: [x + offAmmo[0], sampleHeight(pkg.terrain, x + offAmmo[0], z + offAmmo[1]), z + offAmmo[1]],
+        yawDeg: yaw + 35 + (ammoIndex % 3) * 25,
+        scale: 0.95 + (ammoIndex % 3) * 0.1,
+      });
+      ammoIndex += 1;
+      continue;
+    }
+    if (inst.prefabId === 'bunker-10x3.5x8' && inst.id.startsWith('a-bunker-')) {
+      // Flush against the outer (east/west) face of each Crossing bunker.
+      const sign = Math.sign(x) || 1;
+      const wallX = sign * (Math.abs(x) + 5 + 0.56);
+      add({
+        id: `prop:fort:${inst.id}`,
+        kind: 'fort_wall',
+        position: [wallX, sampleHeight(pkg.terrain, wallX, z) + 0.02, z],
+        yawDeg: 0,
+        scale: 1,
+      });
+    }
+  }
+
+  // Decorative rocks and shrubs: deterministic scatter away from spawns,
+  // control-point cores, existing prefabs and the spawn->A sightline corridor.
+  const scatter = (kind: 'rock' | 'shrub', count: number, seed: number): void => {
+    const rand = mulberry32(seed);
+    const half = Math.min(pkg.playableSize / 2 - 12, 188);
+    let placed = 0;
+    let attempts = 0;
+    while (placed < count && attempts < count * 24) {
+      attempts += 1;
+      const x = (rand() * 2 - 1) * half;
+      const z = (rand() * 2 - 1) * half;
+      const roll = rand();
+      let blocked = false;
+      for (const zone of pkg.spawnZones) {
+        const minX = Math.min(zone.min[0], zone.max[0]) - 12;
+        const maxX = Math.max(zone.min[0], zone.max[0]) + 12;
+        const minZ = Math.min(zone.min[2], zone.max[2]) - 12;
+        const maxZ = Math.max(zone.min[2], zone.max[2]) + 12;
+        if (x >= minX && x <= maxX && z >= minZ && z <= maxZ) blocked = true;
+      }
+      if (Math.abs(z) < 16 && Math.abs(x) < 72) blocked = true;
+      for (const cp of pkg.controlPoints) {
+        if (Math.hypot(x - cp.position[0], z - cp.position[2]) < cp.radius * 0.72) blocked = true;
+      }
+      for (const [px, pz] of premfabPositions) {
+        if (Math.hypot(x - px, z - pz) < 11) {
+          blocked = true;
+          break;
+        }
+      }
+      if (blocked) continue;
+      const y = sampleHeight(pkg.terrain, x, z) - 0.02;
+      const scale = kind === 'rock' ? 0.7 + roll * 0.95 : 0.85 + roll * 0.75;
+      add({
+        id: `prop:${kind}:${placed}`,
+        kind,
+        position: [x, y, z],
+        yawDeg: Math.floor(roll * 360),
+        scale,
+      });
+      placed += 1;
+    }
+  };
+  scatter('shrub', 26, 0x9e3779b1);
+  scatter('rock', 18, 0x85ebca6b);
+
+  const flags: GoldenFlagPlacement[] = pkg.controlPoints.map((cp, index) => ({
+    id: `flag:${cp.id}`,
+    position: [
+      cp.position[0],
+      sampleHeight(pkg.terrain, cp.position[0], cp.position[2]),
+      cp.position[2],
+    ],
+    color: cp.initialOwner === 'blue' ? 0x4d9ee8 : cp.initialOwner === 'red' ? 0xe0504d : 0x6fe0cf,
+    yawDeg: index * 37 - 20,
+  }));
+
+  const smokeAnchors: Array<[number, number, number]> = [
+    [-152, 54, 15],
+    [152, 54, 14],
+    [0, -132, 13],
+  ];
+  const smoke: GoldenSmokePlacement[] = smokeAnchors.map(([x, z, height]) => ({
+    position: [x, sampleHeight(pkg.terrain, x, z), z],
+    height,
+  }));
+
+  return { props, counts, flags, smoke };
+}
+
+export interface GoldenSceneLoaders {
+  loadTexture: (url: string, srgb: boolean) => Promise<THREE.Texture>;
+  loadGltf: (url: string) => Promise<{ scene: THREE.Object3D }>;
+  loadHdr: (url: string) => Promise<THREE.Texture>;
+}
+
+export interface GoldenPmremResult {
+  texture: THREE.Texture;
+  dispose: () => void;
+}
+
+export interface GoldenSceneOptions {
+  renderer?: THREE.WebGLRenderer | null;
+  scene?: THREE.Scene | null;
+  environment?: SceneEnvironment | null;
+  worldMaterials?: MaterialCache | null;
+  loaders?: Partial<GoldenSceneLoaders>;
+  pmremFactory?: (hdr: THREE.Texture) => GoldenPmremResult | null;
+  textures?: typeof GOLDEN_SCENE_ASSETS.textures;
+  modelUrls?: typeof GOLDEN_SCENE_ASSETS.models;
+  hdriUrl?: string;
+  /** Low/software quality tier: keep diffuse textures/sky, skip IBL/normal/roughness maps. */
+  lowTier?: () => boolean;
+}
+
+export interface GoldenSceneInfo {
+  active: boolean;
+  assetsLoaded: boolean;
+  hdri: 'pending' | 'loaded' | 'fallback' | 'skipped';
+  environmentIbl: boolean;
+  texturesLoaded: number;
+  texturesFailed: number;
+  modelsLoaded: number;
+  modelsFailed: number;
+  propCounts: Record<GoldenPropKind, number>;
+  errors: string[];
+}
+
+const DEFAULT_LOADERS: GoldenSceneLoaders = {
+  loadTexture: async (url, srgb) => {
+    const texture = await new THREE.TextureLoader().loadAsync(url);
+    texture.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    return texture;
+  },
+  loadGltf: async (url) => {
+    const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
+    const manager = new THREE.LoadingManager();
+    manager.setURLModifier((requested) => {
+      const base = requested.split('/').pop()?.split('?')[0] ?? '';
+      return GOLDEN_PROP_TEXTURE_URLS[base] ?? requested;
+    });
+    return new GLTFLoader(manager).loadAsync(url);
+  },
+  loadHdr: async (url) => {
+    const { HDRLoader } = await import('three/examples/jsm/loaders/HDRLoader.js');
+    return new HDRLoader().loadAsync(url);
+  },
+};
+
+interface LoadedTextureSet {
+  diffuse?: THREE.Texture;
+  normal?: THREE.Texture;
+  arm?: THREE.Texture;
+}
+
+interface BuiltPropMesh {
+  instanced: THREE.InstancedMesh[];
+  geometries: THREE.BufferGeometry[];
+  materials: THREE.Material[];
+  textures: THREE.Texture[];
+}
+
+function makeSmokeTexture(): THREE.DataTexture {
+  const size = 64;
+  const data = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const u = (x + 0.5) / size - 0.5;
+      const v = (y + 0.5) / size - 0.5;
+      const r = Math.hypot(u * 1.15, v * 0.9);
+      const noise =
+        0.65 +
+        0.35 * Math.sin(x * 0.55 + 1.3) * Math.cos(y * 0.42 - 0.7) +
+        0.15 * Math.sin((x + y) * 0.31);
+      const alpha = Math.max(0, 1 - r * 2.05) * Math.max(0.2, noise);
+      const idx = (y * size + x) * 4;
+      data[idx] = 220;
+      data[idx + 1] = 224;
+      data[idx + 2] = 226;
+      data[idx + 3] = Math.max(0, Math.min(255, Math.round(alpha * 225)));
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  texture.name = 'golden:smoke';
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Lazy CC0 scene enhancement for golden-frontline only:
+ * - PBR terrain splat (grass/mud), asphalt roads and concrete walls
+ * - HDRI PMREM environment + sky background with procedural-sky fallback
+ * - Instanced CC0 set dressing (barrier, crates, ammo boxes, rocks, shrubs, fort wall)
+ * - Control-point flags and distant smoke plumes (purely visual)
+ *
+ * Load failures never throw or block the match; they are recorded in `getInfo()`
+ * and the existing procedural scene remains intact.
+ */
+export class GoldenSceneOverlay {
+  readonly group = new THREE.Group();
+  private readonly options: GoldenSceneOptions;
+  private readonly loaders: GoldenSceneLoaders;
+  private readonly layout: GoldenSceneLayout;
+  private readonly ownedTextures: THREE.Texture[] = [];
+  private readonly ownedGeometries: THREE.BufferGeometry[] = [];
+  private readonly ownedMaterials: THREE.Material[] = [];
+  private flagMesh?: THREE.Mesh;
+  private flagRest?: Float32Array;
+  private smokeTexture?: THREE.DataTexture;
+  private hdriTexture?: THREE.Texture;
+  private hdriTarget?: { dispose: () => void };
+  private envTexture?: THREE.Texture;
+  private skyDome?: THREE.Object3D;
+  private hemiRestIntensity: number | null = null;
+  private disposed = false;
+  private readonly isLowTier: () => boolean;
+  private loading: Promise<void> | null = null;
+  private elapsed = 0;
+  private readonly info: GoldenSceneInfo;
+  private terrainMaterial?: THREE.MeshStandardMaterial;
+  private prevTerrainOnBeforeCompile?: THREE.Material['onBeforeCompile'];
+
+  constructor(pkg: RenderPackage, options: GoldenSceneOptions = {}) {
+    this.options = options;
+    this.loaders = { ...DEFAULT_LOADERS, ...(options.loaders ?? {}) };
+    this.isLowTier = options.lowTier ?? (() => false);
+    this.layout = computeGoldenSceneLayout(pkg);
+    this.info = {
+      active: true,
+      assetsLoaded: false,
+      hdri: 'pending',
+      environmentIbl: false,
+      texturesLoaded: 0,
+      texturesFailed: 0,
+      modelsLoaded: 0,
+      modelsFailed: 0,
+      propCounts: { ...this.layout.counts },
+      errors: [],
+    };
+    this.group.name = `golden-scene:${pkg.mapId}`;
+    this.buildFlags();
+    this.buildSmoke();
+  }
+
+  /** Visible draw-call/triangle cost of the golden overlay (instanced props, flags, smoke). */
+  getRenderStats(): { drawCalls: number; triangles: number } {
+    let drawCalls = 0;
+    let triangles = 0;
+    const countMesh = (mesh: THREE.Mesh): void => {
+      if (!mesh.visible) return;
+      drawCalls += 1;
+      const geometry = mesh.geometry;
+      const index = geometry.getIndex();
+      const pos = geometry.getAttribute('position');
+      const baseTris = Math.floor((index ? index.count : pos ? pos.count : 0) / 3);
+      const instanced = mesh as THREE.InstancedMesh;
+      triangles += instanced.isInstancedMesh ? baseTris * instanced.count : baseTris;
+    };
+    for (const child of this.group.children) {
+      if (!child.visible) continue;
+      if ((child as THREE.Sprite).isSprite) {
+        drawCalls += 1;
+        triangles += 2;
+      } else if ((child as THREE.Mesh).isMesh) {
+        countMesh(child as THREE.Mesh);
+      }
+    }
+    return { drawCalls, triangles };
+  }
+
+  getInfo(): GoldenSceneInfo {
+    return {
+      ...this.info,
+      propCounts: { ...this.info.propCounts },
+      errors: [...this.info.errors],
+    };
+  }
+
+  /** Starts lazy loading of textures/HDRI/props. Safe to call once; idempotent. */
+  load(): Promise<void> {
+    if (!this.loading) {
+      this.loading = this.loadInternal().catch((error: unknown) => {
+        this.info.errors.push(error instanceof Error ? error.message : String(error));
+      });
+    }
+    return this.loading;
+  }
+
+  private buildFlags(): void {
+    const poleGeometry = new THREE.CylinderGeometry(0.065, 0.085, 7.4, 6);
+    const poleMaterial = new THREE.MeshStandardMaterial({
+      name: 'golden:flag-pole',
+      color: 0x6d747a,
+      roughness: 0.5,
+      metalness: 0.45,
+    });
+    this.ownedGeometries.push(poleGeometry);
+    this.ownedMaterials.push(poleMaterial);
+    if (this.layout.flags.length === 0) return;
+    const width = 2.3;
+    const height = 1.25;
+    const cloth = new THREE.PlaneGeometry(width, height, 8, 4);
+    cloth.translate(width / 2, 0, 0);
+    this.flagRest = new Float32Array(cloth.getAttribute('position').array as ArrayLike<number>);
+    this.ownedGeometries.push(cloth);
+    for (const flag of this.layout.flags) {
+      const pole = new THREE.Mesh(poleGeometry, poleMaterial);
+      pole.position.set(flag.position[0], flag.position[1] + 3.7, flag.position[2]);
+      pole.castShadow = true;
+      pole.receiveShadow = false;
+      pole.name = `flag-pole:${flag.id}`;
+      this.group.add(pole);
+      const clothMaterial = new THREE.MeshStandardMaterial({
+        name: 'golden:flag-cloth',
+        color: flag.color,
+        roughness: 0.88,
+        metalness: 0,
+        side: THREE.DoubleSide,
+      });
+      this.ownedMaterials.push(clothMaterial);
+      const mesh = new THREE.Mesh(cloth, clothMaterial);
+      mesh.position.set(flag.position[0], flag.position[1] + 6.55, flag.position[2]);
+      mesh.rotation.y = (flag.yawDeg * Math.PI) / 180;
+      mesh.name = `flag-cloth:${flag.id}`;
+      mesh.castShadow = true;
+      this.group.add(mesh);
+      if (!this.flagMesh) this.flagMesh = mesh;
+    }
+  }
+
+  private buildSmoke(): void {
+    if (this.layout.smoke.length === 0) return;
+    const texture = makeSmokeTexture();
+    this.smokeTexture = texture;
+    const material = new THREE.SpriteMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.24,
+      color: 0xd7dde0,
+      fog: true,
+    });
+    material.name = 'golden:smoke-material';
+    this.ownedMaterials.push(material);
+    for (let i = 0; i < this.layout.smoke.length; i += 1) {
+      const plume = this.layout.smoke[i];
+      const sprite = new THREE.Sprite(material);
+      sprite.position.set(
+        plume.position[0],
+        plume.position[1] + plume.height * 0.55,
+        plume.position[2],
+      );
+      sprite.scale.set(plume.height * 0.55, plume.height, 1);
+      sprite.name = `golden:smoke:${i}`;
+      sprite.renderOrder = 1;
+      this.group.add(sprite);
+    }
+  }
+
+  private async loadInternal(): Promise<void> {
+    await Promise.all([this.loadTextures(), this.loadHdriAndProps()]);
+    if (this.disposed) return;
+    this.info.assetsLoaded = true;
+  }
+
+  private async loadTextureSets(): Promise<Record<keyof typeof GOLDEN_SCENE_ASSETS.textures, LoadedTextureSet>> {
+    const sets = this.options.textures ?? GOLDEN_SCENE_ASSETS.textures;
+    const keys = Object.keys(sets) as Array<keyof typeof GOLDEN_SCENE_ASSETS.textures>;
+    const result = {} as Record<keyof typeof GOLDEN_SCENE_ASSETS.textures, LoadedTextureSet>;
+    for (const key of keys) {
+      const urls: GoldenTextureSetUrls = sets[key];
+      const loaded: LoadedTextureSet = {};
+      const roles: Array<[keyof LoadedTextureSet, string, boolean]> = [
+        ['diffuse', urls.diffuse, true],
+        ['normal', urls.normal, false],
+        ['arm', urls.arm, false],
+      ];
+      const outcomes = await Promise.allSettled(
+        roles.map(async ([role, url, srgb]) => {
+          const tex = await this.loaders.loadTexture(url, srgb);
+          if (this.disposed) {
+            tex.dispose();
+            return null;
+          }
+          this.ownedTextures.push(tex);
+          loaded[role] = tex;
+          return role;
+        }),
+      );
+      for (let i = 0; i < outcomes.length; i += 1) {
+        const outcome = outcomes[i];
+        if (outcome.status === 'fulfilled' && outcome.value) {
+          this.info.texturesLoaded += 1;
+        } else if (outcome.status === 'rejected') {
+          this.info.texturesFailed += 1;
+          this.info.errors.push(`texture ${key}/${roles[i][0]}: ${String(outcome.reason)}`);
+        }
+      }
+      result[key] = loaded;
+    }
+    return result;
+  }
+
+  private async loadTextures(): Promise<void> {
+    const sets = await this.loadTextureSets();
+    if (this.disposed) return;
+    const maxAniso = this.options.renderer?.capabilities?.getMaxAnisotropy?.() ?? 1;
+    const anisotropy = this.isLowTier() ? 1 : Math.max(1, Math.min(4, maxAniso));
+    this.ownedTextures.forEach((tex) => {
+      tex.anisotropy = anisotropy;
+      tex.needsUpdate = true;
+    });
+    this.applyTerrainMaterial(sets.grass, sets.mud);
+    this.applyRoadMaterial(sets.asphalt);
+    this.applyConcreteMaterial(sets.concrete);
+  }
+
+  private applyTerrainMaterial(grass: LoadedTextureSet, mud: LoadedTextureSet): void {
+    const cache = this.options.worldMaterials;
+    const material = cache?.get('terrain');
+    if (!material || !grass.diffuse) return;
+    this.terrainMaterial = material;
+    this.prevTerrainOnBeforeCompile = material.onBeforeCompile;
+    // Geometry keeps the legacy palette vertex colors for graceful fallback;
+    // once the CC0 PBR texture is applied the texture/splat drives color.
+    if (grass.diffuse) {
+      material.vertexColors = false;
+      material.color.setHex(0xffffff);
+      material.roughness = 1;
+      material.metalness = 0;
+      grass.diffuse.repeat.set(3, 3);
+      material.map = grass.diffuse;
+    }
+    if (grass.normal && !this.isLowTier()) {
+      grass.normal.repeat.set(3, 3);
+      material.normalMap = grass.normal;
+      material.normalScale.set(0.85, 0.85);
+    }
+    if (grass.arm && !this.isLowTier()) {
+      grass.arm.repeat.set(3, 3);
+      material.roughnessMap = grass.arm;
+    }
+    if (mud.diffuse && !this.isLowTier()) {
+      const mudMap = mud.diffuse;
+      mudMap.repeat.set(1, 1);
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uMudMap = { value: mudMap };
+        shader.vertexShader = shader.vertexShader
+          .replace(
+            '#include <common>',
+            '#include <common>\nattribute float aSurf;\nvarying float vSurf;',
+          )
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = aSurf;');
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            '#include <common>\nuniform sampler2D uMudMap;\nvarying float vSurf;',
+          )
+          .replace(
+            '#include <map_fragment>',
+            [
+              'vec4 goldenGrass = texture2D( map, vMapUv );',
+              'vec4 goldenMud = texture2D( uMudMap, vMapUv );',
+              'goldenGrass.rgb *= vec3( 0.62, 0.9, 0.5 );',
+              'goldenMud.rgb *= vec3( 0.8, 0.76, 0.68 );',
+              'float goldenSurfMix = smoothstep( 0.2, 0.8, vSurf );',
+              'vec4 sampledDiffuseColor = mix( goldenGrass, goldenMud, goldenSurfMix );',
+              'diffuseColor *= sampledDiffuseColor;',
+            ].join('\n'),
+          );
+      };
+      material.customProgramCacheKey = () => 'golden-terrain-splat';
+    }
+    material.needsUpdate = true;
+  }
+
+  private applyRoadMaterial(asphalt: LoadedTextureSet): void {
+    const roads = this.options.environment?.group.getObjectByName('environment:roads') as
+      | THREE.Mesh
+      | undefined;
+    if (!roads) return;
+    const material = roads.material as THREE.MeshStandardMaterial;
+    if (!material || !asphalt.diffuse) return;
+    material.vertexColors = false;
+    material.color.setHex(0xffffff);
+    material.roughness = 1;
+    material.metalness = 0;
+    material.map = asphalt.diffuse;
+    if (asphalt.normal && !this.isLowTier()) {
+      material.normalMap = asphalt.normal;
+      material.normalScale.set(0.7, 0.7);
+    }
+    if (asphalt.arm && !this.isLowTier()) material.roughnessMap = asphalt.arm;
+    material.needsUpdate = true;
+  }
+
+  private applyConcreteMaterial(concrete: LoadedTextureSet): void {
+    const material = this.options.worldMaterials?.get('concrete');
+    if (!material || !concrete.diffuse) return;
+    material.color.setRGB(1.22, 1.2, 1.12);
+    material.roughness = 1;
+    material.metalness = 0;
+    material.map = concrete.diffuse;
+    if (concrete.normal && !this.isLowTier()) {
+      material.normalMap = concrete.normal;
+      material.normalScale.set(0.75, 0.75);
+    }
+    if (concrete.arm && !this.isLowTier()) material.roughnessMap = concrete.arm;
+    material.needsUpdate = true;
+  }
+
+  private async loadHdriAndProps(): Promise<void> {
+    await Promise.all([this.loadHdri(), this.loadProps()]);
+  }
+
+  private async loadHdri(): Promise<void> {
+    if (this.disposed) return;
+    if (!this.options.scene) {
+      this.info.hdri = 'skipped';
+      return;
+    }
+    try {
+      if (this.isLowTier() && !this.options.pmremFactory) {
+        // Low/software tier keeps the #150 procedural sky dome (no PMREM/equirect
+        // sampling) so SwiftShader frame pacing stays near the legacy baseline.
+        this.info.hdri = 'skipped';
+        this.info.environmentIbl = false;
+        return;
+      }
+      const hdr = await this.loaders.loadHdr(this.options.hdriUrl ?? GOLDEN_SCENE_ASSETS.hdri);
+      if (this.disposed) {
+        hdr.dispose();
+        return;
+      }
+      hdr.mapping = THREE.EquirectangularReflectionMapping;
+      hdr.needsUpdate = true;
+      this.hdriTexture = hdr;
+      const scene = this.options.scene;
+      let pmrem: GoldenPmremResult | null = null;
+      if (this.options.pmremFactory) {
+        pmrem = this.options.pmremFactory(hdr);
+      } else if (this.options.renderer) {
+        const generator = new THREE.PMREMGenerator(this.options.renderer);
+        generator.compileEquirectangularShader();
+        const target = generator.fromEquirectangular(hdr);
+        generator.dispose();
+        pmrem = {
+          texture: target.texture,
+          dispose: () => target.dispose(),
+        };
+      }
+      if (!pmrem) {
+        this.info.hdri = 'fallback';
+        return;
+      }
+      this.hdriTarget = pmrem;
+      this.envTexture = pmrem.texture;
+      scene.environment = pmrem.texture;
+      scene.environmentIntensity = 0.65;
+      scene.background = hdr;
+      this.skyDome =
+        this.options.environment?.group.getObjectByName('sky:dome') ??
+        scene.getObjectByName('sky:dome');
+      if (this.skyDome) this.skyDome.visible = false;
+      const hemi = scene.getObjectByName('world:hemi') as THREE.HemisphereLight | undefined;
+      if (hemi) {
+        this.hemiRestIntensity = hemi.intensity;
+        hemi.intensity = WORLD_LIGHTING.hemiIntensity * 0.8;
+      }
+      if (scene.fog instanceof THREE.Fog) {
+        scene.fog.color.setHex(0xc3d0d8);
+      }
+      this.info.hdri = 'loaded';
+      this.info.environmentIbl = true;
+    } catch (error) {
+      this.info.hdri = 'fallback';
+      this.info.errors.push(`hdri: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  private async loadProps(): Promise<void> {
+    const modelUrls = this.options.modelUrls ?? GOLDEN_SCENE_ASSETS.models;
+    const kinds: GoldenPropKind[] = ['barrier', 'crate', 'fort_wall', 'ammo_box', 'rock', 'shrub'];
+    await Promise.all(
+      kinds.map(async (kind) => {
+        const placements = this.layout.props.filter((p) => p.kind === kind);
+        if (placements.length === 0) return;
+        if (
+          this.isLowTier() &&
+          (kind === 'rock' || kind === 'shrub' || kind === 'ammo_box')
+        ) {
+          // Low/software tier skips scatter clutter to keep triangle counts near
+          // the legacy baseline; key cover props (barriers/crates/fort) remain.
+          this.info.propCounts[kind] = 0;
+          return;
+        }
+        try {
+          const gltf = await this.loaders.loadGltf(modelUrls[kind]);
+          if (this.disposed) {
+            disposeObjectTree(gltf.scene);
+            return;
+          }
+          const built = this.buildInstancedProp(kind, gltf.scene, placements);
+          if (built) {
+            this.info.modelsLoaded += 1;
+          }
+        } catch (error) {
+          this.info.modelsFailed += 1;
+          this.info.errors.push(`model ${kind}: ${error instanceof Error ? `${error.message} ${error.stack?.split('\n').slice(0, 4).join(' | ') ?? ''}` : String(error)}`);
+        }
+      }),
+    );
+  }
+
+  private buildInstancedProp(
+    kind: GoldenPropKind,
+    scene: THREE.Object3D,
+    placements: GoldenPropPlacement[],
+  ): BuiltPropMesh | null {
+    const meshes: THREE.Mesh[] = [];
+    scene.updateMatrixWorld(true);
+    scene.traverse((object) => {
+      const mesh = object as THREE.Mesh;
+      if (mesh.isMesh && mesh.geometry && !Array.isArray(mesh.material)) {
+        meshes.push(mesh);
+      }
+    });
+    if (meshes.length === 0) {
+      disposeObjectTree(scene);
+      return null;
+    }
+    const box = new THREE.Box3();
+    for (const mesh of meshes) {
+      mesh.geometry.computeBoundingBox();
+      if (mesh.geometry.boundingBox) box.union(mesh.geometry.boundingBox);
+    }
+    const size = box.getSize(new THREE.Vector3());
+    if (size.x <= 1e-5 || size.y <= 1e-5 || size.z <= 1e-5) {
+      disposeObjectTree(scene);
+      return null;
+    }
+    const baseScale = new THREE.Vector3(1, 1, 1);
+    if (kind === 'barrier') {
+      baseScale.set(4 / size.x, 1.2 / size.y, 1.0 / size.z);
+    } else if (kind === 'crate') {
+      baseScale.set(1.45 / size.x, 1.0 / size.y, 1.35 / size.z);
+    } else if (kind === 'fort_wall') {
+      const lenScale = 6.5 / size.z;
+      baseScale.set(lenScale, 3.4 / size.y, lenScale);
+    } else if (kind === 'ammo_box') {
+      baseScale.setScalar(0.42 / size.y);
+    } else {
+      baseScale.setScalar(1 / size.y);
+    }
+    const instancedList: THREE.InstancedMesh[] = [];
+    const geometries: THREE.BufferGeometry[] = [];
+    const materials: THREE.Material[] = [];
+    const textures: THREE.Texture[] = [];
+    const seenTextures = new WeakSet<THREE.Texture>();
+    for (const mesh of meshes) {
+      const material = mesh.material as THREE.Material;
+      const im = new THREE.InstancedMesh(mesh.geometry, material, placements.length);
+      im.name = `golden:${kind}:${mesh.name || 'mesh'}`;
+      im.castShadow = kind === 'barrier' || kind === 'crate' || kind === 'fort_wall';
+      im.receiveShadow = true;
+      im.frustumCulled = false;
+      const matrix = new THREE.Matrix4();
+      const quat = new THREE.Quaternion();
+      const pos = new THREE.Vector3();
+      const scl = new THREE.Vector3();
+      for (let i = 0; i < placements.length; i += 1) {
+        const p = placements[i];
+        quat.setFromAxisAngle(new THREE.Vector3(0, 1, 0), (p.yawDeg * Math.PI) / 180);
+        pos.set(p.position[0], p.position[1], p.position[2]);
+        const uniform = kind === 'rock' || kind === 'shrub' || kind === 'ammo_box' ? p.scale : 1;
+        scl.set(baseScale.x * uniform, baseScale.y * uniform, baseScale.z * uniform);
+        matrix.compose(pos, quat, scl);
+        im.setMatrixAt(i, matrix);
+      }
+      im.instanceMatrix.needsUpdate = true;
+      im.computeBoundingBox();
+      im.computeBoundingSphere();
+      instancedList.push(im);
+      geometries.push(mesh.geometry);
+      materials.push(material);
+      collectMaterialTextures(material, textures, seenTextures);
+    }
+    // The source scene wrapper is no longer needed after extracting meshes.
+    scene.removeFromParent();
+    this.ownedGeometries.push(...geometries);
+    this.ownedMaterials.push(...materials);
+    this.ownedTextures.push(...textures);
+    for (const im of instancedList) this.group.add(im);
+    return { instanced: instancedList, geometries, materials, textures };
+  }
+
+  update(dt: number): void {
+    this.elapsed += dt;
+    if (!this.flagRest || !this.flagMesh) return;
+    const geometry = this.flagMesh.geometry;
+    const position = geometry.getAttribute('position') as THREE.BufferAttribute;
+    const rest = this.flagRest;
+    for (let i = 0; i < position.count; i += 1) {
+      const x = rest[i * 3];
+      const y = rest[i * 3 + 1];
+      const z = rest[i * 3 + 2];
+      const pinch = Math.max(0, x / 2.3);
+      const wave =
+        Math.sin(x * 2.8 + this.elapsed * 4.2 + y * 0.8) * 0.16 * pinch +
+        Math.sin(x * 5.6 - this.elapsed * 6.1) * 0.05 * pinch;
+      position.setXYZ(i, x, y + Math.sin(x * 2.0 + this.elapsed * 3.1) * 0.03 * pinch, z + wave);
+    }
+    position.needsUpdate = true;
+  }
+
+  dispose(): void {
+    this.disposed = true;
+    for (const material of this.ownedMaterials) material.dispose();
+    for (const geometry of this.ownedGeometries) geometry.dispose();
+    for (const texture of this.ownedTextures) texture.dispose();
+    this.smokeTexture?.dispose();
+    this.hdriTexture?.dispose();
+    this.hdriTarget?.dispose();
+    const scene = this.options.scene;
+    if (scene) {
+      if (this.envTexture && scene.environment === this.envTexture) {
+        scene.environment = null;
+      }
+      if (this.hdriTexture && scene.background === this.hdriTexture) {
+        scene.background = new THREE.Color(WORLD_LIGHTING.skyHorizon);
+      }
+      const hemi = scene.getObjectByName('world:hemi') as THREE.HemisphereLight | undefined;
+      if (hemi && this.hemiRestIntensity !== null) hemi.intensity = this.hemiRestIntensity;
+      if (scene.fog instanceof THREE.Fog) scene.fog.color.setHex(WORLD_LIGHTING.fogColor);
+    }
+    if (this.skyDome) this.skyDome.visible = true;
+    if (this.terrainMaterial) {
+      if (this.prevTerrainOnBeforeCompile) {
+        this.terrainMaterial.onBeforeCompile = this.prevTerrainOnBeforeCompile;
+      }
+      const withKey = this.terrainMaterial as unknown as { customProgramCacheKey?: () => string };
+      delete withKey.customProgramCacheKey;
+    }
+    this.group.removeFromParent();
+    this.group.clear();
+  }
+}
+
+function collectMaterialTextures(
+  material: THREE.Material,
+  sink: THREE.Texture[],
+  seen: WeakSet<THREE.Texture>,
+): void {
+  const std = material as THREE.MeshStandardMaterial;
+  for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'] as const) {
+    const tex = std[key];
+    if (tex && !seen.has(tex)) {
+      seen.add(tex);
+      sink.push(tex);
+    }
+  }
+}
+
+function disposeObjectTree(root: THREE.Object3D): void {
+  root.traverse((object) => {
+    const mesh = object as THREE.Mesh;
+    if (mesh.isMesh) {
+      mesh.geometry?.dispose();
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      for (const mat of mats) {
+        if (!mat) continue;
+        const std = mat as THREE.MeshStandardMaterial;
+        for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap'] as const) {
+          std[key]?.dispose();
+        }
+        mat.dispose();
+      }
+    }
+  });
+}

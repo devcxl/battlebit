@@ -3,6 +3,7 @@ import { buildCameraPresets } from './camera-presets';
 import { buildWorld, disposeBuiltWorld, updateTerrainLod, type BuiltWorld } from './chunk-builder';
 import { createWorldLightRig, WORLD_LIGHTING } from './lighting';
 import { buildSceneEnvironment, type SceneEnvironment } from './scene-dressing';
+import { GoldenSceneOverlay, type GoldenSceneInfo } from './golden-scene';
 import {
   DEBUG_LAYER_IDS,
   DebugOverlay,
@@ -213,6 +214,7 @@ export interface WorldDebugApi {
   spawnParticleBurst(count: number, origin?: [number, number, number]): number;
   setParticleStress(enabled: boolean, options?: { origin?: [number, number, number]; count?: number }): ParticlePoolStats;
   getWarmupInfo(): WorldWarmupInfo;
+  getGoldenSceneInfo(): GoldenSceneInfo | null;
   setFirstPerson(enabled: boolean): void;
   getFirstPerson(): boolean;
   /** #154 手感 B 公共相机震动/镜头上抬偏移接入点（在平滑跟随之后叠加）。 */
@@ -461,6 +463,7 @@ export class WorldRenderer {
   private readonly camera!: THREE.PerspectiveCamera;
   private readonly built!: BuiltWorld;
   private readonly environment!: SceneEnvironment;
+  private goldenScene: GoldenSceneOverlay | null = null;
   private readonly controls!: OrbitCameraController;
   private readonly light!: THREE.DirectionalLight;
   private readonly debugOverlay!: DebugOverlay;
@@ -616,6 +619,31 @@ export class WorldRenderer {
       this.light = rig.sun;
       this.scene.add(this.light);
       this.scene.add(this.light.target);
+
+      const goldenSearch =
+        options.urlSearch ?? (typeof window !== 'undefined' ? window.location.search : '');
+      const goldenSceneEnabled = !/(?:^|[?&])goldenScene=0(?:&|$)/.test(goldenSearch);
+      if (pkg.mapId === 'golden-frontline' && goldenSceneEnabled) {
+        const overlay = new GoldenSceneOverlay(pkg, {
+          renderer: this.renderer,
+          scene: this.scene,
+          environment: this.environment,
+          worldMaterials: this.built.materialCache,
+          lowTier: () => this.tier === 'low',
+        });
+        this.goldenScene = overlay;
+        this.scene.add(overlay.group);
+        // Lazy CC0 scene assets: never block the first rendered frame/match
+        // entry; failures keep the procedural scene and are reported in debug.
+        const startGolden = () => {
+          void overlay.load();
+        };
+        if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+          window.requestIdleCallback(startGolden, { timeout: 1200 });
+        } else if (typeof setTimeout === 'function') {
+          setTimeout(startGolden, 0);
+        }
+      }
 
       this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, Math.max(1400, mapSize * 2.6));
       this.controls = new OrbitCameraController(this.camera, this.renderer.domElement, {
@@ -1374,6 +1402,7 @@ export class WorldRenderer {
         return this.particlePool.getStats();
       },
       getWarmupInfo: () => ({ ...this.warmupInfo, targets: [...this.warmupInfo.targets] }),
+      getGoldenSceneInfo: () => (this.goldenScene ? this.goldenScene.getInfo() : null),
       setFirstPerson: (enabled) => {
         this.setFirstPerson(enabled);
       },
@@ -1908,6 +1937,7 @@ export class WorldRenderer {
 
     updateTerrainLod(this.built, this.camera);
     this.environment.update(this.camera);
+    this.goldenScene?.update(dt);
     this.renderer.info.reset();
     const usePost =
       this.effectiveSettings.postProcess &&
@@ -1996,6 +2026,7 @@ export class WorldRenderer {
             stress: stats.stress,
           };
         })(),
+        goldenScene: this.goldenScene ? this.goldenScene.getRenderStats() : null,
       },
     );
 
@@ -2091,6 +2122,8 @@ export class WorldRenderer {
     window.removeEventListener('keydown', this.onDebugKeyDown);
     this.controls.dispose();
     this.debugOverlay.dispose();
+    this.goldenScene?.dispose();
+    this.goldenScene = null;
     this.environment.dispose();
     this.postProcess?.dispose();
     this.postProcess = null;
