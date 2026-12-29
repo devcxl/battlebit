@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { App } from './App';
+import { ONBOARDING_STORAGE_KEY, reloadOnboardingStoreForTests } from './onboarding-model';
 
 const fakeState = vi.hoisted(() => ({
   instances: [] as Array<{
@@ -457,5 +458,77 @@ describe('App lobby IA, single join flow and scene state', () => {
     fireEvent.click(screen.getByTestId('leave-room'));
     expect(fakeState.instances[0].disconnected).toBe(true);
     expect(screen.queryByTestId('join-status')).not.toBeInTheDocument();
+  });
+});
+
+
+describe('App onboarding and training entry (#162)', () => {
+  beforeEach(() => {
+    fakeState.instances = [];
+    fakeState.connectDeferred = false;
+    fakeState.resolvers = [];
+    localStorage.removeItem(ONBOARDING_STORAGE_KEY);
+    reloadOnboardingStoreForTests();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('lobby has a clear training entry that joins the reserved training room', async () => {
+    stubAuthenticatedFetch();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('net-connect')).toBeInTheDocument());
+    expect(screen.getByTestId('training-entry-hint')).toHaveTextContent('训练场');
+    expect(screen.getByTestId('training-entry-hint')).toHaveTextContent('不影响正式');
+    fireEvent.click(screen.getByTestId('training-enter'));
+    await waitFor(() => expect(screen.getByTestId('battle-hud')).toBeInTheDocument());
+    expect(fakeState.instances).toHaveLength(1);
+    expect(fakeState.instances[0].options.roomId).toBe('training');
+  });
+
+  it('shows the onboarding card on first join, persists skip, replays from menu/settings/lobby', async () => {
+    stubAuthenticatedFetch();
+    render(<App />);
+    await waitFor(() => expect(screen.getByTestId('net-connect')).toBeInTheDocument());
+
+    // 大厅入口：选择重看后显示待生效提示，进入对局后显示任务卡。
+    fireEvent.click(screen.getByTestId('lobby-onboarding-replay'));
+    expect(screen.getByTestId('onboarding-replay-pending')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('net-connect'));
+    await waitFor(() => expect(screen.getByTestId('onboarding-card')).toBeInTheDocument());
+    expect(screen.getByTestId('onboarding-card')).toHaveAttribute('data-step', '0');
+    expect(screen.queryByTestId('onboarding-replay-pending')).not.toBeInTheDocument();
+
+    // 跳过后持久化并收起。
+    fireEvent.click(screen.getByTestId('onboarding-skip'));
+    expect(screen.queryByTestId('onboarding-card')).not.toBeInTheDocument();
+    expect(
+      JSON.parse(localStorage.getItem(ONBOARDING_STORAGE_KEY) ?? '{}'),
+    ).toMatchObject({ skipped: true, completed: false });
+
+    // 局内菜单重看：立即重新显示并重置到第 1 步。
+    fireEvent.click(screen.getByTestId('game-menu-button'));
+    expect(screen.getByTestId('game-menu')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('menu-onboarding-replay'));
+    expect(screen.queryByTestId('game-menu')).not.toBeInTheDocument();
+    expect(screen.getByTestId('onboarding-card')).toBeInTheDocument();
+    expect(screen.getByTestId('onboarding-progress')).toHaveTextContent('第 1 / 3 步');
+
+    // 离开后再次进房：跳过状态保留，不自动打扰。
+    fireEvent.click(screen.getByTestId('game-menu-button'));
+    fireEvent.click(screen.getByTestId('net-disconnect'));
+    await waitFor(() => expect(screen.getByTestId('lobby-panel')).toBeInTheDocument());
+    fireEvent.click(screen.getByTestId('net-connect'));
+    await waitFor(() => expect(screen.getByTestId('battle-hud')).toBeInTheDocument());
+    expect(screen.queryByTestId('onboarding-card')).not.toBeInTheDocument();
+
+    // 设置「游戏设置」页重看入口：关闭弹窗并重新显示。
+    fireEvent.click(screen.getByTestId('open-settings'));
+    fireEvent.click(screen.getByTestId('settings-tab-game'));
+    expect(screen.getByTestId('settings-onboarding-replay')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('settings-onboarding-replay'));
+    await waitFor(() => expect(screen.getByTestId('settings-backdrop')).toHaveAttribute('hidden'));
+    expect(screen.getByTestId('onboarding-card')).toBeInTheDocument();
   });
 });

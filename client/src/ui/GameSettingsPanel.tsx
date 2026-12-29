@@ -42,7 +42,13 @@ function actionLabel(action: GameActionId): string {
  * 减少动态/震屏强度与按键重绑定（含语音 PTT）。全部持久化到 localStorage，
  * 即时作用于 GameSession 输入与 WorldRenderer 相机。
  */
-export function GameSettingsPanel({ active = true }: { active?: boolean }) {
+export function GameSettingsPanel({
+  active = true,
+  onReplayOnboarding,
+}: {
+  active?: boolean;
+  onReplayOnboarding?: () => void;
+}) {
   const settings = useSyncExternalStore(
     subscribeGameSettings,
     getGameSettings,
@@ -330,6 +336,16 @@ export function GameSettingsPanel({ active = true }: { active?: boolean }) {
           >
             恢复全部默认设置
           </button>
+          {onReplayOnboarding && (
+            <button
+              type="button"
+              className="btn secondary small"
+              data-testid="settings-onboarding-replay"
+              onClick={onReplayOnboarding}
+            >
+              重看新手引导
+            </button>
+          )}
         </div>
         {notice && (
           <p className="notice" role="status" data-testid="settings-game-notice">

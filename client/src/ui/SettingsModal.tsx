@@ -40,6 +40,7 @@ export interface SettingsModalProps {
   onUnbindGitHub: () => void;
   onChangePassword: (event: FormEvent<HTMLFormElement>) => void;
   onResetPassword: (event: FormEvent<HTMLFormElement>) => void;
+  onReplayOnboarding?: () => void;
 }
 
 export function SettingsModal({
@@ -67,6 +68,7 @@ export function SettingsModal({
   onUnbindGitHub,
   onChangePassword,
   onResetPassword,
+  onReplayOnboarding,
 }: SettingsModalProps) {
   const dialogRef = useRef<HTMLDivElement | null>(null);
 
@@ -301,7 +303,7 @@ export function SettingsModal({
 
           <div hidden={tab !== 'game'}>
             <div className="settings-placeholder" data-testid="settings-game">
-              <GameSettingsPanel active={tab === 'game'} />
+              <GameSettingsPanel active={tab === 'game'} onReplayOnboarding={onReplayOnboarding} />
             </div>
           </div>
         </div>

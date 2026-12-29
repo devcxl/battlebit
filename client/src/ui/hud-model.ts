@@ -58,16 +58,29 @@ export interface HudPoint {
   spawnLocked: boolean;
   posX: number;
   posZ: number;
+  radius: number;
 }
 
 export interface HudObjectiveDirection {
   pointId: string;
+  pointName: string;
   ownerLabel: string;
   distanceMeters: number;
   distanceText: string;
   /** 顺时针相对玩家朝向的角度：0 正前，+90 正右，±180 后方。 */
   angleDeg: number;
+  /** 兼容旧字段：目标 + 归属 + 距离。 */
   text: string;
+  /** 推荐目标当前占点进度（0–100）。 */
+  progressPercent: number;
+  progressText: string;
+  capturing: boolean;
+  insideRadius: boolean;
+  teamOwned: boolean;
+  /** 玩家“接下来做什么”的自解释动作建议。 */
+  nextAction: string;
+  /** 目标是否由玩家手动切换选中。 */
+  selected: boolean;
 }
 
 export interface CrosshairModel {
@@ -187,19 +200,25 @@ export function buildHudDisclosure(debug: GameSessionDebug | null): HudDisclosur
 export function buildObjectiveDirection(
   debug: GameSessionDebug,
   match: HudMatch | null,
+  selectedPointId?: string | null,
 ): HudObjectiveDirection | null {
   if (!match || match.points.length === 0) return null;
   const pos = debug.displayedPos ?? debug.authoritativePos ?? debug.predictedPos;
   if (!pos) return null;
+  const selectedPoint = selectedPointId
+    ? match.points.find((p) => p.id === selectedPointId) ?? null
+    : null;
   const candidates = match.points.filter((p) => p.owner !== match.team);
   const pool = candidates.length > 0 ? candidates : match.points;
-  let best = pool[0];
+  let best = selectedPoint ?? pool[0];
   let bestDist = Math.hypot(best.posX - pos.x, best.posZ - pos.z);
-  for (const point of pool.slice(1)) {
-    const dist = Math.hypot(point.posX - pos.x, point.posZ - pos.z);
-    if (dist < bestDist) {
-      best = point;
-      bestDist = dist;
+  if (!selectedPoint) {
+    for (const point of pool.slice(1)) {
+      const dist = Math.hypot(point.posX - pos.x, point.posZ - pos.z);
+      if (dist < bestDist) {
+        best = point;
+        bestDist = dist;
+      }
     }
   }
   const dx = best.posX - pos.x;
@@ -211,8 +230,32 @@ export function buildObjectiveDirection(
   const rightZ = -Math.sin(yaw);
   const angleDeg = (Math.atan2(dx * rightX + dz * rightZ, dx * forwardX + dz * forwardZ) * 180) / Math.PI;
   const rounded = Math.round(bestDist);
+  const progressPercent = clampPercent(best.progress * 100);
+  const capturing = best.progressTeam === match.team && best.progress > 0.01;
+  const insideRadius = bestDist <= (best.radius > 0 ? best.radius : 20);
+  const teamOwned = best.owner === match.team;
+  let nextAction: string;
+  if (match.finished) {
+    nextAction = '对局已结束，可离开或重看新手引导';
+  } else if (match.dead) {
+    nextAction = `重生后前往 ${best.id} 并占领`;
+  } else if (insideRadius) {
+    if (capturing) nextAction = `留在圈内占领 ${best.id}（${progressPercent.toFixed(0)}%）`;
+    else if (teamOwned) nextAction = `已控制 ${best.id} · 留在圈内守点`;
+    else nextAction = `留在圈内占领 ${best.id}`;
+  } else if (capturing) {
+    nextAction = `继续前往 ${best.id} 并留在圈内（${progressPercent.toFixed(0)}%）`;
+  } else if (teamOwned) {
+    nextAction = `已控制 ${best.id} · 守住或切换下个目标`;
+  } else {
+    nextAction = `前往 ${best.id} 并占领`;
+  }
+  const progressText = `${best.id} 进度 ${progressPercent.toFixed(0)}%${
+    capturing ? `（${best.progressTeamLabel}占领中）` : ''
+  }`;
   return {
     pointId: best.id,
+    pointName: best.name || best.id,
     ownerLabel: best.ownerLabel,
     distanceMeters: bestDist,
     distanceText: bestDist < 1 ? '已到达' : `${rounded} m`,
@@ -221,6 +264,13 @@ export function buildObjectiveDirection(
       bestDist < 1
         ? `目标 ${best.id}（${best.ownerLabel}）· 已到达`
         : `目标 ${best.id}（${best.ownerLabel}）· ${rounded} m`,
+    progressPercent,
+    progressText,
+    capturing,
+    insideRadius,
+    teamOwned,
+    nextAction,
+    selected: Boolean(selectedPoint),
   };
 }
 
@@ -276,6 +326,7 @@ export function buildMatchModel(match: MatchState | null): HudMatch | null {
     spawnLocked: p.spawnLocked,
     posX: p.posX,
     posZ: p.posZ,
+    radius: p.radius,
   }));
   return {
     status: match.status,
@@ -305,7 +356,10 @@ export function buildMatchModel(match: MatchState | null): HudMatch | null {
  * GameSessionDebug (snapshot + server events) and MatchState; no values are
  * computed from local ballistics or client-side world simulation.
  */
-export function buildHudModel(debug: GameSessionDebug | null): HudModel | null {
+export function buildHudModel(
+  debug: GameSessionDebug | null,
+  options: { selectedObjectiveId?: string | null } = {},
+): HudModel | null {
   if (!debug) return null;
   const combat = debug.combat;
   const hud = combat.hud;
@@ -343,7 +397,7 @@ export function buildHudModel(debug: GameSessionDebug | null): HudModel | null {
     crosshair.visible = false;
   }
   const match = buildMatchModel(debug.match);
-  const objectiveDirection = buildObjectiveDirection(debug, match);
+  const objectiveDirection = buildObjectiveDirection(debug, match, options.selectedObjectiveId);
   const feed = debug.feed ?? [];
   const important = [...feed].reverse().find((e) => e.important) ?? null;
   const hitText =

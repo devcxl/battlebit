@@ -22,6 +22,7 @@ type ServerInfo struct {
 	MaxPlayers int    `json:"maxPlayers"`
 	Status     string `json:"status"`
 	Queue      int    `json:"queue"`
+	Bots       int    `json:"bots,omitempty"`
 }
 
 type serverDirectory struct {

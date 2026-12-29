@@ -19,6 +19,7 @@ export interface ServerInfo {
   maxPlayers: number;
   status: string;
   queue: number;
+  bots?: number;
 }
 
 export interface IdentityInfo {
@@ -295,7 +296,8 @@ function isServer(value: unknown): value is ServerInfo {
     typeof s.players === 'number' &&
     typeof s.maxPlayers === 'number' &&
     typeof s.status === 'string' &&
-    typeof s.queue === 'number'
+    typeof s.queue === 'number' &&
+    (s.bots === undefined || typeof s.bots === 'number')
   );
 }
 

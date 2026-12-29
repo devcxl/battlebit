@@ -116,6 +116,12 @@ function HudSection({
  * 场景化渐进披露：医疗/小队/信标/载具/工兵/放置物/特殊/侦察、聊天/标记/语音（可折叠）。
  * 世界空间标记/名牌由 Three.js 层渲染（见 render/world-markers.ts）。
  */
+function modeNoteFor(mapId: string | undefined): string {
+  if (mapId === 'training-400m') return '训练场 · 占点削减票数';
+  if (mapId === 'saltline-2km') return '征服 2km · 占点削票 · 空房 Bot 补位';
+  return '占点削减对方票数 · 空房 Bot 补位';
+}
+
 export function BattleHud({
   debug,
   visible = true,
@@ -133,6 +139,7 @@ export function BattleHud({
 }: BattleHudProps) {
   const [socialOpen, setSocialOpen] = useState(!compact);
   const [panelOverrides, setPanelOverrides] = useState<Record<string, boolean>>({});
+  const [selectedObjectiveId, setSelectedObjectiveId] = useState<string | null>(null);
 
   useEffect(() => {
     setSocialOpen(!compact);
@@ -140,7 +147,7 @@ export function BattleHud({
   }, [compact]);
 
   if (!visible) return null;
-  const model = buildHudModel(debug);
+  const model = buildHudModel(debug, { selectedObjectiveId });
   if (!model) return null;
   const { vitals, weapon, classInfo, match, objectiveDirection } = model;
   const disclosure = buildHudDisclosure(debug);
@@ -159,14 +166,33 @@ export function BattleHud({
     <div className="battle-hud" data-testid="battle-hud" data-compact={compact ? 'true' : 'false'}>
       <div className="hud-top">
         <div className="hud-match-panel">
-          <MatchHud match={match?.raw ?? null} onRespawn={onRespawn} compact />
+          <MatchHud
+            match={match?.raw ?? null}
+            onRespawn={onRespawn}
+            compact
+            modeNote={modeNoteFor(debug?.mapId)}
+            respawnHint={
+              match?.raw?.dead
+                ? objectiveDirection
+                  ? `点击下方出生点按提示重生；重生后朝 ${objectiveDirection.pointId} 方向前进（${objectiveDirection.distanceText}）`
+                  : '点击下方出生点按提示重生；重生后跟随 HUD 目标方向前进'
+                : undefined
+            }
+          />
         </div>
         {match && (
           <div className="hud-objectives" data-testid="hud-objectives" aria-label="据点状态">
             <h3>据点</h3>
             <ul>
               {match.points.map((p) => (
-                <li key={p.id} data-testid={`hud-point-${p.id}`} data-owner={p.owner} data-locked={p.spawnLocked ? 'true' : 'false'}>
+                <li
+                  key={p.id}
+                  data-testid={`hud-point-${p.id}`}
+                  data-owner={p.owner}
+                  data-locked={p.spawnLocked ? 'true' : 'false'}
+                  data-target={objectiveDirection?.pointId === p.id ? 'true' : 'false'}
+                  className={objectiveDirection?.pointId === p.id ? 'is-target' : undefined}
+                >
                   <div className="hud-point-head">
                     <span className={`team-shape owner-${p.owner}`} aria-hidden="true" />
                     <strong>{p.id}</strong>
@@ -191,7 +217,7 @@ export function BattleHud({
             data-testid="hud-objective-direction"
             data-point={objectiveDirection.pointId}
             data-angle={Math.round(objectiveDirection.angleDeg)}
-            aria-label={`目标朝向：${objectiveDirection.text}`}
+            aria-label={`目标朝向：${objectiveDirection.text}，${objectiveDirection.nextAction}`}
           >
             <span
               className="hud-dir-arrow"
@@ -200,7 +226,34 @@ export function BattleHud({
             >
               ↑
             </span>
-            <span>{objectiveDirection.text}</span>
+            <span className="hud-objective-text" data-testid="hud-objective-text">
+              {objectiveDirection.text}
+            </span>
+            <span
+              className="hud-objective-progress"
+              data-testid="hud-objective-progress"
+              title={objectiveDirection.progressText}
+            >
+              {objectiveDirection.progressPercent.toFixed(0)}%
+            </span>
+            <span className="hud-objective-next" data-testid="hud-objective-next">
+              {objectiveDirection.nextAction}
+            </span>
+            {match && match.points.length > 1 && (
+              <button
+                type="button"
+                className="hud-collapse-btn"
+                data-testid="hud-objective-cycle"
+                title="切换推荐目标"
+                onClick={() => {
+                  const ids = match.points.map((p) => p.id);
+                  const index = ids.indexOf(objectiveDirection.pointId);
+                  setSelectedObjectiveId(ids[(index + 1) % ids.length] ?? null);
+                }}
+              >
+                切换目标
+              </button>
+            )}
           </div>
         )}
       </div>

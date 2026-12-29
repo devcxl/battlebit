@@ -55,6 +55,10 @@ export interface MatchHudProps {
   onRespawn?: (spawnId: string) => void;
   /** 紧凑模式：只保留票数/计时/状态/重生面板，据点明细由据点条承载。 */
   compact?: boolean;
+  /** 当前模式/目标说明（含 Bot 补位提示）。 */
+  modeNote?: string;
+  /** 重生时的关键提示（选择出生点/目标方向）。 */
+  respawnHint?: string;
 }
 
 /**
@@ -62,7 +66,13 @@ export interface MatchHudProps {
  * death/respawn countdown and spawn selection. All data comes from the
  * authoritative MatchState frames sent by the server.
  */
-export function MatchHud({ match, onRespawn, compact = false }: MatchHudProps) {
+export function MatchHud({
+  match,
+  onRespawn,
+  compact = false,
+  modeNote,
+  respawnHint,
+}: MatchHudProps) {
   if (!match) return null;
   const finished = match.status === MatchStatus.Finished;
   const respawnSeconds = (match.respawnRemainingMs / 1000).toFixed(1);
@@ -84,6 +94,12 @@ export function MatchHud({ match, onRespawn, compact = false }: MatchHudProps) {
       </div>
       <p className="hint match-status-row" data-testid="match-status">
         {finished ? '对局已结束' : '对局进行中'} · 你的队伍：{teamLabel(match.team)}
+        {modeNote && (
+          <>
+            {' · '}
+            <span data-testid="match-mode-note">{modeNote}</span>
+          </>
+        )}
       </p>
       {finished && (
         <p className="match-result" data-testid="match-result">
@@ -111,6 +127,11 @@ export function MatchHud({ match, onRespawn, compact = false }: MatchHudProps) {
               ? '已阵亡 · 可重生，请选择出生点'
               : `已阵亡 · 重生倒计时 ${respawnSeconds}s`}
           </p>
+          {respawnHint && (
+            <p className="hint respawn-hint" data-testid="respawn-hint">
+              {respawnHint}
+            </p>
+          )}
           <div className="respawn-options">
             {match.spawns.map((sp) => (
               <button

@@ -61,6 +61,15 @@ describe('ServersPanel', () => {
     fireEvent.click(screen.getByTestId('join-room-2'));
     expect(onJoinRoom).toHaveBeenCalledWith('room-2');
     expect(screen.getByTestId('join-room-2')).toHaveTextContent('排队');
+    // 未下发 bots 字段的旧服务端不渲染 Bot 计数。
+    expect(screen.queryByTestId('server-room-1-bots')).not.toBeInTheDocument();
+  });
+
+  it('shows Bot count when provided (training room / bot-filled official room)', async () => {
+    stubFetch([{ ...openServer, id: 'training', map: 'training-400m', maxPlayers: 8, bots: 3 }]);
+    render(<ServersPanel onJoinRoom={vi.fn()} />);
+    await waitFor(() => expect(screen.getByTestId('server-training')).toBeInTheDocument());
+    expect(screen.getByTestId('server-training-bots')).toHaveTextContent('Bot 3');
   });
 
   it('shows an empty-state hint without a duplicate quick-join button', async () => {

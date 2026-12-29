@@ -288,3 +288,58 @@ describe('BattleHud progressive disclosure and layout contracts', () => {
     expect(screen.getByTestId('battle-hud').textContent).not.toContain('准星间距');
   });
 });
+
+describe('BattleHud objective navigation, mode note and respawn hint (#162)', () => {
+  it('shows direction, distance, target progress and next action without needing to face the point', () => {
+    const d = debug();
+    d.mapId = 'saltline-2km';
+    d.displayedPos = { x: 0, y: 0, z: 0 };
+    // 目标在正后方，仍显示方向/距离/进度/下一步。
+    d.predictedYaw = Math.PI;
+    d.match = matchState({
+      team: 1,
+      points: [
+        { id: 'A', name: 'A', owner: 0, progress: 0.3, progressTeam: 1, spawnLocked: false, posX: 0, posY: 0, posZ: -30, radius: 18 },
+        { id: 'B', name: 'B', owner: 2, progress: 0, progressTeam: 0, spawnLocked: false, posX: 200, posY: 0, posZ: 0, radius: 18 },
+      ],
+      spawns: [{ id: 'base', kind: SpawnKind.Base, available: true, locked: false }],
+    });
+    render(<BattleHud debug={d} />);
+    expect(screen.getByTestId('match-mode-note')).toHaveTextContent('征服 2km');
+    expect(screen.getByTestId('match-mode-note')).toHaveTextContent('Bot');
+    const dir = screen.getByTestId('hud-objective-direction');
+    expect(dir).toHaveTextContent('目标 A（中立）· 30 m');
+    expect(dir).toHaveAttribute('data-angle', '180');
+    expect(screen.getByTestId('hud-objective-progress')).toHaveTextContent('30%');
+    expect(screen.getByTestId('hud-objective-next')).toHaveTextContent('继续前往 A 并留在圈内（30%）');
+    expect(screen.getByTestId('hud-point-A')).toHaveAttribute('data-target', 'true');
+    expect(screen.getByTestId('hud-point-B')).toHaveAttribute('data-target', 'false');
+
+    // 切换推荐目标：高亮与方向立即更新，不依赖世界标记/颜色。
+    fireEvent.click(screen.getByTestId('hud-objective-cycle'));
+    expect(screen.getByTestId('hud-objective-direction')).toHaveAttribute('data-point', 'B');
+    expect(screen.getByTestId('hud-point-B')).toHaveAttribute('data-target', 'true');
+    expect(screen.getByTestId('hud-objective-next')).toHaveTextContent('前往 B 并占领');
+  });
+
+  it('shows respawn guidance with target direction when dead', () => {
+    const d = debug();
+    d.match = matchState({
+      team: 1,
+      dead: true,
+      canRespawn: true,
+      points: [
+        { id: 'A', name: 'A', owner: 0, progress: 0, progressTeam: 0, spawnLocked: false, posX: 0, posY: 0, posZ: -40, radius: 18 },
+      ],
+      spawns: [
+        { id: 'base', kind: SpawnKind.Base, available: true, locked: false },
+        { id: 'cp:A', kind: SpawnKind.ControlPoint, available: false, locked: true, reason: 'spawn_locked' },
+      ],
+    });
+    render(<BattleHud debug={d} />);
+    expect(screen.getByTestId('respawn-status')).toHaveTextContent('可重生');
+    expect(screen.getByTestId('respawn-hint')).toHaveTextContent('点击下方出生点按提示重生');
+    expect(screen.getByTestId('respawn-hint')).toHaveTextContent('A 方向');
+    expect(screen.getByTestId('respawn-hint')).toHaveTextContent('40 m');
+  });
+});
