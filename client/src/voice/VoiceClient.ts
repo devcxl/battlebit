@@ -74,6 +74,8 @@ export interface VoiceStatus {
   transmitting: boolean;
   activeChannel: VoiceChannel | null;
   transportKind: VoiceTransportKind;
+  /** Friendly transport/reconnect hint (ws fallback, disconnect, restored). */
+  transportNotice?: string | null;
   settings: VoiceSettings;
   framesSent: number;
   framesReceived: number;
@@ -170,6 +172,8 @@ export class VoiceClient {
   private activeChannel: VoiceChannel | null = null;
   private heldChannels = new Set<VoiceChannel>();
   private transportKind: VoiceTransportKind = 'wt-datagram';
+  private transportNotice: string | null = null;
+  private outputGain = 1;
 
   private probePromise: Promise<boolean> | null = null;
   private transport: VoiceTransport | null = null;
@@ -396,7 +400,7 @@ export class VoiceClient {
       }
     }
     await this.playback.resume?.();
-    this.playback.setMasterVolume?.(this.settingsStore.get().masterVolume);
+    this.playback.setMasterVolume?.(this.settingsStore.get().masterVolume * this.outputGain);
 
     if (!this.transport) {
       const transport =
@@ -668,8 +672,19 @@ export class VoiceClient {
 
   setVolumes(patch: { masterVolume?: number; spatialVolume?: number; squadVolume?: number }): void {
     const settings = this.settingsStore.update(patch);
-    this.playback?.setMasterVolume?.(settings.masterVolume);
+    this.playback?.setMasterVolume?.(settings.masterVolume * this.outputGain);
     this.emit();
+  }
+
+  /** Output bus gain from the shared audio mixer (0..2); multiplies voice master volume. */
+  setOutputGain(gain: number): void {
+    this.outputGain = Number.isFinite(gain) ? Math.min(2, Math.max(0, gain)) : 1;
+    this.playback?.setMasterVolume?.(this.settingsStore.get().masterVolume * this.outputGain);
+    this.emit();
+  }
+
+  getOutputGain(): number {
+    return this.outputGain;
   }
 
   setMutedPlayer(playerId: string | number, muted: boolean): void {
@@ -703,6 +718,21 @@ export class VoiceClient {
     const previousGateway = this.gatewayTransport;
     this.gatewayTransport = transport;
     if (this.injectedTransport) return;
+    if (previousGateway !== transport) {
+      if (!transport) {
+        this.transportNotice = '语音链路已断开，重新连接成功后会自动恢复语音（收听不受影响）';
+      } else {
+        const kindFn = (transport as unknown as { getKind?: () => VoiceTransportKind }).getKind;
+        const kind = kindFn ? kindFn.call(transport) : 'wt-datagram';
+        if (kind === 'ws-fallback') {
+          this.transportNotice = previousGateway
+            ? '已切换到 WebSocket 回退语音链路（弱网或重连时可能短暂断续，会自动恢复）'
+            : '当前使用 WebSocket 回退语音链路（弱网或重连时可能短暂断续，会自动恢复）';
+        } else if (previousGateway) {
+          this.transportNotice = '语音链路已恢复，继续实时传输';
+        }
+      }
+    }
     if (!this.transport) {
       if (previousGateway && previousGateway !== transport) {
         try {
@@ -713,6 +743,7 @@ export class VoiceClient {
       }
       const kindFn = (transport as unknown as { getKind?: () => VoiceTransportKind } | null)?.getKind;
       if (kindFn && transport) this.transportKind = kindFn.call(transport);
+      this.emit();
       return;
     }
     const old = this.transport;
@@ -729,7 +760,15 @@ export class VoiceClient {
     const kindFn = (next as unknown as { getKind?: () => VoiceTransportKind }).getKind;
     if (kindFn) this.transportKind = kindFn.call(next);
     this.unsubscribeTransport = next.onFrame((frame, meta) => {
+      const changed = this.transportKind !== meta.transport;
       this.transportKind = meta.transport;
+      if (meta.transport === 'ws-fallback') {
+        if (changed || !this.transportNotice) {
+          this.transportNotice = '当前使用 WebSocket 回退语音链路（弱网或重连时可能短暂断续，会自动恢复）';
+        }
+      } else if (this.transportNotice?.includes('回退')) {
+        this.transportNotice = '语音链路已恢复实时传输';
+      }
       this.handleRemoteFrame(frame);
     });
     this.emit();
@@ -799,6 +838,7 @@ export class VoiceClient {
     this.context = null;
     this.lifecycle = this.voiceSupported ? 'disabled' : 'unsupported';
     this.message = this.voiceSupported ? null : this.codecReason;
+    this.transportNotice = null;
     this.emit();
   }
 
@@ -843,6 +883,7 @@ export class VoiceClient {
       transmitting: this.transmitted,
       activeChannel: this.activeChannel,
       transportKind: this.transportKind,
+      transportNotice: this.transportNotice,
       settings,
       framesSent: this.framesSent,
       framesReceived: this.framesReceived,

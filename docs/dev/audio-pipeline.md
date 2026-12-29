@@ -133,6 +133,10 @@ Go 实现位于 `server/internal/audioimport` + `server/cmd/audio-import`，随 
 - **槽位一致**：`slots.json` 与 `manifest.json` 槽位元数据必须一致。
 - **CI**：`.github/workflows/ci.yml` 在 `go test ./...` 之外增加 `audio-import verify` 步骤，同时校验 `shared/audio` 与 `tools/audio-import`。
 
+## 3.5 运行时总线混音/空间化/事件联动增强（#169）
+
+#169 在既有 Web Audio 引擎上补齐 Master / SFX / UI / Voice / Ambience 总线（滑条 `gain²→dB`、0 静音并持久化）、语音独立 duck 节点（不覆盖玩家滑条、关键反馈绕过 duck）、立体声声像/距离衰减/混响、重复音采样池 + `variation` ±1 半音/±2 dB、切标签页暂停恢复、无音频设备降级提示、#154 反馈强度缩放与完整事件映射；并保持 #164 的“首次手势解锁后懒加载 WAV、失败回退程序化 DSP”契约（新增 #168 UI 槽位仍为非 key 懒加载）。详细架构、响度/真峰值验证方式、事件覆盖表、语音体验与试听清单见 `docs/dev/audio-b.md`。
+
 ## 4. 运行时音频引擎（`client/src/audio/`）
 
 实现基于 Web Audio API，但通过 `AudioContextLike` 抽象允许注入 fake 上下文做单元测试：

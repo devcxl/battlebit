@@ -1,11 +1,14 @@
 import type {
+  AnalyserNodeLike,
   AudioBufferLike,
   AudioBufferSourceLike,
   AudioContextLike,
   AudioNodeLike,
   AudioParamLike,
   ConvolverNodeLike,
+  DynamicsCompressorNodeLike,
   GainNodeLike,
+  StereoPannerNodeLike,
 } from './types';
 
 export class FakeAudioParam implements AudioParamLike {
@@ -84,10 +87,33 @@ export class FakeConvolverNode extends FakeNode implements ConvolverNodeLike {
   buffer: AudioBufferLike | null = null;
 }
 
+export class FakeStereoPannerNode extends FakeNode implements StereoPannerNodeLike {
+  pan = new FakeAudioParam();
+}
+
+export class FakeAnalyserNode extends FakeNode implements AnalyserNodeLike {
+  fftSize = 2048;
+  signal = 0;
+  getFloatTimeDomainData(array: Float32Array): void {
+    array.fill(this.signal);
+  }
+}
+
+export class FakeDynamicsCompressorNode extends FakeNode implements DynamicsCompressorNodeLike {
+  threshold = new FakeAudioParam(-24);
+  knee = new FakeAudioParam(30);
+  ratio = new FakeAudioParam(12);
+  attack = new FakeAudioParam(0.003);
+  release = new FakeAudioParam(0.25);
+}
+
 export interface FakeAudioContextOptions {
   sampleRate?: number;
   state?: string;
   withConvolver?: boolean;
+  withPanner?: boolean;
+  withAnalyser?: boolean;
+  withCompressor?: boolean;
 }
 
 export class FakeAudioContext implements AudioContextLike {
@@ -99,9 +125,16 @@ export class FakeAudioContext implements AudioContextLike {
   readonly createdSources: FakeBufferSource[] = [];
   readonly createdGains: FakeGainNode[] = [];
   readonly createdConvolvers: FakeConvolverNode[] = [];
+  readonly createdPanners: FakeStereoPannerNode[] = [];
+  readonly createdAnalysers: FakeAnalyserNode[] = [];
+  readonly createdCompressors: FakeDynamicsCompressorNode[] = [];
   resumeCalls = 0;
+  suspendCalls = 0;
   closeCalls = 0;
   createConvolver?: () => ConvolverNodeLike;
+  createStereoPanner?: () => StereoPannerNodeLike;
+  createAnalyser?: () => AnalyserNodeLike;
+  createDynamicsCompressor?: () => DynamicsCompressorNodeLike;
 
   constructor(options: FakeAudioContextOptions = {}) {
     this.sampleRate = options.sampleRate ?? 22050;
@@ -111,6 +144,27 @@ export class FakeAudioContext implements AudioContextLike {
         const convolver = new FakeConvolverNode();
         this.createdConvolvers.push(convolver);
         return convolver;
+      };
+    }
+    if (options.withPanner) {
+      this.createStereoPanner = () => {
+        const panner = new FakeStereoPannerNode();
+        this.createdPanners.push(panner);
+        return panner;
+      };
+    }
+    if (options.withAnalyser) {
+      this.createAnalyser = () => {
+        const analyser = new FakeAnalyserNode();
+        this.createdAnalysers.push(analyser);
+        return analyser;
+      };
+    }
+    if (options.withCompressor) {
+      this.createDynamicsCompressor = () => {
+        const compressor = new FakeDynamicsCompressorNode();
+        this.createdCompressors.push(compressor);
+        return compressor;
       };
     }
   }
@@ -145,6 +199,12 @@ export class FakeAudioContext implements AudioContextLike {
   resume(): Promise<void> {
     this.resumeCalls += 1;
     if (this.state === 'suspended') this.state = 'running';
+    return Promise.resolve();
+  }
+
+  suspend(): Promise<void> {
+    this.suspendCalls += 1;
+    if (this.state === 'running') this.state = 'suspended';
     return Promise.resolve();
   }
 

@@ -4,6 +4,7 @@ import type { VoiceTransport } from './transport';
 let activeClient: VoiceClient | null = null;
 let gatewayTransport: VoiceTransport | null = null;
 let localPlayerId = 0;
+let outputBusGain = 1;
 const listeners = new Set<() => void>();
 
 function notify(): void {
@@ -20,7 +21,20 @@ export function registerVoiceClient(client: VoiceClient): void {
   activeClient = client;
   if (localPlayerId > 0) client.setSelfSpeakerId(localPlayerId);
   client.setGatewayTransport(gatewayTransport);
+  const maybeGain = client as unknown as { setOutputGain?: (gain: number) => void };
+  maybeGain.setOutputGain?.(outputBusGain);
   notify();
+}
+
+/** Shared audio mixer Voice bus gain (linear, 0..1) applied to voice playback. */
+export function setVoiceOutputBusGain(gain: number): void {
+  outputBusGain = Number.isFinite(gain) ? Math.min(2, Math.max(0, gain)) : 1;
+  const maybeGain = activeClient as unknown as { setOutputGain?: (gain: number) => void } | null;
+  maybeGain?.setOutputGain?.(outputBusGain);
+}
+
+export function getVoiceOutputBusGain(): number {
+  return outputBusGain;
 }
 
 export function unregisterVoiceClient(client: VoiceClient): void {

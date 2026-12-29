@@ -199,3 +199,62 @@ describe('VoicePanel T40 settings, mute list and speaking indicator', () => {
     }
   });
 });
+
+describe('VoicePanel #169 PTT status, ducking, reconnect and device hints', () => {
+  afterEach(() => {
+    delete (window as unknown as { __battlebitVoice?: unknown }).__battlebitVoice;
+    delete (window as unknown as { __battlebitAudio?: unknown }).__battlebitAudio;
+  });
+
+  it('shows PTT status, forwards voice activity to audio ducking and shows ws-fallback reconnect hint', async () => {
+    const setVoiceActivity = vi.fn();
+    (window as unknown as { __battlebitAudio?: { setVoiceActivity: (v: boolean) => void } }).__battlebitAudio = {
+      setVoiceActivity,
+    };
+    const deps = makeDeps();
+    render(<VoicePanel deps={deps} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('voice-status')).toHaveAttribute('data-lifecycle', 'disabled'),
+    );
+    // Empty device list hint is shown (jsdom navigator.mediaDevices unavailable).
+    expect(await screen.findByTestId('voice-no-device')).toHaveTextContent('未检测到麦克风设备');
+    fireEvent.click(screen.getByTestId('voice-enable'));
+    await waitFor(() =>
+      expect(screen.getByTestId('voice-status')).toHaveAttribute('data-lifecycle', 'ready'),
+    );
+    fireEvent.keyDown(window, { code: 'KeyV' });
+    await waitFor(() => {
+      expect(screen.getByTestId('voice-ptt-status')).toHaveAttribute('data-transmitting', 'true');
+    });
+    expect(screen.getByTestId('voice-ptt-status')).toHaveTextContent('正在发送空间语音');
+    expect(setVoiceActivity).toHaveBeenLastCalledWith(true);
+    fireEvent.keyUp(window, { code: 'KeyV' });
+    await waitFor(() => {
+      expect(screen.getByTestId('voice-ptt-status')).toHaveAttribute('data-transmitting', 'false');
+    });
+    expect(setVoiceActivity).toHaveBeenLastCalledWith(false);
+
+    // Weak network / reconnect friendly hint for WS fallback transport.
+    const debug = (window as unknown as {
+      __battlebitVoice: { setTransportKind: (kind: 'ws-fallback') => void };
+    }).__battlebitVoice;
+    debug.setTransportKind('ws-fallback');
+    await waitFor(() =>
+      expect(screen.getByTestId('voice-reconnect-hint')).toHaveTextContent('WebSocket 回退'),
+    );
+  });
+
+  it('shows listen-only state and clear mic denial alert when permission is denied', async () => {
+    const deps = makeDeps({ micDenied: true });
+    render(<VoicePanel deps={deps} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('voice-status')).toHaveAttribute('data-lifecycle', 'disabled'),
+    );
+    fireEvent.click(screen.getByTestId('voice-enable'));
+    await waitFor(() =>
+      expect(screen.getByTestId('voice-status')).toHaveAttribute('data-lifecycle', 'listening-only'),
+    );
+    expect(screen.getByTestId('voice-status')).toHaveTextContent('仅能收听语音');
+    expect(screen.getByTestId('voice-no-device')).toBeInTheDocument();
+  });
+});
