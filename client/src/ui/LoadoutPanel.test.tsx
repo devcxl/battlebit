@@ -319,7 +319,7 @@ describe('LoadoutPanel effective stats and server authority', () => {
       '0.005',
     );
     expect(screen.getByTestId('loadout-effective-mismatch-primary')).toHaveTextContent(
-      '已采用服务器权威数值',
+      '已采用服务器确认数值',
     );
     // Unrelated table stats still reflect class/armor selection.
     expect(screen.getByTestId('loadout-armor-value')).toHaveTextContent('50 甲');

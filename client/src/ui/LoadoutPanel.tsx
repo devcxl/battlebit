@@ -80,7 +80,7 @@ function EffectiveStatsDisplay({
   attachmentNames,
   mismatch,
 }: EffectiveStatsDisplayProps) {
-  const sourceLabel = source === 'server' ? '服务器权威' : '本地预览';
+  const sourceLabel = source === 'server' ? '服务器确认' : '本地预览';
   const rows: Array<[string, string, number | string]> = [
     ['damage', '伤害', stats.damage],
     ['fireRate', '射速', stats.fireRate],
@@ -143,7 +143,7 @@ function EffectiveStatsDisplay({
       </dl>
       {mismatch.length > 0 && (
         <p className="notice" data-testid={`loadout-effective-mismatch-${slot}`}>
-          本地预览与服务器确认不一致，已采用服务器权威数值：{mismatch.join('；')}
+          本地预览与服务器不一致，已采用服务器确认数值：{mismatch.join('；')}
         </p>
       )}
     </div>
