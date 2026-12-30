@@ -122,8 +122,11 @@ function buildRoutes(pkg: RenderPackage): Route[] {
 }
 
 function isOnPad(pkg: RenderPackage, x: number, z: number): boolean {
+  const golden = pkg.mapId === 'golden-frontline';
   for (const cp of pkg.controlPoints) {
-    if (Math.hypot(x - cp.position[0], z - cp.position[2]) < cp.radius * 0.92) return true;
+    if (Math.hypot(x - cp.position[0], z - cp.position[2]) < cp.radius * (golden ? 0.36 : 0.92)) {
+      return true;
+    }
   }
   for (const zone of pkg.spawnZones) {
     const minX = Math.min(zone.min[0], zone.max[0]);
@@ -178,6 +181,7 @@ function buildRoads(
   const markingColor = colorOf(0xd8cf9a);
   const roadHalf = 3.2;
   const shoulderHalf = 4.9;
+  const golden = pkg.mapId === 'golden-frontline';
   let roadSegments = 0;
   let markingDashes = 0;
 
@@ -278,6 +282,147 @@ function buildRoads(
         markingColor,
       );
       markingDashes += 1;
+    }
+    if (golden) {
+      // Worn road edge lines along both shoulders.
+      const edgeColor = colorOf(0xb9b6a4);
+      const edgeOffset = roadHalf - 0.22;
+      const ew = 0.11;
+      for (let i = 0; i < pts.length - 1; i += 1) {
+        const a = center[i];
+        const b = center[i + 1];
+        for (const side of [-1, 1]) {
+          const nax = -a.tz * side;
+          const naz = a.tx * side;
+          const nbx = -b.tz * side;
+          const nbz = b.tx * side;
+          const s0x = a.x + nax * edgeOffset;
+          const s0z = a.z + naz * edgeOffset;
+          const e0x = b.x + nbx * edgeOffset;
+          const e0z = b.z + nbz * edgeOffset;
+          const s1x = a.x + nax * (edgeOffset + ew);
+          const s1z = a.z + naz * (edgeOffset + ew);
+          const e1x = b.x + nbx * (edgeOffset + ew);
+          const e1z = b.z + nbz * (edgeOffset + ew);
+          const sy0 = sampleHeight(pkg.terrain, s0x, s0z) + 0.23;
+          const sy1 = sampleHeight(pkg.terrain, e0x, e0z) + 0.23;
+          const sy2 = sampleHeight(pkg.terrain, s1x, s1z) + 0.23;
+          const sy3 = sampleHeight(pkg.terrain, e1x, e1z) + 0.23;
+          if (side > 0) {
+            pushQuad(
+              markings,
+              [s1x, sy2, s1z],
+              [s0x, sy0, s0z],
+              [e1x, sy3, e1z],
+              [e0x, sy1, e0z],
+              edgeColor,
+            );
+          } else {
+            pushQuad(
+              markings,
+              [s0x, sy0, s0z],
+              [s1x, sy2, s1z],
+              [e0x, sy1, e0z],
+              [e1x, sy3, e1z],
+              edgeColor,
+            );
+          }
+          markingDashes += 1;
+        }
+      }
+    }
+  }
+  if (golden) {
+    // Spawn exits: team-coloured zebra crossing + stop line facing the lane.
+    for (const zone of pkg.spawnZones) {
+      const cx = (zone.min[0] + zone.max[0]) / 2;
+      const cz = (zone.min[2] + zone.max[2]) / 2;
+      const sign = cx < 0 ? 1 : -1;
+      const barColor = colorOf(0xd7d2bd);
+      const accentColor = colorOf(zone.team === 'blue' ? 0x6ea9dc : 0xd87a70);
+      const crossX = cx + sign * 4.6;
+      for (let i = -2; i <= 2; i += 1) {
+        const z = cz + i * 1.15;
+        const y = sampleHeight(pkg.terrain, crossX, z) + 0.24;
+        pushQuad(
+          markings,
+          [crossX - 0.9, y, z + 0.2],
+          [crossX - 0.9, y, z - 0.2],
+          [crossX + 0.9, y, z + 0.2],
+          [crossX + 0.9, y, z - 0.2],
+          i === 0 ? accentColor : barColor,
+        );
+        markingDashes += 1;
+      }
+      const stopX = cx + sign * 6.4;
+      const stopY0 = sampleHeight(pkg.terrain, stopX, cz - 3.0) + 0.24;
+      const stopY1 = sampleHeight(pkg.terrain, stopX, cz + 3.0) + 0.24;
+      pushQuad(
+        markings,
+        [stopX - 0.18, stopY0, cz - 3.0],
+        [stopX + 0.18, stopY0, cz - 3.0],
+        [stopX - 0.18, stopY1, cz + 3.0],
+        [stopX + 0.18, stopY1, cz + 3.0],
+        colorOf(0xcfc496),
+      );
+      markingDashes += 1;
+    }
+    // Capture-pad ring around A (faded paint, 16 arc segments).
+    const cp = pkg.controlPoints.find((c) => c.id === 'A') ?? pkg.controlPoints[0];
+    if (cp) {
+      const ringColor = colorOf(0xc9c2a2);
+      const innerColor = colorOf(0x8e8a78);
+      const radius = 9.2;
+      const segs = 18;
+      const width = 0.22;
+      for (let i = 0; i < segs; i += 1) {
+        if (i % 6 === 5) continue; // painted gaps
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const r0 = radius;
+        const r1 = radius + width;
+        const pts2: Array<[number, number, number]> = [];
+        for (const [ang, rr] of [[a0, r0], [a1, r0], [a1, r1], [a0, r1]] as const) {
+          const px = cp.position[0] + Math.cos(ang) * rr;
+          const pz = cp.position[2] + Math.sin(ang) * rr;
+          pts2.push([px, sampleHeight(pkg.terrain, px, pz) + 0.25, pz]);
+        }
+        pushQuad(markings, pts2[0], pts2[3], pts2[1], pts2[2], ringColor);
+        markingDashes += 1;
+      }
+      // Inner dashed circle for layered capture-pad readability.
+      for (let i = 0; i < 8; i += 1) {
+        if (i % 2 === 1) continue;
+        const a0 = (i / 8) * Math.PI * 2;
+        const a1 = ((i + 0.8) / 8) * Math.PI * 2;
+        const rr = 4.6;
+        const p0: [number, number, number] = [
+          cp.position[0] + Math.cos(a0) * rr,
+          0,
+          cp.position[2] + Math.sin(a0) * rr,
+        ];
+        const p1: [number, number, number] = [
+          cp.position[0] + Math.cos(a1) * rr,
+          0,
+          cp.position[2] + Math.sin(a1) * rr,
+        ];
+        p0[1] = sampleHeight(pkg.terrain, p0[0], p0[2]) + 0.25;
+        p1[1] = sampleHeight(pkg.terrain, p1[0], p1[2]) + 0.25;
+        const p2: [number, number, number] = [
+          cp.position[0] + Math.cos(a0) * (rr + 0.16),
+          0,
+          cp.position[2] + Math.sin(a0) * (rr + 0.16),
+        ];
+        const p3: [number, number, number] = [
+          cp.position[0] + Math.cos(a1) * (rr + 0.16),
+          0,
+          cp.position[2] + Math.sin(a1) * (rr + 0.16),
+        ];
+        p2[1] = sampleHeight(pkg.terrain, p2[0], p2[2]) + 0.25;
+        p3[1] = sampleHeight(pkg.terrain, p3[0], p3[2]) + 0.25;
+        pushQuad(markings, p0, p2, p1, p3, innerColor);
+        markingDashes += 1;
+      }
     }
   }
   const toGeometry = (acc: BufferAccumulator): THREE.BufferGeometry | null => {
@@ -443,6 +588,27 @@ function buildRocksGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
+function distanceToRoutes(routes: Route[], x: number, z: number): number {
+  let best = Infinity;
+  for (const route of routes) {
+    const pts = route.points;
+    for (let i = 0; i < pts.length - 1; i += 1) {
+      const a = pts[i];
+      const b = pts[i + 1];
+      const dx = b.x - a.x;
+      const dz = b.z - a.z;
+      const len2 = dx * dx + dz * dz;
+      let t = len2 > 1e-6 ? ((x - a.x) * dx + (z - a.z) * dz) / len2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const px = a.x + dx * t;
+      const pz = a.z + dz * t;
+      const d = Math.hypot(x - px, z - pz);
+      if (d < best) best = d;
+    }
+  }
+  return best;
+}
+
 function scatterInstances(
   pkg: RenderPackage,
   geometry: THREE.BufferGeometry,
@@ -455,6 +621,7 @@ function scatterInstances(
     widthRange: [number, number];
     yOffset?: number;
     avoidPads: boolean;
+    avoidRoutes?: Route[];
   },
 ): THREE.InstancedMesh | null {
   const half = Math.min(pkg.playableSize / 2, pkg.terrain.size / 2 - 8);
@@ -474,6 +641,7 @@ function scatterInstances(
     const x = (rand() * 2 - 1) * half;
     const z = (rand() * 2 - 1) * half;
     if (options.avoidPads && isOnPad(pkg, x, z)) continue;
+    if (options.avoidRoutes && distanceToRoutes(options.avoidRoutes, x, z) < 4.6) continue;
     const y = sampleHeight(pkg.terrain, x, z) + (options.yOffset ?? 0);
     const [minH, maxH] = options.heightRange;
     const [minW, maxW] = options.widthRange;
@@ -752,6 +920,7 @@ export function buildSceneEnvironment(pkg: RenderPackage): SceneEnvironment {
       heightRange: [0.6, 1.35],
       widthRange: [0.8, 1.5],
       avoidPads: true,
+      avoidRoutes: pkg.mapId === 'golden-frontline' ? routes : undefined,
     },
   );
   if (grass) {
@@ -783,6 +952,7 @@ export function buildSceneEnvironment(pkg: RenderPackage): SceneEnvironment {
       widthRange: [0.5, 1.8],
       yOffset: 0.1,
       avoidPads: true,
+      avoidRoutes: pkg.mapId === 'golden-frontline' ? routes : undefined,
     },
   );
   if (rocks) {

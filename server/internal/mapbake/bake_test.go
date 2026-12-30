@@ -643,9 +643,9 @@ func TestBakedDestructionMetadata(t *testing.T) {
 // Hash gate constants for shared/maps/golden-frontline/source.json + prefabs-2km.json
 // (compact golden-path battlefield). Re-bake with map-tool if the layout changes.
 const (
-	expectedGoldenSourceHash    = "3302ebff5b06056e06381079d3beb466749f04d900fd84b76efd0f76d46b727b"
-	expectedGoldenCollisionHash = "2309bbfffb6f0a992b6bd2c2b62ca9ada955ce2d8b624370e85fc819c12cc985"
-	expectedGoldenRenderHash    = "da3c5f55a6628af1d2f41fa84ffae927d35437c8a2e82dfea79a25c9dfabd66d"
+	expectedGoldenSourceHash    = "52e6eac6afc431ab5e09706d9317297c22c8d6100c2a41f1ee83d4e7329cd79c"
+	expectedGoldenCollisionHash = "05686f9c44c884eb9622f4643d7cd7c7ee859b6435e8228a82f49b0ae926fe62"
+	expectedGoldenRenderHash    = "f3fedf0dd399550e4598c57e38e3fd414954d09304f2a1509e53a4782738f2c4"
 )
 
 func goldenSourcePath() string {

@@ -8,6 +8,7 @@ import {
   type MaterialCache,
 } from './material-batching';
 import { applyTerrainStyle } from './terrain-style';
+import { goldenPartTint } from './golden-tint';
 import type {
   ChunkDef,
   ChunkInstance,
@@ -121,6 +122,7 @@ interface TransformedPart {
   part: PrefabPartDef;
   matrix: THREE.Matrix4;
   partKey: string;
+  prefabId: string;
 }
 
 function instanceMatrix(instance: ChunkInstance): THREE.Matrix4 {
@@ -190,10 +192,11 @@ function mergeTransformedParts(entries: TransformedPart[], worldUv = false): {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
+  const colors: number[] = [];
   const indices: number[] = [];
   const ranges: MergedPartRange[] = [];
   let vertexOffset = 0;
-  for (const { part, matrix, partKey } of entries) {
+  for (const { part, matrix, partKey, prefabId } of entries) {
     const partGeometry = mergeBoxGeometries([
       { min: part.localBox.min, max: part.localBox.max },
     ]);
@@ -201,10 +204,14 @@ function mergeTransformedParts(entries: TransformedPart[], worldUv = false): {
     const pos = partGeometry.getAttribute('position');
     const norm = partGeometry.getAttribute('normal');
     const uv = partGeometry.getAttribute('uv');
+    const tint = worldUv
+      ? goldenPartTint(prefabId, partKey.split('/')[0], part.material)
+      : null;
     for (let i = 0; i < pos.count; i += 1) {
       positions.push(pos.getX(i), pos.getY(i), pos.getZ(i));
       normals.push(norm.getX(i), norm.getY(i), norm.getZ(i));
       uvs.push(uv.getX(i), uv.getY(i));
+      if (tint) colors.push(tint[0], tint[1], tint[2]);
     }
     const idx = partGeometry.getIndex();
     const indexStart = indices.length;
@@ -252,6 +259,9 @@ function mergeTransformedParts(entries: TransformedPart[], worldUv = false): {
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  if (worldUv) {
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  }
   geometry.setIndex(indices);
   geometry.computeBoundingBox();
   geometry.computeBoundingSphere();
@@ -263,11 +273,27 @@ function addPart(
   part: PrefabPartDef,
   matrix: THREE.Matrix4,
   instanceId: string,
+  prefabId: string,
 ): void {
   const list = map.get(part.material);
-  const entry = { part, matrix, partKey: `${instanceId}/${part.id}` };
+  const entry = { part, matrix, partKey: `${instanceId}/${part.id}`, prefabId };
   if (list) list.push(entry);
   else map.set(part.material, [entry]);
+}
+
+/** Golden maps tint prefab parts through vertex colors, so the shared material is white. */
+function prefabMaterial(
+  materialCache: MaterialCache,
+  material: string,
+  goldenTint: boolean,
+): THREE.MeshStandardMaterial {
+  const mat = getWorldMaterial(materialCache, material);
+  if (goldenTint && material !== 'terrain') {
+    mat.color.setRGB(1, 1, 1);
+    mat.vertexColors = true;
+    mat.needsUpdate = true;
+  }
+  return mat;
 }
 
 interface MergedBuildResult {
@@ -286,7 +312,7 @@ function createMergedMesh(
   worldUv = false,
 ): MergedBuildResult {
   const { geometry, ranges } = mergeTransformedParts(entries, worldUv);
-  const mesh = new THREE.Mesh(geometry, getWorldMaterial(materialCache, material));
+  const mesh = new THREE.Mesh(geometry, prefabMaterial(materialCache, material, worldUv));
   mesh.name = `${kind}:${material}:${chunkId}`;
   mesh.castShadow = true;
   mesh.receiveShadow = true;
@@ -315,13 +341,20 @@ function createInstancedMesh(
   instances: InstanceWithTransform[],
   suffix: string,
   materialCache: MaterialCache,
+  goldenTint = false,
 ): { mesh: THREE.InstancedMesh; triangles: number } {
   const geometry = mergeBoxGeometries(
     parts.map((p) => ({ min: p.localBox.min, max: p.localBox.max })),
   );
+  if (goldenTint) {
+    const count = geometry.getAttribute('position').count;
+    const white = new Float32Array(count * 3);
+    white.fill(1);
+    geometry.setAttribute('color', new THREE.BufferAttribute(white, 3));
+  }
   const mesh = new THREE.InstancedMesh(
     geometry,
-    getWorldMaterial(materialCache, material),
+    prefabMaterial(materialCache, material, goldenTint),
     instances.length,
   );
   mesh.name = `inst:${prefabId}:${material}:${suffix}`;
@@ -334,10 +367,17 @@ function createInstancedMesh(
     chunkId: suffix,
     instanceIds: instances.map((inst) => inst.id),
   };
+  const tintColor = new THREE.Color();
   for (let i = 0; i < instances.length; i += 1) {
     mesh.setMatrixAt(i, instances[i].matrix);
+    if (goldenTint) {
+      const tint = goldenPartTint(prefabId, instances[i].id, material);
+      tintColor.setRGB(tint[0], tint[1], tint[2]);
+      mesh.setColorAt(i, tintColor);
+    }
   }
   mesh.instanceMatrix.needsUpdate = true;
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   mesh.computeBoundingBox();
   mesh.computeBoundingSphere();
   return { mesh, triangles: trianglesOf(geometry) * instances.length };
@@ -558,7 +598,8 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
       part: PrefabPartDef,
       matrix: THREE.Matrix4,
       instanceId: string,
-    ) => addPart(map, part, matrix, instanceId);
+      prefabId: string,
+    ) => addPart(map, part, matrix, instanceId, prefabId);
 
     for (const [, prefabInstances] of byPrefab) {
       const prefab = prefabInstances[0].prefab;
@@ -574,10 +615,10 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
         } else {
           for (const inst of prefabInstances) {
             for (const part of staticParts) {
-              addPart(globalStaticByMaterial, part, inst.matrix, inst.id);
+              addPart(globalStaticByMaterial, part, inst.matrix, inst.id, inst.prefab.id);
             }
             for (const part of destructibleParts) {
-              addPart(globalDestructibleByMaterial, part, inst.matrix, inst.id);
+              addPart(globalDestructibleByMaterial, part, inst.matrix, inst.id, inst.prefab.id);
             }
           }
         }
@@ -604,6 +645,7 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
             prefabInstances,
             chunk.id,
             materialCache,
+            goldenWorldUv,
           );
           group.add(built.mesh);
           chunkRenderables.push(built.mesh);
@@ -616,7 +658,7 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
       } else {
         for (const inst of prefabInstances) {
           for (const part of staticParts) {
-            addChunkPart(staticPartsByMaterial, part, inst.matrix, inst.id);
+            addChunkPart(staticPartsByMaterial, part, inst.matrix, inst.id, inst.prefab.id);
           }
         }
       }
@@ -624,7 +666,7 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
       // 可破坏部件独立于静态合批；按部件 id 记录范围以便运行时隐藏/恢复
       for (const inst of prefabInstances) {
         for (const part of destructibleParts) {
-          addChunkPart(destructiblePartsByMaterial, part, inst.matrix, inst.id);
+          addChunkPart(destructiblePartsByMaterial, part, inst.matrix, inst.id, inst.prefab.id);
         }
       }
     }
@@ -713,6 +755,7 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
             instances,
             'global',
             materialCache,
+            goldenWorldUv,
           );
           root.add(built.mesh);
           allRenderables.push(built.mesh);
@@ -723,7 +766,7 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
       } else {
         const single = instances[0];
         for (const part of staticParts) {
-          addPart(globalStaticByMaterial, part, single.matrix, single.id);
+          addPart(globalStaticByMaterial, part, single.matrix, single.id, single.prefab.id);
         }
       }
     }

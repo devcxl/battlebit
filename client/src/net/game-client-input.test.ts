@@ -72,7 +72,7 @@ function minimalWorld(): CollisionWorld {
   });
 }
 
-async function connectWithInput() {
+async function connectWithInput(spawnYaw = 0, spawnPitch = 0) {
   const original = (globalThis as { WebSocket?: unknown }).WebSocket;
   (globalThis as { WebSocket?: unknown }).WebSocket = FakeWebSocket;
   const session = new GameSession({
@@ -104,8 +104,8 @@ async function connectWithInput() {
       lastProcessedSeq: 0,
       pos: { x: 0, y: 0, z: 0 },
       vel: { x: 0, y: 0, z: 0 },
-      yaw: 0,
-      pitch: 0,
+      yaw: spawnYaw,
+      pitch: spawnPitch,
       flags: 1,
       stamina: 100,
     }),
@@ -161,6 +161,19 @@ describe('GameSession event-driven input integration', () => {
     vi.unstubAllGlobals();
     delete (document as unknown as { pointerLockElement?: unknown }).pointerLockElement;
     reloadGameSettingsStoreForTests();
+  });
+
+  it('adopts the authoritative spawn yaw/pitch for the first input (faces map center)', async () => {
+    const spawnYaw = -1.5;
+    const spawnPitch = 0.08;
+    const { session, ws, restore } = await connectWithInput(spawnYaw, spawnPitch);
+    cleanup = restore;
+    vi.advanceTimersByTime(17);
+    const inputs = ws.inputs();
+    expect(inputs.length).toBeGreaterThanOrEqual(1);
+    expect(inputs[0].yaw).toBeCloseTo(spawnYaw, 3);
+    expect(inputs[0].pitch).toBeCloseTo(spawnPitch, 3);
+    expect(session.getLocalPose()?.yaw).toBeCloseTo(spawnYaw, 3);
   });
 
   it('delivers a quick R tap as one Reload input tick (no lost press at low FPS)', async () => {

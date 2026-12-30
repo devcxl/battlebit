@@ -5,6 +5,7 @@ import {
   type GoldenTextureSetUrls,
 } from './golden-scene-assets';
 import { WORLD_LIGHTING } from './lighting';
+import { buildGoldenStructures, type GoldenStructures } from './golden-structures';
 import type { SceneEnvironment } from './scene-dressing';
 import { sampleHeight, type RenderPackage } from './world-package';
 import type { MaterialCache } from './material-batching';
@@ -97,10 +98,16 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
     props.push(p);
     counts[p.kind] += 1;
   };
-  const premfabPositions: Array<[number, number]> = instances.map((i) => [
-    i.position[0],
-    i.position[2],
-  ]);
+  const prefabBoxes: Array<{ minX: number; maxX: number; minZ: number; maxZ: number }> = [];
+  for (const chunk of pkg.chunks) {
+    for (const inst of chunk.instances) {
+      const b = inst.bounds;
+      if (!b) continue;
+      if (!prefabBoxes.some((q) => q === (b as unknown as { __box?: unknown }))) {
+        prefabBoxes.push({ minX: b.min[0], maxX: b.max[0], minZ: b.min[2], maxZ: b.max[2] });
+      }
+    }
+  }
 
   let ammoIndex = 0;
   for (const inst of instances) {
@@ -160,8 +167,30 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
     }
   }
 
+  const scatterRoads: Array<[number, number, number, number]> = [];
+  for (const zone of pkg.spawnZones) {
+    // spawn center -> nearest control point (matches scene-dressing routes)
+    const cx = (zone.min[0] + zone.max[0]) / 2;
+    const cz = (zone.min[2] + zone.max[2]) / 2;
+    let nearest = pkg.controlPoints[0];
+    let bestD = Infinity;
+    for (const c of pkg.controlPoints) {
+      const d = Math.hypot(c.position[0] - cx, c.position[2] - cz);
+      if (d < bestD) {
+        bestD = d;
+        nearest = c;
+      }
+    }
+    if (nearest) scatterRoads.push([cx, cz, nearest.position[0], nearest.position[2]]);
+  }
+  if (pkg.controlPoints.length > 1) {
+    const a = pkg.controlPoints[0];
+    for (let i = 1; i < pkg.controlPoints.length; i += 1) {
+      scatterRoads.push([a.position[0], a.position[2], pkg.controlPoints[i].position[0], pkg.controlPoints[i].position[2]]);
+    }
+  }
   // Decorative rocks and shrubs: deterministic scatter away from spawns,
-  // control-point cores, existing prefabs and the spawn->A sightline corridor.
+  // control-point cores, existing prefabs, roads and the spawn->A sightline.
   const scatter = (kind: 'rock' | 'shrub', count: number, seed: number): void => {
     const rand = mulberry32(seed);
     const half = Math.min(pkg.playableSize / 2 - 12, 188);
@@ -169,8 +198,18 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
     let attempts = 0;
     while (placed < count && attempts < count * 24) {
       attempts += 1;
-      const x = (rand() * 2 - 1) * half;
-      const z = (rand() * 2 - 1) * half;
+      let x: number;
+      let z: number;
+      if (placed < count && attempts % 2 === 0) {
+        // Bias half the clutter into the spawn->A lane flanks and around the
+        // building bases so the first-person view shows living ground cover.
+        x = (rand() * 2 - 1) * 66;
+        const side = rand() < 0.5 ? -1 : 1;
+        z = side * (7.8 + rand() * 12.2);
+      } else {
+        x = (rand() * 2 - 1) * half;
+        z = (rand() * 2 - 1) * half;
+      }
       const roll = rand();
       let blocked = false;
       for (const zone of pkg.spawnZones) {
@@ -180,12 +219,22 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
         const maxZ = Math.max(zone.min[2], zone.max[2]) + 12;
         if (x >= minX && x <= maxX && z >= minZ && z <= maxZ) blocked = true;
       }
-      if (Math.abs(z) < 16 && Math.abs(x) < 72) blocked = true;
+      // Keep the road/shoulder lanes and the spawn->A sightline clear, but
+      // allow low scrub along lane flanks and around building bases.
+      if (Math.abs(z) < 7.5 && Math.abs(x) < 80) blocked = true;
+      for (const [ax, az, bx, bz] of scatterRoads) {
+        const dx = bx - ax;
+        const dz = bz - az;
+        const len2 = dx * dx + dz * dz;
+        let t = len2 > 1e-6 ? ((x - ax) * dx + (z - az) * dz) / len2 : 0;
+        t = Math.max(0, Math.min(1, t));
+        if (Math.hypot(x - (ax + dx * t), z - (az + dz * t)) < 5.2) blocked = true;
+      }
       for (const cp of pkg.controlPoints) {
         if (Math.hypot(x - cp.position[0], z - cp.position[2]) < cp.radius * 0.72) blocked = true;
       }
-      for (const [px, pz] of premfabPositions) {
-        if (Math.hypot(x - px, z - pz) < 11) {
+      for (const box of prefabBoxes) {
+        if (x >= box.minX - 1.6 && x <= box.maxX + 1.6 && z >= box.minZ - 1.6 && z <= box.maxZ + 1.6) {
           blocked = true;
           break;
         }
@@ -203,8 +252,8 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
       placed += 1;
     }
   };
-  scatter('shrub', 26, 0x9e3779b1);
-  scatter('rock', 18, 0x85ebca6b);
+  scatter('shrub', 48, 0x9e3779b1);
+  scatter('rock', 30, 0x85ebca6b);
 
   const flags: GoldenFlagPlacement[] = pkg.controlPoints.map((cp, index) => ({
     id: `flag:${cp.id}`,
@@ -332,6 +381,72 @@ function makeSmokeTexture(): THREE.DataTexture {
   return texture;
 }
 
+function makeFlagTexture(fieldHex: number): THREE.DataTexture {
+  const w = 64;
+  const h = 36;
+  const data = new Uint8Array(w * h * 4);
+  const field = new THREE.Color(fieldHex);
+  const fr = Math.round(Math.pow(field.r, 1 / 2.2) * 255);
+  const fg = Math.round(Math.pow(field.g, 1 / 2.2) * 255);
+  const fb = Math.round(Math.pow(field.b, 1 / 2.2) * 255);
+  for (let y = 0; y < h; y += 1) {
+    for (let x = 0; x < w; x += 1) {
+      let r = fr;
+      let g = fg;
+      let b = fb;
+      // Border frame + diagonal division + white emblem band.
+      const border = x < 2 || y < 2 || x >= w - 2 || y >= h - 2;
+      const stripe = Math.abs(y - h * 0.34) < 1.6 || Math.abs(y - h * 0.66) < 1.6;
+      const diagonal = Math.abs(x / w - y / h) < 0.08;
+      const dx = x - w * 0.5;
+      const dy = y - h * 0.5;
+      const diamond = Math.abs(dx) / 14 + Math.abs(dy) / 14 < 1;
+      const diamondInner = Math.abs(dx) / 7 + Math.abs(dy) / 7 < 1;
+      let alpha = 1;
+      if (border) {
+        r = Math.min(255, fr + 28);
+        g = Math.min(255, fg + 28);
+        b = Math.min(255, fb + 28);
+      } else if (stripe && !diamond) {
+        r = 236;
+        g = 240;
+        b = 238;
+      } else if (diagonal && !diamond) {
+        r = Math.min(255, fr * 0.55 + 90);
+        g = Math.min(255, fg * 0.55 + 90);
+        b = Math.min(255, fb * 0.55 + 90);
+      }
+      if (diamond) {
+        r = 244;
+        g = 247;
+        b = 245;
+        if (diamondInner) {
+          r = fr * 0.7;
+          g = fg * 0.7;
+          b = fb * 0.7;
+        }
+      }
+      // Cloth shading folds.
+      const fold = 0.9 + 0.1 * Math.sin(x * 0.45 + y * 0.15);
+      r = Math.min(255, Math.round(r * fold));
+      g = Math.min(255, Math.round(g * fold));
+      b = Math.min(255, Math.round(b * fold));
+      const idx = (y * w + x) * 4;
+      data[idx] = r;
+      data[idx + 1] = g;
+      data[idx + 2] = b;
+      data[idx + 3] = alpha * 255;
+    }
+  }
+  const texture = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
+  texture.name = 'golden:flag-cloth';
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 /**
  * Lazy CC0 scene enhancement for golden-frontline only:
  * - PBR terrain splat (grass/mud), asphalt roads and concrete walls
@@ -360,11 +475,16 @@ export class GoldenSceneOverlay {
   private hemiRestIntensity: number | null = null;
   private disposed = false;
   private readonly isLowTier: () => boolean;
+  private readonly structures: GoldenStructures;
   private loading: Promise<void> | null = null;
   private elapsed = 0;
   private readonly info: GoldenSceneInfo;
   private terrainMaterial?: THREE.MeshStandardMaterial;
   private prevTerrainOnBeforeCompile?: THREE.Material['onBeforeCompile'];
+  private prevExposure: number | null = null;
+  private prevFog: { near: number; far: number; color: number; isFog: boolean } | null = null;
+  private prevMountain: { color: number; envMapIntensity: number } | null = null;
+  private prevPlain: { color: number; envMapIntensity: number } | null = null;
 
   constructor(pkg: RenderPackage, options: GoldenSceneOptions = {}) {
     this.options = options;
@@ -386,6 +506,11 @@ export class GoldenSceneOverlay {
     this.group.name = `golden-scene:${pkg.mapId}`;
     this.buildFlags();
     this.buildSmoke();
+    // Procedural structure dressing (roofs/windows/awnings/signs/gate banners)
+    // is merged into 4 draw calls and kept on every tier, including low, so
+    // the battlefield never degrades into plain colored boxes.
+    this.structures = buildGoldenStructures(pkg);
+    this.group.add(this.structures.group);
   }
 
   /** Visible draw-call/triangle cost of the golden overlay (instanced props, flags, smoke). */
@@ -402,15 +527,20 @@ export class GoldenSceneOverlay {
       const instanced = mesh as THREE.InstancedMesh;
       triangles += instanced.isInstancedMesh ? baseTris * instanced.count : baseTris;
     };
-    for (const child of this.group.children) {
-      if (!child.visible) continue;
-      if ((child as THREE.Sprite).isSprite) {
+    const visit = (node: THREE.Object3D): void => {
+      if (!node.visible) return;
+      if ((node as THREE.Sprite).isSprite) {
         drawCalls += 1;
         triangles += 2;
-      } else if ((child as THREE.Mesh).isMesh) {
-        countMesh(child as THREE.Mesh);
+        return;
       }
-    }
+      if ((node as THREE.Mesh).isMesh) {
+        countMesh(node as THREE.Mesh);
+        return;
+      }
+      for (const child of node.children) visit(child);
+    };
+    visit(this.group);
     return { drawCalls, triangles };
   }
 
@@ -433,7 +563,7 @@ export class GoldenSceneOverlay {
   }
 
   private buildFlags(): void {
-    const poleGeometry = new THREE.CylinderGeometry(0.065, 0.085, 7.4, 6);
+    const poleGeometry = new THREE.CylinderGeometry(0.075, 0.105, 1, 6);
     const poleMaterial = new THREE.MeshStandardMaterial({
       name: 'golden:flag-pole',
       color: 0x6d747a,
@@ -443,29 +573,48 @@ export class GoldenSceneOverlay {
     this.ownedGeometries.push(poleGeometry);
     this.ownedMaterials.push(poleMaterial);
     if (this.layout.flags.length === 0) return;
-    const width = 2.3;
-    const height = 1.25;
+    const width = 2.9;
+    const height = 1.6;
     const cloth = new THREE.PlaneGeometry(width, height, 8, 4);
     cloth.translate(width / 2, 0, 0);
     this.flagRest = new Float32Array(cloth.getAttribute('position').array as ArrayLike<number>);
     this.ownedGeometries.push(cloth);
     for (const flag of this.layout.flags) {
+      const isCenter = flag.id === 'flag:A';
+      const poleHeight = isCenter ? 16.5 : 10.5;
+      const clothScale = isCenter ? 1.45 : 1.1;
       const pole = new THREE.Mesh(poleGeometry, poleMaterial);
-      pole.position.set(flag.position[0], flag.position[1] + 3.7, flag.position[2]);
+      pole.scale.y = poleHeight;
+      pole.position.set(flag.position[0], flag.position[1] + poleHeight / 2, flag.position[2]);
       pole.castShadow = true;
       pole.receiveShadow = false;
       pole.name = `flag-pole:${flag.id}`;
       this.group.add(pole);
+      const finialGeo = new THREE.SphereGeometry(0.16, 8, 6);
+      const finialMat = new THREE.MeshStandardMaterial({ color: 0xc9b56a, roughness: 0.4, metalness: 0.6 });
+      const finial = new THREE.Mesh(finialGeo, finialMat);
+      finial.position.set(flag.position[0], flag.position[1] + poleHeight + 0.1, flag.position[2]);
+      this.group.add(finial);
+      this.ownedGeometries.push(finialGeo);
+      this.ownedMaterials.push(finialMat);
+      const flagTexture = makeFlagTexture(flag.color);
+      this.ownedTextures.push(flagTexture);
       const clothMaterial = new THREE.MeshStandardMaterial({
         name: 'golden:flag-cloth',
-        color: flag.color,
+        map: flagTexture,
+        color: 0xffffff,
         roughness: 0.88,
         metalness: 0,
         side: THREE.DoubleSide,
       });
       this.ownedMaterials.push(clothMaterial);
       const mesh = new THREE.Mesh(cloth, clothMaterial);
-      mesh.position.set(flag.position[0], flag.position[1] + 6.55, flag.position[2]);
+      mesh.scale.setScalar(clothScale);
+      mesh.position.set(
+        flag.position[0],
+        flag.position[1] + poleHeight - 0.95 * clothScale,
+        flag.position[2],
+      );
       mesh.rotation.y = (flag.yawDeg * Math.PI) / 180;
       mesh.name = `flag-cloth:${flag.id}`;
       mesh.castShadow = true;
@@ -504,9 +653,32 @@ export class GoldenSceneOverlay {
   }
 
   private async loadInternal(): Promise<void> {
+    this.applyAtmosphere();
     await Promise.all([this.loadTextures(), this.loadHdriAndProps()]);
     if (this.disposed) return;
     this.info.assetsLoaded = true;
+  }
+
+  /** Golden battlefield atmosphere: warm exposure + closer ground haze so the
+   * distant buildings, hills and smoke sit in aerial perspective. */
+  private applyAtmosphere(): void {
+    const renderer = this.options.renderer;
+    if (renderer && this.prevExposure === null) {
+      this.prevExposure = renderer.toneMappingExposure;
+      renderer.toneMappingExposure = 1.12;
+    }
+    const fog = this.options.scene?.fog;
+    if (fog instanceof THREE.Fog && !this.prevFog) {
+      this.prevFog = {
+        near: fog.near,
+        far: fog.far,
+        color: fog.color.getHex(),
+        isFog: true,
+      };
+      fog.near = 100;
+      fog.far = 2600;
+      fog.color.setHex(0xbccad4);
+    }
   }
 
   private async loadTextureSets(): Promise<Record<keyof typeof GOLDEN_SCENE_ASSETS.textures, LoadedTextureSet>> {
@@ -643,7 +815,7 @@ export class GoldenSceneOverlay {
   private applyConcreteMaterial(concrete: LoadedTextureSet): void {
     const material = this.options.worldMaterials?.get('concrete');
     if (!material || !concrete.diffuse) return;
-    material.color.setRGB(1.22, 1.2, 1.12);
+    material.color.setRGB(1.48, 1.44, 1.34);
     material.roughness = 1;
     material.metalness = 0;
     material.map = concrete.diffuse;
@@ -702,19 +874,44 @@ export class GoldenSceneOverlay {
       this.hdriTarget = pmrem;
       this.envTexture = pmrem.texture;
       scene.environment = pmrem.texture;
-      scene.environmentIntensity = 0.65;
+      scene.environmentIntensity = 1.08;
       scene.background = hdr;
       this.skyDome =
         this.options.environment?.group.getObjectByName('sky:dome') ??
         scene.getObjectByName('sky:dome');
       if (this.skyDome) this.skyDome.visible = false;
+      // Keep the far mountain ring readable as blue-grey ridges instead of
+      // clipping to white under the HDRI IBL + sun.
+      const mountains = this.options.environment?.group.getObjectByName('environment:mountains') as
+        | THREE.Mesh
+        | undefined;
+      if (mountains && mountains.material instanceof THREE.MeshStandardMaterial) {
+        this.prevMountain = {
+          color: mountains.material.color.getHex(),
+          envMapIntensity: mountains.material.envMapIntensity,
+        };
+        mountains.material.color.setRGB(0.5, 0.6, 0.72);
+        mountains.material.envMapIntensity = 0.18;
+        mountains.material.needsUpdate = true;
+      }
+      const outerPlain = this.options.environment?.group.getObjectByName('environment:outer-plain') as
+        | THREE.Mesh
+        | undefined;
+      if (outerPlain && outerPlain.material instanceof THREE.MeshStandardMaterial) {
+        this.prevPlain = {
+          color: outerPlain.material.color.getHex(),
+          envMapIntensity: outerPlain.material.envMapIntensity,
+        };
+        outerPlain.material.envMapIntensity = 0.35;
+        outerPlain.material.needsUpdate = true;
+      }
       const hemi = scene.getObjectByName('world:hemi') as THREE.HemisphereLight | undefined;
       if (hemi) {
         this.hemiRestIntensity = hemi.intensity;
-        hemi.intensity = WORLD_LIGHTING.hemiIntensity * 0.8;
+        hemi.intensity = WORLD_LIGHTING.hemiIntensity * 1.15;
       }
       if (scene.fog instanceof THREE.Fog) {
-        scene.fog.color.setHex(0xc3d0d8);
+        scene.fog.color.setHex(0xbccad4);
       }
       this.info.hdri = 'loaded';
       this.info.environmentIbl = true;
@@ -850,7 +1047,7 @@ export class GoldenSceneOverlay {
       const x = rest[i * 3];
       const y = rest[i * 3 + 1];
       const z = rest[i * 3 + 2];
-      const pinch = Math.max(0, x / 2.3);
+      const pinch = Math.max(0, x / 2.9);
       const wave =
         Math.sin(x * 2.8 + this.elapsed * 4.2 + y * 0.8) * 0.16 * pinch +
         Math.sin(x * 5.6 - this.elapsed * 6.1) * 0.05 * pinch;
@@ -877,7 +1074,30 @@ export class GoldenSceneOverlay {
       }
       const hemi = scene.getObjectByName('world:hemi') as THREE.HemisphereLight | undefined;
       if (hemi && this.hemiRestIntensity !== null) hemi.intensity = this.hemiRestIntensity;
-      if (scene.fog instanceof THREE.Fog) scene.fog.color.setHex(WORLD_LIGHTING.fogColor);
+      if (scene.fog instanceof THREE.Fog && this.prevFog) {
+        scene.fog.near = this.prevFog.near;
+        scene.fog.far = this.prevFog.far;
+        scene.fog.color.setHex(this.prevFog.color);
+      } else if (scene.fog instanceof THREE.Fog) {
+        scene.fog.color.setHex(WORLD_LIGHTING.fogColor);
+      }
+    }
+    if (this.options.renderer && this.prevExposure !== null) {
+      this.options.renderer.toneMappingExposure = this.prevExposure;
+    }
+    const mountains = this.options.environment?.group.getObjectByName('environment:mountains') as
+      | THREE.Mesh
+      | undefined;
+    if (mountains && mountains.material instanceof THREE.MeshStandardMaterial && this.prevMountain) {
+      mountains.material.color.setHex(this.prevMountain.color);
+      mountains.material.envMapIntensity = this.prevMountain.envMapIntensity;
+    }
+    const outerPlain = this.options.environment?.group.getObjectByName('environment:outer-plain') as
+      | THREE.Mesh
+      | undefined;
+    if (outerPlain && outerPlain.material instanceof THREE.MeshStandardMaterial && this.prevPlain) {
+      outerPlain.material.color.setHex(this.prevPlain.color);
+      outerPlain.material.envMapIntensity = this.prevPlain.envMapIntensity;
     }
     if (this.skyDome) this.skyDome.visible = true;
     if (this.terrainMaterial) {
@@ -887,6 +1107,7 @@ export class GoldenSceneOverlay {
       const withKey = this.terrainMaterial as unknown as { customProgramCacheKey?: () => string };
       delete withKey.customProgramCacheKey;
     }
+    this.structures.dispose();
     this.group.removeFromParent();
     this.group.clear();
   }

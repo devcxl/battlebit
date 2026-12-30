@@ -1,0 +1,76 @@
+{
+  "baseURL": "https://localhost:18489",
+  "username": "polish_9f5frm449",
+  "qualities": {
+    "medium": {
+      "joinInfo": {
+        "mapId": "golden-frontline",
+        "firstPerson": true,
+        "golden": {
+          "active": true,
+          "assetsLoaded": true,
+          "hdri": "loaded",
+          "environmentIbl": true,
+          "texturesLoaded": 12,
+          "texturesFailed": 0,
+          "modelsLoaded": 6,
+          "modelsFailed": 0,
+          "propCounts": {
+            "barrier": 34,
+            "crate": 60,
+            "rock": 30,
+            "shrub": 48,
+            "ammo_box": 30,
+            "fort_wall": 4
+          },
+          "errors": []
+        },
+        "quality": {
+          "tier": "medium",
+          "preference": "medium",
+          "detectedTier": "low",
+          "degradationLevel": 0,
+          "resolutionScale": 1
+        },
+        "pos": {
+          "x": -43.59375,
+          "y": 3.6434617256792263,
+          "z": 9.796875
+        },
+        "predictedYaw": -1.349615471941636,
+        "objectiveText": "目标 A（中立）· 45 m"
+      },
+      "views": {
+        "after-medium-a-point": {
+          "renderer": {
+            "calls": 107,
+            "triangles": 246986,
+            "geometries": 134
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "loaded",
+            "environmentIbl": true,
+            "texturesLoaded": 12,
+            "texturesFailed": 0,
+            "modelsLoaded": 6,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 34,
+              "crate": 60,
+              "rock": 30,
+              "shrub": 48,
+              "ammo_box": 30,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "failedRequests": [],
+  "httpErrors": []
+}

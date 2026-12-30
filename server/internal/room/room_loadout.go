@@ -131,6 +131,12 @@ func (r *Room) joinPlayerLocked(resolved *classes.Resolved, userID int64, teamOv
 		p.chatLastTick[i] = r.tick
 	}
 	p.chatInit = true
+	// Seed the buffered input orientation from the spawn pose so the first
+	// movement tick (before any client input arrives) keeps facing the map
+	// center instead of snapping to yaw 0 (-Z). Matches the respawn path in
+	// room_rules.go (p.currentInput.Yaw = yaw).
+	p.currentInput.Yaw = spawnYaw
+	p.currentInput.Pitch = 0
 	p.history.Record(r.tick, pos)
 
 	if resolved != nil && resolved.Class != nil {

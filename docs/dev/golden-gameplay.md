@@ -1,6 +1,8 @@
 # 2 分钟金路径：紧凑战场 / 快速模式 / 出生即战斗（#198）
 
 关联：wayfinder 地图 #195、任务 #198、上一轮否决验收 #139/#172、Golden UI #197（PR #202）、Golden FP/Audio #199（PR #201）。
+> **#205 后续更新**：golden-frontline 布局/烘焙哈希、出生朝向同步与场景表现已由 [golden-scene-polish.md](golden-scene-polish.md) 更新（203 prefab / 343 碰撞盒 / 263 可破坏；新 sourceHash `52e6eac6…`、collision `05686f9c…`、render `f3fedf0d…`；确定性仿真 `shot=3.8s / damage=4.2s / death=11.7s / capture=51.8s / settle=196.2s`，保持 #198 占点节奏；真实栈 E2E 实测 3:16 结算）。下文 #198 的布局/哈希/旧实测数字保留为历史基线，当前以 #205 文档为准。
+
 本票只改服务端预设/规则/Bot、地图数据与客户端地图注册/碰撞加载；**未改 `client/src/ui/**` 组件或 CSS、未改音频资产、未改协议字段/golden、未改持久化 key**。
 本分支已 rebase 到包含 #197（Golden UI）与 #199（第一人称 GLB/音频）的最新 `main`，保留双方改动；`docs/dev/golden-gameplay/` 的截图与浏览器证据是在 rebase 前基线 `0ca95f3` 采集，画面为**旧 UI / 旧枪模**，未在本分支重拍（最终整合会按新 UI/枪模/音频重跑 E2E 与截图）。
 
@@ -8,7 +10,7 @@
 
 新增可选快速入口预设 **`GAME_ROOM_PRESET=golden`**（map `golden-frontline`，mode `golden`，16 槽、每队 8 Bot、5 分钟 / 120 票、3 秒重生）：
 
-- 玩家进入 `golden-frontline` 后为第一人称、**面向中央据点 A**，出生点距离 A 约 **39.8–45.1m**（A 半径 36m，出生即在争夺圈边缘）；Bot 开局直接冲向 A/侧翼，**15 秒内**必然在据点附近交火/占点（浏览器实测 0.87s 首见据点进度/敌人，确定性仿真 3.8s 首次开火、4.2s 首次伤害）。
+- 玩家进入 `golden-frontline` 后为第一人称、**面向中央据点 A**，出生点距离 A 约 **39.8–45.1m**（A 半径 36m，出生即在争夺圈边缘；#205 修复客户端首包未采纳 `spawnYaw` 导致正对墙的问题，出生落地即朝 A）；Bot 开局直接冲向 A/侧翼，**15 秒内**必然在据点附近交火/占点（浏览器实测 0.87s 首见据点进度/敌人，确定性仿真 3.8s 首次开火、4.2s 首次伤害）。
 - 真实浏览器（独立 Compose 栈 + headless Chromium/SwiftShader）走通：登录 → 快速加入金路径房 → 真实 `W`/鼠标左键移动开火 → 18.3s 拿到击杀 → 42.6s 占下 A（结算记为 1 次占点）→ 61s 阵亡 → 67.7s 从重生面板在基地重生 → 181s 短对局自然票尽结算（3:03，击杀 5/死亡 4/得分 750/占点 1），页面/控制台/请求错误 0。
 - 旧模式保持不变：`conquest-256`（`saltline-2km`/256 人/30 分钟/500 票/每队 6 Bot）、`debug-400m`（`training-400m`/32 人）、按需 `training` 房、`shared/data/rules.json`（500/1800s/5s）、`training-400m`/`saltline-2km` 烘焙哈希与协议 golden 均未改动。
 
@@ -69,15 +71,15 @@ Bot 仍走既有权威输入/武器/医疗/占点/票数/重生路径；新增 `
 
   B/C 放在中心轴两侧，迫使 Bot 经侧翼推进，不会沿 x 轴直穿对方出生点。A 半径 36m 覆盖中央多层掩体群。
 - 出生区：蓝/红各 8 个出生点，范围 `|x|∈[39,45], |z|≤12`，距 A 中心 **39.8–45.1m**（A 边缘外 ~4–9m）；初始朝向面向地图中心/据点。
-- 布置密度：**178 个 prefab 实例 / 318 个静态碰撞盒（242 可破坏）**，复用 `shared/maps/prefabs-2km.json`（仓库/民居/掩体/集装箱/屏障/木箱/瞭望塔/柱子/松树 9 类）：
+- 布置密度：**203 个 prefab 实例 / 343 个静态碰撞盒（263 可破坏）**（#205 更新；#198 原为 178/318/242），复用 `shared/maps/prefabs-2km.json`（仓库/民居/掩体/集装箱/屏障/木箱/瞭望塔/柱子/松树 9 类）：
   - 中央 A：四角掩体（bunker×4）、集装箱×4、路障×4、木箱×4、框架建筑（warehouse×2、house×2）、瞭望塔×2、柱子×2；
   - 出生到 A 通路：路障/木箱/沙袋/集装箱提供分段掩体，出生走廊与视野保持清晰（生成器自动跳过走廊/出生区树木，避免遮挡第一视野）；
   - 两翼 B/C 点与蓝/红院子建筑群（仓库、民居、掩体、集装箱、瞭望塔、树带）；
   - 南北侧屋群/掩体/塔 + 外圈地标废墟与 54 棵树、草丛与岩石；道路网络由既有按据点/出生区 MST 生成（含中心虚线）。
 - 哈希门禁（`server/internal/mapbake/bake_test.go` 固定期望，`map-tool verify` 校验）：
-  - `sourceHash`: `3302ebff5b06056e06381079d3beb466749f04d900fd84b76efd0f76d46b727b`
-  - `collision.contentHash`: `2309bbfffb6f0a992b6bd2c2b62ca9ada955ce2d8b624370e85fc819c12cc985`
-  - `render.contentHash`: `da3c5f55a6628af1d2f41fa84ffae927d35437c8a2e82dfea79a25c9dfabd66d`
+  - `sourceHash`: `52e6eac6afc431ab5e09706d9317297c22c8d6100c2a41f1ee83d4e7329cd79c`
+  - `collision.contentHash`: `05686f9c44c884eb9622f4643d7cd7c7ee859b6435e8228a82f49b0ae926fe62`
+  - `render.contentHash`: `f3fedf0dd399550e4598c57e38e3fd414954d09304f2a1509e53a4782738f2c4`
 - 旧地图 `training-400m`/`saltline-2km` 的 source/prefab 库/烘焙包/hash 全部未改；CI 新增 `map-tool verify --source ../shared/maps/golden-frontline/source.json`。
 - 客户端接线（非 UI）：`client/src/render/map-registry.ts` 注册 `golden-frontline`（recommendedPlayers 16 / defaultMode golden / official）、`client/src/net/default-world.ts` 增加 `COLLISION_MAP_IDS` 与按需紧凑碰撞加载、`client/scripts/build-client-data.mjs` 生成 `public/maps/golden-frontline/{render.meta.json,collision.meta.json,terrain.bin.gz,source.order.json}`（沿用 #164 紧凑懒加载管线）；`camera-presets.ts` 通用机位逻辑可直接用于 overview/center/spawn/cp-b/cp-c。
 - 未做：载具刷点（`vehicleSpawns: []`）、未改协议/快照；本票不新增 UI 或美术/音效资产，rebase 后继承 `main` 已合并的 Golden UI（#197）与 CC0 第一人称枪/手 GLB + 音频（#199）。
@@ -89,9 +91,9 @@ Bot 仍走既有权威输入/武器/医疗/占点/票数/重生路径；新增 `
 - Go `server/internal/game/golden_test.go`：
   - `TestGoldenPresetIsCompactAndLeavesLegacyModesUnchanged`：golden 模板/规则/调参；旧 `debug-400m`/`conquest-256` 无规则/Bot 覆盖；`shared/data/rules.json` 仍 500/1800/5。
   - `TestGoldenPresetRoomListingHandshakeAndRules`：空房 16 Bot（8/8，不启动时钟）、房间列表 `map=golden-frontline/mode=golden/maxPlayers=16`、快速加入 ack `golden-frontline`、真人加入让位 1（7/8=15 Bot）、MatchState `durationMs=300000`、初始票 120/120、3 据点。
-  - `TestGoldenPresetBotsEngageImmediatelyAndMatchSettles`：按 golden 模板确定性推进：首次开火 3.8s、首次伤害 4.2s、首次死亡 11.7s、首次占点 50.5s（A）、210.5s 票尽结算（红胜），全过程 1 真人 + 15 Bot 实体留存。
+  - `TestGoldenPresetBotsEngageImmediatelyAndMatchSettles`：按 golden 模板确定性推进：首次开火 3.8s、首次伤害 4.2s、首次死亡 11.7s、首次占点 51.8s（A）、196.2s 票尽结算（红胜），全过程 1 真人 + 15 Bot 实体留存（#205 当前布局）；另断言真人加入后初始 `auth.Yaw = atan2(x,z)` 朝向地图中心。
   - `TestGoldenHumanCapturesCentralPointAndTicketsBleed`：单人站 A 8s 左右占点（≤10s）、蓝方占优后红票流失、占点记分、时长 300s。
-- Go `server/internal/mapbake/bake_test.go`：`golden-frontline` 确定性烘焙/固定哈希/提交产物一致；布局不变量（1024/400 尺寸、resolution 2/render 4、3 据点归属、318 盒/≥200、出生点无碰撞且距 A 36–60m、据点中心无碰撞）。
+- Go `server/internal/mapbake/bake_test.go`：`golden-frontline` 确定性烘焙/固定哈希/提交产物一致；布局不变量（1024/400 尺寸、resolution 2/render 4、3 据点归属、≥200 盒、出生点无碰撞且距 A 36–60m、据点中心无碰撞）。
 - Client：`client/src/render/map-registry.test.ts`（3 地图列表 + golden 注册）、`client/src/net/default-world.test.ts`（golden 碰撞包 1024/400/3 据点加载）、`client/src/render/compact-data.test.ts`（golden 紧凑 render/terrain/source.order 懒加载与哈希保留；`loadMapSourceOrderById` 兼容 `source.order.json` 的 `mapId` 字段）、`client/e2e/golden-gameplay.spec.ts`（真实浏览器全路径，见 §5）。
 - 已执行命令（rebase 到最新 `main` 后本机复跑）：
   - `cd server && go test ./...` 全部包 ok；`go build ./...` 通过；

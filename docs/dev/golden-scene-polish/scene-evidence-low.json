@@ -1,0 +1,102 @@
+{
+  "baseURL": "https://localhost:18489",
+  "username": "polish_9f62yb188",
+  "qualities": {
+    "low": {
+      "joinInfo": {
+        "mapId": "golden-frontline",
+        "firstPerson": true,
+        "golden": {
+          "active": true,
+          "assetsLoaded": true,
+          "hdri": "skipped",
+          "environmentIbl": false,
+          "texturesLoaded": 12,
+          "texturesFailed": 0,
+          "modelsLoaded": 3,
+          "modelsFailed": 0,
+          "propCounts": {
+            "barrier": 34,
+            "crate": 60,
+            "rock": 0,
+            "shrub": 0,
+            "ammo_box": 0,
+            "fort_wall": 4
+          },
+          "errors": []
+        },
+        "quality": {
+          "tier": "low",
+          "preference": "low",
+          "detectedTier": "low",
+          "degradationLevel": 0,
+          "resolutionScale": 1
+        },
+        "pos": {
+          "x": -43.59375,
+          "y": 3.6434617256792263,
+          "z": 9.796875
+        },
+        "predictedYaw": -1.349615471941636,
+        "objectiveText": "目标 A（中立）· 45 m"
+      },
+      "views": {
+        "after-low-a-point": {
+          "renderer": {
+            "calls": 95,
+            "triangles": 183379,
+            "geometries": 119
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "skipped",
+            "environmentIbl": false,
+            "texturesLoaded": 12,
+            "texturesFailed": 0,
+            "modelsLoaded": 3,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 34,
+              "crate": 60,
+              "rock": 0,
+              "shrub": 0,
+              "ammo_box": 0,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        },
+        "after-low-aerial": {
+          "renderer": {
+            "calls": 145,
+            "triangles": 208649,
+            "geometries": 156
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "skipped",
+            "environmentIbl": false,
+            "texturesLoaded": 12,
+            "texturesFailed": 0,
+            "modelsLoaded": 3,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 34,
+              "crate": 60,
+              "rock": 0,
+              "shrub": 0,
+              "ammo_box": 0,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "failedRequests": [],
+  "httpErrors": []
+}

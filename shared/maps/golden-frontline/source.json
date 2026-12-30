@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "id": "golden-frontline",
   "name": "Golden Frontline",
-  "description": "Compact 2-minute golden-path battlefield: 1024m terrain with 400m playable combat zone, close spawns (~60m from the central Crossing), three control points and dense multi-layer cover (warehouses, houses, bunkers, containers, barriers, crates, watchtowers, trees). Spawns sit ~40-45m from the central Crossing (inside the 36m capture radius edge within a short sprint).",
+  "description": "Compact 2-minute golden-path battlefield: 1024m terrain with 400m playable combat zone, close spawns (~40-45m from the central Crossing), three control points and dense multi-layer cover (warehouses, houses, bunkers, containers, barriers, crates, watchtowers, trees). Spawns face the contested Crossing through a team gate/banner and staggered approach cover; warehouses and towers frame the crossing instead of walling off the spawn view.",
   "terrain": {
     "size": 1024,
     "playableSize": 400,
@@ -158,6 +158,206 @@
         -19
       ],
       "yawDeg": 270
+    },
+    {
+      "id": "lane-approach-barrier-n-w",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -38,
+        3.796,
+        16
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "lane-approach-barrier-n-e",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        38,
+        4.63,
+        16
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "lane-approach-barrier-s-w",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        -38,
+        3.68,
+        -16
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "lane-approach-barrier-s-e",
+      "prefab": "barrier-4x1.2x1",
+      "position": [
+        38,
+        4.942,
+        -16
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "lane-approach-crate-n-w",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -33,
+        3.957,
+        18
+      ],
+      "yawDeg": 15
+    },
+    {
+      "id": "lane-approach-crate-n-e",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        33,
+        4.788,
+        18
+      ],
+      "yawDeg": 345
+    },
+    {
+      "id": "lane-approach-crate-s-w",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -33,
+        4.008,
+        -18
+      ],
+      "yawDeg": 345
+    },
+    {
+      "id": "lane-approach-crate-s-e",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        33,
+        4.987,
+        -18
+      ],
+      "yawDeg": 15
+    },
+    {
+      "id": "lane-gate-post-n-w",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        -35.5,
+        3.86,
+        14
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "lane-gate-post-n-e",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        35.5,
+        4.722,
+        14
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "lane-gate-post-s-w",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        -35.5,
+        3.836,
+        -14
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "lane-gate-post-s-e",
+      "prefab": "pillar-2x3x2",
+      "position": [
+        35.5,
+        4.929,
+        -14
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "spawn-flank-container-n-w",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -44,
+        3.768,
+        20
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "spawn-flank-container-n-e",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        44,
+        4.538,
+        20
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "spawn-flank-container-s-w",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        -44,
+        3.507,
+        -20
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "spawn-flank-container-s-e",
+      "prefab": "container-6x2.6x2.5",
+      "position": [
+        44,
+        4.92,
+        -20
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "spawn-flank-crate-n-w",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -48,
+        3.662,
+        15
+      ],
+      "yawDeg": 20
+    },
+    {
+      "id": "spawn-flank-crate-n-e",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        48,
+        4.651,
+        15
+      ],
+      "yawDeg": 340
+    },
+    {
+      "id": "spawn-flank-crate-s-w",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        -48,
+        3.502,
+        -15
+      ],
+      "yawDeg": 340
+    },
+    {
+      "id": "spawn-flank-crate-s-e",
+      "prefab": "crate-3x1.5x3",
+      "position": [
+        48,
+        4.842,
+        -15
+      ],
+      "yawDeg": 20
     },
     {
       "id": "a-bunker-nw",
@@ -323,9 +523,9 @@
       "id": "a-warehouse-nw",
       "prefab": "warehouse-24x8x16",
       "position": [
-        -38,
-        3.747,
-        -35
+        -58,
+        2.914,
+        -42
       ],
       "yawDeg": 90
     },
@@ -333,9 +533,9 @@
       "id": "a-warehouse-se",
       "prefab": "warehouse-24x8x16",
       "position": [
-        38,
-        4.233,
-        35
+        58,
+        4.793,
+        42
       ],
       "yawDeg": 90
     },
@@ -438,6 +638,56 @@
         -38
       ],
       "yawDeg": 184
+    },
+    {
+      "id": "lane-tree-62--26",
+      "prefab": "tree-pine",
+      "position": [
+        -62,
+        3.644,
+        -26
+      ],
+      "yawDeg": 12
+    },
+    {
+      "id": "lane-tree-60-24",
+      "prefab": "tree-pine",
+      "position": [
+        -60,
+        3.905,
+        24
+      ],
+      "yawDeg": 170
+    },
+    {
+      "id": "lane-tree-60--24",
+      "prefab": "tree-pine",
+      "position": [
+        60,
+        4.548,
+        -24
+      ],
+      "yawDeg": 350
+    },
+    {
+      "id": "lane-tree-44-48",
+      "prefab": "tree-pine",
+      "position": [
+        -44,
+        4.287,
+        48
+      ],
+      "yawDeg": 110
+    },
+    {
+      "id": "lane-tree-44--48",
+      "prefab": "tree-pine",
+      "position": [
+        44,
+        3.867,
+        -48
+      ],
+      "yawDeg": 290
     },
     {
       "id": "blue-yard-warehouse-n",
@@ -1244,8 +1494,8 @@
       "prefab": "container-6x2.6x2.5",
       "position": [
         -146,
-        2.091,
-        -80
+        2.092,
+        -87
       ],
       "yawDeg": 90
     },
@@ -1254,8 +1504,8 @@
       "prefab": "container-6x2.6x2.5",
       "position": [
         146,
-        3.433,
-        -80
+        3.421,
+        -87
       ],
       "yawDeg": 270
     },

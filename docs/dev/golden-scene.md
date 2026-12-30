@@ -1,6 +1,8 @@
 # Golden Scene：CC0 场景材质/天空/道具与金路径战场氛围（#200）
 
 关联：wayfinder 地图 #195、任务 #200、研究票 #196（`docs/dev/research/golden-assets.md`）、Golden Gameplay #198（`docs/dev/golden-gameplay.md`）、Golden UI #197、Golden FP/Audio #199。  
+> **#205 后续更新**：场景打磨（出生朝向修复、建筑顶点色/程序化细节、旗帜/标线/雾/曝光/散件增量与 high/medium/low 验证）见 [golden-scene-polish.md](golden-scene-polish.md)。当前权威数字：道具实例 `barrier=34, crate=60, rock=30, shrub=48, ammo_box=30, fort_wall=4`（#200 为 30/44/18/26/22/4）；golden 基准 `draw max 210 / tris max 559,132`（#200 为 203/367,966；分支 rebase 到最新 main 后角色模型升级抬高可见三角）；golden 地图已由 #205 更新为 203 prefab / 新哈希（见 golden-gameplay.md 顶部与 golden-scene-polish.md §3）。下文 #200 的资产清单/实现说明仍适用，布局数量/基准数字以 #205 文档为准。
+
 本票仅改 `client/src/render/**`（golden 专用层 + golden 地形/道路/合批 UV/统计挂钩）、`client/src/assets/scene/**` + `client/src/assets/licenses/**`、`tools/scene-import/build-golden-scene-assets.py`、`client/e2e/golden-gameplay.spec.ts`（1 处死亡位置兜底，见 §6）与 `docs/dev/golden-scene*`；**未改** `client/src/ui/**` 组件/CSS、第一人称枪/音频、服务端规则/Bot/协议、地图 `source.json`/烘焙包/哈希。旧地图 `training-400m`/`saltline-2km` 的视觉与哈希未变。
 
 ## 1. 结论
