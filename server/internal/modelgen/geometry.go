@@ -187,3 +187,88 @@ func (b *meshBuilder) addCylinder(center [3]float64, radius0, radius1, length fl
 		prev1 = cur1
 	}
 }
+
+// addOBox adds a box rotated by pitch (X), yaw (Y) and roll (Z) around its
+// center. Angled pouches, magazine, shoulder pads, visors and sloped armor
+// plates become possible without adding vertices over a plain box.
+func (b *meshBuilder) addOBox(center, size [3]float64, rx, ry, rz float64, joint uint16) {
+	hx, hy, hz := size[0]/2, size[1]/2, size[2]/2
+	c := vec3{center[0], center[1], center[2]}
+	rot := func(v vec3) vec3 {
+		// Roll around Z, then pitch around X, then yaw around Y.
+		cz, sz := math.Cos(rz), math.Sin(rz)
+		x, y := v[0]*cz-v[1]*sz, v[0]*sz+v[1]*cz
+		cx, sx := math.Cos(rx), math.Sin(rx)
+		y, z := y*cx-v[2]*sx, y*sx+v[2]*cx
+		cy, sy := math.Cos(ry), math.Sin(ry)
+		return vec3{x*cy + z*sy, y, -x*sy + z*cy}
+	}
+	for _, face := range cubeFaces {
+		pts := [4]vec3{}
+		for i, corner := range face.corners {
+			pts[i] = vAdd(c, rot(vec3{corner[0] * hx, corner[1] * hy, corner[2] * hz}))
+		}
+		b.addQuad(pts[0], pts[1], pts[2], pts[3], joint)
+	}
+}
+
+// addEllipsoid adds a low-poly UV-sphere/ellipsoid (rounded helmets, heads,
+// canteens, shoulders) with smooth low-side silhouette at controlled cost.
+func (b *meshBuilder) addEllipsoid(center [3]float64, rx, ry, rz float64, sides, rings int, joint uint16) {
+	if sides < 4 {
+		sides = 4
+	}
+	if rings < 2 {
+		rings = 2
+	}
+	c := vec3{center[0], center[1], center[2]}
+	pt := func(phi, lat float64) vec3 {
+		cl := math.Cos(lat)
+		return vec3{
+			c[0] + math.Cos(phi)*cl*rx,
+			c[1] + math.Sin(lat)*ry,
+			c[2] + math.Sin(phi)*cl*rz,
+		}
+	}
+	for ring := 0; ring < rings; ring++ {
+		lat0 := -math.Pi/2 + math.Pi*float64(ring)/float64(rings)
+		lat1 := -math.Pi/2 + math.Pi*float64(ring+1)/float64(rings)
+		lowPole := ring == 0
+		highPole := ring == rings-1
+		for side := 0; side < sides; side++ {
+			phi0 := 2 * math.Pi * float64(side) / float64(sides)
+			phi1 := 2 * math.Pi * float64(side+1) / float64(sides)
+			switch {
+			case lowPole:
+				b.addTri(pt(phi0, lat1), pt(phi1, lat1), pt(phi0, -math.Pi/2), joint)
+			case highPole:
+				b.addTri(pt(phi1, lat0), pt(phi0, lat0), pt(phi0, math.Pi/2), joint)
+			default:
+				b.addQuad(pt(phi0, lat0), pt(phi0, lat1), pt(phi1, lat1), pt(phi1, lat0), joint)
+			}
+		}
+	}
+}
+
+// addEllipsoidBand adds an open elliptical band (e.g. helmet cover band) that
+// hugs a low-poly ellipsoid silhouette instead of a boxy ring with protruding
+// corners. lat0/lat1 are latitudes in radians relative to the ellipse center.
+func (b *meshBuilder) addEllipsoidBand(center [3]float64, rx, ry, rz, lat0, lat1 float64, sides int, joint uint16) {
+	if sides < 4 {
+		sides = 4
+	}
+	c := vec3{center[0], center[1], center[2]}
+	pt := func(phi, lat float64) vec3 {
+		cl := math.Cos(lat)
+		return vec3{
+			c[0] + math.Cos(phi)*cl*rx,
+			c[1] + math.Sin(lat)*ry,
+			c[2] + math.Sin(phi)*cl*rz,
+		}
+	}
+	for side := 0; side < sides; side++ {
+		phi0 := 2 * math.Pi * float64(side) / float64(sides)
+		phi1 := 2 * math.Pi * float64(side+1) / float64(sides)
+		b.addQuad(pt(phi0, lat0), pt(phi0, lat1), pt(phi1, lat1), pt(phi1, lat0), joint)
+	}
+}

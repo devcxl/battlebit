@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.4",
+    "gameVersion": "project-model-gen/1.5",
     "inputName": "groza.raw.json",
-    "inputSha256": "3b5ba8d69f1c1123b8d3641a73e96e940ccab1f3c65144af0cc5a5001cd8a59c"
+    "inputSha256": "682be9c674b7cef46e81a92e7a4d8925d04adf6d9322aff015d97012a4a33269"
   },
   "model": {
     "name": "groza",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.5 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",

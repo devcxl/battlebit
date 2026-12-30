@@ -492,13 +492,13 @@ export function validateBakedModel(raw: unknown): BakedModel {
   validateBakedMaterial(raw.material);
   if (!isObject(raw.vat)) fail('baked model: vat is required');
   const vat = raw.vat;
-  if (!isInteger(vat.width) || vat.width < 4 || vat.width % 4 !== 0) {
-    fail('baked model: vat.width must be a positive multiple of 4');
+  if (!isInteger(vat.width) || vat.width < 2 || vat.width % 2 !== 0) {
+    fail('baked model: vat.width must be a positive multiple of 2');
   }
   if (!isInteger(vat.height) || vat.height < 1) fail('baked model: vat.height must be >= 1');
   if (!isFiniteNumber(vat.fps) || vat.fps <= 0) fail('baked model: vat.fps must be > 0');
-  if (vat.width !== (raw.jointCount as number) * 4) {
-    fail('baked model: vat.width must equal jointCount * 4');
+  if (vat.width !== (raw.jointCount as number) * 2) {
+    fail('baked model: vat.width must equal jointCount * 2');
   }
   if (!isNumberArray(vat.data) || vat.data.length !== (vat.width as number) * (vat.height as number) * 4) {
     fail('baked model: vat.data length mismatch');

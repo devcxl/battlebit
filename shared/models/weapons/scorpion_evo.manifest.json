@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.4",
+    "gameVersion": "project-model-gen/1.5",
     "inputName": "scorpion_evo.raw.json",
-    "inputSha256": "4b7bdf4f2a89f41e727d87415ab7a2e7b9940164c3162b000ddaf7fcc5307012"
+    "inputSha256": "44bc275790bbfe9f82ea0730c95aef1aa0414aaa9f53f246a37c2091fc567e3e"
   },
   "model": {
     "name": "scorpion_evo",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.5 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",

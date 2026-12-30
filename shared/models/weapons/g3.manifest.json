@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.4",
+    "gameVersion": "project-model-gen/1.5",
     "inputName": "g3.raw.json",
-    "inputSha256": "9bd1beaedd0c77838485c77ce1226c1d91b13ea297e7cf5166447ff32e129208"
+    "inputSha256": "4541c3c52b0eded178ea73b8e7c3ebebecc79453f893a1e7a5b64802dafe95ce"
   },
   "model": {
     "name": "g3",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.5 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",

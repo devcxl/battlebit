@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.4",
+    "gameVersion": "project-model-gen/1.5",
     "inputName": "acr.raw.json",
-    "inputSha256": "6037bcd7bcf85b477208e68fe3a335563c631e77bd19dec676a95f83a47a1059"
+    "inputSha256": "e5863869eab25b768069a785cd640ad20feb9176bacdcab0cd5a3c5fccccc8b6"
   },
   "model": {
     "name": "acr",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.5 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",

@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.4",
+    "gameVersion": "project-model-gen/1.5",
     "inputName": "sg550.raw.json",
-    "inputSha256": "d7035e639f60e4f0f122888d3a9d3f7cdd419002aaec9dfa6ba9dbcbcd06e92b"
+    "inputSha256": "356d83e907fc52c947f4fe6112c99e83013f88339e6d24c7016ee2c99ca22fd7"
   },
   "model": {
     "name": "sg550",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.5 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",

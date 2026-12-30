@@ -30,13 +30,19 @@ function roundTo(value: number, digits: number): number {
   return Object.is(rounded, -0) ? 0 : rounded;
 }
 
-function round6(value: number): number {
-  return roundTo(value, 6);
+/** VAT joint pose values are quantized to ~0.001 quaternion / 1cm translation. */
+function roundVat(value: number): number {
+  return roundTo(value, 3);
 }
 
-/** Geometry attributes are quantized to 0.1mm (4 decimals) to keep the baked bundle compact. */
+/** Geometry positions are quantized to 1cm (2 decimals) to keep the baked bundle compact. */
 function roundGeometry(value: number): number {
-  return roundTo(value, 4);
+  return roundTo(value, 2);
+}
+
+/** Normals/UVs/partition colors are quantized to 2 decimals (shader normalizes). */
+function roundAux(value: number): number {
+  return roundTo(value, 2);
 }
 
 function materialTeamTint(materialName: string): number {
@@ -186,19 +192,37 @@ function identityDelta(): Matrix4[] {
   return [new Matrix4().identity()];
 }
 
-function pushMatrixColumns(data: number[], matrix: Matrix4): void {
-  const e = matrix.elements; // column-major: e[column * 4 + row]
-  for (let column = 0; column < 4; column += 1) {
-    for (let row = 0; row < 4; row += 1) {
-      data.push(round6(e[column * 4 + row]));
-    }
+// Pack each joint delta as 2 RGBA texels: quaternion (xyzw) + translation
+// (xyz, pad). Adjacent frames keep quaternion hemisphere continuity so linear
+// interpolation in the VAT shader/CPU sampler never flips through zero.
+function pushJointPose(
+  data: number[],
+  matrix: Matrix4,
+  previous: Quaternion | null,
+): Quaternion {
+  const rotation = new Quaternion().setFromRotationMatrix(matrix).normalize();
+  if (previous && rotation.x * previous.x + rotation.y * previous.y + rotation.z * previous.z + rotation.w * previous.w < 0) {
+    rotation.set(-rotation.x, -rotation.y, -rotation.z, -rotation.w);
   }
+  const translation = new Vector3().setFromMatrixPosition(matrix);
+  data.push(
+    roundVat(rotation.x),
+    roundVat(rotation.y),
+    roundVat(rotation.z),
+    roundVat(rotation.w),
+    roundTo(translation.x, 2),
+    roundTo(translation.y, 2),
+    roundTo(translation.z, 2),
+    0,
+  );
+  return rotation.clone();
 }
 
 /**
  * Build-time bake: flattens LOD0 geometry, converts skin joints/weights, samples
- * skeleton animations into a per-joint delta-matrix VAT (4 RGBA column texels per
- * joint per frame), and records per-animation frame ranges.
+ * skeleton animations into a compact per-joint delta-pose VAT (quaternion +
+ * translation packed into 2 RGBA texels per joint per frame), and records
+ * per-animation frame ranges.
  */
 export function bakeModel(model: ModelDocument, options: BakeModelOptions = {}): BakedModel {
   const fps = options.fps ?? VAT_FPS;
@@ -230,13 +254,13 @@ export function bakeModel(model: ModelDocument, options: BakeModelOptions = {}):
       const n = mesh.normals[vi];
       const uv = mesh.uvs[vi];
       positions.push(roundGeometry(p[0]), roundGeometry(p[1]), roundGeometry(p[2]));
-      normals.push(roundGeometry(n[0]), roundGeometry(n[1]), roundGeometry(n[2]));
-      uvs.push(roundGeometry(uv[0]), roundGeometry(uv[1]));
+      normals.push(roundAux(n[0]), roundAux(n[1]), roundAux(n[2]));
+      uvs.push(roundAux(uv[0]), roundAux(uv[1]));
       if (hasPartitions) {
         colors.push(
-          roundTo(partColor[0], 3),
-          roundTo(partColor[1], 3),
-          roundTo(partColor[2], 3),
+          roundAux(partColor[0]),
+          roundAux(partColor[1]),
+          roundAux(partColor[2]),
           tint,
         );
       }
@@ -309,7 +333,7 @@ export function bakeModel(model: ModelDocument, options: BakeModelOptions = {}):
   const animations: BakedAnimation[] = [];
   const vatData: number[] = [];
   let startRow = 0;
-  const vatWidth = jointCount * 4;
+  const vatWidth = jointCount * 2;
 
   for (const animation of sourceAnimations) {
     const frameCount = Math.max(2, Math.round(animation.duration * fps) + 1);
@@ -319,12 +343,15 @@ export function bakeModel(model: ModelDocument, options: BakeModelOptions = {}):
       frameCount,
       startRow,
     });
+    const previousQuats: Array<Quaternion | null> = new Array(jointCount).fill(null);
     for (let frame = 0; frame < frameCount; frame += 1) {
       const time = (animation.duration * frame) / (frameCount - 1);
       const deltas = hasSkeleton
         ? computeDeltaMatrices(joints, restPoses, restWorld, animation, time)
         : identityDelta();
-      for (const delta of deltas) pushMatrixColumns(vatData, delta);
+      for (let joint = 0; joint < deltas.length; joint += 1) {
+        previousQuats[joint] = pushJointPose(vatData, deltas[joint], previousQuats[joint]);
+      }
     }
     startRow += frameCount;
   }
@@ -437,6 +464,24 @@ function vatFrameAtTime(animation: BakedAnimation, timeSeconds: number): {
   };
 }
 
+function quatToMatrix(quaternion: [number, number, number, number], translation: [number, number, number]): number[] {
+  let [x, y, z, w] = quaternion;
+  const len = Math.hypot(x, y, z, w) || 1;
+  x /= len;
+  y /= len;
+  z /= len;
+  w /= len;
+  const xx = x * x, yy = y * y, zz = z * z;
+  const xy = x * y, xz = x * z, yz = y * z;
+  const wx = w * x, wy = w * y, wz = w * z;
+  return [
+    1 - 2 * (yy + zz), 2 * (xy + wz), 2 * (xz - wy), 0,
+    2 * (xy - wz), 1 - 2 * (xx + zz), 2 * (yz + wx), 0,
+    2 * (xz + wy), 2 * (yz - wx), 1 - 2 * (xx + yy), 0,
+    translation[0], translation[1], translation[2], 1,
+  ];
+}
+
 function sampleJointDelta(
   baked: BakedModel,
   jointIndex: number,
@@ -444,16 +489,23 @@ function sampleJointDelta(
   row1: number,
   alpha: number,
 ): number[] {
-  const matrix = new Array<number>(16);
-  const baseTexel = jointIndex * 4;
-  for (let column = 0; column < 4; column += 1) {
-    const a = readVatTexel(baked, row0, baseTexel + column);
-    const b = readVatTexel(baked, row1, baseTexel + column);
-    for (let row = 0; row < 4; row += 1) {
-      matrix[column * 4 + row] = a[row] + (b[row] - a[row]) * alpha;
-    }
-  }
-  return matrix;
+  const baseTexel = jointIndex * 2;
+  const qa = readVatTexel(baked, row0, baseTexel);
+  const qb = readVatTexel(baked, row1, baseTexel);
+  const ta = readVatTexel(baked, row0, baseTexel + 1);
+  const tb = readVatTexel(baked, row1, baseTexel + 1);
+  const quat: [number, number, number, number] = [
+    qa[0] + (qb[0] - qa[0]) * alpha,
+    qa[1] + (qb[1] - qa[1]) * alpha,
+    qa[2] + (qb[2] - qa[2]) * alpha,
+    qa[3] + (qb[3] - qa[3]) * alpha,
+  ];
+  const translation: [number, number, number] = [
+    ta[0] + (tb[0] - ta[0]) * alpha,
+    ta[1] + (tb[1] - ta[1]) * alpha,
+    ta[2] + (tb[2] - ta[2]) * alpha,
+  ];
+  return quatToMatrix(quat, translation);
 }
 
 export function sampleVatJointMatrix(

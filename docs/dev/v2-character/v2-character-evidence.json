@@ -1,0 +1,302 @@
+{
+  "base": "http://127.0.0.1:4192",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "renderer": "headless Chromium + ANGLE SwiftShader (software)",
+  "map": "golden-frontline",
+  "shots": [
+    "01-character-closeup-a.jpg",
+    "01-character-closeup-b.jpg",
+    "01-character-closeup-c.jpg",
+    "02-character-side.jpg",
+    "03-character-near.jpg",
+    "04-fire-before-idle.jpg",
+    "05-fire-after-recoil.jpg",
+    "06-hit-flinch.jpg",
+    "07-downed.jpg",
+    "08-death.jpg",
+    "09-combat-crowd.jpg",
+    "10-medium-closeup.jpg",
+    "11-medium-crowd.jpg"
+  ],
+  "states": {
+    "high": {
+      "stats": {
+        "drawCalls": 134,
+        "triangles": 512612,
+        "totalTriangles": 136256,
+        "chunks": {
+          "total": 64,
+          "visible": 24
+        },
+        "meshes": {
+          "total": 130,
+          "visible": 56,
+          "terrain": 24,
+          "static": 9,
+          "destructible": 18,
+          "instanced": 5
+        },
+        "instances": {
+          "total": 19,
+          "visible": 12,
+          "instancedMeshes": 5
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": false
+        },
+        "entities": {
+          "characters": 240,
+          "vehicles": 16,
+          "instancedMeshes": 8,
+          "drawCalls": 55,
+          "triangles": 289090
+        },
+        "postProcess": {
+          "ms": 5.099999964237213,
+          "budgetMs": 2,
+          "withinBudget": false
+        },
+        "quality": {
+          "tier": "high",
+          "preference": "high",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 133,
+          "triangles": 520080
+        },
+        "destruction": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "debrisActive": 0,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        },
+        "particles": {
+          "drawCalls": 0,
+          "triangles": 0,
+          "active": 0,
+          "capacity": 512,
+          "stress": false
+        },
+        "goldenScene": {
+          "drawCalls": 23,
+          "triangles": 171178
+        }
+      },
+      "modelInfo": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 52,
+          "animations": [
+            "idle",
+            "run",
+            "fire",
+            "hit",
+            "downed",
+            "death"
+          ]
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          }
+        },
+        "errors": []
+      },
+      "layers": {
+        "characters": [
+          {
+            "kind": "character",
+            "id": "assault",
+            "key": "character:assault",
+            "model": "assault",
+            "fallback": false,
+            "triangles": 946,
+            "active": 48
+          },
+          {
+            "kind": "character",
+            "id": "medic",
+            "key": "character:medic",
+            "model": "medic",
+            "fallback": false,
+            "triangles": 979,
+            "active": 48
+          },
+          {
+            "kind": "character",
+            "id": "engineer",
+            "key": "character:engineer",
+            "model": "engineer",
+            "fallback": false,
+            "triangles": 1002,
+            "active": 48
+          },
+          {
+            "kind": "character",
+            "id": "support",
+            "key": "character:support",
+            "model": "support",
+            "fallback": false,
+            "triangles": 1012,
+            "active": 48
+          },
+          {
+            "kind": "character",
+            "id": "recon",
+            "key": "character:recon",
+            "model": "recon",
+            "fallback": false,
+            "triangles": 987,
+            "active": 48
+          }
+        ],
+        "vehicles": [
+          {
+            "kind": "vehicle",
+            "id": "apc",
+            "key": "vehicle:apc",
+            "model": "apc",
+            "fallback": false,
+            "triangles": 695,
+            "active": 6
+          },
+          {
+            "kind": "vehicle",
+            "id": "truck",
+            "key": "vehicle:truck",
+            "model": "truck",
+            "fallback": false,
+            "triangles": 650,
+            "active": 5
+          },
+          {
+            "kind": "vehicle",
+            "id": "helicopter",
+            "key": "vehicle:helicopter",
+            "model": "helicopter",
+            "fallback": false,
+            "triangles": 397,
+            "active": 5
+          }
+        ],
+        "weaponsActive": 47
+      },
+      "budgets": {
+        "drawCalls": 134,
+        "totalTriangles": 136256,
+        "entityTriangles": 289090,
+        "drawWithinBudget": true,
+        "trianglesWithinBudget": true
+      },
+      "goldenScene": {
+        "active": true,
+        "assetsLoaded": true,
+        "hdri": "loaded",
+        "environmentIbl": true,
+        "texturesLoaded": 12,
+        "texturesFailed": 0,
+        "modelsLoaded": 6,
+        "modelsFailed": 0,
+        "propCounts": {
+          "barrier": 34,
+          "crate": 60,
+          "rock": 30,
+          "shrub": 48,
+          "ammo_box": 30,
+          "fort_wall": 4
+        },
+        "errors": []
+      }
+    },
+    "medium": {
+      "stats": {
+        "drawCalls": 134,
+        "totalTriangles": 136256,
+        "entityTriangles": 289090
+      },
+      "modelErrors": []
+    }
+  },
+  "errors": [],
+  "failedRequests": [],
+  "ok": true
+}

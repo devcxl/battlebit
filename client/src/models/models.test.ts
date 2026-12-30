@@ -110,9 +110,9 @@ describe('VAT baking from JSON model data', () => {
     expect(baked.animations[0].frameCount).toBe(21); // round(1s * 20fps) + 1
     expect(baked.animations[0].startRow).toBe(0);
     expect(baked.animations[1].startRow).toBe(21);
-    expect(baked.vat.width).toBe(3 * 4);
+    expect(baked.vat.width).toBe(3 * 2);
     expect(baked.vat.height).toBe(42);
-    expect(baked.vat.data).toHaveLength(12 * 42 * 4);
+    expect(baked.vat.data).toHaveLength(6 * 42 * 4);
     expect(baked.material.name).toBe('mat_suit');
     expect(baked.material.baseColorFactor).toEqual([0.45, 0.5, 0.4, 1]);
 
@@ -133,7 +133,7 @@ describe('VAT baking from JSON model data', () => {
     expect(vehicle.jointCount).toBe(1);
     expect(vehicle.animations.map((a) => a.name)).toEqual(['idle']);
     expect(vehicle.triangleCount).toBe(6);
-    expect(vehicle.vat.width).toBe(4);
+    expect(vehicle.vat.width).toBe(2);
     expect(vehicle.vat.height).toBe(21);
 
     const weapon = bundle.models.weapon;
@@ -207,7 +207,7 @@ describe('VAT baking from JSON model data', () => {
     const baked = bakeModel(validateModelDocument(syntheticCharacterRaw));
     const texture = createVatTexture(baked);
     expect(texture).toBeInstanceOf(THREE.DataTexture);
-    expect(texture.image.width).toBe(12);
+    expect(texture.image.width).toBe(6);
     expect(texture.image.height).toBe(42);
     expect(texture.type).toBe(THREE.FloatType);
     expect(texture.format).toBe(THREE.RGBAFormat);
@@ -218,7 +218,7 @@ describe('VAT baking from JSON model data', () => {
     const material = createVatMaterial(baked);
     expect(material).toBeInstanceOf(THREE.ShaderMaterial);
     expect(material.uniforms.uVatTexture.value).toBeInstanceOf(THREE.DataTexture);
-    expect(material.uniforms.uVatSize.value.x).toBe(12);
+    expect(material.uniforms.uVatSize.value.x).toBe(6);
     expect(material.uniforms.uVatSize.value.y).toBe(42);
     expect(material.uniforms.uAnimInfo.value).toHaveLength(8);
     expect(material.uniforms.uAnimInfo.value[0].toArray()).toEqual([0, 21, 1, VAT_FPS]);
