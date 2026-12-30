@@ -46,28 +46,29 @@ function shade(rgb: [number, number, number], factor: number): [number, number, 
 
 // V3 military low-poly palette: muted, low-saturation plaster/concrete/steel
 // with occasional brick/rust accents. Team colors stay on flags/signs only.
-const CONCRETE_WAREHOUSE = [0xb8b5aa, 0xaba9a0, 0xbcb1a0, 0x9fa29c, 0xaaa08f].map(hexToLinearRgb);
-const CONCRETE_BUNKER = [0x959a89, 0x898e7f, 0x9f9b88, 0x808775].map(hexToLinearRgb);
-const CONCRETE_HOUSE = [0xcdc4b1, 0xb8ae9b, 0xb08570, 0xa7aeac, 0xd2c7b0, 0x9f988a].map(hexToLinearRgb);
-const CONCRETE_BARRIER = [0xd0ccc0, 0xc4c1b6, 0xb8b7ad].map(hexToLinearRgb);
-const CONCRETE_PILLAR = [0xcac8bb, 0xbcbaae].map(hexToLinearRgb);
-const CONCRETE_DEFAULT = [0xb8b5aa, 0xaeaca2, 0xa9a393].map(hexToLinearRgb);
+const CONCRETE_WAREHOUSE = [0x99958a, 0x8e8c84, 0x9c8f7c, 0x85887f, 0x948a79].map(hexToLinearRgb);
+const CONCRETE_BUNKER = [0x7f8577, 0x747a6c, 0x89846f, 0x6d7462, 0x81806e].map(hexToLinearRgb);
+const CONCRETE_HOUSE = [0xa69c87, 0x958d7c, 0x9a6d56, 0x8c9190, 0xa89d86, 0x847f71, 0xa39172].map(hexToLinearRgb);
+const CONCRETE_BARRIER = [0xa9a59a, 0x9d998f, 0x939087].map(hexToLinearRgb);
+const CONCRETE_PILLAR = [0xa19f93, 0x908e84].map(hexToLinearRgb);
+const CONCRETE_DEFAULT = [0x969288, 0x8b877d, 0x888374].map(hexToLinearRgb);
 
-const WOOD_HOUSE_ROOF = [0x7d5a48, 0x6e5444, 0x5f584f, 0x6a5848, 0x5c6062].map(hexToLinearRgb);
+const WOOD_HOUSE_ROOF = [0x4e362d, 0x59392f, 0x3e3a35, 0x4a3b2d, 0x3c4042].map(hexToLinearRgb);
 const WOOD_TOWER = [0x8c7258, 0x7b624a, 0x987e60].map(hexToLinearRgb);
 const WOOD_CRATE = [0xb08f66, 0x9d7f5a, 0xba996c].map(hexToLinearRgb);
 const WOOD_DEFAULT = [0xa2845e, 0x8e7250].map(hexToLinearRgb);
 const WOOD_TRUNK = [0x6e5c4b, 0x5f4f41].map(hexToLinearRgb);
 
-const METAL_WAREHOUSE_ROOF = [0x7d7a72, 0x87837a, 0x8a786a, 0x74716a].map(hexToLinearRgb);
+const METAL_WAREHOUSE_ROOF = [0x5c5a54, 0x67625a, 0x6b5c4e, 0x54524d, 0x615f57].map(hexToLinearRgb);
 const METAL_CONTAINERS = [
-  0x7a4f44, // rust brown-red
-  0x48524f, // slate green-grey
-  0x454a52, // slate
-  0x6f644a, // ochre olive
-  0x505a4a, // olive drab
-  0x696e70, // steel grey
-  0x685545, // brown
+  0x70473d, // rust brown-red
+  0x404a47, // slate green-grey
+  0x3d424a, // slate
+  0x665c43, // ochre olive
+  0x485244, // olive drab
+  0x5e6365, // steel grey
+  0x5f4d3e, // brown
+  0x6b3f35, // dull red
 ].map(hexToLinearRgb);
 const METAL_DEFAULT = [0x8c959b, 0x818b91].map(hexToLinearRgb);
 

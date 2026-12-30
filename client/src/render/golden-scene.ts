@@ -6,6 +6,7 @@ import {
 } from './golden-scene-assets';
 import { WORLD_LIGHTING } from './lighting';
 import { buildGoldenStructures, type GoldenStructures } from './golden-structures';
+import { makeGoldenWallTexture } from './golden-textures';
 import { buildGoldenBattlefield, type GoldenBattlefield } from './golden-battlefield';
 import type { SceneEnvironment } from './scene-dressing';
 import { sampleHeight, type RenderPackage } from './world-package';
@@ -20,17 +21,17 @@ export const GOLDEN_SCENE_MAP_ID = 'golden-frontline';
  * quality tier (including low/software). The HDRI is used as PMREM IBL only.
  */
 export const GOLDEN_LIGHTING = {
-  sunColor: 0xfff4e2,
-  sunIntensity: 4.15,
-  sunOffset: [104, 148, 78] as [number, number, number],
-  hemiSky: 0xbcd6f2,
-  hemiGround: 0x6f6a5b,
-  hemiIntensity: 1.08,
-  fogColor: 0xc9d8e4,
-  fogNear: 150,
-  fogFar: 1250,
-  exposure: 1.16,
-  environmentIntensity: 0.42,
+  sunColor: 0xfff1db,
+  sunIntensity: 4.35,
+  sunOffset: [96, 136, 82] as [number, number, number],
+  hemiSky: 0xa9c8e8,
+  hemiGround: 0x5c5748,
+  hemiIntensity: 0.86,
+  fogColor: 0xb9cbd9,
+  fogNear: 115,
+  fogFar: 1050,
+  exposure: 1.1,
+  environmentIntensity: 0.34,
   backgroundIntensity: 1.0,
   backgroundRotationY: 0,
   shadowExtent: 92,
@@ -137,11 +138,15 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
   }
 
   let ammoIndex = 0;
+  let barrierIndex = 0;
   for (const inst of instances) {
     const yaw = inst.yawDeg ?? 0;
     const [x, y, z] = inst.position;
     if (inst.prefabId === 'barrier-4x1.2x1') {
       if (Math.abs(x) > 120 || Math.abs(z) > 110) continue;
+      const keep = barrierIndex % 3 === 0 || inst.id === 'lane-barrier-near-w';
+      barrierIndex += 1;
+      if (!keep) continue;
       add({
         id: `prop:barrier:${inst.id}`,
         kind: 'barrier',
@@ -154,7 +159,7 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
     if (inst.prefabId === 'crate-3x1.5x3') {
       // Detailed CC0 wooden crate on every second collision crate (triangle
       // budget); ammo box tucked at the edge of every fourth footprint.
-      if (ammoIndex % 2 === 0) {
+      if (ammoIndex % 4 === 0) {
         const offA = rotateLocal(-0.45, -0.15, yaw);
         add({
           id: `prop:crate:${inst.id}:a`,
@@ -165,7 +170,7 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
         });
       }
       // Ammo box tucked at the edge of every fourth crate footprint (decorative).
-      if (ammoIndex % 8 === 0) {
+      if (ammoIndex % 16 === 0) {
         const offAmmo = rotateLocal(1.12, 1.08, yaw);
         add({
           id: `prop:ammo:${inst.id}`,
@@ -266,7 +271,7 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
       }
       if (blocked) continue;
       const y = sampleHeight(pkg.terrain, x, z) - 0.02;
-      const scale = kind === 'rock' ? 0.7 + roll * 0.95 : 0.85 + roll * 0.75;
+      const scale = kind === 'rock' ? 0.38 + roll * 0.42 : 0.85 + roll * 0.75;
       add({
         id: `prop:${kind}:${placed}`,
         kind,
@@ -278,7 +283,7 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
     }
   };
   scatter('shrub', 4, 0x9e3779b1);
-  scatter('rock', 8, 0x85ebca6b);
+  scatter('rock', 4, 0x85ebca6b);
 
   const flags: GoldenFlagPlacement[] = pkg.controlPoints.map((cp, index) => ({
     id: `flag:${cp.id}`,
@@ -378,68 +383,6 @@ interface BuiltPropMesh {
   geometries: THREE.BufferGeometry[];
   materials: THREE.Material[];
   textures: THREE.Texture[];
-}
-
-/**
- * Self-made low-contrast concrete/plaster wall tile (sRGB DataTexture, 256px).
- * Replaces the high-contrast CC0 concrete photo which read as marbled stone
- * up close; neutral gray so prefab vertex tints drive the facade colour.
- */
-function makeGoldenWallTexture(): THREE.DataTexture {
-  const size = 256;
-  const data = new Uint8Array(size * size * 4);
-  const hash = (x: number, y: number): number => {
-    let h = Math.imul(x + 31, 374761393) + Math.imul(y + 17, 668265263);
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
-  };
-  const vnoise = (x: number, y: number, period: number): number => {
-    const ix = Math.floor(x);
-    const iy = Math.floor(y);
-    const fx = x - ix;
-    const fy = y - iy;
-    const sx = fx * fx * (3 - 2 * fx);
-    const sy = fy * fy * (3 - 2 * fy);
-    const w = (v: number) => ((v % period) + period) % period;
-    const a = hash(w(ix), w(iy));
-    const b = hash(w(ix + 1), w(iy));
-    const c = hash(w(ix), w(iy + 1));
-    const d = hash(w(ix + 1), w(iy + 1));
-    return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
-  };
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const u = x / size;
-      const v = y / size;
-      const blotch = vnoise(u * 6, v * 6, 6) * 0.5 + vnoise(u * 14, v * 14, 14) * 0.3 + vnoise(u * 40, v * 40, 40) * 0.2;
-      const grit = hash(x, y);
-      let tone = 0.87 + (blotch - 0.5) * 0.06 + (grit - 0.5) * 0.03;
-      // Formwork panel seams (subtle) and rain streaks.
-      if (x % 128 === 0 || x % 128 === 1) tone *= 0.9;
-      if (y % 64 === 0 || y % 64 === 1) tone *= 0.93;
-      const streak = vnoise(u * 24, v * 1.2, 24);
-      if (streak > 0.78) tone *= 0.94 + (1 - v) * 0.02;
-      // Occasional chipped/darker patch.
-      const patch = vnoise(u * 4 + 9.3, v * 4 - 2.1, 4);
-      if (patch > 0.84) tone *= 0.95;
-      const c = Math.max(0, Math.min(255, Math.round(tone * 255)));
-      const idx = (y * size + x) * 4;
-      data[idx] = c;
-      data[idx + 1] = Math.round(c * 0.992);
-      data[idx + 2] = Math.round(c * 0.975);
-      data[idx + 3] = 255;
-    }
-  }
-  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
-  texture.name = 'golden:wall-tile';
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.magFilter = THREE.LinearFilter;
-  texture.minFilter = THREE.LinearMipmapLinearFilter;
-  texture.generateMipmaps = true;
-  texture.needsUpdate = true;
-  return texture;
 }
 
 function makeSmokeTexture(): THREE.DataTexture {
@@ -840,7 +783,7 @@ export class GoldenSceneOverlay {
       hemi.groundColor.setHex(GOLDEN_LIGHTING.hemiGround);
       // Low tier has no HDRI environment IBL, so lift the hemisphere fill a
       // little to keep shadowed facades readable under the warm key light.
-      hemi.intensity = this.isLowTier() ? 1.38 : GOLDEN_LIGHTING.hemiIntensity;
+      hemi.intensity = this.isLowTier() ? 1.24 : GOLDEN_LIGHTING.hemiIntensity;
     }
     const fog = scene?.fog;
     if (fog instanceof THREE.Fog && !this.prevFog) {
@@ -867,8 +810,8 @@ export class GoldenSceneOverlay {
         uCloudColor: (u.uCloudColor?.value as THREE.Color | undefined)?.getHex() ?? null,
         sunDir: (u.uSunDir?.value as THREE.Vector3 | undefined)?.clone() ?? null,
       };
-      (u.uZenith?.value as THREE.Color | undefined)?.setHex(0x2f72c8);
-      (u.uHorizon?.value as THREE.Color | undefined)?.setHex(0xbcd6ee);
+      (u.uZenith?.value as THREE.Color | undefined)?.setHex(0x235fae);
+      (u.uHorizon?.value as THREE.Color | undefined)?.setHex(0xb3cde4);
       (u.uGround?.value as THREE.Color | undefined)?.setHex(0x8c8f86);
       (u.uSunColor?.value as THREE.Color | undefined)?.setHex(0xfff4de);
       (u.uCloudColor?.value as THREE.Color | undefined)?.setHex(0xf7f9fb);
@@ -897,7 +840,7 @@ export class GoldenSceneOverlay {
         envMapIntensity: outerPlain.material.envMapIntensity,
         roughness: outerPlain.material.roughness,
       };
-      outerPlain.material.color.setHex(0x6b6650);
+      outerPlain.material.color.setHex(0x57543f);
       outerPlain.material.roughness = 0.95;
       outerPlain.material.envMapIntensity = 0.18;
       outerPlain.material.needsUpdate = true;
@@ -960,10 +903,10 @@ export class GoldenSceneOverlay {
     this.applyConcreteMaterial(sets.concrete);
     const metal = this.options.worldMaterials?.get('metal');
     if (metal) {
-      metal.color.setRGB(0.96, 0.92, 0.86);
-      metal.metalness = 0.1;
-      metal.roughness = 0.74;
-      metal.envMapIntensity = 0.16;
+      metal.color.setRGB(0.94, 0.9, 0.84);
+      metal.metalness = 0.08;
+      metal.roughness = 0.78;
+      metal.envMapIntensity = 0.12;
       metal.needsUpdate = true;
     }
   }
@@ -1017,14 +960,14 @@ export class GoldenSceneOverlay {
             [
               'vec4 goldenGrass = texture2D( map, vMapUv );',
               'vec4 goldenMud = texture2D( uMudMap, vMapUv );',
-              'goldenGrass.rgb *= vec3( 0.58, 0.62, 0.45 );',
-              'goldenMud.rgb *= vec3( 0.62, 0.58, 0.5 );',
+              'goldenGrass.rgb *= vec3( 0.5, 0.55, 0.39 );',
+              'goldenMud.rgb *= vec3( 0.53, 0.49, 0.41 );',
               // Large-scale battlefield patchwork (olive/dry/earth patches) + fine variation.
               'float gMacro = sin( vGoldenXZ.x * 0.085 + sin( vGoldenXZ.y * 0.06 ) * 1.7 ) * 0.5 + 0.5;',
-              'float gPatch = smoothstep( 0.42, 0.85, gMacro );',
-              'goldenGrass.rgb = mix( goldenGrass.rgb * vec3( 0.86, 0.9, 0.82 ), goldenGrass.rgb * vec3( 1.04, 1.0, 0.88 ), gPatch );',
+              'float gPatch = smoothstep( 0.4, 0.86, gMacro );',
+              'goldenGrass.rgb = mix( goldenGrass.rgb * vec3( 0.78, 0.84, 0.76 ), goldenGrass.rgb * vec3( 1.12, 1.04, 0.86 ), gPatch );',
               'float gWear = smoothstep( 0.45, 0.95, vSurf ) * ( 0.75 + 0.25 * sin( vGoldenXZ.x * 0.31 + vGoldenXZ.y * 0.27 ) );',
-              'float goldenSurfMix = clamp( smoothstep( 0.2, 0.85, vSurf ) * 0.62 + gWear * 0.16, 0.0, 1.0 );',
+              'float goldenSurfMix = clamp( smoothstep( 0.18, 0.82, vSurf ) * 0.66 + gWear * 0.18, 0.0, 1.0 );',
               'vec4 sampledDiffuseColor = mix( goldenGrass, goldenMud, goldenSurfMix );',
               'diffuseColor *= sampledDiffuseColor;',
             ].join('\n'),
@@ -1058,7 +1001,7 @@ export class GoldenSceneOverlay {
   private applyConcreteMaterial(concrete: LoadedTextureSet): void {
     const material = this.options.worldMaterials?.get('concrete');
     if (!material) return;
-    material.color.setRGB(0.94, 0.91, 0.86);
+    material.color.setRGB(0.9, 0.88, 0.84);
     material.roughness = 1;
     material.metalness = 0;
     // Self-made neutral plaster/concrete tile keeps facades clean at close range.
@@ -1070,7 +1013,7 @@ export class GoldenSceneOverlay {
     material.map = wallTex;
     if (concrete.normal && !this.isLowTier()) {
       material.normalMap = concrete.normal;
-      material.normalScale.set(0.28, 0.28);
+      material.normalScale.set(0.36, 0.36);
     }
     if (concrete.arm && !this.isLowTier()) material.roughnessMap = concrete.arm;
     material.needsUpdate = true;
@@ -1145,8 +1088,8 @@ export class GoldenSceneOverlay {
           envMapIntensity: mountains.material.envMapIntensity,
         };
         // Warm-blue backlit ridges sitting in the sunset haze.
-        mountains.material.color.setRGB(0.46, 0.5, 0.56);
-        mountains.material.envMapIntensity = 0.08;
+        mountains.material.color.setRGB(0.36, 0.42, 0.5);
+        mountains.material.envMapIntensity = 0.06;
         mountains.material.needsUpdate = true;
       }
       this.info.hdri = 'loaded';
@@ -1238,6 +1181,21 @@ export class GoldenSceneOverlay {
     const seenTextures = new WeakSet<THREE.Texture>();
     for (const mesh of meshes) {
       const material = mesh.material as THREE.Material;
+      if ((kind === 'rock' || kind === 'shrub') && (material as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+        // The CC0 rock/shrub GLBs default to pale clay; tint them to match the
+        // muted dirt/scrub palette so they don't read as white crystals.
+        const std = material as THREE.MeshStandardMaterial;
+        if (kind === 'rock') {
+          std.color.setRGB(0.2, 0.18, 0.14);
+          std.roughness = 1;
+          std.metalness = 0;
+        } else {
+          std.color.setRGB(0.2, 0.26, 0.16);
+          std.roughness = 0.96;
+          std.metalness = 0;
+        }
+        std.needsUpdate = true;
+      }
       if (kind === 'fort_wall' && (material as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
         // Swap the high-contrast CC0 concrete photo for the clean self-made wall tile.
         const std = material as THREE.MeshStandardMaterial;

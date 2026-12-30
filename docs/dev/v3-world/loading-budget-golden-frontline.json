@@ -1,0 +1,432 @@
+{
+  "generatedAt": "2026-12-30T21:31:00.611Z",
+  "base": "http://127.0.0.1:4293",
+  "mapId": "golden-frontline",
+  "budget": {
+    "interactiveMs": 2000,
+    "worldReadyMs": 5000,
+    "criticalTransferBytes": 1572864
+  },
+  "environment": {
+    "browser": "Playwright Chromium headless (SwiftShader software WebGL)",
+    "note": "本地回环网络 + SwiftShader；公网/低端机/真机 GPU 需另行复测。"
+  },
+  "ok": false,
+  "results": [
+    {
+      "run": 0,
+      "base": "http://127.0.0.1:4293",
+      "mapId": "golden-frontline",
+      "wallMs": 7020,
+      "domContentLoadedMs": 136.70000004768372,
+      "interactiveMs": 3658,
+      "worldReadyMs": 4793.800000011921,
+      "resourceCount": 34,
+      "coreTransferBytes": 871606,
+      "coreDecodedBytes": 2330617,
+      "mapModelTransferBytes": 467787,
+      "mapModelDecodedBytes": 2808952,
+      "audioRequestCount": 0,
+      "audioTransferBytes": 0,
+      "resources": [
+        {
+          "name": "http://127.0.0.1:4293/assets/index-BwWX8sAJ.js",
+          "transferSize": 345
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/rolldown-runtime-BX80bFGj.js",
+          "transferSize": 623
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/ui-vendor-Dr5roAax.js",
+          "transferSize": 59233
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/three-XtoP0tjX.js",
+          "transferSize": 170062
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/map-data-CMZQ4Vea.js",
+          "transferSize": 5447
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/models-CnfARU4U.js",
+          "transferSize": 4005
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/ui-DqoHjAnr.js",
+          "transferSize": 43796
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/client-_vt28SEJ.js",
+          "transferSize": 214831
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/ui-Bdvmr40O.css",
+          "transferSize": 13886
+        },
+        {
+          "name": "http://127.0.0.1:4293/maps/golden-frontline/render.meta.json",
+          "transferSize": 11538
+        },
+        {
+          "name": "http://127.0.0.1:4293/maps/golden-frontline/terrain.bin.gz",
+          "transferSize": 285558
+        },
+        {
+          "name": "http://127.0.0.1:4293/maps/golden-frontline/source.order.json",
+          "transferSize": 1654
+        },
+        {
+          "name": "http://127.0.0.1:4293/models/models.baked.json.gz",
+          "transferSize": 169037
+        },
+        {
+          "name": "http://127.0.0.1:4293/api/health",
+          "transferSize": 300
+        },
+        {
+          "name": "http://127.0.0.1:4293/favicon.ico",
+          "transferSize": 300
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/diffuse-D3V3N0cv.webp",
+          "transferSize": 59102
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/diffuse-DYeECqin.webp",
+          "transferSize": 18786
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/barrier-Auoi6sGE.glb",
+          "transferSize": 14168
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/crate-D62lB-BF.glb",
+          "transferSize": 14500
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/fort_wall-sQ6PKhd3.glb",
+          "transferSize": 26056
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/diffuse-CGYYclCr.webp",
+          "transferSize": 40182
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/concrete_road_barrier_diff_1k-DEvU_vph.webp",
+          "transferSize": 28616
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/concrete_road_barrier_arm_1k-Oxi6R3Ga.webp",
+          "transferSize": 7862
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/concrete_road_barrier_nor_gl_1k-C5oBQ46s.webp",
+          "transferSize": 25162
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/diffuse-CFwsj4mQ.webp",
+          "transferSize": 3626
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/old_military_crate_diff_1k-BJemD-s6.webp",
+          "transferSize": 19638
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/old_military_crate_arm_1k-B8EKenWc.webp",
+          "transferSize": 19036
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/old_military_crate_nor_gl_1k-DWhFD4be.webp",
+          "transferSize": 14332
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/modular_fort_01_wall_diff_1k-D0oretpN.webp",
+          "transferSize": 15146
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/modular_fort_01_wall_arm_1k-Dz7eIlnB.webp",
+          "transferSize": 10900
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/modular_fort_01_wall_nor_gl_1k-IyhPo5_W.webp",
+          "transferSize": 15760
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/modular_fort_01_trim_diff_1k-DUOn1Qe6.webp",
+          "transferSize": 11758
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/modular_fort_01_trim_arm_1k-rx_WBymd.webp",
+          "transferSize": 5498
+        },
+        {
+          "name": "http://127.0.0.1:4293/assets/modular_fort_01_trim_nor_gl_1k-CD2gWWJa.webp",
+          "transferSize": 8650
+        }
+      ],
+      "worldDebug": {
+        "mapId": "golden-frontline",
+        "stats": {
+          "drawCalls": 152,
+          "triangles": 283844,
+          "totalTriangles": 142172,
+          "chunks": {
+            "total": 64,
+            "visible": 64
+          },
+          "meshes": {
+            "total": 118,
+            "visible": 118,
+            "terrain": 64,
+            "static": 14,
+            "destructible": 32,
+            "instanced": 8
+          },
+          "instances": {
+            "total": 19,
+            "visible": 19,
+            "instancedMeshes": 8
+          },
+          "materials": [
+            "concrete",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          },
+          "entities": {
+            "characters": 0,
+            "vehicles": 0,
+            "instancedMeshes": 0,
+            "drawCalls": 0,
+            "triangles": 0
+          },
+          "postProcess": null,
+          "quality": {
+            "tier": "low",
+            "preference": "auto",
+            "resolutionScale": 1,
+            "pixelRatio": 0.8784104611578831,
+            "degradationLevel": 0
+          },
+          "gpu": {
+            "calls": 159,
+            "triangles": 292182
+          },
+          "destruction": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 0
+          },
+          "particles": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "active": 0,
+            "capacity": 512,
+            "stress": false
+          },
+          "goldenScene": {
+            "drawCalls": 34,
+            "triangles": 141672
+          }
+        }
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 404 (Not Found)",
+        "Failed to load resource: the server responded with a status of 502 (Bad Gateway)"
+      ],
+      "pageErrors": [],
+      "failedRequests": [],
+      "requests": [
+        {
+          "url": "http://127.0.0.1:4293/?map=golden-frontline",
+          "status": 200,
+          "type": "document"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/index-BwWX8sAJ.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/ui-Bdvmr40O.css",
+          "status": 200,
+          "type": "stylesheet"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/map-data-CMZQ4Vea.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/models-CnfARU4U.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/rolldown-runtime-BX80bFGj.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/ui-vendor-Dr5roAax.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/ui-DqoHjAnr.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/three-XtoP0tjX.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/client-_vt28SEJ.js",
+          "status": 200,
+          "type": "script"
+        },
+        {
+          "url": "http://127.0.0.1:4293/maps/golden-frontline/render.meta.json",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/maps/golden-frontline/terrain.bin.gz",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/models/models.baked.json.gz",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/maps/golden-frontline/source.order.json",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/api/health",
+          "status": 502,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/diffuse-D3V3N0cv.webp",
+          "status": 200,
+          "type": "image"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/diffuse-DYeECqin.webp",
+          "status": 200,
+          "type": "image"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/barrier-Auoi6sGE.glb",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/diffuse-CGYYclCr.webp",
+          "status": 200,
+          "type": "image"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/crate-D62lB-BF.glb",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/fort_wall-sQ6PKhd3.glb",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/concrete_road_barrier_diff_1k-DEvU_vph.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/concrete_road_barrier_arm_1k-Oxi6R3Ga.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/diffuse-CFwsj4mQ.webp",
+          "status": 200,
+          "type": "image"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/concrete_road_barrier_nor_gl_1k-C5oBQ46s.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/old_military_crate_diff_1k-BJemD-s6.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/old_military_crate_arm_1k-B8EKenWc.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/old_military_crate_nor_gl_1k-DWhFD4be.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/modular_fort_01_wall_diff_1k-D0oretpN.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/modular_fort_01_wall_arm_1k-Dz7eIlnB.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/modular_fort_01_wall_nor_gl_1k-IyhPo5_W.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/modular_fort_01_trim_diff_1k-DUOn1Qe6.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/modular_fort_01_trim_arm_1k-rx_WBymd.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "http://127.0.0.1:4293/assets/modular_fort_01_trim_nor_gl_1k-CD2gWWJa.webp",
+          "status": 200,
+          "type": "fetch"
+        }
+      ],
+      "checks": {
+        "interactiveMs": false,
+        "worldReadyMs": true,
+        "coreTransferGzip": true,
+        "worldMapModelTransferGzip": true,
+        "noAudioBeforeUnlock": true,
+        "zeroConsoleErrors": false,
+        "zeroPageErrors": true,
+        "noFailedRequests": true
+      }
+    }
+  ]
+}

@@ -187,9 +187,31 @@ add('a-pillar-2', 'pillar-2x3x2', 22, 8, 0);
 // enclose the A compound / street corridor (keeps the centre lane |z|<18 and
 // spawn strips clear for the golden sprint path). Decorative pines that would
 // intersect a new house are dropped.
+function distToSegment(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax;
+  const dz = bz - az;
+  const len2 = dx * dx + dz * dz || 1;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / len2));
+  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+}
+
 function addTown(id, prefab, x, z, yawDeg = 0) {
   const yaw = ((yawDeg % 360) + 360) % 360;
   const bounds = prefabBoundsXZ(prefab, x, z, yaw);
+  // Keep spawn strips and the A/B/C lanes walkable: no new town block may
+  // intrude on the spawn yard, the central point, or the diagonal lanes to B/C.
+  const spawnHit = (sx) => bounds.maxX > sx - 8 && bounds.minX < sx + 8 && bounds.maxZ > -14 && bounds.minZ < 14;
+  if (spawnHit(-42) || spawnHit(42)) return false;
+  // A center + B/C center reservations.
+  const cx = (bounds.minX + bounds.maxX) / 2;
+  const cz = (bounds.minZ + bounds.maxZ) / 2;
+  if (Math.hypot(cx, cz) < 15) return false;
+  if (Math.hypot(cx + 95, cz + 55) < 22 || Math.hypot(cx - 95, cz - 55) < 22) return false;
+  // Keep the diagonal push lanes A -> B / A -> C open (sampled corners + center).
+  for (const [px, pz] of [[bounds.minX, bounds.minZ], [bounds.maxX, bounds.minZ], [bounds.minX, bounds.maxZ], [bounds.maxX, bounds.maxZ], [cx, cz]]) {
+    if (distToSegment(px, pz, 0, 0, -95, -55) < 9.5) return false;
+    if (distToSegment(px, pz, 0, 0, 95, 55) < 9.5) return false;
+  }
   if (footprints.some((f) => f.prefab !== 'tree-pine' && overlaps(bounds, f.bounds, 1.0))) return false;
   for (let i = instances.length - 1; i >= 0; i -= 1) {
     const inst = instances[i];
@@ -204,15 +226,54 @@ function addTown(id, prefab, x, z, yawDeg = 0) {
   add(id, prefab, x, z, yaw);
   return true;
 }
+// First street row hugging the main lane (front walls ~14m from the centre).
 for (const [side, yaw] of [['n', 0], ['s', 180]]) {
   const sz = side === 'n' ? -1 : 1;
+  for (const tx of [-82, -69, -56, -43, -30, 30, 43, 56, 69, 82]) {
+    addTown(`town-house-${side}-${Math.abs(tx)}${tx < 0 ? 'w' : 'e'}`, 'house-12x5x10', tx, sz * 19, yaw);
+  }
   for (const tx of [-74, -58, -44, 26, 42, 58, 74]) {
-    addTown(`town-house-${side}-${Math.abs(tx)}${tx < 0 ? 'w' : 'e'}`, 'house-12x5x10', tx, sz * 27, yaw);
+    addTown(`town-house2-${side}-${Math.abs(tx)}${tx < 0 ? 'w' : 'e'}`, 'house-12x5x10', tx, sz * 27, yaw);
   }
 }
 for (const sx of [-1, 1]) {
   for (const sz of [-1, 1]) {
     addTown(`town-end-${sx < 0 ? 'w' : 'e'}-${sz < 0 ? 'n' : 's'}`, 'house-12x5x10', sx * 80, sz * 12, sx < 0 ? 90 : 270);
+  }
+}
+// Dense contiguous town blocks behind the street rows (2-4 storey townhouses,
+// shopfronts and courtyard blocks), avoiding warehouses/roads/spawn yards.
+let townCounter = 0;
+for (const rowZ of [39, 52, 65, 78, 90]) {
+  for (let xi = -82; xi <= 82; xi += 13) {
+    if (Math.abs(xi) < 12) continue;
+    for (const sz of [-1, 1]) {
+      const z = sz * rowZ;
+      for (const yaw of [sz < 0 ? 0 : 180]) {
+        if (addTown(`town-block-${townCounter++}`, 'house-12x5x10', xi, z, yaw)) break;
+      }
+    }
+  }
+}
+// East/west blocks march toward the B/C yards (columns along the side lanes).
+for (const colX of [93, 106, 119]) {
+  for (let zi = -84; zi <= 84; zi += 13) {
+    if (Math.abs(zi) < 17) continue;
+    for (const sx of [-1, 1]) {
+      addTown(`town-side-${townCounter++}`, 'house-12x5x10', sx * colX, zi, sx < 0 ? 90 : 270);
+    }
+  }
+}
+// Industrial halls / depots on the outer town edge to vary the skyline.
+for (const rowZ of [-102, 102]) {
+  for (let xi = -80; xi <= 80; xi += 29) {
+    addTown(`town-depot-${townCounter++}`, 'warehouse-24x8x16', xi, rowZ, rowZ < 0 ? 0 : 180);
+  }
+}
+for (const bx of [-134, 134]) {
+  for (let zi = -78; zi <= 78; zi += 26) {
+    if (Math.abs(zi) < 16) continue;
+    addTown(`town-depot-side-${townCounter++}`, 'warehouse-24x8x16', bx, zi, bx < 0 ? 90 : 270);
   }
 }
 // Town infill houses behind the warehouses thicken the skyline.

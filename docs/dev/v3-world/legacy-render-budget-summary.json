@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T19:58:39.926Z",
+  "generatedAt": "2026-12-30T21:28:11.458Z",
   "source": "/data/Projects/battlebit-worktrees/t-v3-world/docs/dev/v3-world/legacy-render-benchmark.json",
   "thresholds": {
     "maxDrawCalls": 400,
@@ -84,10 +84,10 @@
       "name": "measurement stability (frames/finite/no fallback)",
       "status": "pass",
       "actual": {
-        "frames": 13,
-        "p50Ms": 386.39999997615814,
-        "p95Ms": 619.8999999761581,
-        "fps": 2.5593070184073237,
+        "frames": 12,
+        "p50Ms": 323,
+        "p95Ms": 594.6999999880791,
+        "fps": 2.8312570781188056,
         "postFallback": false
       },
       "budget": {
@@ -161,17 +161,17 @@
       "label": "saltline-2km/high/center#0",
       "name": "postProcess.p95 <= 2ms",
       "status": "environment-skipped",
-      "actual": 15.599999964237213,
+      "actual": 21.399999976158142,
       "budget": 2,
-      "note": "software renderer: measured p95=15.599999964237213ms is not representative of hardware"
+      "note": "software renderer: measured p95=21.399999976158142ms is not representative of hardware"
     },
     {
       "label": "saltline-2km/high/center#0",
       "name": "frameTime.fps >= targetFps",
       "status": "environment-skipped",
-      "actual": 2.5593070184073237,
+      "actual": 2.8312570781188056,
       "budget": 60,
-      "note": "software renderer: measured fps=2.5593070184073237 is not representative of hardware"
+      "note": "software renderer: measured fps=2.8312570781188056 is not representative of hardware"
     },
     {
       "label": "saltline-2km/high/overview#1",
@@ -226,10 +226,10 @@
       "name": "measurement stability (frames/finite/no fallback)",
       "status": "pass",
       "actual": {
-        "frames": 17,
-        "p50Ms": 336.4000000357628,
-        "p95Ms": 584.4000000357628,
-        "fps": 2.8993911278572537,
+        "frames": 13,
+        "p50Ms": 306.9000000357628,
+        "p95Ms": 565.3999999761581,
+        "fps": 3.1856498725646993,
         "postFallback": false
       },
       "budget": {
@@ -303,17 +303,17 @@
       "label": "saltline-2km/high/overview#1",
       "name": "postProcess.p95 <= 2ms",
       "status": "environment-skipped",
-      "actual": 14.100000023841858,
+      "actual": 19.100000023841858,
       "budget": 2,
-      "note": "software renderer: measured p95=14.100000023841858ms is not representative of hardware"
+      "note": "software renderer: measured p95=19.100000023841858ms is not representative of hardware"
     },
     {
       "label": "saltline-2km/high/overview#1",
       "name": "frameTime.fps >= targetFps",
       "status": "environment-skipped",
-      "actual": 2.8993911278572537,
+      "actual": 3.1856498725646993,
       "budget": 60,
-      "note": "software renderer: measured fps=2.8993911278572537 is not representative of hardware"
+      "note": "software renderer: measured fps=3.1856498725646993 is not representative of hardware"
     },
     {
       "label": "saltline-2km/medium/center#2",
@@ -365,155 +365,155 @@
     },
     {
       "label": "saltline-2km/medium/center#2",
+      "name": "measurement stability (frames/finite/no fallback)",
+      "status": "pass",
+      "actual": {
+        "frames": 12,
+        "p50Ms": 327.39999997615814,
+        "p95Ms": 527.6999999880791,
+        "fps": 2.944423997055576,
+        "postFallback": false
+      },
+      "budget": {
+        "minFrames": 5
+      },
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/center#2",
+      "name": "debris pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/center#2",
+      "name": "debris.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/center#2",
+      "name": "debris.capacity/reuse bounded",
+      "status": "pass",
+      "actual": {
+        "active": 256,
+        "capacity": 256
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/center#2",
+      "name": "particle pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/center#2",
+      "name": "particles.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/center#2",
+      "name": "particles.active > 0 under stress",
+      "status": "pass",
+      "actual": 512,
+      "budget": "> 0",
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/center#2",
+      "name": "particles.active <= capacity",
+      "status": "pass",
+      "actual": {
+        "active": 512,
+        "capacity": 512
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/center#2",
+      "name": "postProcess.p95 <= 2ms",
+      "status": "environment-skipped",
+      "actual": 10.599999964237213,
+      "budget": 2,
+      "note": "software renderer: measured p95=10.599999964237213ms is not representative of hardware"
+    },
+    {
+      "label": "saltline-2km/medium/center#2",
+      "name": "frameTime.fps >= targetFps",
+      "status": "environment-skipped",
+      "actual": 2.944423997055576,
+      "budget": 60,
+      "note": "software renderer: measured fps=2.944423997055576 is not representative of hardware"
+    },
+    {
+      "label": "saltline-2km/medium/overview#3",
+      "name": "pageErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/overview#3",
+      "name": "modelErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/overview#3",
+      "name": "modelFallback === false",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/overview#3",
+      "name": "entities >= 256",
+      "status": "pass",
+      "actual": 256,
+      "budget": 256,
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/overview#3",
+      "name": "drawCalls.max < 400",
+      "status": "pass",
+      "actual": 81,
+      "budget": 400,
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/overview#3",
+      "name": "triangles.max < 600000",
+      "status": "pass",
+      "actual": 334338,
+      "budget": 600000,
+      "note": ""
+    },
+    {
+      "label": "saltline-2km/medium/overview#3",
       "name": "measurement stability (frames/finite/no fallback)",
       "status": "pass",
       "actual": {
         "frames": 15,
-        "p50Ms": 374.5,
-        "p95Ms": 626.5,
-        "fps": 2.6856692687588515,
-        "postFallback": false
-      },
-      "budget": {
-        "minFrames": 5
-      },
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/center#2",
-      "name": "debris pool present",
-      "status": "pass",
-      "actual": true,
-      "budget": true,
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/center#2",
-      "name": "debris.runtimeObjectAllocations === 0",
-      "status": "pass",
-      "actual": 0,
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/center#2",
-      "name": "debris.capacity/reuse bounded",
-      "status": "pass",
-      "actual": {
-        "active": 256,
-        "capacity": 256
-      },
-      "budget": "active <= capacity",
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/center#2",
-      "name": "particle pool present",
-      "status": "pass",
-      "actual": true,
-      "budget": true,
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/center#2",
-      "name": "particles.runtimeObjectAllocations === 0",
-      "status": "pass",
-      "actual": 0,
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/center#2",
-      "name": "particles.active > 0 under stress",
-      "status": "pass",
-      "actual": 512,
-      "budget": "> 0",
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/center#2",
-      "name": "particles.active <= capacity",
-      "status": "pass",
-      "actual": {
-        "active": 512,
-        "capacity": 512
-      },
-      "budget": "active <= capacity",
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/center#2",
-      "name": "postProcess.p95 <= 2ms",
-      "status": "environment-skipped",
-      "actual": 16.69999998807907,
-      "budget": 2,
-      "note": "software renderer: measured p95=16.69999998807907ms is not representative of hardware"
-    },
-    {
-      "label": "saltline-2km/medium/center#2",
-      "name": "frameTime.fps >= targetFps",
-      "status": "environment-skipped",
-      "actual": 2.6856692687588515,
-      "budget": 60,
-      "note": "software renderer: measured fps=2.6856692687588515 is not representative of hardware"
-    },
-    {
-      "label": "saltline-2km/medium/overview#3",
-      "name": "pageErrors === 0",
-      "status": "pass",
-      "actual": [],
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/overview#3",
-      "name": "modelErrors === 0",
-      "status": "pass",
-      "actual": [],
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/overview#3",
-      "name": "modelFallback === false",
-      "status": "pass",
-      "actual": 0,
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/overview#3",
-      "name": "entities >= 256",
-      "status": "pass",
-      "actual": 256,
-      "budget": 256,
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/overview#3",
-      "name": "drawCalls.max < 400",
-      "status": "pass",
-      "actual": 81,
-      "budget": 400,
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/overview#3",
-      "name": "triangles.max < 600000",
-      "status": "pass",
-      "actual": 334338,
-      "budget": 600000,
-      "note": ""
-    },
-    {
-      "label": "saltline-2km/medium/overview#3",
-      "name": "measurement stability (frames/finite/no fallback)",
-      "status": "pass",
-      "actual": {
-        "frames": 17,
-        "p50Ms": 328.10000002384186,
-        "p95Ms": 587.6000000238419,
-        "fps": 2.9509790306840755,
+        "p50Ms": 286.30000001192093,
+        "p95Ms": 562.5999999642372,
+        "fps": 3.5356511490866236,
         "postFallback": false
       },
       "budget": {
@@ -587,17 +587,17 @@
       "label": "saltline-2km/medium/overview#3",
       "name": "postProcess.p95 <= 2ms",
       "status": "environment-skipped",
-      "actual": 16.80000001192093,
+      "actual": 12.199999988079071,
       "budget": 2,
-      "note": "software renderer: measured p95=16.80000001192093ms is not representative of hardware"
+      "note": "software renderer: measured p95=12.199999988079071ms is not representative of hardware"
     },
     {
       "label": "saltline-2km/medium/overview#3",
       "name": "frameTime.fps >= targetFps",
       "status": "environment-skipped",
-      "actual": 2.9509790306840755,
+      "actual": 3.5356511490866236,
       "budget": 60,
-      "note": "software renderer: measured fps=2.9509790306840755 is not representative of hardware"
+      "note": "software renderer: measured fps=3.5356511490866236 is not representative of hardware"
     },
     {
       "label": "saltline-2km/low/center#4",
@@ -652,10 +652,10 @@
       "name": "measurement stability (frames/finite/no fallback)",
       "status": "pass",
       "actual": {
-        "frames": 13,
-        "p50Ms": 468.30000001192093,
-        "p95Ms": 794.5,
-        "fps": 2.1890312694741434,
+        "frames": 12,
+        "p50Ms": 426.5,
+        "p95Ms": 734.8999999761581,
+        "fps": 2.3695278715660115,
         "postFallback": false
       },
       "budget": {
@@ -737,9 +737,9 @@
       "label": "saltline-2km/low/center#4",
       "name": "frameTime.fps >= targetFps",
       "status": "environment-skipped",
-      "actual": 2.1890312694741434,
+      "actual": 2.3695278715660115,
       "budget": 30,
-      "note": "software renderer: measured fps=2.1890312694741434 is not representative of hardware"
+      "note": "software renderer: measured fps=2.3695278715660115 is not representative of hardware"
     },
     {
       "label": "saltline-2km/low/overview#5",
@@ -794,10 +794,10 @@
       "name": "measurement stability (frames/finite/no fallback)",
       "status": "pass",
       "actual": {
-        "frames": 13,
-        "p50Ms": 445.9000000357628,
-        "p95Ms": 738.8000000119209,
-        "fps": 2.2653214142622904,
+        "frames": 10,
+        "p50Ms": 426.80000001192093,
+        "p95Ms": 443.89999997615814,
+        "fps": 2.3336133669438577,
         "postFallback": false
       },
       "budget": {
@@ -879,9 +879,9 @@
       "label": "saltline-2km/low/overview#5",
       "name": "frameTime.fps >= targetFps",
       "status": "environment-skipped",
-      "actual": 2.2653214142622904,
+      "actual": 2.3336133669438577,
       "budget": 30,
-      "note": "software renderer: measured fps=2.2653214142622904 is not representative of hardware"
+      "note": "software renderer: measured fps=2.3336133669438577 is not representative of hardware"
     },
     {
       "label": "training-400m/high/center#6",
@@ -933,155 +933,155 @@
     },
     {
       "label": "training-400m/high/center#6",
+      "name": "measurement stability (frames/finite/no fallback)",
+      "status": "pass",
+      "actual": {
+        "frames": 12,
+        "p50Ms": 310.30000001192093,
+        "p95Ms": 720,
+        "fps": 2.7316806665449085,
+        "postFallback": false
+      },
+      "budget": {
+        "minFrames": 5
+      },
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/center#6",
+      "name": "debris pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/center#6",
+      "name": "debris.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/center#6",
+      "name": "debris.capacity/reuse bounded",
+      "status": "pass",
+      "actual": {
+        "active": 40,
+        "capacity": 256
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/center#6",
+      "name": "particle pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/center#6",
+      "name": "particles.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/center#6",
+      "name": "particles.active > 0 under stress",
+      "status": "pass",
+      "actual": 512,
+      "budget": "> 0",
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/center#6",
+      "name": "particles.active <= capacity",
+      "status": "pass",
+      "actual": {
+        "active": 512,
+        "capacity": 512
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/center#6",
+      "name": "postProcess.p95 <= 2ms",
+      "status": "environment-skipped",
+      "actual": 12.800000011920929,
+      "budget": 2,
+      "note": "software renderer: measured p95=12.800000011920929ms is not representative of hardware"
+    },
+    {
+      "label": "training-400m/high/center#6",
+      "name": "frameTime.fps >= targetFps",
+      "status": "environment-skipped",
+      "actual": 2.7316806665449085,
+      "budget": 60,
+      "note": "software renderer: measured fps=2.7316806665449085 is not representative of hardware"
+    },
+    {
+      "label": "training-400m/high/overview#7",
+      "name": "pageErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/overview#7",
+      "name": "modelErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/overview#7",
+      "name": "modelFallback === false",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/overview#7",
+      "name": "entities >= 256",
+      "status": "pass",
+      "actual": 256,
+      "budget": 256,
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/overview#7",
+      "name": "drawCalls.max < 400",
+      "status": "pass",
+      "actual": 79,
+      "budget": 400,
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/overview#7",
+      "name": "triangles.max < 600000",
+      "status": "pass",
+      "actual": 375918,
+      "budget": 600000,
+      "note": ""
+    },
+    {
+      "label": "training-400m/high/overview#7",
       "name": "measurement stability (frames/finite/no fallback)",
       "status": "pass",
       "actual": {
         "frames": 13,
-        "p50Ms": 383.69999998807907,
-        "p95Ms": 577.5999999642372,
-        "fps": 2.543135490457621,
-        "postFallback": false
-      },
-      "budget": {
-        "minFrames": 5
-      },
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/center#6",
-      "name": "debris pool present",
-      "status": "pass",
-      "actual": true,
-      "budget": true,
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/center#6",
-      "name": "debris.runtimeObjectAllocations === 0",
-      "status": "pass",
-      "actual": 0,
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/center#6",
-      "name": "debris.capacity/reuse bounded",
-      "status": "pass",
-      "actual": {
-        "active": 40,
-        "capacity": 256
-      },
-      "budget": "active <= capacity",
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/center#6",
-      "name": "particle pool present",
-      "status": "pass",
-      "actual": true,
-      "budget": true,
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/center#6",
-      "name": "particles.runtimeObjectAllocations === 0",
-      "status": "pass",
-      "actual": 0,
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/center#6",
-      "name": "particles.active > 0 under stress",
-      "status": "pass",
-      "actual": 512,
-      "budget": "> 0",
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/center#6",
-      "name": "particles.active <= capacity",
-      "status": "pass",
-      "actual": {
-        "active": 512,
-        "capacity": 512
-      },
-      "budget": "active <= capacity",
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/center#6",
-      "name": "postProcess.p95 <= 2ms",
-      "status": "environment-skipped",
-      "actual": 14.300000011920929,
-      "budget": 2,
-      "note": "software renderer: measured p95=14.300000011920929ms is not representative of hardware"
-    },
-    {
-      "label": "training-400m/high/center#6",
-      "name": "frameTime.fps >= targetFps",
-      "status": "environment-skipped",
-      "actual": 2.543135490457621,
-      "budget": 60,
-      "note": "software renderer: measured fps=2.543135490457621 is not representative of hardware"
-    },
-    {
-      "label": "training-400m/high/overview#7",
-      "name": "pageErrors === 0",
-      "status": "pass",
-      "actual": [],
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/overview#7",
-      "name": "modelErrors === 0",
-      "status": "pass",
-      "actual": [],
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/overview#7",
-      "name": "modelFallback === false",
-      "status": "pass",
-      "actual": 0,
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/overview#7",
-      "name": "entities >= 256",
-      "status": "pass",
-      "actual": 256,
-      "budget": 256,
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/overview#7",
-      "name": "drawCalls.max < 400",
-      "status": "pass",
-      "actual": 79,
-      "budget": 400,
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/overview#7",
-      "name": "triangles.max < 600000",
-      "status": "pass",
-      "actual": 375918,
-      "budget": 600000,
-      "note": ""
-    },
-    {
-      "label": "training-400m/high/overview#7",
-      "name": "measurement stability (frames/finite/no fallback)",
-      "status": "pass",
-      "actual": {
-        "frames": 15,
-        "p50Ms": 351.7000000476837,
-        "p95Ms": 567.6999999880791,
-        "fps": 2.8348420992886827,
+        "p50Ms": 328.30000001192093,
+        "p95Ms": 576.0999999642372,
+        "fps": 2.988299657486697,
         "postFallback": false
       },
       "budget": {
@@ -1155,17 +1155,17 @@
       "label": "training-400m/high/overview#7",
       "name": "postProcess.p95 <= 2ms",
       "status": "environment-skipped",
-      "actual": 12,
+      "actual": 17.19999998807907,
       "budget": 2,
-      "note": "software renderer: measured p95=12ms is not representative of hardware"
+      "note": "software renderer: measured p95=17.19999998807907ms is not representative of hardware"
     },
     {
       "label": "training-400m/high/overview#7",
       "name": "frameTime.fps >= targetFps",
       "status": "environment-skipped",
-      "actual": 2.8348420992886827,
+      "actual": 2.988299657486697,
       "budget": 60,
-      "note": "software renderer: measured fps=2.8348420992886827 is not representative of hardware"
+      "note": "software renderer: measured fps=2.988299657486697 is not representative of hardware"
     },
     {
       "label": "training-400m/medium/center#8",
@@ -1220,10 +1220,10 @@
       "name": "measurement stability (frames/finite/no fallback)",
       "status": "pass",
       "actual": {
-        "frames": 14,
-        "p50Ms": 359.10000002384186,
-        "p95Ms": 603,
-        "fps": 2.662558718947,
+        "frames": 12,
+        "p50Ms": 349.19999998807907,
+        "p95Ms": 591.3999999761581,
+        "fps": 2.7609691001465815,
         "postFallback": false
       },
       "budget": {
@@ -1297,17 +1297,17 @@
       "label": "training-400m/medium/center#8",
       "name": "postProcess.p95 <= 2ms",
       "status": "environment-skipped",
-      "actual": 12.699999988079071,
+      "actual": 10.699999988079071,
       "budget": 2,
-      "note": "software renderer: measured p95=12.699999988079071ms is not representative of hardware"
+      "note": "software renderer: measured p95=10.699999988079071ms is not representative of hardware"
     },
     {
       "label": "training-400m/medium/center#8",
       "name": "frameTime.fps >= targetFps",
       "status": "environment-skipped",
-      "actual": 2.662558718947,
+      "actual": 2.7609691001465815,
       "budget": 60,
-      "note": "software renderer: measured fps=2.662558718947 is not representative of hardware"
+      "note": "software renderer: measured fps=2.7609691001465815 is not representative of hardware"
     },
     {
       "label": "training-400m/medium/overview#9",
@@ -1362,10 +1362,10 @@
       "name": "measurement stability (frames/finite/no fallback)",
       "status": "pass",
       "actual": {
-        "frames": 16,
-        "p50Ms": 308.7999999523163,
-        "p95Ms": 563.9000000357628,
-        "fps": 2.9794603452317396,
+        "frames": 13,
+        "p50Ms": 317.10000002384186,
+        "p95Ms": 551.8999999761581,
+        "fps": 3.0499249249419846,
         "postFallback": false
       },
       "budget": {
@@ -1439,17 +1439,17 @@
       "label": "training-400m/medium/overview#9",
       "name": "postProcess.p95 <= 2ms",
       "status": "environment-skipped",
-      "actual": 14.5,
+      "actual": 19.399999976158142,
       "budget": 2,
-      "note": "software renderer: measured p95=14.5ms is not representative of hardware"
+      "note": "software renderer: measured p95=19.399999976158142ms is not representative of hardware"
     },
     {
       "label": "training-400m/medium/overview#9",
       "name": "frameTime.fps >= targetFps",
       "status": "environment-skipped",
-      "actual": 2.9794603452317396,
+      "actual": 3.0499249249419846,
       "budget": 60,
-      "note": "software renderer: measured fps=2.9794603452317396 is not representative of hardware"
+      "note": "software renderer: measured fps=3.0499249249419846 is not representative of hardware"
     },
     {
       "label": "training-400m/low/center#10",
@@ -1501,155 +1501,155 @@
     },
     {
       "label": "training-400m/low/center#10",
+      "name": "measurement stability (frames/finite/no fallback)",
+      "status": "pass",
+      "actual": {
+        "frames": 10,
+        "p50Ms": 444,
+        "p95Ms": 467.9000000357628,
+        "fps": 2.2425547183411227,
+        "postFallback": false
+      },
+      "budget": {
+        "minFrames": 5
+      },
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/center#10",
+      "name": "debris pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/center#10",
+      "name": "debris.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/center#10",
+      "name": "debris.capacity/reuse bounded",
+      "status": "pass",
+      "actual": {
+        "active": 40,
+        "capacity": 256
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/center#10",
+      "name": "particle pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/center#10",
+      "name": "particles.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/center#10",
+      "name": "particles.active > 0 under stress",
+      "status": "pass",
+      "actual": 512,
+      "budget": "> 0",
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/center#10",
+      "name": "particles.active <= capacity",
+      "status": "pass",
+      "actual": {
+        "active": 512,
+        "capacity": 512
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/center#10",
+      "name": "postProcess.p95 <= 2ms",
+      "status": "environment-skipped",
+      "actual": 0,
+      "budget": 2,
+      "note": "software renderer: measured p95=0ms is not representative of hardware"
+    },
+    {
+      "label": "training-400m/low/center#10",
+      "name": "frameTime.fps >= targetFps",
+      "status": "environment-skipped",
+      "actual": 2.2425547183411227,
+      "budget": 30,
+      "note": "software renderer: measured fps=2.2425547183411227 is not representative of hardware"
+    },
+    {
+      "label": "training-400m/low/overview#11",
+      "name": "pageErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/overview#11",
+      "name": "modelErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/overview#11",
+      "name": "modelFallback === false",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/overview#11",
+      "name": "entities >= 256",
+      "status": "pass",
+      "actual": 256,
+      "budget": 256,
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/overview#11",
+      "name": "drawCalls.max < 400",
+      "status": "pass",
+      "actual": 79,
+      "budget": 400,
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/overview#11",
+      "name": "triangles.max < 600000",
+      "status": "pass",
+      "actual": 375918,
+      "budget": 600000,
+      "note": ""
+    },
+    {
+      "label": "training-400m/low/overview#11",
       "name": "measurement stability (frames/finite/no fallback)",
       "status": "pass",
       "actual": {
         "frames": 11,
-        "p50Ms": 464.69999998807907,
-        "p95Ms": 528.5999999642372,
-        "fps": 2.13912062695185,
-        "postFallback": false
-      },
-      "budget": {
-        "minFrames": 5
-      },
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/center#10",
-      "name": "debris pool present",
-      "status": "pass",
-      "actual": true,
-      "budget": true,
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/center#10",
-      "name": "debris.runtimeObjectAllocations === 0",
-      "status": "pass",
-      "actual": 0,
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/center#10",
-      "name": "debris.capacity/reuse bounded",
-      "status": "pass",
-      "actual": {
-        "active": 40,
-        "capacity": 256
-      },
-      "budget": "active <= capacity",
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/center#10",
-      "name": "particle pool present",
-      "status": "pass",
-      "actual": true,
-      "budget": true,
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/center#10",
-      "name": "particles.runtimeObjectAllocations === 0",
-      "status": "pass",
-      "actual": 0,
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/center#10",
-      "name": "particles.active > 0 under stress",
-      "status": "pass",
-      "actual": 512,
-      "budget": "> 0",
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/center#10",
-      "name": "particles.active <= capacity",
-      "status": "pass",
-      "actual": {
-        "active": 512,
-        "capacity": 512
-      },
-      "budget": "active <= capacity",
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/center#10",
-      "name": "postProcess.p95 <= 2ms",
-      "status": "environment-skipped",
-      "actual": 0,
-      "budget": 2,
-      "note": "software renderer: measured p95=0ms is not representative of hardware"
-    },
-    {
-      "label": "training-400m/low/center#10",
-      "name": "frameTime.fps >= targetFps",
-      "status": "environment-skipped",
-      "actual": 2.13912062695185,
-      "budget": 30,
-      "note": "software renderer: measured fps=2.13912062695185 is not representative of hardware"
-    },
-    {
-      "label": "training-400m/low/overview#11",
-      "name": "pageErrors === 0",
-      "status": "pass",
-      "actual": [],
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/overview#11",
-      "name": "modelErrors === 0",
-      "status": "pass",
-      "actual": [],
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/overview#11",
-      "name": "modelFallback === false",
-      "status": "pass",
-      "actual": 0,
-      "budget": 0,
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/overview#11",
-      "name": "entities >= 256",
-      "status": "pass",
-      "actual": 256,
-      "budget": 256,
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/overview#11",
-      "name": "drawCalls.max < 400",
-      "status": "pass",
-      "actual": 79,
-      "budget": 400,
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/overview#11",
-      "name": "triangles.max < 600000",
-      "status": "pass",
-      "actual": 375918,
-      "budget": 600000,
-      "note": ""
-    },
-    {
-      "label": "training-400m/low/overview#11",
-      "name": "measurement stability (frames/finite/no fallback)",
-      "status": "pass",
-      "actual": {
-        "frames": 14,
-        "p50Ms": 437.69999998807907,
-        "p95Ms": 722.3000000119209,
-        "fps": 2.3301487966492087,
+        "p50Ms": 418.39999997615814,
+        "p95Ms": 445,
+        "fps": 2.6363723516215405,
         "postFallback": false
       },
       "budget": {
@@ -1731,9 +1731,9 @@
       "label": "training-400m/low/overview#11",
       "name": "frameTime.fps >= targetFps",
       "status": "environment-skipped",
-      "actual": 2.3301487966492087,
+      "actual": 2.6363723516215405,
       "budget": 30,
-      "note": "software renderer: measured fps=2.3301487966492087 is not representative of hardware"
+      "note": "software renderer: measured fps=2.6363723516215405 is not representative of hardware"
     }
   ],
   "failures": []

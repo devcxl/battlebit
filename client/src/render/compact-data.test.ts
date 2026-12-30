@@ -131,14 +131,14 @@ describe('compact map assets match baked data', () => {
       expect(pkg.controlPoints.map((cp) => cp.id)).toEqual(['A', 'B', 'C']);
       expect(pkg.vehicleSpawns).toHaveLength(0);
       expect(pkg.contentHash).toBe(
-        'e6c8ff70f96e6911ff7b396c5d7cd5a2b31ca2164c6399161f0d7deccbf068f8',
+        '38d1c9e3971ab02c71103dda629cb193050a1a0e5b5b24eb44da78ce20530334',
       );
       expect(pkg.sourceHash).toBe(
-        'bc485c43eb79835cb4b82452f6f9d9b306a9f591262b2bab359d575fc4300ab7',
+        'ab0e9f930e0e6e3be2e525e40e3bf903f6d666105b47784d3ff17730ffd7cdbc',
       );
       const order = await loadMapSourceOrderById('golden-frontline');
       expect(order?.mapId).toBe('golden-frontline');
-      expect(order?.instances).toHaveLength(217);
+      expect(order?.instances).toHaveLength(285);
       const urls = fetchSpy.mock.calls.map((call) => String(call[0]));
       expect(urls).toContain('/maps/golden-frontline/render.meta.json');
       expect(urls).toContain('/maps/golden-frontline/terrain.bin.gz');
