@@ -130,6 +130,8 @@ func (r *Room) stageCombatLocked() {
 		for _, act := range actions {
 			switch act.Kind {
 			case combat.ActionFire:
+				// Firing ends spawn protection immediately (no free shots).
+				p.SpawnProtectUntilTick = 0
 				r.markFireAnimLocked(p)
 				r.spawnProjectileLocked(p, act)
 			case combat.ActionReloadStart:
@@ -403,6 +405,9 @@ func (r *Room) applyProjectileHitLocked(proj *combat.Projectile, hit combat.HitR
 	if hit.Kind == "player" {
 		victim, ok := r.players[hit.TargetID]
 		if !ok || victim.Dead || victim.Downed {
+			return
+		}
+		if r.isSpawnProtectedLocked(victim) {
 			return
 		}
 		weapon := proj.Weapon

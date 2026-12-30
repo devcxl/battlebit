@@ -57,13 +57,13 @@ describe('camera FOV / ADS sensitivity math', () => {
   });
 
   it('applies invert Y and clamps pitch to ±89°', () => {
-    const normal = applyLookDelta({ yaw: 0, pitch: 0 }, 0, 100, 0.0022, false);
+    const normal = applyLookDelta({ yaw: 0, pitch: 0 }, 0, 100, BASE_LOOK_SENSITIVITY, false);
     expect(normal.pitch).toBeLessThan(0);
-    const inverted = applyLookDelta({ yaw: 0, pitch: 0 }, 0, 100, 0.0022, true);
+    const inverted = applyLookDelta({ yaw: 0, pitch: 0 }, 0, 100, BASE_LOOK_SENSITIVITY, true);
     expect(inverted.pitch).toBeGreaterThan(0);
     expect(clampPitch(10)).toBeCloseTo(FIRST_PERSON_PITCH_LIMIT, 10);
     expect(clampPitch(-10)).toBeCloseTo(-FIRST_PERSON_PITCH_LIMIT, 10);
-    expect(applyLookDelta({ yaw: 0, pitch: 0 }, 0, 100000, 0.0022, false).pitch).toBeCloseTo(
+    expect(applyLookDelta({ yaw: 0, pitch: 0 }, 0, 100000, BASE_LOOK_SENSITIVITY, false).pitch).toBeCloseTo(
       -FIRST_PERSON_PITCH_LIMIT,
       10,
     );

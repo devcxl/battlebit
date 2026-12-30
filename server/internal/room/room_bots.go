@@ -373,7 +373,7 @@ func (r *Room) planBotLocked(p *Player, brain *botBrain, players []*Player, grid
 	var enemy *Player
 	if brain.target != 0 {
 		e := r.players[brain.target]
-		if e == nil || e.placeholder || e.Dead || e.Downed || e.Team == p.Team {
+		if e == nil || e.placeholder || e.Dead || e.Downed || e.Team == p.Team || r.isSpawnProtectedLocked(e) || r.isInSpawnSafeZoneLocked(e) {
 			brain.target = 0
 		} else if math.Hypot(e.Move.Pos[0]-p.Move.Pos[0], e.Move.Pos[2]-p.Move.Pos[2]) > tuning.SenseRange*1.3 {
 			brain.target = 0
@@ -583,6 +583,9 @@ func (r *Room) senseBotEnemyLocked(p *Player, players []*Player, grid map[int64]
 		if e == nil || e.ID == p.ID || e.placeholder || e.Team == p.Team || e.Dead || e.Downed {
 			return
 		}
+		if r.isSpawnProtectedLocked(e) || r.isInSpawnSafeZoneLocked(e) {
+			return
+		}
 		d2 := dist2DSq(ox, oz, e.Move.Pos[0], e.Move.Pos[2])
 		if d2 > bestD2 || (d2 == bestD2 && bestID != 0 && e.ID > bestID) {
 			return
@@ -654,4 +657,41 @@ func botNoise(id, tick, salt uint32) float64 {
 	x *= 0x94D049BB133111EB
 	x ^= x >> 31
 	return float64(x>>11) / float64(uint64(1)<<53)
+}
+
+// spawnProtectionTicksLocked converts the configured spawn protection window
+// into server ticks (0 when disabled, e.g. legacy presets).
+func (r *Room) spawnProtectionTicksLocked() uint32 {
+	if r.botTuning.SpawnProtectionSeconds <= 0 {
+		return 0
+	}
+	rate := r.cfg.TickRate
+	if rate <= 0 {
+		rate = 60
+	}
+	return uint32(math.Ceil(r.botTuning.SpawnProtectionSeconds * float64(rate)))
+}
+
+// isSpawnProtectedLocked reports whether the player is currently immune after
+// spawning (only human players receive the grace window).
+func (r *Room) isSpawnProtectedLocked(p *Player) bool {
+	return p != nil && !p.bot && p.SpawnProtectUntilTick > r.tick
+}
+
+// isInSpawnSafeZoneLocked reports whether the player is inside its own team's
+// spawn box expanded by the configured safe radius (golden preset uses this to
+// keep bots from sniping fresh spawns across the compact map).
+func (r *Room) isInSpawnSafeZoneLocked(p *Player) bool {
+	radius := r.botTuning.SpawnSafeRadius
+	if p == nil || radius <= 0 {
+		return false
+	}
+	x, z := p.Move.Pos[0], p.Move.Pos[2]
+	for _, zone := range r.spawns[p.Team] {
+		if x >= zone.Min[0]-radius && x <= zone.Max[0]+radius &&
+			z >= zone.Min[2]-radius && z <= zone.Max[2]+radius {
+			return true
+		}
+	}
+	return false
 }

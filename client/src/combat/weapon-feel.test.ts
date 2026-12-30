@@ -88,7 +88,7 @@ describe('weapon feel: learnable recoil pattern', () => {
     first.setWeapon(ak15);
     const firstStep = first.update(1 / 60, { firing: true, aiming: false, grounded: true });
     expect(firstStep.shots).toBeGreaterThan(0);
-    expect(firstStep.aimOffsetPitch).toBeCloseTo(ak15.recoil.pitch * 0.85, 6);
+    expect(firstStep.aimOffsetPitch).toBeCloseTo(ak15.recoil.pitch * 0.75, 6);
     expect(firstStep.aimOffsetYaw).toBe(0);
   });
 
@@ -116,7 +116,7 @@ describe('weapon feel: learnable recoil pattern', () => {
     const next = controller.update(1 / 60, { firing: true, aiming: false, grounded: true });
     expect(next.shots).toBeGreaterThan(0);
     expect(next.aimOffsetYaw).toBe(0);
-    expect(next.aimOffsetPitch).toBeCloseTo(m4a1.recoil.pitch * 0.85, 6);
+    expect(next.aimOffsetPitch).toBeCloseTo(m4a1.recoil.pitch * 0.75, 6);
   });
 
   it('reduced motion dampens visual camera kick but keeps aim recoil identical', () => {

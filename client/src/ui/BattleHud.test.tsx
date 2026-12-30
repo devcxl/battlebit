@@ -374,3 +374,32 @@ describe('BattleHud objective navigation, mode note and respawn hint (#162)', ()
     expect(screen.getByTestId('respawn-hint')).toHaveTextContent('40 m');
   });
 });
+
+describe('BattleHud V2 feel feedback (#223)', () => {
+  it('shows headshot/kill ring, reload progress and death killer/weapon info', () => {
+    const d = debug();
+    d.combat.hitMarker = 0.2;
+    d.combat.hitHeadshot = true;
+    d.combat.hitKilled = false;
+    d.combat.reloadProgress = 0.42;
+    d.combat.deathInfo = { actorId: 2, weaponNumericId: 1, headshot: true, tick: 99 };
+    d.match = matchState({ dead: true, canRespawn: true, respawnRemainingMs: 0 });
+    const { rerender } = render(<BattleHud debug={d} />);
+    expect(screen.getByTestId('hud-hit-ring')).toBeInTheDocument();
+    expect(screen.getByTestId('hud-crosshair')).toHaveAttribute('data-headshot', 'true');
+    expect(screen.getByTestId('hud-reload-progress')).toHaveAttribute('data-progress', '42');
+    expect(screen.getByTestId('respawn-death-reason')).toHaveTextContent('击杀者：玩家#2');
+    expect(screen.getByTestId('respawn-death-reason')).toHaveTextContent('爆头');
+
+    d.combat.hitKilled = true;
+    rerender(<BattleHud debug={d} />);
+    expect(screen.getByTestId('hud-crosshair')).toHaveClass('kill');
+  });
+
+  it('marks low health for the vitals hint', () => {
+    const d = debug();
+    d.combat.hud.health = 20;
+    render(<BattleHud debug={d} />);
+    expect(screen.getByTestId('hud-vitals')).toHaveAttribute('data-low', 'true');
+  });
+});

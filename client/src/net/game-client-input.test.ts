@@ -14,7 +14,7 @@ import {
   reloadGameSettingsStoreForTests,
   updateGameSettings,
 } from '../input/settings';
-import { computeLookSensitivity } from '../render/camera-feel';
+import { BASE_LOOK_SENSITIVITY, computeLookSensitivity } from '../render/camera-feel';
 
 class FakeWebSocket {
   static last: FakeWebSocket | null = null;
@@ -282,7 +282,7 @@ describe('GameSession event-driven input integration', () => {
     document.dispatchEvent(new Event('pointerlockchange'));
     dispatchMouseMove(100, 0);
     vi.advanceTimersByTime(17);
-    expect(session.getLocalPose()?.yaw).toBeCloseTo(-100 * 0.0022, 6);
+    expect(session.getLocalPose()?.yaw).toBeCloseTo(-100 * BASE_LOOK_SENSITIVITY, 6);
 
     // 右键 ADS 后同样的鼠标位移转角变小（tan(ads/2)/tan(hip/2)）。
     window.dispatchEvent(new MouseEvent('mousedown', { button: 2, bubbles: true }));
@@ -297,7 +297,7 @@ describe('GameSession event-driven input integration', () => {
       { aiming: true, aspect: 16 / 9 },
     );
     expect(adsDelta).toBeCloseTo(expectedAds, 6);
-    expect(adsDelta).toBeLessThan(100 * 0.0022);
+    expect(adsDelta).toBeLessThan(100 * BASE_LOOK_SENSITIVITY);
     window.dispatchEvent(new MouseEvent('mouseup', { button: 2, bubbles: true }));
     vi.advanceTimersByTime(17);
 
@@ -306,8 +306,55 @@ describe('GameSession event-driven input integration', () => {
     const pitchBefore = session.getLocalPose()!.pitch;
     dispatchMouseMove(0, 50);
     vi.advanceTimersByTime(17);
-    expect(session.getLocalPose()!.pitch - pitchBefore).toBeCloseTo(50 * 0.0022 * 2, 6);
+    expect(session.getLocalPose()!.pitch - pitchBefore).toBeCloseTo(50 * BASE_LOOK_SENSITIVITY * 2, 6);
     expect(getGameSettingsStore().get().invertY).toBe(true);
+  });
+
+  it('first canvas click only acquires pointer lock; the next click fires', async () => {
+    const { ws, restore } = await connectWithInput();
+    cleanup = restore;
+    const canvas = document.createElement('canvas');
+    const requestPointerLock = vi.fn();
+    (canvas as unknown as { requestPointerLock: () => void }).requestPointerLock = requestPointerLock;
+    document.body.appendChild(canvas);
+    let locked: Element | null = null;
+    Object.defineProperty(document, 'pointerLockElement', {
+      configurable: true,
+      get: () => locked,
+    });
+    canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));
+    expect(requestPointerLock).toHaveBeenCalledTimes(1);
+    vi.advanceTimersByTime(17);
+    expect(ws.inputs().every((i) => (i.buttons & Button.Fire) === 0)).toBe(true);
+
+    locked = canvas;
+    document.dispatchEvent(new Event('pointerlockchange'));
+    canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));
+    vi.advanceTimersByTime(17);
+    const inputs = ws.inputs();
+    expect(inputs[inputs.length - 1].buttons & Button.Fire).toBe(Button.Fire);
+    canvas.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true }));
+    canvas.remove();
+  });
+
+  it('falls back to firing on a second canvas click if pointer lock never engages', async () => {
+    const { ws, restore } = await connectWithInput();
+    cleanup = restore;
+    const canvas = document.createElement('canvas');
+    const requestPointerLock = vi.fn();
+    (canvas as unknown as { requestPointerLock: () => void }).requestPointerLock = requestPointerLock;
+    document.body.appendChild(canvas);
+    delete (document as unknown as { pointerLockElement?: unknown }).pointerLockElement;
+    canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));
+    canvas.dispatchEvent(new MouseEvent('mouseup', { button: 0, bubbles: true }));
+    vi.advanceTimersByTime(17);
+    expect(ws.inputs().every((i) => (i.buttons & Button.Fire) === 0)).toBe(true);
+    canvas.dispatchEvent(new MouseEvent('mousedown', { button: 0, bubbles: true }));
+    vi.advanceTimersByTime(17);
+    const inputs = ws.inputs();
+    expect(inputs[inputs.length - 1].buttons & Button.Fire).toBe(Button.Fire);
+    expect(requestPointerLock).toHaveBeenCalledTimes(2);
+    canvas.remove();
   });
 
   it('reports downed/dragging restrictions and zeroes movement/combat input while downed', async () => {

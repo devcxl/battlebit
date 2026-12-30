@@ -5,7 +5,7 @@ import type { GameSettings } from '../input/settings';
  *
  * 规则：
  * - 默认水平 FOV 90°（可调 80–110），俯仰限制 ±89°，眼高 1.62m。
- * - 鼠标 delta 是位移量，不乘 dt；灵敏度 = 基础 0.0022 rad/px × 设置倍率。
+ * - 鼠标 delta 是位移量，不乘 dt；灵敏度 = 基础 0.0018 rad/px × 设置倍率。
  * - ADS 灵敏度按 tan(ads_fov/2) / tan(hip_fov/2) 换算（同轴、同一宽高比），
  *   再叠加玩家开镜灵敏度倍率。
  * - 所有平滑使用 1 - exp(-rate * dt)，与帧率无关；硬切（重生/开关镜/进出载具/
@@ -20,7 +20,7 @@ export const FIRST_PERSON_PITCH_LIMIT = (89 * Math.PI) / 180;
 export const FIRST_PERSON_HORIZONTAL_FOV_DEG = 90;
 export const ADS_FOV_SCALE = 0.7;
 /** 基础鼠标灵敏度（弧度/像素，满倍率时）。 */
-export const BASE_LOOK_SENSITIVITY = 0.0022;
+export const BASE_LOOK_SENSITIVITY = 0.0018;
 
 export const SPRINT_FOV_SCALE = 1.05;
 export const FOV_SMOOTH_RATE = 14;

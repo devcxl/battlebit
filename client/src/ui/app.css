@@ -3379,7 +3379,6 @@ body,
 
   .hud-reload-track span {
     animation: none !important;
-    width: 100%;
   }
 
   .battle-hud .hud-crosshair.hit::before,
@@ -3397,7 +3396,6 @@ html[data-reduced-motion='true'] .world-loading-overlay {
 
 html[data-reduced-motion='true'] .hud-reload-track span {
   animation: none !important;
-  width: 100%;
 }
 
 html[data-reduced-motion='true'] .battle-hud .hud-crosshair.hit::before,
@@ -3793,6 +3791,9 @@ html[data-reduced-motion='true'] .battle-hud .hud-crosshair .ch-hit {
 }
 
 .battle-hud .hud-damage-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
   background: radial-gradient(
     ellipse at center,
     rgba(255, 70, 60, 0) 58%,
@@ -4762,5 +4763,94 @@ html[data-reduced-motion='true'] .battle-hud .hud-crosshair .ch-hit {
 
 html[data-reduced-motion='true'] .pointer-lock-prompt,
 html[data-reduced-motion='true'] .pointer-lock-icon {
+  animation: none !important;
+}
+
+/* ---------- V2 Feel (#223)：命中分级、换弹进度、低血提示与阵亡原因 ---------- */
+
+.battle-hud .hud-reload-track span {
+  width: 0;
+  animation: none;
+  transition: width 80ms linear;
+  background: var(--bb-signal);
+}
+html[data-reduced-motion='true'] .battle-hud .hud-reload-track span {
+  transition: none;
+}
+
+.battle-hud .hud-vitals.low .hud-vital-health strong {
+  color: #ff7a70;
+  text-shadow: 0 0 8px rgba(255, 77, 77, 0.45);
+}
+.battle-hud .hud-vitals.low .hud-vital-health .hud-bar span {
+  background: linear-gradient(90deg, #ff4d4d, #ff8a70);
+}
+
+.battle-hud .respawn-death-reason {
+  color: #ffc0b8;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* 命中/爆头/击杀分级：中心斜刻度 + 外圈短环，不遮挡视野中心 */
+.battle-hud .hud-crosshair .ch-hit-ring {
+  position: absolute;
+  left: -23px;
+  top: -23px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 2px solid var(--crosshair-color, #ffffff);
+  opacity: 0.9;
+  pointer-events: none;
+  animation: bb-hit-ring-pop 140ms ease-out both;
+}
+.battle-hud .hud-crosshair.hit.headshot .ch-hit-ring {
+  left: -27px;
+  top: -27px;
+  width: 54px;
+  height: 54px;
+  border-color: #ff9a3d;
+  box-shadow: 0 0 8px rgba(255, 154, 61, 0.55);
+}
+.battle-hud .hud-crosshair.hit.kill .ch-hit-ring {
+  left: -29px;
+  top: -29px;
+  width: 58px;
+  height: 58px;
+  border-width: 3px;
+  border-color: #ff4d4d;
+  box-shadow: 0 0 12px rgba(255, 77, 77, 0.7);
+}
+.battle-hud .hud-crosshair.hit.headshot::before,
+.battle-hud .hud-crosshair.hit.headshot::after {
+  width: 22px;
+  left: -11px;
+  background: #ff9a3d;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 0 8px rgba(255, 154, 61, 0.85);
+}
+.battle-hud .hud-crosshair.hit.kill::before,
+.battle-hud .hud-crosshair.hit.kill::after {
+  width: 24px;
+  height: 3px;
+  left: -12px;
+  top: -1.5px;
+}
+@keyframes bb-hit-ring-pop {
+  from {
+    opacity: 0;
+    scale: 1.5;
+  }
+  to {
+    opacity: 0.9;
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-hud .hud-crosshair .ch-hit-ring {
+    animation: none !important;
+  }
+}
+html[data-reduced-motion='true'] .battle-hud .hud-crosshair .ch-hit-ring {
   animation: none !important;
 }

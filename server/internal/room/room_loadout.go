@@ -137,6 +137,11 @@ func (r *Room) joinPlayerLocked(resolved *classes.Resolved, userID int64, teamOv
 	// room_rules.go (p.currentInput.Yaw = yaw).
 	p.currentInput.Yaw = spawnYaw
 	p.currentInput.Pitch = 0
+	if !bot {
+		if ticks := r.spawnProtectionTicksLocked(); ticks > 0 {
+			p.SpawnProtectUntilTick = r.tick + ticks
+		}
+	}
 	p.history.Record(r.tick, pos)
 
 	if resolved != nil && resolved.Class != nil {

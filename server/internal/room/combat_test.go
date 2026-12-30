@@ -253,6 +253,94 @@ func TestRoomCombatDistanceFalloffConfigDrivenAndWallCollision(t *testing.T) {
 	}
 }
 
+func TestRoomSpawnProtectionGuardsSpawnAndClearsOnFire(t *testing.T) {
+	reg := zeroSpreadConfig(t, nil)
+	r := newCombatRoom(t, reg, nil, func(c *Config) {
+		c.BotTuning.SpawnProtectionSeconds = 2
+	})
+	shooter, err := r.Join()
+	if err != nil {
+		t.Fatalf("join shooter: %v", err)
+	}
+	target, err := r.Join()
+	if err != nil {
+		t.Fatalf("join target: %v", err)
+	}
+	r.TeleportPlayer(shooter, mapbake.Vec3{0, 0, 0}, 0, 0)
+	r.TeleportPlayer(target, mapbake.Vec3{0, 0, -10}, 0, 0)
+
+	// Freshly spawned target is immune to the first shot.
+	submit(t, r, shooter, protocol.ClientInput{Seq: 1, ClientTick: 1, Yaw: 0, Pitch: 0, Buttons: protocol.ButtonFire})
+	var events []protocol.Event
+	for i := 0; i < 10; i++ {
+		events = append(events, decodeEvents(t, r.Step())...)
+	}
+	if eventKinds(events)[protocol.EventCombatDamage] != 0 {
+		t.Fatalf("spawn-protected target took damage: %+v", events)
+	}
+	st, _ := r.CombatPlayerState(target)
+	if st.Health != 100 {
+		t.Fatalf("spawn-protected target health = %d, want 100", st.Health)
+	}
+	// Firing clears the shooter's own protection.
+	if r.players[shooter].SpawnProtectUntilTick != 0 {
+		t.Fatalf("shooter protection not cleared on fire: %d", r.players[shooter].SpawnProtectUntilTick)
+	}
+
+	// Once the 2s window passes, the same shot damages the target.
+	for i := 0; i < 130; i++ {
+		r.Step()
+	}
+	submit(t, r, shooter, protocol.ClientInput{Seq: 2, ClientTick: 200, Yaw: 0, Pitch: 0, Buttons: protocol.ButtonFire})
+	events = nil
+	for i := 0; i < 10; i++ {
+		events = append(events, decodeEvents(t, r.Step())...)
+	}
+	if eventKinds(events)[protocol.EventCombatDamage] == 0 {
+		t.Fatalf("target should take damage after protection expires: %+v", events)
+	}
+	st, _ = r.CombatPlayerState(target)
+	if st.Health >= 100 {
+		t.Fatalf("target health after unprotected shot = %d, want <100", st.Health)
+	}
+
+	// Target firing cancels its own protection immediately.
+	r.players[target].SpawnProtectUntilTick = r.tick + 60
+	submit(t, r, target, protocol.ClientInput{Seq: 3, ClientTick: 220, Yaw: 0, Pitch: 0, Buttons: protocol.ButtonFire})
+	r.Step()
+	if r.players[target].SpawnProtectUntilTick != 0 {
+		t.Fatalf("target protection not cleared on fire: %d", r.players[target].SpawnProtectUntilTick)
+	}
+}
+
+func TestRoomSpawnSafeZoneExcludesOwnSpawnForBots(t *testing.T) {
+	reg := zeroSpreadConfig(t, nil)
+	r := newCombatRoom(t, reg, nil, nil)
+	r.botTuning.SpawnSafeRadius = 12
+	r.spawns[TeamBlue] = []SpawnZone{{
+		Team: TeamBlue,
+		Min:  mapbake.Vec3{-45, 0, -12},
+		Max:  mapbake.Vec3{-39, 12, 12},
+	}}
+	inside := &Player{Team: TeamBlue, Move: MoveState{Pos: mapbake.Vec3{-49, 3.6, 10}}}
+	if !r.isInSpawnSafeZoneLocked(inside) {
+		t.Fatalf("point inside expanded blue spawn should be protected")
+	}
+	outside := &Player{Team: TeamBlue, Move: MoveState{Pos: mapbake.Vec3{0, 3.6, 0}}}
+	if r.isInSpawnSafeZoneLocked(outside) {
+		t.Fatalf("point at central point should not be spawn-protected")
+	}
+	enemyInBlueSpawn := &Player{Team: TeamRed, Move: MoveState{Pos: mapbake.Vec3{-43, 3.6, 0}}}
+	if r.isInSpawnSafeZoneLocked(enemyInBlueSpawn) {
+		t.Fatalf("red player inside blue spawn is not in its own safe zone")
+	}
+	// Legacy rooms without SpawnSafeRadius keep the original behaviour.
+	r.botTuning.SpawnSafeRadius = 0
+	if r.isInSpawnSafeZoneLocked(inside) {
+		t.Fatalf("zero safe radius should disable spawn safe zone")
+	}
+}
+
 func TestRoomCombatRejectsAndAuditCounters(t *testing.T) {
 	reg := zeroSpreadConfig(t, nil)
 	r, shooter, _ := setupDuel(t, reg, mapbake.Vec3{0, 0, -50}, nil)

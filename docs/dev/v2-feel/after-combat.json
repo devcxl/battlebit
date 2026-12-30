@@ -1,0 +1,113 @@
+{
+  "generatedAt": "2026-12-30T14:13:29.226Z",
+  "base": "https://localhost:18468",
+  "prefix": "after",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "errors": [],
+  "connectedMs": 7384,
+  "combat": {
+    "connectedAt": 2486,
+    "hits": 4,
+    "shots": 40,
+    "firstHitAtMs": 9944,
+    "firstDomHitAtMs": 9960,
+    "killStateAtMs": 10542,
+    "killDomAtMs": 10558,
+    "downedAtMs": null,
+    "deathAtMs": null,
+    "respawnAtMs": null,
+    "firstDamage": {
+      "t": 13880,
+      "hp": 75,
+      "armor": 0
+    },
+    "damageEvents": [
+      {
+        "t": 13880,
+        "hp": 75,
+        "armor": 0
+      },
+      {
+        "t": 14930,
+        "hp": 45,
+        "armor": 0
+      },
+      {
+        "t": 15631,
+        "hp": 15,
+        "armor": 0
+      }
+    ],
+    "healthMin": 15,
+    "hitMarkerDomLatencyMs": {
+      "samples": 5,
+      "min": 7.300000011920929,
+      "median": 24.600000023841858,
+      "max": 229.69999998807907,
+      "list": [
+        {
+          "ms": 7.300000011920929,
+          "kill": false,
+          "headshot": true
+        },
+        {
+          "ms": 15.699999988079071,
+          "kill": false,
+          "headshot": false
+        },
+        {
+          "ms": 24.600000023841858,
+          "kill": false,
+          "headshot": false
+        },
+        {
+          "ms": 31.399999976158142,
+          "kill": false,
+          "headshot": true
+        },
+        {
+          "ms": 229.69999998807907,
+          "kill": true,
+          "headshot": true
+        }
+      ]
+    },
+    "feedLog": [
+      {
+        "t": 7371,
+        "text": "302:玩家#6 击倒了 玩家#13（爆头），等待救援"
+      },
+      {
+        "t": 7371,
+        "text": "364:玩家#14 击倒了 玩家#7，等待救援"
+      },
+      {
+        "t": 7371,
+        "text": "395:玩家#10 击倒了 玩家#5，等待救援"
+      },
+      {
+        "t": 9484,
+        "text": "481:玩家#2 击倒了 玩家#9，等待救援"
+      },
+      {
+        "t": 9484,
+        "text": "505:玩家#1 击倒了 玩家#4，等待救援"
+      },
+      {
+        "t": 9844,
+        "text": "556:玩家#1 击倒了 玩家#14，等待救援"
+      },
+      {
+        "t": 9861,
+        "text": "557:玩家#2 击倒了 玩家#1，等待救援"
+      },
+      {
+        "t": 10542,
+        "text": "597:你 击倒了 玩家#16（爆头），等待救援"
+      }
+    ]
+  }
+}

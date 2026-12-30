@@ -157,6 +157,9 @@ type Player struct {
 	DeathProcessed   bool
 	RespawnReadyTick uint32
 	RespawnCount     uint32
+	// SpawnProtectUntilTick gates damage immunity after joining/respawning
+	// (tuned only by presets that opt in, e.g. golden; cleared on first shot).
+	SpawnProtectUntilTick uint32
 
 	// T20 medical/downed state.
 	Downed bool

@@ -35,7 +35,7 @@ func TestGoldenPresetIsCompactAndLeavesLegacyModesUnchanged(t *testing.T) {
 		merged.TicketBleedPerPointPerSecond != 0.5 || merged.CaptureRatePerSecond != 0.125 {
 		t.Fatalf("golden normalized rules = %+v", merged)
 	}
-	if tmpl.BotTuning.SenseRange != 80 || tmpl.BotTuning.ReactionMinSeconds != 0.35 || tmpl.BotTuning.AimErrorYaw != 0.065 {
+	if tmpl.BotTuning.SenseRange != 80 || tmpl.BotTuning.ReactionMinSeconds != 0.35 || tmpl.BotTuning.AimErrorYaw != 0.065 || tmpl.BotTuning.SpawnProtectionSeconds != 2.0 || tmpl.BotTuning.SpawnSafeRadius != 12 {
 		t.Fatalf("golden bot tuning = %+v", tmpl.BotTuning)
 	}
 

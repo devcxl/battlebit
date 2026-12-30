@@ -50,9 +50,17 @@ function spawnUnavailableReason(reason?: string): string {
   }
 }
 
+export interface MatchDeathInfo {
+  killerLabel: string;
+  weaponName?: string;
+  headshot: boolean;
+}
+
 export interface MatchHudProps {
   match: MatchState | null;
   onRespawn?: (spawnId: string) => void;
+  /** 本地玩家最近一次阵亡的击杀者/武器/爆头信息（来自服务器事件）。 */
+  deathInfo?: MatchDeathInfo | null;
   /** 紧凑模式：只保留票数/计时/状态/重生面板，据点明细由据点条承载。 */
   compact?: boolean;
   /** 当前模式/目标说明（含 Bot 补位提示）。 */
@@ -69,6 +77,7 @@ export interface MatchHudProps {
 export function MatchHud({
   match,
   onRespawn,
+  deathInfo = null,
   compact = false,
   modeNote,
   respawnHint,
@@ -135,6 +144,13 @@ export function MatchHud({
               ? '已阵亡 · 可重生，请选择出生点'
               : `已阵亡 · 重生倒计时 ${respawnSeconds}s`}
           </p>
+          {deathInfo && (
+            <p className="hint respawn-death-reason" data-testid="respawn-death-reason">
+              击杀者：{deathInfo.killerLabel}
+              {deathInfo.weaponName ? ` · ${deathInfo.weaponName}` : ''}
+              {deathInfo.headshot ? ' · 爆头' : ''}
+            </p>
+          )}
           {respawnHint && (
             <p className="hint respawn-hint" data-testid="respawn-hint">
               {respawnHint}

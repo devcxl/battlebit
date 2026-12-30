@@ -1,0 +1,83 @@
+{
+  "generatedAt": "2026-12-30T13:07:55.258Z",
+  "base": "https://localhost:18468",
+  "prefix": "before",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "errors": [],
+  "connectedMs": 999,
+  "combat": {
+    "connectedAt": 2699,
+    "hits": 1,
+    "shots": 13,
+    "firstHitAtMs": 12969,
+    "firstDomHitAtMs": 12993,
+    "killStateAtMs": 13154,
+    "killDomAtMs": null,
+    "downedAtMs": null,
+    "deathAtMs": null,
+    "respawnAtMs": null,
+    "firstDamage": {
+      "t": 14723,
+      "hp": 91,
+      "armor": 0
+    },
+    "damageEvents": [
+      {
+        "t": 14723,
+        "hp": 91,
+        "armor": 0
+      }
+    ],
+    "healthMin": 91,
+    "hitMarkerDomLatencyMs": {
+      "samples": 1,
+      "min": 23.899999976158142,
+      "median": 23.899999976158142,
+      "max": 23.899999976158142,
+      "list": [
+        {
+          "ms": 23.899999976158142,
+          "kill": false,
+          "headshot": true
+        }
+      ]
+    },
+    "feedLog": [
+      {
+        "t": 7860,
+        "text": "302:玩家#6 击倒了 玩家#13（爆头），等待救援"
+      },
+      {
+        "t": 7860,
+        "text": "364:玩家#14 击倒了 玩家#7，等待救援"
+      },
+      {
+        "t": 7860,
+        "text": "395:玩家#10 击倒了 玩家#5，等待救援"
+      },
+      {
+        "t": 9344,
+        "text": "481:玩家#2 击倒了 玩家#9，等待救援"
+      },
+      {
+        "t": 9344,
+        "text": "505:玩家#1 击倒了 玩家#4，等待救援"
+      },
+      {
+        "t": 10330,
+        "text": "556:玩家#1 击倒了 玩家#14，等待救援"
+      },
+      {
+        "t": 10330,
+        "text": "557:玩家#2 击倒了 玩家#1，等待救援"
+      },
+      {
+        "t": 12136,
+        "text": "663:玩家#6 击杀了 玩家#13（爆头）"
+      }
+    ]
+  }
+}
