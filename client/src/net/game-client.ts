@@ -1711,7 +1711,14 @@ export class GameSession {
             resolveServerEffectiveWeapon(this.loadoutState, primary ?? defaultPrimaryWeapon()),
           );
         }
+        const hadAuthority = this.predictor.hasAuthority;
         this.predictor.applyAuthority(auth);
+        if (!hadAuthority) {
+          // Adopt the authoritative spawn orientation (server spawnYaw faces the
+          // map center) before the first client input; otherwise the initial
+          // input yaw=0 would instantly overwrite it and spawn looking -Z.
+          this.input = { ...this.input, yaw: auth.yaw, pitch: auth.pitch };
+        }
         this.notifyPlayerId();
         const t = this.sentAt.get(auth.lastProcessedSeq);
         if (t !== undefined) {

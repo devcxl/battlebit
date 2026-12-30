@@ -61,12 +61,12 @@ describe('Golden Frontline CC0 scene layout', () => {
   it('places instanced props aligned to prefab bounds and keeps scatter off spawn/corridor', async () => {
     const pkg = await loadWorldPackageById('golden-frontline');
     const layout = computeGoldenSceneLayout(pkg);
-    expect(layout.counts.barrier).toBe(30);
-    expect(layout.counts.crate).toBe(44);
-    expect(layout.counts.ammo_box).toBe(22);
+    expect(layout.counts.barrier).toBe(34);
+    expect(layout.counts.crate).toBe(60);
+    expect(layout.counts.ammo_box).toBe(30);
     expect(layout.counts.fort_wall).toBe(4);
-    expect(layout.counts.shrub).toBe(26);
-    expect(layout.counts.rock).toBe(18);
+    expect(layout.counts.shrub).toBe(48);
+    expect(layout.counts.rock).toBe(30);
     expect(layout.flags).toHaveLength(3);
     expect(layout.smoke).toHaveLength(3);
     expect(layout.flags.map((f) => f.id)).toEqual(['flag:A', 'flag:B', 'flag:C']);
@@ -96,7 +96,7 @@ describe('Golden Frontline CC0 scene layout', () => {
     for (const scatter of layout.props.filter((p) => p.kind === 'rock' || p.kind === 'shrub')) {
       expect(Math.abs(scatter.position[0])).toBeLessThanOrEqual(190);
       expect(Math.abs(scatter.position[2])).toBeLessThanOrEqual(190);
-      if (Math.abs(scatter.position[2]) < 16) expect(Math.abs(scatter.position[0])).toBeGreaterThanOrEqual(72);
+      if (Math.abs(scatter.position[2]) < 7.5) expect(Math.abs(scatter.position[0])).toBeGreaterThanOrEqual(80);
       for (const cp of pkg.controlPoints) {
         expect(Math.hypot(scatter.position[0] - cp.position[0], scatter.position[2] - cp.position[2])).toBeGreaterThan(
           cp.radius * 0.7,
@@ -186,7 +186,8 @@ describe('Golden Frontline CC0 scene layout', () => {
       expect(scene.environment).not.toBeNull();
       expect(scene.background).toBeInstanceOf(THREE.Texture);
       expect(sky.visible).toBe(false);
-      expect(hemi.intensity).toBeLessThanOrEqual(1);
+      expect(hemi.intensity).toBeGreaterThan(1);
+      expect(hemi.intensity).toBeLessThanOrEqual(1.5);
       expect(terrainMat.map).not.toBeNull();
       expect(terrainMat.normalMap).not.toBeNull();
       expect(terrainMat.roughnessMap).not.toBeNull();
@@ -212,8 +213,8 @@ describe('Golden Frontline CC0 scene layout', () => {
       // 6 prop kinds, each one instanced mesh (fake GLB has one material).
       expect(instanced).toHaveLength(6);
       const byName = new Map(instanced.map((m) => [m.name, m]));
-      expect(byName.get('golden:barrier:fake-mesh')!.count).toBe(30);
-      expect(byName.get('golden:crate:fake-mesh')!.count).toBe(44);
+      expect(byName.get('golden:barrier:fake-mesh')!.count).toBe(34);
+      expect(byName.get('golden:crate:fake-mesh')!.count).toBe(60);
       expect(byName.get('golden:fort_wall:fake-mesh')!.count).toBe(4);
       expect(overlay.group.getObjectByName('flag-cloth:flag:A')).toBeDefined();
       expect(overlay.group.getObjectByName('golden:smoke:0')).toBeDefined();
@@ -313,6 +314,95 @@ describe('Golden Frontline CC0 scene layout', () => {
       expect(terrainMat.onBeforeCompile).toBeTypeOf('function');
     } finally {
       overlay.dispose();
+    }
+  });
+
+  it('builds merged structure dressing with signage and gate banners on every tier', async () => {
+    const pkg = await loadWorldPackageById('golden-frontline');
+    const { buildGoldenStructures } = await import('./golden-structures');
+    const structures = buildGoldenStructures(pkg);
+    try {
+      const names = structures.group.children.map((c) => c.name);
+      expect(names).toEqual([
+        'golden:structures:matte',
+        'golden:structures:metal',
+        'golden:structures:glass',
+        'golden:structures:signs',
+      ]);
+      expect(structures.stats.boxes).toBeGreaterThan(1500);
+      expect(structures.stats.matteTriangles).toBeGreaterThan(8000);
+      expect(structures.stats.signTriangles).toBeGreaterThan(100);
+      const signs = structures.group.getObjectByName('golden:structures:signs') as THREE.Mesh;
+      const mat = signs.material as THREE.MeshStandardMaterial;
+      expect(mat.map).toBeInstanceOf(THREE.DataTexture);
+      expect(mat.map!.colorSpace).toBe(THREE.SRGBColorSpace);
+      const stats = structures.stats;
+      const overlay = new GoldenSceneOverlay(pkg, { loaders: okLoaders, lowTier: () => true });
+      // Structures are added in the constructor so low tier keeps the visual skeleton.
+      expect(overlay.group.getObjectByName('golden:structures:matte')).toBeDefined();
+      expect(stats.glassTriangles).toBeGreaterThan(1000);
+      overlay.dispose();
+    } finally {
+      structures.dispose();
+    }
+  });
+
+  it('tints golden prefab parts through vertex colors without touching legacy palette', async () => {
+    const golden = await loadWorldPackageById('golden-frontline');
+    const world = buildWorld(golden);
+    try {
+      const concrete = world.materialCache.get('concrete')!;
+      expect(concrete.vertexColors).toBe(true);
+      const concreteMesh = world.chunks
+        .flatMap((c) => c.staticMeshes.concat(c.destructibleMeshes))
+        .find((m) => m.name.includes(':concrete:'));
+      expect(concreteMesh).toBeDefined();
+      const color = concreteMesh!.geometry.getAttribute('color');
+      expect(color).toBeDefined();
+      expect(color.count).toBe(concreteMesh!.geometry.getAttribute('position').count);
+      let minR = 2;
+      let maxR = 0;
+      for (let i = 0; i < color.count; i += 1) {
+        minR = Math.min(minR, color.getX(i));
+        maxR = Math.max(maxR, color.getX(i));
+      }
+      expect(maxR - minR).toBeGreaterThan(0.1);
+      const containers = world.chunks
+        .flatMap((c) => c.staticMeshes.concat(c.destructibleMeshes))
+        .filter((m) => m.name.includes(':metal:'));
+      const metalColors = new Set<string>();
+      for (const mesh of containers) {
+        const attr = mesh.geometry.getAttribute('color');
+        if (!attr) continue;
+        for (let i = 0; i < Math.min(attr.count, 24); i += 1) {
+          metalColors.add(`${attr.getX(i).toFixed(2)}:${attr.getY(i).toFixed(2)}:${attr.getZ(i).toFixed(2)}`);
+        }
+      }
+      expect(metalColors.size).toBeGreaterThan(2);
+    } finally {
+      disposeBuiltWorld(world);
+    }
+    const legacy = loadTrainingWorldPackageForTests();
+    const legacyWorld = buildWorld(legacy);
+    try {
+      const legacyConcrete = legacyWorld.materialCache.get('concrete')!;
+      expect(legacyConcrete.vertexColors).toBe(false);
+      expect(legacyConcrete.color.getHex()).toBe(0x9a9c98);
+    } finally {
+      disposeBuiltWorld(legacyWorld);
+    }
+  });
+
+  it('adds golden road edge lines, spawn crossings and capture ring markings', async () => {
+    const pkg = await loadWorldPackageById('golden-frontline');
+    const env = buildSceneEnvironment(pkg);
+    try {
+      expect(env.stats.markingDashes).toBeGreaterThan(100);
+      const markings = env.group.getObjectByName('environment:road-markings') as THREE.Mesh;
+      expect(markings.geometry.getAttribute('color')).toBeDefined();
+      expect(markings.geometry.getAttribute('position').count).toBeGreaterThan(400);
+    } finally {
+      env.dispose();
     }
   });
 

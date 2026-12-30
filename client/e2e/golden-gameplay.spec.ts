@@ -78,6 +78,7 @@ async function readGoldenDebug(page: Page) {
           roomId: string;
           mapId?: string;
           playerId: number;
+          serverTick: number;
           entities: number;
           displayedPos: { x: number; y: number; z: number } | null;
           predictedYaw: number;
@@ -140,6 +141,7 @@ async function readGoldenDebug(page: Page) {
       roomId: d.roomId,
       mapId: d.mapId,
       playerId: d.playerId,
+      serverTick: d.serverTick,
       entities: d.entities,
       displayedPos: d.displayedPos,
       predictedYaw: d.predictedYaw,
@@ -380,8 +382,10 @@ async function startGoldenAutopilot(page: Page, mode: 'fight' | 'expose') {
         } else if (burstOn && nearest.dist <= 46) {
           buttons |= Fire | ADS;
         }
-        if (nearest.dist > 22 && !insideObjective && objective) {
-          // Keep advancing onto the point instead of chasing far enemies.
+        if (objective && !insideObjective) {
+          // Keep advancing onto the point while still outside its inner
+          // compound; the spawn sits just outside A's capture radius, so
+          // strafing at spawn never reaches the objective.
           const odx = objective.posX - pos.x;
           const odz = objective.posZ - pos.z;
           yaw = Math.atan2(-odx, -odz) - aimOffsetYaw;
@@ -656,6 +660,7 @@ test.describe('Golden gameplay 2-minute path (#198)', () => {
       let respawnedForDeath = 0;
       const combatDeadline = Date.now() + 150_000;
       let lastRespawnCheck = 0;
+      let aliveSinceTick = -1;
       const combatTimeline: Array<Record<string, unknown>> = [];
       let lastTimelineAt = 0;
       while (Date.now() < combatDeadline) {
@@ -709,17 +714,32 @@ test.describe('Golden gameplay 2-minute path (#198)', () => {
             pos &&
             Math.hypot(pos.x - pointA.posX, pos.z - pointA.posZ) <= pointA.radius,
         );
+        const alive = !state.match.dead && !state.match.downed && !state.medical?.downed;
+        const serverTick = state.serverTick ?? 0;
+        if (alive) {
+          if (aliveSinceTick < 0) aliveSinceTick = serverTick;
+        } else {
+          aliveSinceTick = -1;
+        }
         const teamLabel = state.match.team === 1 ? '蓝队' : '红队';
         const captureFeedText = `占领了据点 A`;
-        const captureFeedSeen = state.feed.some(
-          (f) => f.kind === 'capture' && f.text.includes(teamLabel) && f.text.includes(captureFeedText),
-        );
+        // Only accept a capture event that happened after this alive window
+        // started; stale feed lines from before a respawn must not count.
+        const captureFeedSeen =
+          aliveSinceTick >= 0 &&
+          state.feed.some(
+            (f) =>
+              f.kind === 'capture' &&
+              f.text.includes(teamLabel) &&
+              f.text.includes(captureFeedText) &&
+              f.tick >= aliveSinceTick - 6,
+          );
         if (
           captureAtMs < 0 &&
           pointA &&
           pointA.owner === state.match.team &&
           insideA &&
-          !state.match.dead &&
+          alive &&
           captureFeedSeen
         ) {
           captureAtMs = Date.now() - enteredAt;

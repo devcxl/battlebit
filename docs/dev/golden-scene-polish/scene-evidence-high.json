@@ -1,0 +1,258 @@
+{
+  "baseURL": "https://localhost:18489",
+  "username": "polish_9f4eiz406",
+  "qualities": {
+    "high": {
+      "joinInfo": {
+        "mapId": "golden-frontline",
+        "firstPerson": true,
+        "golden": {
+          "active": true,
+          "assetsLoaded": true,
+          "hdri": "loaded",
+          "environmentIbl": true,
+          "texturesLoaded": 12,
+          "texturesFailed": 0,
+          "modelsLoaded": 6,
+          "modelsFailed": 0,
+          "propCounts": {
+            "barrier": 34,
+            "crate": 60,
+            "rock": 30,
+            "shrub": 48,
+            "ammo_box": 30,
+            "fort_wall": 4
+          },
+          "errors": []
+        },
+        "quality": {
+          "tier": "high",
+          "preference": "high",
+          "detectedTier": "low",
+          "degradationLevel": 0,
+          "resolutionScale": 1
+        },
+        "pos": {
+          "x": -43.59375,
+          "y": 3.6434617256792263,
+          "z": 9.796875
+        },
+        "predictedYaw": -1.349615471941636,
+        "objectiveText": "目标 A（中立）· 45 m"
+      },
+      "views": {
+        "after-high-approach": {
+          "renderer": {
+            "calls": 116,
+            "triangles": 249746,
+            "geometries": 135
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "loaded",
+            "environmentIbl": true,
+            "texturesLoaded": 12,
+            "texturesFailed": 0,
+            "modelsLoaded": 6,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 34,
+              "crate": 60,
+              "rock": 30,
+              "shrub": 48,
+              "ammo_box": 30,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        },
+        "after-high-a-point": {
+          "renderer": {
+            "calls": 108,
+            "triangles": 247985,
+            "geometries": 135
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "loaded",
+            "environmentIbl": true,
+            "texturesLoaded": 12,
+            "texturesFailed": 0,
+            "modelsLoaded": 6,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 34,
+              "crate": 60,
+              "rock": 30,
+              "shrub": 48,
+              "ammo_box": 30,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        },
+        "after-high-a-inside": {
+          "renderer": {
+            "calls": 107,
+            "triangles": 248835,
+            "geometries": 162
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "loaded",
+            "environmentIbl": true,
+            "texturesLoaded": 12,
+            "texturesFailed": 0,
+            "modelsLoaded": 6,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 34,
+              "crate": 60,
+              "rock": 30,
+              "shrub": 48,
+              "ammo_box": 30,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        },
+        "after-high-warehouse": {
+          "renderer": {
+            "calls": 80,
+            "triangles": 230289,
+            "geometries": 181
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "loaded",
+            "environmentIbl": true,
+            "texturesLoaded": 12,
+            "texturesFailed": 0,
+            "modelsLoaded": 6,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 34,
+              "crate": 60,
+              "rock": 30,
+              "shrub": 48,
+              "ammo_box": 30,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        },
+        "after-high-house": {
+          "renderer": {
+            "calls": 136,
+            "triangles": 356494,
+            "geometries": 181
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "loaded",
+            "environmentIbl": true,
+            "texturesLoaded": 12,
+            "texturesFailed": 0,
+            "modelsLoaded": 6,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 34,
+              "crate": 60,
+              "rock": 30,
+              "shrub": 48,
+              "ammo_box": 30,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        },
+        "after-high-bunker": {
+          "renderer": {
+            "calls": 144,
+            "triangles": 363710,
+            "geometries": 183
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "loaded",
+            "environmentIbl": true,
+            "texturesLoaded": 12,
+            "texturesFailed": 0,
+            "modelsLoaded": 6,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 34,
+              "crate": 60,
+              "rock": 30,
+              "shrub": 48,
+              "ammo_box": 30,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        },
+        "after-high-aerial": {
+          "renderer": {
+            "calls": 200,
+            "triangles": 390730,
+            "geometries": 183
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "loaded",
+            "environmentIbl": true,
+            "texturesLoaded": 12,
+            "texturesFailed": 0,
+            "modelsLoaded": 6,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 34,
+              "crate": 60,
+              "rock": 30,
+              "shrub": 48,
+              "ammo_box": 30,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        },
+        "after-high-aerial-reverse": {
+          "renderer": {
+            "calls": 188,
+            "triangles": 380346,
+            "geometries": 186
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "loaded",
+            "environmentIbl": true,
+            "texturesLoaded": 12,
+            "texturesFailed": 0,
+            "modelsLoaded": 6,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 34,
+              "crate": 60,
+              "rock": 30,
+              "shrub": 48,
+              "ammo_box": 30,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "failedRequests": [],
+  "httpErrors": []
+}

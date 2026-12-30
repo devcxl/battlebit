@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Generates shared/maps/golden-frontline/source.json deterministically.
 // Compact high-density frontline for the 2-minute golden path: 1024m terrain
-// (distant hills/backdrop), 400m playable combat area, close spawns (~60m from
-// the central contested crossing), three control points and dense cover.
+// (distant hills/backdrop), 400m playable combat area, close spawns (~40-45m
+// from the central contested crossing), three control points and dense cover.
 // Terrain height sampling mirrors server/internal/mapbake (hills generator).
 import { writeFile, mkdir } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
@@ -139,6 +139,23 @@ addMirrored('lane-crate-2', 'crate-3x1.5x3', 53, -13, -15);
 addMirrored('lane-sandbag-1', 'barrier-4x1.2x1', 31, 12, 20);
 addMirrored('lane-sandbag-2', 'barrier-4x1.2x1', 31, -12, -20);
 addMirrored('lane-container', 'container-6x2.6x2.5', 29, -19, 90);
+// Spawn-to-A approach: staggered cover + checkpoint gate so the first-person
+// spawn view frames the contested crossing. The centre lane |z| <= 11 at the
+// spawn fan stays open for bots/players sprinting straight to A.
+addMirrored('lane-approach-barrier-n', 'barrier-4x1.2x1', 38, 16, 90);
+addMirrored('lane-approach-barrier-s', 'barrier-4x1.2x1', 38, -16, 90);
+addMirrored('lane-approach-crate-n', 'crate-3x1.5x3', 33, 18, 15);
+addMirrored('lane-approach-crate-s', 'crate-3x1.5x3', 33, -18, -15);
+addMirrored('lane-gate-post-n', 'pillar-2x3x2', 35.5, 14, 0);
+addMirrored('lane-gate-post-s', 'pillar-2x3x2', 35.5, -14, 0);
+// Secondary container pair behind the lane cover (safe NW/SE of A).
+// Spawn flanks: container stacks/crates just off the spawn strip so turning
+// left/right also shows battlefield depth rather than bare grass.
+addMirrored('spawn-flank-container-n', 'container-6x2.6x2.5', 44, 20, 0);
+addMirrored('spawn-flank-container-s', 'container-6x2.6x2.5', 44, -20, 0);
+addMirrored('spawn-flank-crate-n', 'crate-3x1.5x3', 48, 15, 20);
+addMirrored('spawn-flank-crate-s', 'crate-3x1.5x3', 48, -15, -20);
+// A compound second-ring crates.
 
 // --- Central point A: dense multi-layer compound around (0, 0, r=26) ------
 add('a-bunker-nw', 'bunker-10x3.5x8', -17, -18, 0);
@@ -158,8 +175,8 @@ add('a-crate-se', 'crate-3x1.5x3', 5, 11, -12);
 add('a-crate-ne', 'crate-3x1.5x3', 8, -17, 30);
 add('a-crate-sw', 'crate-3x1.5x3', -8, 17, -30);
 // Landmark buildings framing the crossing (keep the x-axis lane readable).
-add('a-warehouse-nw', 'warehouse-24x8x16', -38, -35, 90);
-add('a-warehouse-se', 'warehouse-24x8x16', 38, 35, 90);
+add('a-warehouse-nw', 'warehouse-24x8x16', -58, -42, 90);
+add('a-warehouse-se', 'warehouse-24x8x16', 58, 42, 90);
 add('a-house-sw', 'house-12x5x10', -38, 34, 0);
 add('a-house-ne', 'house-12x5x10', 38, -34, 0);
 add('a-tower-nw', 'watchtower-4x9x4', -25, -41, 0);
@@ -177,6 +194,18 @@ for (let i = 0; i < 10; i += 1) {
     Math.round(Math.sin(angle) * radius),
     i * 23,
   );
+}
+
+// Lane-flank tree belts (outside the spawn sightline corridor) add depth
+// behind the approach cover and soften building silhouettes.
+for (const [tx, tz, tyaw] of [
+  [-62, -26, 12], [-66, -14, 80], [-60, 24, 170], [-50, -30, 230],
+  [62, 26, 200], [66, 14, 280], [60, -24, 350], [50, 30, 50],
+  [-30, -46, 30], [30, 46, 210], [-44, 48, 110], [44, -48, 290],
+  [-48, 22, 40], [-44, -24, 130], [-56, 26, 220], [48, -22, 310],
+  [44, 24, 75], [56, -26, 160], [-32, 34, 15], [32, -34, 195],
+]) {
+  add(`lane-tree-${Math.abs(tx)}-${tz}`, 'tree-pine', tx, tz, tyaw);
 }
 
 // --- Blue / Red base yards around B (-95, 0) and C (95, 0) ----------------
@@ -241,7 +270,7 @@ add('south-crate-2', 'crate-3x1.5x3', 36, 96, -25);
 addMirrored('flank-ruin-house', 'house-12x5x10', 152, 54, 90);
 addMirrored('flank-ruin-bunker', 'bunker-10x3.5x8', 164, -34, 0);
 addMirrored('flank-container-1', 'container-6x2.6x2.5', 146, -74, 90);
-addMirrored('flank-container-2', 'container-6x2.6x2.5', 146, -80, 90);
+addMirrored('flank-container-2', 'container-6x2.6x2.5', 146, -87, 90);
 addMirrored('flank-tower', 'watchtower-4x9x4', 128, 78, 0);
 addMirrored('flank-barrier-1', 'barrier-4x1.2x1', 138, 8, 45);
 addMirrored('flank-barrier-2', 'barrier-4x1.2x1', 138, -12, -45);
@@ -286,7 +315,7 @@ const source = {
   id: 'golden-frontline',
   name: 'Golden Frontline',
   description:
-    'Compact 2-minute golden-path battlefield: 1024m terrain with 400m playable combat zone, close spawns (~60m from the central Crossing), three control points and dense multi-layer cover (warehouses, houses, bunkers, containers, barriers, crates, watchtowers, trees). Spawns sit ~40-45m from the central Crossing (inside the 36m capture radius edge within a short sprint).',
+    'Compact 2-minute golden-path battlefield: 1024m terrain with 400m playable combat zone, close spawns (~40-45m from the central Crossing), three control points and dense multi-layer cover (warehouses, houses, bunkers, containers, barriers, crates, watchtowers, trees). Spawns face the contested Crossing through a team gate/banner and staggered approach cover; warehouses and towers frame the crossing instead of walling off the spawn view.',
   terrain: {
     size: SIZE,
     playableSize: PLAYABLE,

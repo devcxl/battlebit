@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "mapId": "golden-frontline",
-  "sourceHash": "3302ebff5b06056e06381079d3beb466749f04d900fd84b76efd0f76d46b727b",
-  "contentHash": "2309bbfffb6f0a992b6bd2c2b62ca9ada955ce2d8b624370e85fc819c12cc985",
+  "sourceHash": "52e6eac6afc431ab5e09706d9317297c22c8d6100c2a41f1ee83d4e7329cd79c",
+  "contentHash": "05686f9c44c884eb9622f4643d7cd7c7ee859b6435e8228a82f49b0ae926fe62",
   "terrain": {
     "size": 1024,
     "resolution": 2,
@@ -263534,6 +263534,474 @@
       "debrisCount": 4
     },
     {
+      "id": "lane-approach-barrier-n-w/body",
+      "instanceId": "lane-approach-barrier-n-w",
+      "prefabId": "barrier-4x1.2x1",
+      "partId": "body",
+      "min": [
+        -38.5,
+        3.796,
+        14
+      ],
+      "max": [
+        -37.5,
+        4.9959999999999996,
+        18
+      ],
+      "destructible": true,
+      "hp": 220,
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "lane-approach-barrier-n-e/body",
+      "instanceId": "lane-approach-barrier-n-e",
+      "prefabId": "barrier-4x1.2x1",
+      "partId": "body",
+      "min": [
+        37.5,
+        4.63,
+        14
+      ],
+      "max": [
+        38.5,
+        5.83,
+        18
+      ],
+      "destructible": true,
+      "hp": 220,
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "lane-approach-barrier-s-w/body",
+      "instanceId": "lane-approach-barrier-s-w",
+      "prefabId": "barrier-4x1.2x1",
+      "partId": "body",
+      "min": [
+        -38.5,
+        3.6799999999999997,
+        -18
+      ],
+      "max": [
+        -37.5,
+        4.88,
+        -14
+      ],
+      "destructible": true,
+      "hp": 220,
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "lane-approach-barrier-s-e/body",
+      "instanceId": "lane-approach-barrier-s-e",
+      "prefabId": "barrier-4x1.2x1",
+      "partId": "body",
+      "min": [
+        37.5,
+        4.942,
+        -18
+      ],
+      "max": [
+        38.5,
+        6.1419999999999995,
+        -14
+      ],
+      "destructible": true,
+      "hp": 220,
+      "material": "concrete",
+      "partType": "barrier",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "lane-approach-crate-n-w/body",
+      "instanceId": "lane-approach-crate-n-w",
+      "prefabId": "crate-3x1.5x3",
+      "partId": "body",
+      "min": [
+        -34.837117,
+        3.957,
+        16.162883
+      ],
+      "max": [
+        -31.162882999999997,
+        5.457,
+        19.837117
+      ],
+      "destructible": true,
+      "hp": 150,
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
+      "id": "lane-approach-crate-n-e/body",
+      "instanceId": "lane-approach-crate-n-e",
+      "prefabId": "crate-3x1.5x3",
+      "partId": "body",
+      "min": [
+        31.162882999999997,
+        4.787999999999999,
+        16.162883
+      ],
+      "max": [
+        34.837117,
+        6.287999999999999,
+        19.837117
+      ],
+      "destructible": true,
+      "hp": 150,
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
+      "id": "lane-approach-crate-s-w/body",
+      "instanceId": "lane-approach-crate-s-w",
+      "prefabId": "crate-3x1.5x3",
+      "partId": "body",
+      "min": [
+        -34.837117,
+        4.008,
+        -19.837117
+      ],
+      "max": [
+        -31.162882999999997,
+        5.508,
+        -16.162883
+      ],
+      "destructible": true,
+      "hp": 150,
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
+      "id": "lane-approach-crate-s-e/body",
+      "instanceId": "lane-approach-crate-s-e",
+      "prefabId": "crate-3x1.5x3",
+      "partId": "body",
+      "min": [
+        31.162882999999997,
+        4.987,
+        -19.837117
+      ],
+      "max": [
+        34.837117,
+        6.487,
+        -16.162883
+      ],
+      "destructible": true,
+      "hp": 150,
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
+      "id": "lane-gate-post-n-w/body",
+      "instanceId": "lane-gate-post-n-w",
+      "prefabId": "pillar-2x3x2",
+      "partId": "body",
+      "min": [
+        -36.5,
+        3.86,
+        13
+      ],
+      "max": [
+        -34.5,
+        6.859999999999999,
+        15
+      ],
+      "destructible": false,
+      "material": "concrete",
+      "partType": "column",
+      "weight": 3,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "lane-gate-post-n-e/body",
+      "instanceId": "lane-gate-post-n-e",
+      "prefabId": "pillar-2x3x2",
+      "partId": "body",
+      "min": [
+        34.5,
+        4.722,
+        13
+      ],
+      "max": [
+        36.5,
+        7.722,
+        15
+      ],
+      "destructible": false,
+      "material": "concrete",
+      "partType": "column",
+      "weight": 3,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "lane-gate-post-s-w/body",
+      "instanceId": "lane-gate-post-s-w",
+      "prefabId": "pillar-2x3x2",
+      "partId": "body",
+      "min": [
+        -36.5,
+        3.836,
+        -15
+      ],
+      "max": [
+        -34.5,
+        6.836,
+        -13
+      ],
+      "destructible": false,
+      "material": "concrete",
+      "partType": "column",
+      "weight": 3,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "lane-gate-post-s-e/body",
+      "instanceId": "lane-gate-post-s-e",
+      "prefabId": "pillar-2x3x2",
+      "partId": "body",
+      "min": [
+        34.5,
+        4.929,
+        -15
+      ],
+      "max": [
+        36.5,
+        7.929,
+        -13
+      ],
+      "destructible": false,
+      "material": "concrete",
+      "partType": "column",
+      "weight": 3,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "spawn-flank-container-n-w/body",
+      "instanceId": "spawn-flank-container-n-w",
+      "prefabId": "container-6x2.6x2.5",
+      "partId": "body",
+      "min": [
+        -47,
+        3.768,
+        18.75
+      ],
+      "max": [
+        -41,
+        6.368,
+        21.25
+      ],
+      "destructible": true,
+      "hp": 320,
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
+      "id": "spawn-flank-container-n-e/body",
+      "instanceId": "spawn-flank-container-n-e",
+      "prefabId": "container-6x2.6x2.5",
+      "partId": "body",
+      "min": [
+        41,
+        4.538,
+        18.75
+      ],
+      "max": [
+        47,
+        7.138,
+        21.25
+      ],
+      "destructible": true,
+      "hp": 320,
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
+      "id": "spawn-flank-container-s-w/body",
+      "instanceId": "spawn-flank-container-s-w",
+      "prefabId": "container-6x2.6x2.5",
+      "partId": "body",
+      "min": [
+        -47,
+        3.507,
+        -21.25
+      ],
+      "max": [
+        -41,
+        6.107,
+        -18.75
+      ],
+      "destructible": true,
+      "hp": 320,
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
+      "id": "spawn-flank-container-s-e/body",
+      "instanceId": "spawn-flank-container-s-e",
+      "prefabId": "container-6x2.6x2.5",
+      "partId": "body",
+      "min": [
+        41,
+        4.92,
+        -21.25
+      ],
+      "max": [
+        47,
+        7.52,
+        -18.75
+      ],
+      "destructible": true,
+      "hp": 320,
+      "material": "metal",
+      "partType": "container",
+      "weight": 5,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
+      "id": "spawn-flank-crate-n-w/body",
+      "instanceId": "spawn-flank-crate-n-w",
+      "prefabId": "crate-3x1.5x3",
+      "partId": "body",
+      "min": [
+        -49.922568999999996,
+        3.662,
+        13.077430999999999
+      ],
+      "max": [
+        -46.077431,
+        5.162,
+        16.922569
+      ],
+      "destructible": true,
+      "hp": 150,
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
+      "id": "spawn-flank-crate-n-e/body",
+      "instanceId": "spawn-flank-crate-n-e",
+      "prefabId": "crate-3x1.5x3",
+      "partId": "body",
+      "min": [
+        46.077431,
+        4.651,
+        13.077430999999999
+      ],
+      "max": [
+        49.922568999999996,
+        6.151,
+        16.922569
+      ],
+      "destructible": true,
+      "hp": 150,
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
+      "id": "spawn-flank-crate-s-w/body",
+      "instanceId": "spawn-flank-crate-s-w",
+      "prefabId": "crate-3x1.5x3",
+      "partId": "body",
+      "min": [
+        -49.922568999999996,
+        3.502,
+        -16.922569
+      ],
+      "max": [
+        -46.077431,
+        5.002,
+        -13.077430999999999
+      ],
+      "destructible": true,
+      "hp": 150,
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
+      "id": "spawn-flank-crate-s-e/body",
+      "instanceId": "spawn-flank-crate-s-e",
+      "prefabId": "crate-3x1.5x3",
+      "partId": "body",
+      "min": [
+        46.077431,
+        4.842,
+        -16.922569
+      ],
+      "max": [
+        49.922568999999996,
+        6.342,
+        -13.077430999999999
+      ],
+      "destructible": true,
+      "hp": 150,
+      "material": "wood",
+      "partType": "crate",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 4
+    },
+    {
       "id": "a-bunker-nw/body",
       "instanceId": "a-bunker-nw",
       "prefabId": "bunker-10x3.5x8",
@@ -263923,14 +264391,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "wall-north",
       "min": [
-        -30.599999999999998,
-        3.747,
-        -47
+        -50.599999999999994,
+        2.9139999999999997,
+        -54
       ],
       "max": [
-        -30,
-        9.747,
-        -23
+        -50,
+        8.914,
+        -30
       ],
       "destructible": true,
       "hp": 700,
@@ -263947,14 +264415,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "wall-south-left",
       "min": [
-        -46,
-        3.747,
-        -47
+        -66,
+        2.9139999999999997,
+        -54
       ],
       "max": [
-        -45.4,
-        9.747,
-        -37
+        -65.39999999999999,
+        8.914,
+        -44
       ],
       "destructible": true,
       "hp": 700,
@@ -263969,14 +264437,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "wall-south-right",
       "min": [
-        -46,
-        3.747,
-        -33
+        -66,
+        2.9139999999999997,
+        -40
       ],
       "max": [
-        -45.4,
-        9.747,
-        -23
+        -65.39999999999999,
+        8.914,
+        -30
       ],
       "destructible": true,
       "hp": 700,
@@ -263991,14 +264459,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "wall-east",
       "min": [
-        -45.4,
-        3.747,
-        -23.599999999999998
+        -65.39999999999999,
+        2.9139999999999997,
+        -30.599999999999998
       ],
       "max": [
-        -30.599999999999998,
-        9.747,
-        -23
+        -50.599999999999994,
+        8.914,
+        -30
       ],
       "destructible": true,
       "hp": 700,
@@ -264013,14 +264481,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "wall-west",
       "min": [
-        -45.4,
-        3.747,
-        -47
+        -65.39999999999999,
+        2.9139999999999997,
+        -54
       ],
       "max": [
-        -30.599999999999998,
-        9.747,
-        -46.4
+        -50.599999999999994,
+        8.914,
+        -53.4
       ],
       "destructible": true,
       "hp": 700,
@@ -264036,14 +264504,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "roof",
       "min": [
-        -46.4,
-        9.747,
-        -47.4
+        -66.39999999999999,
+        8.914,
+        -54.4
       ],
       "max": [
-        -29.599999999999998,
-        10.247,
-        -22.599999999999998
+        -49.599999999999994,
+        9.414,
+        -29.599999999999998
       ],
       "destructible": false,
       "material": "metal",
@@ -264057,14 +264525,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "wall-north",
       "min": [
-        45.4,
-        4.233,
-        23
+        65.39999999999999,
+        4.793,
+        30
       ],
       "max": [
-        46,
-        10.232999999999999,
-        47
+        66,
+        10.793,
+        54
       ],
       "destructible": true,
       "hp": 700,
@@ -264081,14 +264549,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "wall-south-left",
       "min": [
-        30,
-        4.233,
-        23
+        50,
+        4.793,
+        30
       ],
       "max": [
-        30.599999999999998,
-        10.232999999999999,
-        33
+        50.599999999999994,
+        10.793,
+        40
       ],
       "destructible": true,
       "hp": 700,
@@ -264103,14 +264571,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "wall-south-right",
       "min": [
-        30,
-        4.233,
-        37
+        50,
+        4.793,
+        44
       ],
       "max": [
-        30.599999999999998,
-        10.232999999999999,
-        47
+        50.599999999999994,
+        10.793,
+        54
       ],
       "destructible": true,
       "hp": 700,
@@ -264125,14 +264593,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "wall-east",
       "min": [
-        30.599999999999998,
-        4.233,
-        46.4
+        50.599999999999994,
+        4.793,
+        53.4
       ],
       "max": [
-        45.4,
-        10.232999999999999,
-        47
+        65.39999999999999,
+        10.793,
+        54
       ],
       "destructible": true,
       "hp": 700,
@@ -264147,14 +264615,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "wall-west",
       "min": [
-        30.599999999999998,
-        4.233,
-        23
+        50.599999999999994,
+        4.793,
+        30
       ],
       "max": [
-        45.4,
-        10.232999999999999,
-        23.599999999999998
+        65.39999999999999,
+        10.793,
+        30.599999999999998
       ],
       "destructible": true,
       "hp": 700,
@@ -264170,14 +264638,14 @@
       "prefabId": "warehouse-24x8x16",
       "partId": "roof",
       "min": [
-        29.599999999999998,
-        10.232999999999999,
-        22.599999999999998
+        49.599999999999994,
+        10.793,
+        29.599999999999998
       ],
       "max": [
-        46.4,
-        10.732999999999999,
-        47.4
+        66.39999999999999,
+        11.293,
+        54.4
       ],
       "destructible": false,
       "material": "metal",
@@ -264791,6 +265259,126 @@
         24.426928,
         8.53,
         -37.573071999999996
+      ],
+      "destructible": true,
+      "hp": 120,
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
+    },
+    {
+      "id": "lane-tree-62--26/trunk",
+      "instanceId": "lane-tree-62--26",
+      "prefabId": "tree-pine",
+      "partId": "trunk",
+      "min": [
+        -62.474424,
+        3.6439999999999997,
+        -26.474424
+      ],
+      "max": [
+        -61.525575999999994,
+        7.643999999999999,
+        -25.525575999999997
+      ],
+      "destructible": true,
+      "hp": 120,
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
+    },
+    {
+      "id": "lane-tree-60-24/trunk",
+      "instanceId": "lane-tree-60-24",
+      "prefabId": "tree-pine",
+      "partId": "trunk",
+      "min": [
+        -60.463381999999996,
+        3.905,
+        23.536618
+      ],
+      "max": [
+        -59.536618,
+        7.904999999999999,
+        24.463382
+      ],
+      "destructible": true,
+      "hp": 120,
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
+    },
+    {
+      "id": "lane-tree-60--24/trunk",
+      "instanceId": "lane-tree-60--24",
+      "prefabId": "tree-pine",
+      "partId": "trunk",
+      "min": [
+        59.536618,
+        4.548,
+        -24.463382
+      ],
+      "max": [
+        60.463381999999996,
+        8.548,
+        -23.536618
+      ],
+      "destructible": true,
+      "hp": 120,
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
+    },
+    {
+      "id": "lane-tree-44-48/trunk",
+      "instanceId": "lane-tree-44-48",
+      "prefabId": "tree-pine",
+      "partId": "trunk",
+      "min": [
+        -44.512685,
+        4.287,
+        47.487314999999995
+      ],
+      "max": [
+        -43.487314999999995,
+        8.286999999999999,
+        48.512685
+      ],
+      "destructible": true,
+      "hp": 120,
+      "material": "wood",
+      "partType": "trunk",
+      "weight": 2,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 2
+    },
+    {
+      "id": "lane-tree-44--48/trunk",
+      "instanceId": "lane-tree-44--48",
+      "prefabId": "tree-pine",
+      "partId": "trunk",
+      "min": [
+        43.487314999999995,
+        3.867,
+        -48.512685
+      ],
+      "max": [
+        44.512685,
+        7.867,
+        -47.487314999999995
       ],
       "destructible": true,
       "hp": 120,
@@ -268962,13 +269550,13 @@
       "partId": "body",
       "min": [
         -147.25,
-        2.0909999999999997,
-        -83
+        2.092,
+        -90
       ],
       "max": [
         -144.75,
-        4.691,
-        -77
+        4.692,
+        -84
       ],
       "destructible": true,
       "hp": 320,
@@ -268986,13 +269574,13 @@
       "partId": "body",
       "min": [
         144.75,
-        3.433,
-        -83
+        3.421,
+        -90
       ],
       "max": [
         147.25,
-        6.0329999999999995,
-        -77
+        6.021,
+        -84
       ],
       "destructible": true,
       "hp": 320,

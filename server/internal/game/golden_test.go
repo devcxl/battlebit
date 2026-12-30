@@ -138,6 +138,17 @@ func TestGoldenPresetRoomListingHandshakeAndRules(t *testing.T) {
 		t.Fatalf("golden MatchState points = %d, want 3", len(ms.Points))
 	}
 	waitFor(t, time.Second, func() bool { return sim.Stats().Tick > 0 }, "golden room tick loop starts on human join")
+	// Joining human spawns facing the map center and keeps that orientation on
+	// the first ticks before any client input is processed.
+	humanID := simStablePlayerID(t, sim)
+	auth, ok := sim.AuthorityState(humanID)
+	if !ok {
+		t.Fatal("missing authority state for joined human")
+	}
+	wantYaw := math.Atan2(auth.Pos.X, auth.Pos.Z)
+	if math.Abs(auth.Yaw-wantYaw) > 1e-6 || math.Abs(wantYaw) < 1e-3 {
+		t.Fatalf("golden spawn yaw = %.4f, want %.4f facing map center", auth.Yaw, wantYaw)
+	}
 }
 
 func simStablePlayerID(t *testing.T, sim *simroom.Room) uint32 {
