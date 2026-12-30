@@ -19,7 +19,7 @@ import mudArm from '../assets/scene/textures/brown_mud_03/arm.webp?url';
 import concreteDiffuse from '../assets/scene/textures/concrete_wall_004/diffuse.webp?url';
 import concreteNormal from '../assets/scene/textures/concrete_wall_004/normal.webp?url';
 import concreteArm from '../assets/scene/textures/concrete_wall_004/arm.webp?url';
-import hdriUrl from '../assets/scene/env/qwantani_afternoon_puresky_1k.hdr?url';
+import hdriUrl from '../assets/scene/env/wasteland_clouds_puresky_1k.hdr?url';
 import barrierUrl from '../assets/scene/models/barrier.glb?url';
 import crateUrl from '../assets/scene/models/crate.glb?url';
 import rockUrl from '../assets/scene/models/rock.glb?url';

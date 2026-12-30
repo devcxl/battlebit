@@ -520,8 +520,24 @@ function windowUnit(
   sill: Rgb,
   shutter: Rgb,
   counter?: { boxes: number },
+  simple = false,
 ): void {
   const depth = 0.08;
+  if (simple) {
+    // Cheap variant for secondary faces (glass + single frame + sill).
+    if (face === 'z') {
+      const zf = cz + sign * 0.02;
+      addBox(matte, base, cx, cy, zf, w + 0.24, h + 0.24, depth, frame, 0, 0, 0, counter);
+      addBox(glass, base, cx, cy, zf + sign * 0.045, w, h, 0.05, [0.035, 0.06, 0.085], 0, 0, 0, counter);
+      addBox(matte, base, cx, cy - h / 2 - 0.16, zf + sign * 0.04, w + 0.42, 0.1, 0.16, sill, 0, 0, 0, counter);
+    } else {
+      const xf = cx + sign * 0.02;
+      addBox(matte, base, xf, cy, cz, depth, h + 0.24, w + 0.24, frame, 0, 0, 0, counter);
+      addBox(glass, base, xf + sign * 0.045, cy, cz, 0.05, h, w, [0.035, 0.06, 0.085], 0, 0, 0, counter);
+      addBox(matte, base, xf + sign * 0.04, cy - h / 2 - 0.16, cz, 0.16, 0.1, w + 0.42, sill, 0, 0, 0, counter);
+    }
+    return;
+  }
   if (face === 'z') {
     const zf = cz + sign * 0.02;
     addBox(glass, base, cx, cy, zf + sign * 0.03, w, h, 0.05, [0.035, 0.06, 0.085], 0, 0, 0, counter);
@@ -558,6 +574,7 @@ function dressHouse(
   base: THREE.Matrix4,
   seed: number,
   counter: { boxes: number },
+  enrich = false,
 ): void {
   const plinth = rgb(0x8d8678);
   const frame = rgb(0xd9d0be);
@@ -594,13 +611,13 @@ function dressHouse(
   // Windows: door side (+z) flanking the opening, back (-z), and gable sides.
   windowUnit(matte, glass, base, -4.1, 2.0, 5.0, 1.15, 1.35, 'z', 1, frame, sill, shutter, counter);
   windowUnit(matte, glass, base, 4.1, 2.0, 5.0, 1.15, 1.35, 'z', 1, frame, sill, shutter, counter);
-  windowUnit(matte, glass, base, -3.2, 2.0, -5.0, 1.15, 1.35, 'z', -1, frame, sill, shutter, counter);
-  windowUnit(matte, glass, base, 0, 2.0, -5.0, 1.15, 1.35, 'z', -1, frame, sill, shutter, counter);
-  windowUnit(matte, glass, base, 3.2, 2.0, -5.0, 1.15, 1.35, 'z', -1, frame, sill, shutter, counter);
-  windowUnit(matte, glass, base, 6.0, 2.0, -2.3, 1.05, 1.25, 'x', 1, frame, sill, shutter, counter);
-  windowUnit(matte, glass, base, 6.0, 2.0, 2.3, 1.05, 1.25, 'x', 1, frame, sill, shutter, counter);
-  windowUnit(matte, glass, base, -6.0, 2.0, -2.3, 1.05, 1.25, 'x', -1, frame, sill, shutter, counter);
-  windowUnit(matte, glass, base, -6.0, 2.0, 2.3, 1.05, 1.25, 'x', -1, frame, sill, shutter, counter);
+  windowUnit(matte, glass, base, -3.2, 2.0, -5.0, 1.15, 1.35, 'z', -1, frame, sill, shutter, counter, true);
+  windowUnit(matte, glass, base, 0, 2.0, -5.0, 1.15, 1.35, 'z', -1, frame, sill, shutter, counter, true);
+  windowUnit(matte, glass, base, 3.2, 2.0, -5.0, 1.15, 1.35, 'z', -1, frame, sill, shutter, counter, true);
+  windowUnit(matte, glass, base, 6.0, 2.0, -2.3, 1.05, 1.25, 'x', 1, frame, sill, shutter, counter, true);
+  windowUnit(matte, glass, base, 6.0, 2.0, 2.3, 1.05, 1.25, 'x', 1, frame, sill, shutter, counter, true);
+  windowUnit(matte, glass, base, -6.0, 2.0, -2.3, 1.05, 1.25, 'x', -1, frame, sill, shutter, counter, true);
+  windowUnit(matte, glass, base, -6.0, 2.0, 2.3, 1.05, 1.25, 'x', -1, frame, sill, shutter, counter, true);
   // Round attic vent in the gable ends.
   addBox(matte, base, 6.12, 6.05, 0, 0.1, 0.56, 0.56, frame, 0, 0, 0, counter);
   addBox(matte, base, -6.12, 6.05, 0, 0.1, 0.56, 0.56, frame, 0, 0, 0, counter);
@@ -630,6 +647,54 @@ function dressHouse(
   addSign(signs, base, -4.0, 1.4, 5.13, 1.55, 0.78, 0, 2);
   // Exposed brick/repair patch on a side wall.
   addBox(matte, base, -6.08, 1.25, -1.4, 0.08, 1.3, 1.8, rgb(0x9a6a50), 0, 0, 0, counter);
+
+  if (enrich) {
+  // --- Facade enrichment: balcony, AC units, drainpipes, gutters, steps ---
+  const pipe = rgb(0x6c7376);
+  // Front balcony above the door (slab + brackets + rail posts).
+  addBox(matte, base, 0, 3.18, 5.62, 4.9, 0.14, 1.2, rgb(0x9a9384), 0, 0, 0, counter);
+  addBox(matte, base, 0, 3.34, 6.16, 4.9, 0.1, 0.08, rgb(0x5b5e58), 0, 0, 0, counter);
+  for (const bx of [-2.3, 2.3]) {
+    addBox(matte, base, bx, 3.34, 5.62, 0.08, 0.06, 1.14, rgb(0x5b5e58), 0, 0, 0, counter);
+  }
+  for (let px = -2.3; px <= 2.31; px += 1.15) {
+    addBox(matte, base, px, 3.68, 6.16, 0.07, 0.9, 0.07, rgb(0x535750), 0, 0, 0, counter);
+  }
+  addBox(matte, base, 0, 4.1, 6.16, 4.7, 0.08, 0.1, rgb(0x6b5f4e), 0, 0, 0, counter);
+  addBeam(matte, base, [-2.25, 3.12, 5.05], [-2.25, 2.75, 5.95], 0.1, 0.1, rgb(0x5c5c54), counter);
+  addBeam(matte, base, [2.25, 3.12, 5.05], [2.25, 2.75, 5.95], 0.1, 0.1, rgb(0x5c5c54), counter);
+  // AC condenser units + fan grille on side walls and back wall.
+  for (const [ax, az, face] of [[6.22, -0.4, 1], [-6.22, 0.6, -1], [2.6, -5.22, 2]] as const) {
+    if (face === 1 || face === -1) {
+      addBox(metal, base, ax, 1.0, az, 0.42, 0.62, 0.95, rgb(0xb2b6b3), 0, 0, 0, counter);
+      addBox(matte, base, ax + face * 0.2, 1.0, az, 0.06, 0.44, 0.66, rgb(0x2d3335), 0, 0, 0, counter);
+      addBox(metal, base, ax, 0.63, az, 0.3, 0.12, 0.8, rgb(0x737a7b), 0, 0, 0, counter);
+    } else {
+      addBox(metal, base, ax, 1.0, az, 0.95, 0.62, 0.42, rgb(0xb2b6b3), 0, 0, 0, counter);
+      addBox(matte, base, ax, 1.0, az - 0.2, 0.66, 0.44, 0.06, rgb(0x2d3335), 0, 0, 0, counter);
+    }
+  }
+  // Corner drainpipes + eave gutters + ridge cap.
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      addBeam(metal, base, [sx * 5.95, 0.3, sz * 4.95], [sx * 5.95, 5.4, sz * 4.95], 0.16, 0.16, pipe, counter);
+    }
+    addBox(metal, base, sx * 5.95, 5.42, 0, 0.18, 0.18, 10.1, scaleRgb(pipe, 0.9), 0, 0, 0, counter);
+  }
+  addBox(matte, base, 0, 7.3, 0, 13.6, 0.16, 0.34, rgb(0x5b4c40), 0, 0, 0, counter);
+  // Door step + boot brush rail.
+  addBox(matte, base, 0, 0.1, 5.55, 3.2, 0.2, 0.9, rgb(0x8b8578), 0, 0, 0, counter);
+  // Subtle weather/grime streaks under sills.
+  for (const [gx, gz] of [[-4.1, 5.09], [4.1, 5.09], [-3.2, -5.09], [0, -5.09], [3.2, -5.09]] as const) {
+    addBox(matte, base, gx, 1.08, gz, 1.0, 0.42, 0.03, rgb(0x8f846e), 0, 0, 0, counter);
+  }
+  // Roof water tank silhouette on the rear slope.
+  addBox(metal, base, 3.4, 6.85, 2.3, 1.25, 1.25, 1.25, rgb(0x6f6d64), 0, 0, 0, counter);
+  addBox(metal, base, 3.4, 7.52, 2.3, 1.38, 0.12, 1.38, rgb(0x4f5251), 0, 0, 0, counter);
+  // Rear lean-to utility shed closing the silhouette.
+  addBox(matte, base, -3.8, 1.35, -5.85, 2.8, 2.7, 1.6, rgb(0x8d7d68), 0, 0, 0, counter);
+  addBox(matte, base, -3.8, 2.78, -5.85, 3.1, 0.16, 1.9, rgb(0x6a5647), 0.0, 0, 0, counter);
+  }
 }
 
 function dressWarehouse(
@@ -640,6 +705,7 @@ function dressWarehouse(
   base: THREE.Matrix4,
   seed: number,
   counter: { boxes: number },
+  enrich = false,
 ): void {
   const plinth = rgb(0x878b88);
   const pier = rgb(0x9ca3a2);
@@ -740,6 +806,58 @@ function dressWarehouse(
   addBox(metal, base, -8, 6.75, 5.0, 0.55, 0.35, 0.55, rgb(0x5a6266), 0, 0, 0, counter);
   // Back wall sign.
   addSign(signs, base, 0, 4.7, -8.12, 4.2, 1.1, Math.PI, 7);
+
+  if (enrich) {
+  // --- Facade enrichment: side loading door, exterior stair, pipework, roof plant ---
+  // Closed side roll-up door on +x wall (with frame, ribs, hazard band, sign).
+  addBox(matte, base, 12.08, 2.6, 0, 0.24, 5.2, 5.4, rgb(0x9aa2a1), 0, 0, 0, counter);
+  addBox(metal, base, 12.22, 2.45, 0, 0.14, 4.4, 4.4, rgb(0x5a656b), 0, 0, 0, counter);
+  for (let i = -5; i <= 5; i += 1) {
+    addBox(metal, base, 12.31, 2.45, i * 0.38, 0.05, 4.3, 0.1, rgb(0x3c4549), 0, 0, 0, counter);
+  }
+  addBox(matte, base, 12.34, 4.85, 0, 0.08, 0.2, 4.5, hazard, 0, 0, 0, counter);
+  addSign(signs, base, 12.36, 5.25, 0, 3.2, 0.8, Math.PI / 2, 10);
+  // Exterior steel staircase + landing on -x side.
+  {
+    const steel = rgb(0x6d7476);
+    addBox(metal, base, -12.65, 2.35, 3.2, 1.5, 0.14, 3.0, steel, 0, 0, 0, counter);
+    for (let s = 0; s < 7; s += 1) {
+      addBox(metal, base, -12.9, 0.35 + s * 0.3, 0.1 + s * 0.44, 1.1, 0.1, 0.42, rgb(0x7d8486), 0, 0, 0, counter);
+    }
+    for (const pz of [1.75, 4.65]) {
+      addBeam(metal, base, [-13.35, 2.35, pz], [-13.35, 3.4, pz], 0.1, 0.1, steel, counter);
+      addBeam(matte, base, [-13.35, 3.4, pz], [-12.05, 3.4, pz], 0.08, 0.08, steel, counter);
+    }
+    addBeam(matte, base, [-13.35, 3.4, 1.75], [-13.35, 3.4, 4.65], 0.08, 0.08, steel, counter);
+    addBox(metal, base, -13.2, 2.1, 1.2, 0.3, 0.3, 2.0, rgb(0x565e60), 0, 0, 0, counter);
+  }
+  // External pipe bundles, electrical cabinets and wall vents.
+  const pipeCol = rgb(0x6b7275);
+  addBeam(metal, base, [-11.9, 0.35, 8.05], [-11.9, 5.75, 8.05], 0.2, 0.2, pipeCol, counter);
+  addBeam(metal, base, [-11.9, 4.1, 8.08], [-3.6, 4.1, 8.08], 0.14, 0.14, pipeCol, counter);
+  addBeam(metal, base, [3.6, 4.1, 8.08], [11.2, 4.1, 8.08], 0.14, 0.14, pipeCol, counter);
+  addBox(metal, base, 4.2, 2.0, 8.16, 1.5, 2.1, 0.34, rgb(0x8f9796), 0, 0, 0, counter);
+  addBox(matte, base, 4.2, 2.0, 8.35, 1.05, 1.55, 0.04, rgb(0x4d5557), 0, 0, 0, counter);
+  addBox(metal, base, -6.2, 4.35, 8.15, 1.3, 0.8, 0.3, rgb(0x8a9292), 0, 0, 0, counter);
+  for (let i = -2; i <= 2; i += 1) {
+    addBox(matte, base, -6.2 + i * 0.22, 4.35, 8.31, 0.08, 0.6, 0.04, rgb(0x3e4547), 0, 0, 0, counter);
+  }
+  // Grime band along the base + corner pilasters grime.
+  addBox(matte, base, 0, 0.72, 8.1, 23.6, 0.5, 0.05, rgb(0x8a8f89), 0, 0, 0, counter);
+  addBox(matte, base, 0, 0.72, -8.1, 23.6, 0.5, 0.05, rgb(0x8a8f89), 0, 0, 0, counter);
+  // Rooftop exhaust turbines, duct run, water tank and catwalk rail.
+  for (const [tx, tz] of [[-4, 4.6], [4, 4.6], [9, 4.6]] as const) {
+    addBox(metal, base, tx, 6.95, tz, 0.9, 0.75, 0.9, rgb(0x687276), 0, 0, 0, counter);
+    addBox(metal, base, tx, 7.45, tz, 0.5, 0.3, 0.5, rgb(0x495256), 0, 0.3, 0, counter);
+  }
+  addBox(metal, base, 0, 6.95, 5.2, 14.0, 0.42, 0.6, rgb(0x5d676b), 0, 0, 0, counter);
+  addBox(metal, base, 2.2, 8.05, -5.6, 2.4, 2.4, 2.4, rgb(0x6b6d67), 0, 0, 0, counter);
+  addBox(metal, base, 2.2, 9.28, -5.6, 2.55, 0.16, 2.55, rgb(0x4a4e4c), 0, 0, 0, counter);
+  for (const rx of [-11, -5.5, 0, 5.5, 11]) {
+    addBeam(matte, base, [rx, 6.7, 6.8], [rx, 7.55, 6.8], 0.08, 0.08, rgb(0x50575a), counter);
+  }
+  addBeam(matte, base, [-11, 7.55, 6.8], [11, 7.55, 6.8], 0.08, 0.08, rgb(0x50575a), counter);
+  }
 }
 
 function dressBunker(
@@ -986,6 +1104,10 @@ function rgb(hex: number): Rgb {
   return hexToLinearRgb(hex);
 }
 
+function scaleRgb(c: Rgb, f: number): Rgb {
+  return [Math.min(1.8, c[0] * f), Math.min(1.8, c[1] * f), Math.min(1.8, c[2] * f)];
+}
+
 function buildGeometry(acc: Acc): THREE.BufferGeometry | null {
   if (acc.indices.length === 0) return null;
   const geometry = new THREE.BufferGeometry();
@@ -1054,10 +1176,10 @@ export function buildGoldenStructures(pkg: RenderPackage): GoldenStructures {
     const seed = hashId(`${inst.prefabId}:${inst.id}`);
     switch (inst.prefabId) {
       case 'house-12x5x10':
-        dressHouse(matte, glass, metal, signs, base, seed, counter);
+        dressHouse(matte, glass, metal, signs, base, seed, counter, Math.abs(x) <= 78 && Math.abs(z) <= 78);
         break;
       case 'warehouse-24x8x16':
-        dressWarehouse(matte, glass, metal, signs, base, seed, counter);
+        dressWarehouse(matte, glass, metal, signs, base, seed, counter, Math.abs(x) <= 128 && Math.abs(z) <= 78);
         break;
       case 'bunker-10x3.5x8':
         dressBunker(matte, glass, metal, signs, base, seed, counter);

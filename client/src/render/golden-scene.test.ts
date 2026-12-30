@@ -63,12 +63,12 @@ describe('Golden Frontline CC0 scene layout', () => {
     const layout = computeGoldenSceneLayout(pkg);
     expect(layout.counts.barrier).toBe(34);
     expect(layout.counts.crate).toBe(60);
-    expect(layout.counts.ammo_box).toBe(30);
+    expect(layout.counts.ammo_box).toBe(15);
     expect(layout.counts.fort_wall).toBe(4);
-    expect(layout.counts.shrub).toBe(48);
-    expect(layout.counts.rock).toBe(30);
+    expect(layout.counts.shrub).toBe(24);
+    expect(layout.counts.rock).toBe(18);
     expect(layout.flags).toHaveLength(3);
-    expect(layout.smoke).toHaveLength(3);
+    expect(layout.smoke).toHaveLength(5);
     expect(layout.flags.map((f) => f.id)).toEqual(['flag:A', 'flag:B', 'flag:C']);
     expect(layout.flags[0].color).toBe(0x6fe0cf);
 
@@ -146,7 +146,7 @@ describe('Golden Frontline CC0 scene layout', () => {
 
   it('keeps golden scene asset manifest within lazy loading budget shape', async () => {
     const { GOLDEN_SCENE_ASSETS } = await import('./golden-scene-assets');
-    expect(GOLDEN_SCENE_ASSETS.hdri).toContain('qwantani_afternoon_puresky');
+    expect(GOLDEN_SCENE_ASSETS.hdri).toContain('wasteland_clouds_puresky');
     expect(Object.keys(GOLDEN_SCENE_ASSETS.models).sort()).toEqual(
       ['ammo_box', 'barrier', 'crate', 'fort_wall', 'rock', 'shrub'].sort(),
     );
@@ -186,7 +186,7 @@ describe('Golden Frontline CC0 scene layout', () => {
       expect(scene.environment).not.toBeNull();
       expect(scene.background).toBeInstanceOf(THREE.Texture);
       expect(sky.visible).toBe(false);
-      expect(hemi.intensity).toBeGreaterThan(1);
+      expect(hemi.intensity).toBeGreaterThan(0.5);
       expect(hemi.intensity).toBeLessThanOrEqual(1.5);
       expect(terrainMat.map).not.toBeNull();
       expect(terrainMat.normalMap).not.toBeNull();
@@ -217,7 +217,7 @@ describe('Golden Frontline CC0 scene layout', () => {
       expect(byName.get('golden:crate:fake-mesh')!.count).toBe(60);
       expect(byName.get('golden:fort_wall:fake-mesh')!.count).toBe(4);
       expect(overlay.group.getObjectByName('flag-cloth:flag:A')).toBeDefined();
-      expect(overlay.group.getObjectByName('golden:smoke:0')).toBeDefined();
+      expect(overlay.group.getObjectByName('golden:smoke:0:0')).toBeDefined();
       overlay.update(0.1);
     } finally {
       overlay.dispose();
@@ -299,11 +299,13 @@ describe('Golden Frontline CC0 scene layout', () => {
       await overlay.load();
       const info = overlay.getInfo();
       expect(info.hdri).toBe('skipped');
+      expect(info.texturesLoaded).toBe(4);
       expect(info.environmentIbl).toBe(false);
       expect(scene.environment).toBeNull();
       expect(scene.background).toBeNull();
       expect(sky.visible).toBe(true);
-      expect(hemi.intensity).toBe(1.25);
+      expect(hemi.intensity).toBeLessThan(1.25);
+      expect(hemi.intensity).toBeGreaterThan(0.5);
       expect(terrainMat.map).not.toBeNull();
       expect(terrainMat.normalMap).toBeNull();
       expect(terrainMat.roughnessMap).toBeNull();
@@ -345,6 +347,78 @@ describe('Golden Frontline CC0 scene layout', () => {
     } finally {
       structures.dispose();
     }
+  });
+
+  it('builds dense procedural battlefield dressing with craters, trees, wrecks and outer ring', async () => {
+    const pkg = await loadWorldPackageById('golden-frontline');
+    const { buildGoldenBattlefield } = await import('./golden-battlefield');
+    const field = buildGoldenBattlefield(pkg);
+    try {
+      const names = field.group.children.map((c) => c.name);
+      expect(names).toEqual([
+        'golden:battlefield:matte',
+        'golden:battlefield:metal',
+        'golden:battlefield:foliage',
+        'golden:battlefield:decal',
+        'golden:battlefield:emissive',
+      ]);
+      expect(field.stats.craters).toBeGreaterThanOrEqual(20);
+      expect(field.stats.trees).toBeGreaterThan(200);
+      expect(field.stats.wrecks).toBeGreaterThanOrEqual(8);
+      expect(field.stats.poles).toBeGreaterThanOrEqual(10);
+      expect(field.stats.farBuildings).toBeGreaterThanOrEqual(40);
+      expect(field.stats.sandbagClusters).toBeGreaterThan(10);
+      expect(field.stats.bushes).toBeGreaterThan(150);
+      expect(field.stats.triangles).toBeGreaterThan(20000);
+      expect(field.stats.triangles).toBeLessThan(80000);
+      // Deterministic across calls.
+      const again = buildGoldenBattlefield(pkg);
+      expect(again.stats.triangles).toBe(field.stats.triangles);
+      again.dispose();
+    } finally {
+      field.dispose();
+    }
+    // Overlay carries the battlefield on every tier (including low).
+    const overlay = new GoldenSceneOverlay(pkg, { loaders: okLoaders, lowTier: () => true });
+    expect(overlay.group.getObjectByName('golden:battlefield:matte')).toBeDefined();
+    overlay.dispose();
+  });
+
+  it('locks the golden lighting rig override and restores on dispose', async () => {
+    const pkg = await loadWorldPackageById('golden-frontline');
+    const scene = new THREE.Scene();
+    const sun = new THREE.DirectionalLight(0xffffff, 2.6);
+    sun.name = 'world:sun';
+    const hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 1.25);
+    hemi.name = 'world:hemi';
+    scene.add(sun, hemi);
+    scene.fog = new THREE.Fog(0xffffff, 10, 100);
+    const { env } = fakeEnv();
+    const renderer = { toneMappingExposure: 1, capabilities: { getMaxAnisotropy: () => 4 } } as unknown as THREE.WebGLRenderer;
+    const overlay = new GoldenSceneOverlay(pkg, {
+      renderer,
+      scene,
+      environment: env,
+      worldMaterials: createMaterialCache(),
+      loaders: okLoaders,
+      pmremFactory: () => ({ texture: new THREE.Texture(), dispose: () => {} }),
+    });
+    try {
+      await overlay.load();
+      expect(overlay.getSunOffset()).toEqual([142, 46, -96]);
+      expect(sun.color.getHex()).toBe(0xffa860);
+      expect(sun.intensity).toBeGreaterThan(4);
+      expect(sun.shadow.camera.right).toBeGreaterThanOrEqual(80);
+      expect(hemi.intensity).toBeLessThan(1);
+      expect(renderer.toneMappingExposure).toBeGreaterThan(1);
+      expect(scene.fog.near).toBe(140);
+    } finally {
+      overlay.dispose();
+    }
+    expect(sun.intensity).toBe(2.6);
+    expect(hemi.intensity).toBe(1.25);
+    expect(renderer.toneMappingExposure).toBe(1);
+    expect(scene.fog.near).toBe(10);
   });
 
   it('tints golden prefab parts through vertex colors without touching legacy palette', async () => {

@@ -25,7 +25,7 @@ All Golden Frontline scene textures, HDRI and props are Poly Haven CC0-1.0 asset
 | Poly Haven grass_ground PBR texture set | Charlotte Baglioni | https://polyhaven.com/a/grass_ground | CC0-1.0 | diffuse.webp, normal.webp, arm.webp |
 | Poly Haven brown_mud_03 PBR texture set | Rob Tuytel | https://polyhaven.com/a/brown_mud_03 | CC0-1.0 | diffuse.webp, normal.webp, arm.webp |
 | Poly Haven concrete_wall_004 PBR texture set | Dario Barresi + Charlotte Baglioni | https://polyhaven.com/a/concrete_wall_004 | CC0-1.0 | diffuse.webp, normal.webp, arm.webp |
-| Qwantani Afternoon Pure Sky (1K HDRI) | Greg Zaal + Jarod Guest | https://polyhaven.com/a/qwantani_afternoon_puresky | CC0-1.0 | qwantani_afternoon_puresky_1k.hdr |
+| Wasteland Clouds Pure Sky (1K HDRI) | Jarod Guest (Sky Edits) + Sergej Majboroda (Original) | https://polyhaven.com/a/wasteland_clouds_puresky | CC0-1.0 | wasteland_clouds_puresky_1k.hdr |
 | Poly Haven Concrete Road Barrier | Amal Kumar | https://polyhaven.com/a/concrete_road_barrier | CC0-1.0 | barrier.glb |
 | Poly Haven Old Military Crate (variant a) | Jack Mavar | https://polyhaven.com/a/old_military_crate | CC0-1.0 | crate.glb |
 | Poly Haven Rock 07 | Jenelle van Heerden | https://polyhaven.com/a/rock_07 | CC0-1.0 | rock.glb |

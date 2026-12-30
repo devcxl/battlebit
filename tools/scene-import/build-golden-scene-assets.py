@@ -5,7 +5,7 @@ Reads the verified Poly Haven CC0 downloads (see docs/dev/research/golden-assets
 and writes compact, self-hosted runtime assets:
 
   client/src/assets/scene/textures/<set>/{diffuse,normal,arm}.webp   (512px PBR sets)
-  client/src/assets/scene/env/qwantani_afternoon_puresky_1k.hdr      (unchanged 1K HDR)
+  client/src/assets/scene/env/wasteland_clouds_puresky_1k.hdr      (unchanged 1K HDR)
   client/src/assets/scene/models/*.glb   (vertex-clustered LOD props, 256-512px WebP embedded)
 
 Usage:
@@ -556,8 +556,8 @@ def main():
                 }
             )
 
-    env_src = src / "hdri" / "qwantani_afternoon_puresky_1k.hdr"
-    env_dst = out / "env" / "qwantani_afternoon_puresky_1k.hdr"
+    env_src = src / "hdri" / "wasteland_clouds_puresky_1k.hdr"
+    env_dst = out / "env" / "wasteland_clouds_puresky_1k.hdr"
     env_dst.parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(env_src, env_dst)
     report["env"].append(

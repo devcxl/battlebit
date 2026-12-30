@@ -175,6 +175,21 @@ describe('dynamic resolution', () => {
     expect(dr.scale).toBe(1);
   });
 
+  it('requires two consecutive low windows before stepping resolution back up', () => {
+    const dr = new DynamicResolutionController({ windowFrames: 5, step: 0.1 });
+    dr.setScale(0.6);
+    // One low window records the recovery streak but does not step up yet.
+    for (let i = 0; i < 5; i += 1) dr.sample(8);
+    expect(dr.scale).toBeCloseTo(0.6, 5);
+    // A second consecutive low window steps up once.
+    for (let i = 0; i < 5; i += 1) dr.sample(8);
+    expect(dr.scale).toBeCloseTo(0.7, 5);
+    // A borderline/high window resets the streak; the next low window holds.
+    for (let i = 0; i < 5; i += 1) dr.sample(20);
+    for (let i = 0; i < 5; i += 1) dr.sample(8);
+    expect(dr.scale).toBeCloseTo(0.7, 5);
+  });
+
   it('does not change before the sample window is filled', () => {
     const dr = new DynamicResolutionController({ windowFrames: 30, step: 0.05 });
     for (let i = 0; i < 29; i += 1) dr.sample(50);
