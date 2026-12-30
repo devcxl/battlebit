@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.4",
+    "gameVersion": "project-model-gen/1.5",
     "inputName": "desert_eagle.raw.json",
-    "inputSha256": "f93b4ee78a56d1d714e0da629e772a983ad05cacf7f99a63c3ae182c5858b401"
+    "inputSha256": "3e1a290ff15900051b5aaa744c4056514769e7d0e4e8e14311b94b0ddaf816bb"
   },
   "model": {
     "name": "desert_eagle",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.5 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",

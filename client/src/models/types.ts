@@ -184,8 +184,8 @@ export interface BakedModel {
   colors?: number[];
   animations: BakedAnimation[];
   /**
-   * VAT texture: width = jointCount * 4 (4 column texels per joint),
-   * height = total animation frames; each texel is RGBA column-major matrix data.
+   * VAT texture: width = jointCount * 2 (quaternion xyzw + translation xyz
+   * packed into 2 RGBA texels per joint per frame), height = total animation frames.
    */
   vat: {
     width: number;

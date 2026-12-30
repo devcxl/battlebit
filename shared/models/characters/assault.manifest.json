@@ -2,24 +2,24 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.4",
+    "gameVersion": "project-model-gen/1.5",
     "inputName": "assault.raw.json",
-    "inputSha256": "c4378a29b7f7b499408a6eef81f976e4cac5e00cfb8ae6ef9633188175caaf77"
+    "inputSha256": "0a560cb214cdeaa030bdf5d6efb05d22762260069ad91f370523e7b8d07497c1"
   },
   "model": {
     "name": "assault",
     "type": "character",
     "file": "assault.json",
-    "sha256": "c4dbb7b1e4f7f99d8feb08911584d19700af2a093ca779fa70f3f28600657a83",
+    "sha256": "8d8f93a64c35fadeb8eb71e761dc96149cdb166c0bc5796d46b04df7f1cef451",
     "schemaVersion": "battlebit.model/v1",
-    "vertices": 1492,
-    "triangles": 742,
+    "vertices": 1920,
+    "triangles": 946,
     "lodCount": 2
   },
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.5 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",
@@ -127,11 +127,23 @@
     },
     {
       "rule": "rename_material",
+      "summary": "orig_camo_mat -> camo"
+    },
+    {
+      "rule": "rename_material",
       "summary": "orig_detail_mat -> detail"
     },
     {
       "rule": "rename_material",
+      "summary": "orig_optic_mat -> optic"
+    },
+    {
+      "rule": "rename_material",
       "summary": "orig_primary_mat -> primary"
+    },
+    {
+      "rule": "rename_material",
+      "summary": "orig_skin_mat -> skin"
     },
     {
       "rule": "rename_material",
@@ -147,7 +159,7 @@
     },
     {
       "rule": "replace_textures",
-      "summary": "replaced 4 texture references"
+      "summary": "replaced 7 texture references"
     },
     {
       "rule": "adjust_proportions",
@@ -155,19 +167,31 @@
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_primary_mesh: 144 -> 130 triangles (strategy collapse, ratio 0.900)"
+      "summary": "mesh orig_primary_mesh: 168 -> 151 triangles (strategy collapse, ratio 0.900)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_detail_mesh: 516 -> 464 triangles (strategy collapse, ratio 0.900)"
+      "summary": "mesh orig_detail_mesh: 480 -> 432 triangles (strategy collapse, ratio 0.900)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_head_mesh: 80 -> 72 triangles (strategy collapse, ratio 0.900)"
+      "summary": "mesh orig_accent_mesh: 116 -> 104 triangles (strategy collapse, ratio 0.900)"
     },
     {
       "rule": "decimate",
-      "summary": "mesh orig_team_mesh: 84 -> 76 triangles (strategy collapse, ratio 0.900)"
+      "summary": "mesh orig_team_mesh: 88 -> 79 triangles (strategy collapse, ratio 0.900)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_camo_mesh: 140 -> 126 triangles (strategy collapse, ratio 0.900)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_skin_mesh: 24 -> 22 triangles (strategy collapse, ratio 0.900)"
+    },
+    {
+      "rule": "decimate",
+      "summary": "mesh orig_optic_mesh: 36 -> 32 triangles (strategy collapse, ratio 0.900)"
     },
     {
       "rule": "remove_animation",

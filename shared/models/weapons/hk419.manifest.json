@@ -2,9 +2,9 @@
   "schemaVersion": "battlebit.model-manifest/v1",
   "source": {
     "kind": "project_generated",
-    "gameVersion": "project-model-gen/1.4",
+    "gameVersion": "project-model-gen/1.5",
     "inputName": "hk419.raw.json",
-    "inputSha256": "43bc30a676cb8a6a2c4eb68a84fbb9c8093d34f88e0e4c68012be59203d66cd2"
+    "inputSha256": "4ac566cd57d976bacb963a5ac2228e84a498ffe1a21a4c6f9d9e394320d61f44"
   },
   "model": {
     "name": "hk419",
@@ -19,7 +19,7 @@
   "changes": [
     {
       "rule": "generate_raw",
-      "summary": "project-model-gen/1.4 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
+      "summary": "project-model-gen/1.5 deterministic generator produced raw-unpack input from roster specs (battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)); no original game assets"
     },
     {
       "rule": "import_raw",

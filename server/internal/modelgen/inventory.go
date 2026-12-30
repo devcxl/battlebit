@@ -10,7 +10,7 @@ package modelgen
 import "fmt"
 
 // GeneratorVersion identifies the deterministic generator and its output rules.
-const GeneratorVersion = "project-model-gen/1.4"
+const GeneratorVersion = "project-model-gen/1.5"
 
 // FactsBaseline documents the roster source used for naming only.
 const FactsBaseline = "battlebit-facts 2.2.5-hotfix (names/proportions only; no game assets)"
@@ -48,11 +48,11 @@ type VehicleSpec struct {
 
 // CharacterClasses is the fixed 5-class roster (Squad Leader is not a class).
 var CharacterClasses = []CharacterClass{
-	{ID: "assault", DisplayName: "Assault", Role: "assault rifle / breaching", BaseColor: [4]float64{0.36, 0.44, 0.32, 1}, HeightScale: 1.0, ShoulderScale: 1.0, GearKind: "chest_rig", DecimateRatio: 0.9, ProportionScale: [3]float64{1.0, 1.0, 1.02}},
-	{ID: "medic", DisplayName: "Medic", Role: "field medicine / revive", BaseColor: [4]float64{0.62, 0.64, 0.58, 1}, HeightScale: 0.98, ShoulderScale: 0.98, GearKind: "medic_pack", DecimateRatio: 0.9, ProportionScale: [3]float64{0.98, 1.0, 1.0}},
-	{ID: "engineer", DisplayName: "Engineer", Role: "anti-vehicle / repair", BaseColor: [4]float64{0.42, 0.38, 0.3, 1}, HeightScale: 0.99, ShoulderScale: 1.02, GearKind: "tool_pack", DecimateRatio: 0.9, ProportionScale: [3]float64{1.02, 0.99, 1.0}},
-	{ID: "support", DisplayName: "Support", Role: "suppression / resupply", BaseColor: [4]float64{0.3, 0.34, 0.38, 1}, HeightScale: 1.03, ShoulderScale: 1.08, GearKind: "ammo_pack", DecimateRatio: 0.9, ProportionScale: [3]float64{1.05, 1.0, 1.03}},
-	{ID: "recon", DisplayName: "Recon", Role: "recon / sniping", BaseColor: [4]float64{0.27, 0.31, 0.24, 1}, HeightScale: 0.97, ShoulderScale: 0.94, GearKind: "recon_kit", DecimateRatio: 0.9, ProportionScale: [3]float64{0.98, 1.01, 0.98}},
+	{ID: "assault", DisplayName: "Assault", Role: "assault rifle / breaching", BaseColor: [4]float64{0.29, 0.33, 0.22, 1}, HeightScale: 1.0, ShoulderScale: 1.0, GearKind: "chest_rig", DecimateRatio: 0.9, ProportionScale: [3]float64{1.0, 1.0, 1.02}},
+	{ID: "medic", DisplayName: "Medic", Role: "field medicine / revive", BaseColor: [4]float64{0.36, 0.38, 0.32, 1}, HeightScale: 0.98, ShoulderScale: 0.98, GearKind: "medic_pack", DecimateRatio: 0.9, ProportionScale: [3]float64{0.98, 1.0, 1.0}},
+	{ID: "engineer", DisplayName: "Engineer", Role: "anti-vehicle / repair", BaseColor: [4]float64{0.34, 0.29, 0.20, 1}, HeightScale: 0.99, ShoulderScale: 1.02, GearKind: "tool_pack", DecimateRatio: 0.9, ProportionScale: [3]float64{1.02, 0.99, 1.0}},
+	{ID: "support", DisplayName: "Support", Role: "suppression / resupply", BaseColor: [4]float64{0.24, 0.28, 0.24, 1}, HeightScale: 1.03, ShoulderScale: 1.08, GearKind: "ammo_pack", DecimateRatio: 0.9, ProportionScale: [3]float64{1.05, 1.0, 1.03}},
+	{ID: "recon", DisplayName: "Recon", Role: "recon / sniping", BaseColor: [4]float64{0.22, 0.28, 0.17, 1}, HeightScale: 0.97, ShoulderScale: 0.94, GearKind: "recon_kit", DecimateRatio: 0.9, ProportionScale: [3]float64{0.98, 1.01, 0.98}},
 }
 
 // WeaponCategories are the 9 weapon categories from the spec §7.2.

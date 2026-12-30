@@ -415,7 +415,7 @@ describe('data-driven VAT instanced entities renderer', () => {
     try {
       expect(renderer.characterFallback).toBe(false);
       const position = renderer.characterGeometry.getAttribute('position');
-      expect(position.getX(0)).toBeCloseTo(-0.525 + 1.5, 5);
+      expect(position.getX(0)).toBeCloseTo(0.98, 5); // positions quantized to 1cm in baked VAT bundles
       const material = renderer.characterMaterial as THREE.ShaderMaterial;
       expect(material.uniforms.uBaseColor.value.toArray()).toEqual([0.2, 0.8, 0.3]);
       expect(material.userData.modelMaterial.name).toBe('mat_replaced');
