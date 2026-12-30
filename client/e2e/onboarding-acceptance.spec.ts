@@ -478,6 +478,8 @@ test.describe('Onboarding / solo acceptance (#163)', () => {
       const beforeFire = await readDebug(page);
       const ammoBefore = beforeFire!.combat.hud.ammo;
       const shotsBefore = beforeFire!.weaponFeel?.totalShots ?? 0;
+      await page.mouse.click(640, 360);
+      await page.waitForFunction(() => Boolean(document.pointerLockElement), undefined, { timeout: 3000 }).catch(() => undefined);
       await page.mouse.move(640, 360);
       await page.mouse.down({ button: 'left' });
       await expect
@@ -797,6 +799,8 @@ test.describe('Onboarding / solo acceptance (#163)', () => {
       await page.keyboard.up('KeyW');
       const beforeFire = await readDebug(page);
       const ammoBefore = beforeFire!.combat.hud.ammo;
+      await page.mouse.click(640, 360);
+      await page.waitForFunction(() => Boolean(document.pointerLockElement), undefined, { timeout: 3000 }).catch(() => undefined);
       await page.mouse.move(640, 360);
       await page.mouse.down({ button: 'left' });
       await expect

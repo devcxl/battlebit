@@ -275,6 +275,14 @@ type BotTuning struct {
 	BurstOnJitterSeconds    float64
 	SprintMinDistance       float64
 	ObjectiveInsideRatio    float64
+	// SpawnProtectionSeconds grants a freshly spawned human brief damage
+	// immunity (cleared immediately when the player fires). Zero disables it
+	// so legacy rooms keep their original behaviour.
+	SpawnProtectionSeconds float64
+	// SpawnSafeRadius expands each team's spawn object box so bots do not
+	// target enemies still inside/near their own spawn (anti spawn-camping).
+	// Zero disables it so legacy rooms keep their original behaviour.
+	SpawnSafeRadius float64
 }
 
 // DefaultBotTuning returns the baseline bot AI parameters (docs/dev/solo-bots.md).
@@ -357,6 +365,12 @@ func (t BotTuning) Normalize() (BotTuning, error) {
 	}
 	if t.ObjectiveInsideRatio < 0.05 || t.ObjectiveInsideRatio > 1 {
 		return t, fmt.Errorf("room: bot objective inside ratio %.2f out of range", t.ObjectiveInsideRatio)
+	}
+	if t.SpawnProtectionSeconds < 0 || t.SpawnProtectionSeconds > 10 {
+		return t, fmt.Errorf("room: spawn protection %.2f out of range", t.SpawnProtectionSeconds)
+	}
+	if t.SpawnSafeRadius < 0 || t.SpawnSafeRadius > 100 {
+		return t, fmt.Errorf("room: spawn safe radius %.2f out of range", t.SpawnSafeRadius)
 	}
 	return t, nil
 }

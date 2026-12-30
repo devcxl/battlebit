@@ -6,7 +6,7 @@ import type { FeedEntry } from '../net/event-feed';
 import type { GameSessionDebug } from '../net/game-client';
 import { classColor, classShortLabel } from '../classes/loadout';
 
-export const HUD_UPDATE_INTERVAL_MS = 100;
+export const HUD_UPDATE_INTERVAL_MS = 33;
 
 export function teamLabel(team: number): string {
   if (team === 1) return '蓝队';
@@ -115,6 +115,7 @@ export interface HudWeapon {
   reserve: number;
   magazineSize: number;
   reloading: boolean;
+  reloadProgress: number;
   switching: boolean;
   ads: boolean;
 }
@@ -375,6 +376,7 @@ export function buildHudModel(
     reserve: hud.reserve,
     magazineSize: weaponConfig?.magazineSize ?? 0,
     reloading: hud.reloading,
+    reloadProgress: Math.max(0, Math.min(1, combat.reloadProgress ?? 0)),
     switching: hud.switching,
     ads: hud.ads,
   };

@@ -62,7 +62,7 @@ describe('useThrottledSessionDebug', () => {
     vi.useRealTimers();
   });
 
-  it('samples session debug at most 10 times per second (100ms throttle)', () => {
+  it('samples session debug at ~30 times per second (33ms throttle) for responsive hit/damage feedback', () => {
     let tick = 0;
     const session = {
       getDebug: vi.fn(() => fakeDebug(++tick)),
@@ -70,9 +70,9 @@ describe('useThrottledSessionDebug', () => {
     const { result } = renderHook(() => useThrottledSessionDebug(session, true));
     expect(session.getDebug).toHaveBeenCalledTimes(1);
     act(() => {
-      vi.advanceTimersByTime(1000);
+      vi.advanceTimersByTime(330);
     });
-    // 10Hz sampling over one second; no per-frame/high-frequency subscription.
+    // 33ms throttle => ~10 additional samples in 330ms; no per-frame subscription.
     expect(session.getDebug).toHaveBeenCalledTimes(11);
     expect(result.current?.serverTick).toBe(11);
   });
@@ -137,7 +137,7 @@ describe('useThrottledSessionDebug', () => {
     const { result } = renderHook(() => useThrottledSessionDebug(session, true));
     expect(result.current?.combat.damageFlash).toBe(0.25);
     act(() => {
-      vi.advanceTimersByTime(100);
+      vi.advanceTimersByTime(33);
     });
     // 原始会话已衰减为 0，但 HUD 在保持窗口内仍能看到受击闪屏。
     expect(session.getDebug).toHaveBeenCalledTimes(2);

@@ -201,6 +201,8 @@ func DefaultGoldenRoomPoolConfig() RoomPoolConfig {
 				BurstOnJitterSeconds:    0.16,
 				SprintMinDistance:       15,
 				ObjectiveInsideRatio:    0.35,
+				SpawnProtectionSeconds:  2.0,
+				SpawnSafeRadius:         12,
 			},
 		},
 		Training: DefaultTrainingRoomTemplate(),

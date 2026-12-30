@@ -262,6 +262,8 @@ test.describe('UI acceptance (#159): first-time path, real mouse clicks, single 
 
     // 真实鼠标左键开火（服务器扣弹）。
     const beforeAmmo = (await readDebug(page))?.combat.hud.ammo ?? 0;
+    await page.mouse.click(640, 360);
+    await page.waitForFunction(() => Boolean(document.pointerLockElement), undefined, { timeout: 3000 }).catch(() => undefined);
     await page.mouse.move(640, 360);
     await page.mouse.down({ button: 'left' });
     await page.waitForTimeout(500);

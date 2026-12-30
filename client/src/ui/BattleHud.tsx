@@ -8,6 +8,7 @@ import { ChatHud } from './ChatHud';
 import { MarkerHud } from './MarkerHud';
 import { VoiceSocialHud } from '../voice/VoiceSocialHud';
 import { BeaconHud } from './BeaconHud';
+import { getWeaponByNumericId } from '../combat/weapons';
 
 export interface BattleHudProps {
   debug: GameSessionDebug | null;
@@ -39,10 +40,13 @@ function Crosshair({ model }: { model: NonNullable<ReturnType<typeof buildHudMod
   } as CSSProperties;
   return (
     <div
-      className={`hud-crosshair${c.hit ? ' hit' : ''}${c.kill ? ' kill' : ''}${c.damage ? ' damage' : ''}`}
+      className={`hud-crosshair${c.hit ? ' hit' : ''}${c.hit && c.headshot ? ' headshot' : ''}${c.kill ? ' kill' : ''}${c.damage ? ' damage' : ''}`}
       data-testid="hud-crosshair"
       data-gap={c.gapPx}
       data-ads={c.ads ? 'true' : 'false'}
+      data-hit={c.hit ? 'true' : 'false'}
+      data-headshot={c.hit && c.headshot ? 'true' : 'false'}
+      data-kill={c.kill ? 'true' : 'false'}
       style={style}
     >
       <span className="ch-line ch-top" />
@@ -50,6 +54,9 @@ function Crosshair({ model }: { model: NonNullable<ReturnType<typeof buildHudMod
       <span className="ch-line ch-left" />
       <span className="ch-line ch-right" />
       <span className="ch-dot" />
+      {c.hit && (c.kill || c.headshot) && (
+        <span className="ch-hit-ring" data-testid="hud-hit-ring" aria-hidden="true" />
+      )}
       {c.hit && (
         <span
           className="ch-hit"
@@ -171,6 +178,21 @@ export function BattleHud({
   const announcement =
     model.announcement && dismissedAnnouncementId !== model.announcement.id ? model.announcement : null;
   const disclosure = buildHudDisclosure(debug);
+  const deathRaw = debug?.combat?.deathInfo ?? null;
+  const deathInfo = deathRaw
+    ? {
+        killerLabel:
+          deathRaw.actorId === 0
+            ? '未知（流血/环境）'
+            : deathRaw.actorId === debug?.playerId
+              ? '你自己'
+              : `玩家#${deathRaw.actorId}`,
+        weaponName: deathRaw.weaponNumericId
+          ? getWeaponByNumericId(deathRaw.weaponNumericId)?.name
+          : undefined,
+        headshot: deathRaw.headshot,
+      }
+    : null;
   const medical = debug?.medical ?? null;
   const medicalCritical = Boolean(medical && (medical.downed || medical.dead));
   const hasCriticalExtra = Boolean(criticalExtra);
@@ -189,6 +211,7 @@ export function BattleHud({
           <MatchHud
             match={match?.raw ?? null}
             onRespawn={onRespawn}
+            deathInfo={deathInfo}
             compact
             modeNote={modeNoteFor(debug?.mapId)}
             respawnHint={
@@ -339,7 +362,12 @@ export function BattleHud({
       )}
 
       <div className="hud-bottom">
-        <div className="hud-vitals" data-testid="hud-vitals" aria-label="生命与护甲">
+        <div
+          className={`hud-vitals${!vitals.dead && vitals.healthPercent <= 30 ? ' low' : ''}`}
+          data-testid="hud-vitals"
+          data-low={!vitals.dead && vitals.healthPercent <= 30 ? 'true' : 'false'}
+          aria-label="生命与护甲"
+        >
           <div className="hud-bar-row hud-vital-health">
             <span className="sr-only">生命</span>
             <strong data-testid="hud-health">{vitals.health}</strong>
@@ -403,8 +431,13 @@ export function BattleHud({
             {weapon.ads && <span data-testid="hud-ads">开镜</span>}
           </div>
           {weapon.reloading && (
-            <div className="hud-reload-track" data-testid="hud-reload-progress" aria-hidden="true">
-              <span />
+            <div
+              className="hud-reload-track"
+              data-testid="hud-reload-progress"
+              data-progress={Math.round(weapon.reloadProgress * 100)}
+              aria-hidden="true"
+            >
+              <span style={{ width: `${Math.round(weapon.reloadProgress * 100)}%` }} />
             </div>
           )}
         </div>

@@ -261,6 +261,9 @@ test.describe('Feel refactor A: input edge queue, camera settings and rebinding 
       };
       return w.__netDebug!.getDebug().combat.hud;
     });
+    // 第一下点击画布仅锁定指针（不误射），随后点击/按住开火。
+    await page.mouse.click(640, 360);
+    await page.waitForFunction(() => Boolean(document.pointerLockElement), undefined, { timeout: 3000 }).catch(() => undefined);
     await page.mouse.move(640, 360);
     await page.mouse.down();
     await page.waitForTimeout(250);

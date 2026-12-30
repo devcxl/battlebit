@@ -224,12 +224,16 @@ export class InputController {
     const actions: GameActionId[] = [];
 
     if (alive) {
-      if (this.heldActions.has('sprint')) buttons |= Button.Sprint;
+      const fireActive = this.pressedOrHeld('fire', now);
+      const aimActive = this.pressedOrHeld('aim', now);
+      // Firing or aiming immediately drops sprint so the weapon raises and
+      // the player can shoot without waiting for the sprint animation.
+      if (this.heldActions.has('sprint') && !fireActive && !aimActive) buttons |= Button.Sprint;
       if (this.heldActions.has('crouch') || (ctx.riding && this.heldActions.has('detonate'))) {
         buttons |= Button.Crouch;
       }
-      if (this.pressedOrHeld('fire', now)) buttons |= Button.Fire;
-      if (this.pressedOrHeld('aim', now)) buttons |= Button.ADS;
+      if (fireActive) buttons |= Button.Fire;
+      if (aimActive) buttons |= Button.ADS;
 
       if (ctx.riding) {
         if (this.pressedOrHeld('jump', now)) buttons |= Button.Jump;

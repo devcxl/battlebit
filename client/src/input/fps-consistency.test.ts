@@ -97,12 +97,12 @@ describe('30/60/144 FPS input consistency (#153)', () => {
     const yaws = fpsList.map((fps) => {
       let look = { yaw: 0, pitch: 0 };
       for (let i = 0; i < fps; i += 1) {
-        look = applyLookDelta(look, totalDx / fps, 0, 0.0022, false);
+        look = applyLookDelta(look, totalDx / fps, 0, 0.0018, false);
       }
       return look.yaw;
     });
     for (const yaw of yaws) expect(yaw).toBeCloseTo(yaws[0], 10);
-    expect(yaws[0]).toBeCloseTo(-totalDx * 0.0022, 10);
+    expect(yaws[0]).toBeCloseTo(-totalDx * 0.0018, 10);
   });
 
   it('stays stable under simulated latency/packet loss while sprinting through input controller', () => {

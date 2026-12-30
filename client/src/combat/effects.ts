@@ -164,6 +164,13 @@ export interface DamageDirectionState {
   maxTtl: number;
 }
 
+export interface PlayerDeathInfo {
+  actorId: number;
+  weaponNumericId: number;
+  headshot: boolean;
+  tick: number;
+}
+
 export interface CombatEffectsState {
   recoilPitch: number;
   recoilYaw: number;
@@ -190,6 +197,10 @@ export interface CombatEffectsState {
   /** #154 震屏偏移（未乘设置强度；由相机层缩放）。 */
   shake?: ShakeOffset;
   flashCountLastSecond?: number;
+  /** 最近一次本地死亡来源（击杀者/武器/爆头），重生时清空。 */
+  deathInfo?: PlayerDeathInfo | null;
+  /** 服务器权威换弹进度（0–1，非换弹时为 0）。 */
+  reloadProgress?: number;
 }
 
 export interface CombatEffectsOptions {
@@ -200,6 +211,8 @@ export interface CombatEffectsOptions {
   muzzleFlashDuration?: number;
   tracerDuration?: number;
   hitMarkerDuration?: number;
+  headshotMarkerDuration?: number;
+  killMarkerDuration?: number;
   damageFlashDuration?: number;
   sound?: (slotId: string, options?: { position?: Vec3; volume?: number }) => void;
   weaponAudioSlot?: (numericId: number) => string;
@@ -254,6 +267,8 @@ export class CombatEffects {
   readonly muzzleFlashDuration: number;
   readonly tracerDuration: number;
   readonly hitMarkerDuration: number;
+  readonly headshotMarkerDuration: number;
+  readonly killMarkerDuration: number;
   readonly damageFlashDuration: number;
 
   private readonly sound?: CombatEffectsOptions['sound'];
@@ -280,6 +295,10 @@ export class CombatEffects {
   private hitHeadshot = false;
   private hitKilled = false;
   private damageFlash = 0;
+  private deathInfo: PlayerDeathInfo | null = null;
+  private reloadActive = false;
+  private reloadElapsed = 0;
+  private reloadDuration = 0;
   private repairFlash = 0;
   private tracers: TracerState[] = [];
   private explosions: ExplosionState[] = [];
@@ -322,7 +341,9 @@ export class CombatEffects {
     this.recoilRecovery = options.recoilRecovery ?? 12;
     this.muzzleFlashDuration = options.muzzleFlashDuration ?? 0.045;
     this.tracerDuration = options.tracerDuration ?? 0.06;
-    this.hitMarkerDuration = options.hitMarkerDuration ?? 0.18;
+    this.hitMarkerDuration = options.hitMarkerDuration ?? 0.22;
+    this.headshotMarkerDuration = options.headshotMarkerDuration ?? 0.26;
+    this.killMarkerDuration = options.killMarkerDuration ?? 0.34;
     this.damageFlashDuration = options.damageFlashDuration ?? 0.25;
     this.sound = options.sound;
     this.weaponAudioSlot = options.weaponAudioSlot ?? defaultWeaponAudioSlot;
@@ -375,6 +396,24 @@ export class CombatEffects {
 
   private triggerSmallHit(headshot: boolean): FeedbackEventResult {
     return this.feedback.onLocalHit(headshot);
+  }
+
+  /** Show a hit marker with type-specific hold (normal / headshot / kill). */
+  private showHitMarker(headshot: boolean, kill = false): void {
+    const duration = kill
+      ? this.killMarkerDuration
+      : headshot
+        ? this.headshotMarkerDuration
+        : this.hitMarkerDuration;
+    this.hitMarker = Math.max(this.hitMarker, duration);
+    if (headshot || kill) this.hitHeadshot = headshot;
+    if (kill) this.hitKilled = true;
+  }
+
+  private resetReloadProgress(): void {
+    this.reloadActive = false;
+    this.reloadElapsed = 0;
+    this.reloadDuration = 0;
   }
 
   private syncFlashFromFeedback(): void {
@@ -447,6 +486,7 @@ export class CombatEffects {
       reloading: (entity.flags & AuthorityFlags.Reloading) !== 0,
       switching: (entity.flags & AuthorityFlags.Switching) !== 0,
     };
+    if (!this.hud.reloading) this.resetReloadProgress();
   }
 
   syncSnapshot(snapshot: Snapshot): void {
@@ -615,17 +655,16 @@ export class CombatEffects {
           this.decals.spawn({ x: ev.posX ?? 0, y: ev.posY ?? 0, z: ev.posZ ?? 0 }, ev.text || 'impact');
         }
         if (isLocalActor && ev.targetId !== 0 && surface === 1) {
-          this.hitMarker = this.hitMarkerDuration;
-          this.hitHeadshot = (ev.param2 & 1) !== 0;
-          this.triggerSmallHit(this.hitHeadshot);
+          const headshot = (ev.param2 & 1) !== 0;
+          this.showHitMarker(headshot);
+          this.triggerSmallHit(headshot);
         }
         break;
       }
       case EventKind.CombatDamage: {
         const headshot = (ev.param2 & 1) !== 0;
         if (isLocalActor) {
-          this.hitMarker = this.hitMarkerDuration;
-          this.hitHeadshot = headshot;
+          this.showHitMarker(headshot);
           this.emitSound('hit_marker', { volume: 0.9 });
           this.triggerSmallHit(headshot);
         }
@@ -640,13 +679,17 @@ export class CombatEffects {
         const headshot = (ev.param2 & 1) !== 0;
         if (isLocalTarget) {
           this.hud = { ...this.hud, downed: true, dead: false, health: 0 };
+          this.deathInfo = {
+            actorId: ev.actorId,
+            weaponNumericId: ev.param1,
+            headshot,
+            tick: ev.tick,
+          };
           this.feedback.onLocalDowned(this.damageAngleFor(ctx));
           this.syncFlashFromFeedback();
         }
         if (isLocalActor) {
-          this.hitMarker = this.hitMarkerDuration;
-          this.hitHeadshot = headshot;
-          this.hitKilled = true;
+          this.showHitMarker(headshot, true);
           this.feedback.onLocalKill(headshot);
         }
         break;
@@ -666,14 +709,18 @@ export class CombatEffects {
         const headshot = (ev.param2 & 1) !== 0;
         if (isLocalTarget) {
           this.hud = { ...this.hud, dead: true, downed: false, health: 0, deaths: this.hud.deaths + 1 };
+          this.deathInfo = {
+            actorId: ev.actorId,
+            weaponNumericId: ev.param1,
+            headshot,
+            tick: ev.tick,
+          };
           this.feedback.onLocalDeath(this.damageAngleFor(ctx));
           this.syncFlashFromFeedback();
         }
         if (isLocalActor) {
           this.hud = { ...this.hud, kills: this.hud.kills + 1 };
-          this.hitMarker = this.hitMarkerDuration;
-          this.hitHeadshot = headshot;
-          this.hitKilled = true;
+          this.showHitMarker(headshot, true);
           this.feedback.onLocalKill(headshot);
         }
         break;
@@ -681,6 +728,9 @@ export class CombatEffects {
       case EventKind.ReloadStarted: {
         if (isLocalActor) {
           this.hud = { ...this.hud, reloading: true };
+          this.reloadActive = true;
+          this.reloadElapsed = 0;
+          this.reloadDuration = ev.value > 0 ? ev.value : 0;
           this.emitSound('weapon_reload', { volume: 0.7 });
         }
         break;
@@ -693,6 +743,7 @@ export class CombatEffects {
             ammo: ev.param2,
             reserve: Math.max(0, Math.round(ev.value)),
           };
+          this.resetReloadProgress();
         }
         break;
       }
@@ -702,11 +753,13 @@ export class CombatEffects {
           this.recoilYaw = 0;
           this.hud = {
             ...this.hud,
+            reloading: false,
             switching: false,
             weaponNumericId: ev.param1,
             ammo: ev.param2,
             reserve: Math.max(0, Math.round(ev.value)),
           };
+          this.resetReloadProgress();
         }
         break;
       }
@@ -725,6 +778,9 @@ export class CombatEffects {
           this.damageFlash = 0;
           this.hitMarker = 0;
           this.hitKilled = false;
+          this.hitHeadshot = false;
+          this.deathInfo = null;
+          this.resetReloadProgress();
           this.feedback.reset();
           this.syncFlashFromFeedback();
         }
@@ -737,6 +793,13 @@ export class CombatEffects {
 
   update(dt: number): void {
     if (dt <= 0) return;
+    if (this.reloadActive) {
+      this.reloadElapsed += dt;
+      if (this.reloadDuration > 0 && this.reloadElapsed >= this.reloadDuration + 0.15) {
+        // Server event should have ended it; avoid a stuck full bar if lost.
+        this.resetReloadProgress();
+      }
+    }
     this.feedback.update(dt);
     this.muzzleFlash = Math.max(0, this.muzzleFlash - dt);
     this.hitMarker = Math.max(0, this.hitMarker - dt);
@@ -813,6 +876,10 @@ export class CombatEffects {
       timeScale: this.feedback.timeScale,
       shake: this.feedback.getShakeOffset(),
       flashCountLastSecond: this.feedback.getState().flashCountLastSecond,
+      deathInfo: this.deathInfo ? { ...this.deathInfo } : null,
+      reloadProgress: this.reloadActive && this.reloadDuration > 0
+        ? Math.max(0, Math.min(1, this.reloadElapsed / this.reloadDuration))
+        : 0,
     };
   }
 

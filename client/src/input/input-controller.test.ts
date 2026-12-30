@@ -208,3 +208,31 @@ describe('frame-rate independent input and look', () => {
     }
   });
 });
+
+describe('sprint cancels immediately into firing/ADS (#223)', () => {
+  it('drops the Sprint bit while fire or aim is held so shots are immediate', () => {
+    const input = controller();
+    input.keyDown('KeyW');
+    input.keyDown('ShiftLeft');
+    input.advance(FIXED_DT);
+    const sprinting = input.tick(context());
+    expect(sprinting.buttons & Button.Sprint).toBe(Button.Sprint);
+
+    input.mouseDown(0);
+    input.advance(FIXED_DT);
+    const firing = input.tick(context());
+    expect(firing.buttons & Button.Fire).toBe(Button.Fire);
+    expect(firing.buttons & Button.Sprint).toBe(0);
+
+    input.mouseUp(0);
+    input.advance(FIXED_DT);
+    const resumed = input.tick(context());
+    expect(resumed.buttons & Button.Sprint).toBe(Button.Sprint);
+
+    input.mouseDown(2);
+    input.advance(FIXED_DT);
+    const aiming = input.tick(context());
+    expect(aiming.buttons & Button.ADS).toBe(Button.ADS);
+    expect(aiming.buttons & Button.Sprint).toBe(0);
+  });
+});

@@ -520,6 +520,15 @@ func (r *Room) respawnPlayerLocked(p *Player, opt SpawnOption) {
 	p.DeathProcessed = false
 	p.RespawnReadyTick = 0
 	p.RespawnCount++
+	if !p.bot {
+		if ticks := r.spawnProtectionTicksLocked(); ticks > 0 {
+			p.SpawnProtectUntilTick = r.tick + ticks
+		} else {
+			p.SpawnProtectUntilTick = 0
+		}
+	} else {
+		p.SpawnProtectUntilTick = 0
+	}
 	p.Move = MoveState{
 		Pos:      pos,
 		Vel:      mapbake.Vec3{},

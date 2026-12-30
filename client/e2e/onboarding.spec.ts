@@ -294,6 +294,8 @@ test.describe('Onboarding task card, objective navigation and training range (#1
 
     // Step 1 → 2: 真实鼠标左键开火（服务器扣弹）。
     const beforeAmmo = (await readDebug(page))?.combat.hud.ammo ?? 0;
+    await page.mouse.click(640, 320);
+    await page.waitForFunction(() => Boolean(document.pointerLockElement), undefined, { timeout: 3000 }).catch(() => undefined);
     await page.mouse.move(640, 320);
     await page.mouse.down({ button: 'left' });
     await page.waitForTimeout(600);

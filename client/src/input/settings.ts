@@ -119,7 +119,7 @@ export function defaultGameBindings(): GameBindingMap {
 export interface GameSettings {
   /** 第一人称水平 FOV（度），80–110，默认 90。 */
   fov: number;
-  /** 鼠标灵敏度倍率（基础 0.0022 rad/px × 倍率）。 */
+  /** 鼠标灵敏度倍率（基础 0.0018 rad/px × 倍率）。 */
   sensitivity: number;
   /** 开镜灵敏度倍率（叠加在 FOV 比例换算之上）。 */
   adsSensitivity: number;

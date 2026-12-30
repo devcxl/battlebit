@@ -321,6 +321,7 @@ export class GameSession {
   private input: VirtualInput = { moveX: 0, moveZ: 0, yaw: 0, pitch: 0, buttons: 0 };
   private virtualInput: Partial<VirtualInput> = {};
   private pointerLocked = false;
+  private pointerLockClickPending = false;
   private connectResolve: (() => void) | null = null;
   private connectReject: ((err: Error) => void) | null = null;
   private keyboardAttached = false;
@@ -2550,6 +2551,7 @@ export class GameSession {
     window.removeEventListener('blur', this.onBlur);
     this.keyboardAttached = false;
     this.pointerLocked = false;
+    this.pointerLockClickPending = false;
     this.inputController.clearAll();
     this.input = { ...this.input, moveX: 0, moveZ: 0, buttons: 0 };
   }
@@ -2600,8 +2602,9 @@ export class GameSession {
     ) {
       return;
     }
-    this.inputController.setBindings(getGameSettings().bindings);
-    this.inputController.mouseDown(event.button);
+    // 第一下左键点击画布只负责获取 Pointer Lock（不误射一枪）；
+    // 锁定成功后后续点击/按住立即开火，避免“点画面先浪费一发”。
+    // 若浏览器拒绝 Pointer Lock，第二次点击回退为正常开火，不吞输入。
     if (
       event.button === 0 &&
       target instanceof HTMLCanvasElement &&
@@ -2609,12 +2612,18 @@ export class GameSession {
       typeof document !== 'undefined' &&
       document.pointerLockElement !== target
     ) {
+      const firstAttempt = !this.pointerLockClickPending;
+      this.pointerLockClickPending = true;
       try {
         target.requestPointerLock();
       } catch {
         // Pointer lock is optional (headless/embedded browsers may reject it).
       }
+      if (firstAttempt) return;
+      this.pointerLockClickPending = false;
     }
+    this.inputController.setBindings(getGameSettings().bindings);
+    this.inputController.mouseDown(event.button);
   };
 
   private onMouseMove = (event: MouseEvent): void => {
@@ -2642,6 +2651,7 @@ export class GameSession {
     if (typeof document === 'undefined') return;
     const locked = document.pointerLockElement instanceof HTMLCanvasElement;
     this.pointerLocked = locked;
+    this.pointerLockClickPending = false;
     if (!locked) {
       // Esc/切窗丢失指针锁：立即释放所有按住与缓冲输入，避免粘键。
       this.inputController.clearAll();

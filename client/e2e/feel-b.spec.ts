@@ -156,6 +156,24 @@ test.describe('Feel refactor B: learnable recoil, dynamic crosshair, first-perso
       .toBe(true);
 
     // 真实鼠标按住开火：自动射速模拟 >1 发、后坐偏移/散布增大、准星扩散。
+    // 第一下点击画布仅获取 Pointer Lock（不误射），之后再按住开火。
+    const ammoBeforeLock = await page.evaluate(() => {
+      const w = window as unknown as {
+        __netDebug?: { getDebug: () => { combat: { hud: { ammo: number } } } };
+      };
+      return w.__netDebug!.getDebug().combat.hud.ammo;
+    });
+    await page.mouse.click(640, 360);
+    await page.waitForFunction(() => Boolean(document.pointerLockElement), undefined, { timeout: 3000 }).catch(() => undefined);
+    await page.waitForTimeout(250);
+    expect(
+      await page.evaluate(() => {
+        const w = window as unknown as {
+          __netDebug?: { getDebug: () => { combat: { hud: { ammo: number }; } } };
+        };
+        return w.__netDebug!.getDebug().combat.hud.ammo;
+      }),
+    ).toBe(ammoBeforeLock);
     await page.mouse.move(640, 360);
     await page.mouse.down();
     await expect
