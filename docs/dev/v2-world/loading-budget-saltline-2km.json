@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T12:05:48.915Z",
+  "generatedAt": "2026-12-30T12:46:38.484Z",
   "base": "https://localhost:18414",
   "mapId": "saltline-2km",
   "budget": {
@@ -17,20 +17,20 @@
       "run": 0,
       "base": "https://localhost:18414",
       "mapId": "saltline-2km",
-      "wallMs": 2967,
-      "domContentLoadedMs": 151,
-      "interactiveMs": 818.4000000357628,
-      "worldReadyMs": 2441.5,
-      "resourceCount": 16,
-      "coreTransferBytes": 488586,
-      "coreDecodedBytes": 1947397,
-      "mapModelTransferBytes": 481092,
-      "mapModelDecodedBytes": 537025,
+      "wallMs": 3254,
+      "domContentLoadedMs": 153,
+      "interactiveMs": 902.4000000357628,
+      "worldReadyMs": 2548.400000035763,
+      "resourceCount": 15,
+      "coreTransferBytes": 450272,
+      "coreDecodedBytes": 1952402,
+      "mapModelTransferBytes": 466215,
+      "mapModelDecodedBytes": 522148,
       "audioRequestCount": 0,
       "audioTransferBytes": 0,
       "resources": [
         {
-          "name": "https://localhost:18414/assets/index-yioC2PZ_.js",
+          "name": "https://localhost:18414/assets/index-CeeZAO51.js",
           "transferSize": 345
         },
         {
@@ -42,28 +42,28 @@
           "transferSize": 54967
         },
         {
-          "name": "https://localhost:18414/assets/three-xyuJQzgk.js",
-          "transferSize": 143573
-        },
-        {
           "name": "https://localhost:18414/assets/map-data-CMZQ4Vea.js",
           "transferSize": 5256
         },
         {
-          "name": "https://localhost:18414/assets/models-CSWmKQjJ.js",
-          "transferSize": 3829
+          "name": "https://localhost:18414/assets/three-CX6QLHXh.js",
+          "transferSize": 152479
         },
         {
-          "name": "https://localhost:18414/assets/ui-bR8SPBjy.js",
-          "transferSize": 37928
+          "name": "https://localhost:18414/assets/models-n8FoiA3p.js",
+          "transferSize": 3837
         },
         {
-          "name": "https://localhost:18414/assets/client-BOW4-IPv.js",
-          "transferSize": 170629
+          "name": "https://localhost:18414/assets/ui-BlYqYUbs.js",
+          "transferSize": 38708
         },
         {
-          "name": "https://localhost:18414/assets/ui-DwddM0bm.css",
-          "transferSize": 13370
+          "name": "https://localhost:18414/assets/ui-IkZqAFAJ.css",
+          "transferSize": 12589
+        },
+        {
+          "name": "https://localhost:18414/assets/client-D9K_481H.js",
+          "transferSize": 180622
         },
         {
           "name": "https://localhost:18414/maps/saltline-2km/render.meta.json",
@@ -79,7 +79,7 @@
         },
         {
           "name": "https://localhost:18414/models/models.baked.json.gz",
-          "transferSize": 182832
+          "transferSize": 167955
         },
         {
           "name": "https://localhost:18414/api/health",
@@ -88,10 +88,6 @@
         {
           "name": "https://localhost:18414/favicon.ico",
           "transferSize": 621
-        },
-        {
-          "name": "https://localhost:18414/assets/rifle_hands-BVS9EbYk.glb",
-          "transferSize": 57220
         }
       ],
       "worldDebug": {
@@ -174,12 +170,12 @@
           "type": "document"
         },
         {
-          "url": "https://localhost:18414/assets/ui-DwddM0bm.css",
+          "url": "https://localhost:18414/assets/ui-IkZqAFAJ.css",
           "status": 206,
           "type": "stylesheet"
         },
         {
-          "url": "https://localhost:18414/assets/index-yioC2PZ_.js",
+          "url": "https://localhost:18414/assets/index-CeeZAO51.js",
           "status": 200,
           "type": "script"
         },
@@ -189,17 +185,12 @@
           "type": "script"
         },
         {
+          "url": "https://localhost:18414/assets/models-n8FoiA3p.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
           "url": "https://localhost:18414/assets/map-data-CMZQ4Vea.js",
-          "status": 206,
-          "type": "script"
-        },
-        {
-          "url": "https://localhost:18414/assets/models-CSWmKQjJ.js",
-          "status": 206,
-          "type": "script"
-        },
-        {
-          "url": "https://localhost:18414/assets/ui-bR8SPBjy.js",
           "status": 206,
           "type": "script"
         },
@@ -209,12 +200,17 @@
           "type": "script"
         },
         {
-          "url": "https://localhost:18414/assets/three-xyuJQzgk.js",
+          "url": "https://localhost:18414/assets/ui-BlYqYUbs.js",
           "status": 206,
           "type": "script"
         },
         {
-          "url": "https://localhost:18414/assets/client-BOW4-IPv.js",
+          "url": "https://localhost:18414/assets/three-CX6QLHXh.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18414/assets/client-D9K_481H.js",
           "status": 206,
           "type": "script"
         },
@@ -240,11 +236,6 @@
         },
         {
           "url": "https://localhost:18414/api/health",
-          "status": 200,
-          "type": "fetch"
-        },
-        {
-          "url": "https://localhost:18414/assets/rifle_hands-BVS9EbYk.glb",
           "status": 200,
           "type": "fetch"
         }

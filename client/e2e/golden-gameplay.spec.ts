@@ -235,10 +235,18 @@ async function releasePointerLock(page: Page) {
   });
 }
 
+async function skipOnboardingIfVisible(page: Page) {
+  const skip = page.getByTestId('onboarding-skip');
+  if (await skip.isVisible().catch(() => false)) {
+    await skip.click({ timeout: 2000 }).catch(() => undefined);
+  }
+}
+
 async function respawnIfDead(page: Page) {
   const state = await readGoldenDebug(page);
   if (!state?.match?.dead) return false;
   if (!state.match.canRespawn) return false;
+  await skipOnboardingIfVisible(page);
   await releasePointerLock(page);
   const btn = page.locator('[data-testid^="respawn-option-"]:not([disabled])').first();
   if ((await btn.count()) === 0) return false;
@@ -499,6 +507,7 @@ test.describe('Golden gameplay 2-minute path (#198)', () => {
       await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId('net-status')).toHaveText('connected', { timeout: 20_000 });
       await waitWorldReady(page, 'golden-frontline');
+      await skipOnboardingIfVisible(page);
       await expect
         .poll(async () => (await readGoldenDebug(page))?.mapId ?? '', { timeout: 20_000 })
         .toBe('golden-frontline');
