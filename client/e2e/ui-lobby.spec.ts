@@ -50,7 +50,12 @@ test.describe('UI refactor A: single join flow, scene state and lobby IA (#157)'
     await expect(page.getByTestId('start-game')).toBeVisible();
     await expect(page.getByTestId('net-connect')).toBeVisible();
     await expect(page.getByTestId('servers-panel')).toBeVisible();
+    await expect(page.getByTestId('lobby-loadout-summary')).toBeVisible();
+    await expect(page.getByTestId('loadout-panel')).toHaveCount(0);
+    await page.getByTestId('lobby-loadout-open').click();
     await expect(page.getByTestId('loadout-panel')).toBeVisible();
+    await page.getByTestId('loadout-modal-close').click();
+    await expect(page.getByTestId('lobby-loadout-modal')).toHaveCount(0);
     await expect(page.getByTestId('settings-backdrop')).toBeHidden();
 
     // No developer / outdated copy in the lobby.

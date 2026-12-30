@@ -280,13 +280,13 @@ describe('WorldMarkersView', () => {
 
     view.update(markerAt(14, 0));
     expect(sprite.visible).toBe(true);
-    expect(sprite.scale.x).toBeCloseTo(2.5);
-    expect(sprite.scale.y).toBeCloseTo(0.62);
+    expect(sprite.scale.x).toBeCloseTo(0.5);
+    expect(sprite.scale.y).toBeCloseTo(0.16);
     expect((sprite.material as THREE.SpriteMaterial).opacity).toBeCloseTo(0.9);
 
     view.update(markerAt(140, 0));
-    expect(sprite.scale.x).toBeCloseTo(2.5 * 1.6);
-    expect(sprite.scale.y).toBeCloseTo(0.62 * 1.6);
+    expect(sprite.scale.x).toBeCloseTo(0.5 * 1.6);
+    expect(sprite.scale.y).toBeCloseTo(0.16 * 1.6);
     view.dispose();
   });
 

@@ -268,7 +268,7 @@ describe('BattleHud progressive disclosure and layout contracts', () => {
     expect(screen.getByTestId('chat-hud')).not.toBeVisible();
   });
 
-  it('limits the kill feed to the latest five entries and auto-dismisses announcements', () => {
+  it('limits the kill feed to the latest three entries and auto-dismisses announcements', () => {
     vi.useFakeTimers();
     try {
       const d = debug();
@@ -286,7 +286,7 @@ describe('BattleHud progressive disclosure and layout contracts', () => {
       }));
       render(<BattleHud debug={d} />);
       const items = screen.getByTestId('hud-feed').querySelectorAll('li');
-      expect(items).toHaveLength(5);
+      expect(items).toHaveLength(3);
       expect(items[0]).toHaveTextContent('玩家#9');
       expect(screen.getByTestId('hud-announcement')).toBeInTheDocument();
       act(() => {

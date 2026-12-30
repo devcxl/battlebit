@@ -83,15 +83,17 @@ export function ServersPanel({ onJoinRoom, activeRoomId = null, busy = false }: 
   return (
     <div className="servers" data-testid="servers-panel">
       <div className="servers-header">
-        <h3>服务器列表</h3>
+        <h3>房间列表</h3>
         <button
           type="button"
-          className="btn secondary small"
+          className="servers-refresh"
           data-testid="servers-refresh"
           onClick={() => void load(true)}
           disabled={loading}
+          aria-label="刷新房间列表"
+          title="刷新"
         >
-          {loading ? '刷新中…' : '刷新'}
+          {loading ? '…' : '↻'}
         </button>
       </div>
 
@@ -103,7 +105,7 @@ export function ServersPanel({ onJoinRoom, activeRoomId = null, busy = false }: 
 
       {servers === null && !error && (
         <p className="muted" data-testid="servers-loading">
-          加载服务器列表…
+          加载房间列表…
         </p>
       )}
 
@@ -120,30 +122,33 @@ export function ServersPanel({ onJoinRoom, activeRoomId = null, busy = false }: 
           {servers.map((server) => (
             <li key={server.id} className="server-item" data-testid={`server-${server.id}`}>
               <div className="server-info">
-                <strong>{server.id}</strong>
-                <span>
-                  {mapLabel(server.map)} · {modeLabel(server.mode)}
-                </span>
-                <span data-testid={`server-${server.id}-count`}>
-                  人数 {server.players} / {server.maxPlayers}
-                </span>
-                {typeof server.bots === 'number' && server.bots > 0 && (
-                  <span data-testid={`server-${server.id}-bots`}>AI 补位 {server.bots}</span>
-                )}
-                <span>
-                  状态{' '}
-                  <span data-testid={`server-${server.id}-status`}>{statusLabel(server.status)}</span>
-                  {server.queue > 0 ? ` · 排队 ${server.queue}` : ''}
+                <strong className="server-name">{server.id}</strong>
+                <span className="server-meta" title={modeLabel(server.mode)}>
+                  {mapLabel(server.map)}
                 </span>
               </div>
+              <span className="server-count" data-testid={`server-${server.id}-count`}>
+                {server.players} / {server.maxPlayers}
+              </span>
+              <span
+                className={`server-status-tag sr-only status-${server.status}`}
+                data-testid={`server-${server.id}-status`}
+              >
+                {statusLabel(server.status)}
+              </span>
+              {typeof server.bots === 'number' && server.bots > 0 && (
+                <span className="sr-only" data-testid={`server-${server.id}-bots`}>
+                  AI 补位 {server.bots}
+                </span>
+              )}
               <button
                 type="button"
-                className="btn small"
+                className="btn small server-join-btn"
                 data-testid={`join-${server.id}`}
                 onClick={() => onJoinRoom(server.id)}
                 disabled={busy || activeRoomId === server.id}
               >
-                {server.status === 'full' ? '排队' : '加入'}
+                {server.status === 'full' ? (server.queue > 0 ? `排队 ${server.queue}` : '排队') : '加入'}
               </button>
             </li>
           ))}

@@ -171,12 +171,16 @@ test.describe('UI acceptance (#159): first-time path, real mouse clicks, single 
     await expect(page.getByTestId('net-connect')).toHaveCount(1);
     await expect(page.getByTestId('training-enter')).toBeVisible();
     await expect(page.getByTestId('servers-panel')).toBeVisible();
+    await expect(page.getByTestId('lobby-loadout-summary')).toBeVisible();
+    await page.getByTestId('lobby-loadout-open').click();
     await expect(page.getByTestId('loadout-panel')).toBeVisible();
     const lobbyText = await page.getByTestId('lobby-panel').innerText();
     expect(lobbyText).not.toContain('后续里程碑接入');
     expect(lobbyText).not.toMatch(/T8|T12|T15|T28/);
     expect(lobbyText).not.toContain('占位实体');
     expect(lobbyText).not.toContain('队伍队长');
+    await page.getByTestId('loadout-modal-close').click();
+    await expect(page.getByTestId('loadout-modal')).toHaveCount(0);
     await expect(page.getByTestId('world-debug')).toHaveCount(0);
     await expect(page.getByTestId('net-panel')).toBeHidden();
     await shot(page, 'accept-01-lobby');
@@ -269,14 +273,16 @@ test.describe('UI acceptance (#159): first-time path, real mouse clicks, single 
       })
       .toBeLessThan(beforeAmmo);
 
-    // 释放鼠标：headless 下真实鼠标开火会获得 Pointer Lock，使用桌面按 Esc 释放的等价 API。
-    await expect(page.getByTestId('pointer-lock-hint')).toBeVisible();
+    // 释放鼠标：headless 下真实鼠标开火会获得 Pointer Lock，锁定后引导提示隐藏；
+    // 使用桌面按 Esc 释放的等价 API 后提示重新出现。
     if (await page.evaluate(() => Boolean(document.pointerLockElement))) {
+      await expect(page.getByTestId('pointer-lock-hint')).toHaveCount(0);
       await page.evaluate(() => document.exitPointerLock());
     }
     await expect
       .poll(() => page.evaluate(() => !document.pointerLockElement), { timeout: 5000 })
       .toBe(true);
+    await expect(page.getByTestId('pointer-lock-hint')).toBeVisible();
     await expect(page.getByTestId('pointer-lock-hint')).toHaveAttribute('data-locked', 'false');
     if (await page.getByTestId('game-menu').isVisible().catch(() => false)) {
       await page.getByTestId('game-menu-close').click();

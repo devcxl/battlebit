@@ -177,80 +177,97 @@ export function RoomView({
       <div className="game-topbar" data-testid="game-topbar" data-ui-interactive="true">
         <button
           type="button"
-          className="btn secondary small"
+          className="hud-icon-btn"
           data-testid="game-menu-button"
           onClick={menuOpen ? onMenuClose : onMenuOpen}
           aria-expanded={menuOpen}
+          aria-label={menuOpen ? '返回游戏' : '游戏菜单'}
+          title={menuOpen ? '返回游戏 (Esc)' : '游戏菜单 (Esc)'}
         >
-          {menuOpen ? '返回游戏' : '菜单'}
+          {menuOpen ? '×' : '☰'}
         </button>
         <button
           type="button"
-          className="btn secondary small"
+          className="hud-icon-btn"
           data-testid="open-settings"
           onClick={onOpenSettings}
+          aria-label="设置"
+          title="设置"
         >
-          设置
+          ⚙
         </button>
         <button
           type="button"
-          className="btn secondary small"
+          className="hud-icon-btn"
           data-testid="hud-toggle"
           onClick={onToggleHud}
           aria-pressed={!hudVisible}
+          aria-label={hudVisible ? '隐藏 HUD' : '显示 HUD'}
+          title={hudVisible ? '隐藏 HUD' : '显示 HUD'}
         >
-          {hudVisible ? '隐藏 HUD' : '显示 HUD'}
+          {hudVisible ? '◉' : '○'}
         </button>
         <button
           type="button"
-          className="btn secondary small"
+          className="hud-icon-btn"
           data-testid="hud-panels-toggle"
           onClick={() => setPanelsOpen((v) => !v)}
           aria-expanded={panelsOpen}
           aria-controls="hud-side-left"
+          aria-label={panelsOpen ? '收起面板' : '面板'}
+          title={panelsOpen ? '收起面板' : '面板'}
         >
-          {panelsOpen ? '收起面板' : '面板'}
+          ▤
         </button>
+        {!panelsOpen && !autoSideVisible && (
+          <button
+            type="button"
+            className="hud-icon-btn hud-panels-edge-icon"
+            data-testid="hud-panels-edge-toggle"
+            aria-label="展开面板"
+            aria-expanded={panelsOpen}
+            aria-controls="hud-side-left"
+            title="面板"
+            onClick={() => setPanelsOpen(true)}
+          >
+            ▤
+          </button>
+        )}
         <button
           type="button"
-          className="btn secondary small"
+          className="hud-icon-btn"
           data-testid="hud-help-toggle"
           onClick={() => setHelpOpen((v) => !v)}
           aria-expanded={helpOpen}
           aria-controls="hud-key-help"
+          aria-label={helpOpen ? '收起按键帮助' : '按键帮助'}
+          title="按键帮助"
         >
-          {helpOpen ? '收起帮助' : '按键帮助'}
+          ?
         </button>
-        <span className="game-room-label" data-testid="join-joined">
+        <span className="sr-only game-room-label" data-testid="join-joined">
           房间 {displayRoomId}
-        </span>
-        {isTraining && (
-          <span className="game-training-label" data-testid="training-badge">
-            训练场
-          </span>
-        )}
-        <span
-          className="pointer-lock-hint"
-          data-testid="pointer-lock-hint"
-          data-locked={pointerLocked ? 'true' : 'false'}
-        >
-          {pointerLocked ? '按 Esc 释放鼠标' : '点击画面锁定视角 · 按 Esc 菜单'}
         </span>
       </div>
 
-      {hudVisible && !panelsOpen && !autoSideVisible && (
-        <button
-          type="button"
-          className="hud-edge-toggle hud-edge-left"
-          data-testid="hud-panels-edge-toggle"
-          aria-label="展开左侧面板"
-          aria-expanded={panelsOpen}
-          aria-controls="hud-side-left"
-          onClick={() => setPanelsOpen(true)}
+      {isTraining && (
+        <span className="game-training-label" data-testid="training-badge">
+          训练场
+        </span>
+      )}
+
+      {hudVisible && !pointerLocked && !menuOpen && !panelsOpen && !helpOpen && (
+        <div
+          className="pointer-lock-prompt"
+          data-testid="pointer-lock-hint"
+          data-locked="false"
+          role="status"
+          aria-live="polite"
         >
-          <span aria-hidden="true">›</span>
-          面板
-        </button>
+          <span className="pointer-lock-icon" aria-hidden="true">◎</span>
+          <span className="pointer-lock-title">点击画面开始瞄准</span>
+          <span className="pointer-lock-sub">锁定鼠标 · 按 Esc 释放</span>
+        </div>
       )}
 
       {helpOpen && (

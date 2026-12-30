@@ -1,10 +1,17 @@
-import type { FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import type { AuthMode, AuthState, HealthState } from './app-types';
 import type { JoinUiState } from '../session/session-commands';
 import { ServersPanel } from './ServersPanel';
 import { LoadoutPanel } from './LoadoutPanel';
 import { WorldLoadWarning } from './WorldLoadingOverlay';
 import type { SettingsTab } from './SettingsModal';
+import {
+  classShortLabel,
+  gadgetLabel,
+  getClassDefinition,
+  loadInitialLoadoutState,
+} from '../classes/loadout';
+import { getWeaponById } from '../combat/weapons';
 
 export interface LobbyPanelProps {
   health: HealthState;
@@ -40,8 +47,9 @@ export interface LobbyPanelProps {
 }
 
 /**
- * 大厅特征模块：登录/注册、开始游戏（快速加入/训练场/服务器列表）、配装入口与状态摘要。
- * 只接收状态与命令回调，不直接创建连接或订阅网络/渲染高频数据。
+ * 大厅特征模块：极简现代战术大厅。
+ * 首屏突出快速加入 + 地图/模式 + 配装摘要（弹窗展开完整配装）+ 精简服务器列表；
+ * 设置/战绩/账号/新手引导收进右上角小图标。
  */
 export function LobbyPanel({
   health,
@@ -73,59 +81,89 @@ export function LobbyPanel({
   onOpenSettings,
 }: LobbyPanelProps) {
   const joinBusy = joinState.phase === 'connecting' || joinState.phase === 'queued';
+  const [loadoutOpen, setLoadoutOpen] = useState(false);
+  const [loadoutRevision, setLoadoutRevision] = useState(0);
+
+  const loadoutSummary = useMemo(() => {
+    const initial = loadInitialLoadoutState();
+    const loadout = initial.loadout;
+    const classDef = getClassDefinition(loadout.classId);
+    const primary = getWeaponById(loadout.primary);
+    const armor = classDef?.armorOptions.find((a) => a.id === loadout.armor);
+    return {
+      classLabel: classShortLabel(loadout.classId),
+      primaryLabel: primary?.name ?? loadout.primary,
+      secondaryLabel: getWeaponById(loadout.secondary)?.name ?? loadout.secondary,
+      armorLabel: armor?.name ?? loadout.armor,
+      gadgetLabel: gadgetLabel(loadout.gadget),
+    };
+    // loadoutRevision 触发重新读取 localStorage 中的最新配装。
+  }, [loadoutRevision]);
+
+  const closeLoadout = () => {
+    setLoadoutOpen(false);
+    setLoadoutRevision((v) => v + 1);
+  };
 
   return (
-    <section className="panel lobby-panel" data-testid="lobby-panel">
+    <section className="panel lobby-panel lobby-v2" data-testid="lobby-panel">
       <header className="lobby-header">
-        <div>
+        <div className="lobby-brand">
           <h1>BattleBit Remastered 多人版</h1>
-          <p>占点对抗射击：加入房间即可直接进入第一人称战场。</p>
+          <p className="lobby-tagline">战术占点对抗 · 快速进入战场</p>
         </div>
         <div className="lobby-toolbar">
           {auth.status === 'authenticated' && (
             <span className="lobby-user">
-              玩家：<strong data-testid="profile-nickname">{auth.user.nickname}</strong>
+              <strong data-testid="profile-nickname">{auth.user.nickname}</strong>
             </span>
           )}
           <button
             type="button"
-            className="btn secondary small"
+            className="lobby-icon-btn"
             data-testid="open-settings"
+            aria-label="设置"
+            title="设置"
             onClick={() => onOpenSettings('account')}
           >
-            设置
+            ⚙
           </button>
           {auth.status === 'authenticated' && (
             <button
               type="button"
-              className="btn secondary small"
+              className="lobby-icon-btn"
               data-testid="open-stats"
+              aria-label="战绩"
+              title="战绩"
               onClick={() => onOpenSettings('stats')}
             >
-              战绩
+              ▥
             </button>
           )}
           {auth.status === 'authenticated' && (
             <button
               type="button"
-              className="btn secondary small"
+              className="lobby-icon-btn"
               data-testid="lobby-onboarding-replay"
-              title="重看三步新手引导"
+              aria-label="重看新手引导"
+              title="重看新手引导"
               onClick={onOnboardingReplay}
             >
-              新手引导
+              ?
             </button>
           )}
         </div>
       </header>
 
-      <dl className="status-row">
-        <dt>API 健康</dt>
+      <dl className="status-row lobby-status">
+        <dt className="sr-only">API 健康</dt>
         <dd data-testid="api-health">
+          <span className={`status-dot ${health === 'ok' ? 'ok' : health === 'unavailable' ? 'bad' : ''}`} aria-hidden="true" />
           {health === 'checking' ? '检查中…' : health === 'ok' ? '正常' : '不可用'}
         </dd>
-        <dt>世界渲染</dt>
+        <dt className="sr-only">世界渲染</dt>
         <dd data-testid="scene-state">
+          <span className={`status-dot ${worldStatus === 'ready' ? 'ok' : worldStatus === 'error' ? 'bad' : ''}`} aria-hidden="true" />
           {worldStatus === 'ready'
             ? '已加载'
             : worldStatus === 'error'
@@ -149,7 +187,7 @@ export function LobbyPanel({
       )}
 
       {auth.status === 'anonymous' && (
-        <div className="auth-anonymous">
+        <div className="auth-anonymous lobby-auth">
           <div className="tabs" role="tablist">
             <button
               type="button"
@@ -238,38 +276,42 @@ export function LobbyPanel({
       )}
 
       {auth.status === 'authenticated' && (
-        <>
-          <section className="start-card" data-testid="start-game">
-            <div className="start-header">
-              <div>
-                <h2>开始游戏</h2>
-                <p className="hint">选择房间加入，或快速加入开始一局。</p>
-              </div>
-              <div className="start-actions">
-                <button
-                  type="button"
-                  className="btn primary-join"
-                  data-testid="net-connect"
-                  onClick={() => onJoinRoom('')}
-                  disabled={joinBusy}
-                >
-                  {joinState.phase === 'connecting'
-                    ? '连接中…'
-                    : joinState.phase === 'queued'
-                      ? '排队中…'
-                      : '快速加入'}
-                </button>
-                <button
-                  type="button"
-                  className="btn secondary"
-                  data-testid="training-enter"
-                  onClick={() => onJoinRoom('training')}
-                  disabled={joinBusy}
-                  title="进入 400m 训练场立即练枪，随时离开返回大厅"
-                >
-                  训练场 / 靶场
-                </button>
-              </div>
+        <div className="lobby-content">
+          <section className="lobby-hero start-card" data-testid="start-game">
+            <div className="lobby-hero-head">
+              <span className="lobby-hero-kicker">开始游戏</span>
+              <h2>黄金前线 · 快速模式</h2>
+              <p className="lobby-hero-sub">2 分钟紧凑占点对抗，进入即战。</p>
+            </div>
+            <div className="lobby-hero-actions">
+              <button
+                type="button"
+                className="btn primary-join"
+                data-testid="net-connect"
+                onClick={() => onJoinRoom('')}
+                disabled={joinBusy}
+              >
+                {joinState.phase === 'connecting'
+                  ? '连接中…'
+                  : joinState.phase === 'queued'
+                    ? '排队中…'
+                    : '快速加入'}
+              </button>
+              <button
+                type="button"
+                className="btn secondary lobby-training-btn"
+                data-testid="training-enter"
+                onClick={() => onJoinRoom('training')}
+                disabled={joinBusy}
+                title="进入 400m 训练场立即练枪，随时离开返回大厅"
+              >
+                训练场
+              </button>
+            </div>
+            <div className="lobby-modes" role="note" aria-label="地图与模式">
+              <span className="lobby-mode-chip active">黄金前线 · 快速</span>
+              <span className="lobby-mode-chip">盐线 2km · 征服 256</span>
+              <span className="lobby-mode-chip">训练场 400m</span>
             </div>
             <p className="hint training-entry-hint" data-testid="training-entry-hint">
               训练场：立即练枪，随时可离开；不影响正式对局。
@@ -307,18 +349,64 @@ export function LobbyPanel({
                 )}
               </div>
             )}
+          </section>
 
+          <section className="lobby-loadout" data-testid="lobby-loadout">
+            <div className="lobby-loadout-summary" data-testid="lobby-loadout-summary">
+              <div className="lobby-loadout-title">当前配装</div>
+              <div className="lobby-loadout-line">
+                <strong>{loadoutSummary.classLabel}</strong>
+                <span aria-hidden="true">·</span>
+                <span>{loadoutSummary.primaryLabel}</span>
+                <span aria-hidden="true">·</span>
+                <span>{loadoutSummary.armorLabel}</span>
+                <span aria-hidden="true">·</span>
+                <span>{loadoutSummary.gadgetLabel}</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn secondary small lobby-loadout-open"
+              data-testid="lobby-loadout-open"
+              onClick={() => setLoadoutOpen(true)}
+            >
+              配装
+            </button>
+          </section>
+
+          <section className="lobby-servers">
             <ServersPanel
               onJoinRoom={onJoinRoom}
               activeRoomId={joined ? joinedRoomId : null}
               busy={joinBusy}
             />
           </section>
+        </div>
+      )}
 
-          <section className="lobby-loadout" data-testid="lobby-loadout">
-            <LoadoutPanel heading="配装（对局前）" />
-          </section>
-        </>
+      {loadoutOpen && (
+        <div className="ui-modal lobby-loadout-modal" data-testid="loadout-modal">
+          <div
+            className="ui-modal-card lobby-loadout-modal-card"
+            role="dialog"
+            aria-modal="true"
+            aria-label="配装"
+            data-ui-interactive="true"
+          >
+            <div className="settings-modal-head">
+              <h2>配装</h2>
+              <button
+                type="button"
+                className="btn secondary small"
+                data-testid="loadout-modal-close"
+                onClick={closeLoadout}
+              >
+                完成
+              </button>
+            </div>
+            <LoadoutPanel heading="兵种与配装" onChange={() => setLoadoutRevision((v) => v + 1)} />
+          </div>
+        </div>
       )}
     </section>
   );

@@ -82,17 +82,25 @@ export function MatchHud({
       <div className="match-score" data-testid="match-score">
         <span className="match-team-blue">
           <span className="team-shape ally" aria-hidden="true" />
-          蓝队票数：<strong data-testid="match-tickets-blue">{formatTickets(match.blueTickets)}</strong>
+          <span className="sr-only">蓝队票数：</span>
+          <strong data-testid="match-tickets-blue">{formatTickets(match.blueTickets)}</strong>
+        </span>
+        <span className="match-timer-wrap">
+          <span className="sr-only">剩余时间：</span>
+          <strong className="match-timer" data-testid="match-timer">
+            {finished ? '0:00' : formatClock(match.timeRemainingMs)}
+          </strong>
         </span>
         <span className="match-team-red">
+          <span className="sr-only">红队票数：</span>
+          <strong data-testid="match-tickets-red">{formatTickets(match.redTickets)}</strong>
           <span className="team-shape enemy" aria-hidden="true" />
-          红队票数：<strong data-testid="match-tickets-red">{formatTickets(match.redTickets)}</strong>
-        </span>
-        <span>
-          剩余时间：<strong data-testid="match-timer">{finished ? '0:00' : formatClock(match.timeRemainingMs)}</strong>
         </span>
       </div>
-      <p className="hint match-status-row" data-testid="match-status">
+      <p
+        className={compact ? 'sr-only match-status-row' : 'hint match-status-row'}
+        data-testid="match-status"
+      >
         {finished ? '对局已结束' : '对局进行中'} · {teamLabel(match.team)}
         {modeNote && (
           <>

@@ -1,0 +1,993 @@
+{
+  "baseURL": "https://localhost:18466",
+  "startedAt": "2026-12-30T10:00:08.153Z",
+  "steps": {
+    "join": {
+      "joinElapsedMs": 6795,
+      "roomInfo": {
+        "id": "room-1",
+        "map": "golden-frontline",
+        "mode": "golden",
+        "players": 1,
+        "bots": 15,
+        "maxPlayers": 16
+      },
+      "mapId": "golden-frontline",
+      "roomId": "room-1",
+      "firstPerson": true,
+      "spawnPos": {
+        "x": -43.59375,
+        "y": 3.6434617256792263,
+        "z": 9.796875
+      },
+      "spawnDistToA": 44.68102280418529,
+      "predictedYaw": -1.349615471941636,
+      "durationMs": 300000,
+      "blueTickets": 120,
+      "redTickets": 120,
+      "timer": "4:56",
+      "objectivePoint": "A",
+      "objectiveText": "目标 A（中立）· 45 m",
+      "ammo": "30 / 120",
+      "health": "100"
+    },
+    "contactWithin15s": {
+      "observedAtMs": 1582,
+      "enemyCloseAtMs": 1582,
+      "pointProgress": false,
+      "ownerChanged": false,
+      "ticketsChanged": false,
+      "feedCombat": true,
+      "enemiesClose": true,
+      "points": [
+        {
+          "id": "A",
+          "owner": 0,
+          "progress": 0.0020833333333333333,
+          "progressTeam": 2
+        },
+        {
+          "id": "B",
+          "owner": 1,
+          "progress": 0,
+          "progressTeam": 0
+        },
+        {
+          "id": "C",
+          "owner": 2,
+          "progress": 0,
+          "progressTeam": 0
+        }
+      ],
+      "tickets": {
+        "blue": 120,
+        "red": 120
+      },
+      "feed": [
+        {
+          "kind": "medical",
+          "text": "玩家#6 击倒了 玩家#13（爆头），等待救援",
+          "tick": 302,
+          "actorId": 6,
+          "targetId": 13,
+          "weaponNumericId": 1,
+          "headshot": true,
+          "team": 0,
+          "important": false,
+          "id": 1
+        },
+        {
+          "kind": "medical",
+          "text": "玩家#14 击倒了 玩家#7，等待救援",
+          "tick": 364,
+          "actorId": 14,
+          "targetId": 7,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 2
+        },
+        {
+          "kind": "medical",
+          "text": "玩家#10 击倒了 玩家#5，等待救援",
+          "tick": 395,
+          "actorId": 10,
+          "targetId": 5,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 3
+        }
+      ],
+      "entityCount": 16,
+      "enemyCount": 7,
+      "nearestEnemyDist": 56.15549787337167
+    },
+    "realInput": {
+      "movedDistance": 2.4006377743521883,
+      "ammoBefore": 30,
+      "ammoAfter": 27,
+      "pointerLocked": false
+    },
+    "capture": {
+      "atMs": 37941,
+      "point": {
+        "id": "A",
+        "owner": 1,
+        "progress": 0,
+        "progressTeam": 0,
+        "spawnLocked": false,
+        "posX": 0,
+        "posY": 6.108,
+        "posZ": 0,
+        "radius": 36,
+        "name": "Crossing"
+      },
+      "kills": 0,
+      "deaths": 1,
+      "insideA": true,
+      "pos": {
+        "x": -9.479859713493983,
+        "y": 5.844657707847786,
+        "z": -1.038766942816862
+      },
+      "feed": [
+        {
+          "kind": "medical",
+          "text": "玩家#4 击倒了 玩家#13，等待救援",
+          "tick": 2321,
+          "actorId": 4,
+          "targetId": 13,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 33
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#13 击杀了 玩家#16",
+          "tick": 2387,
+          "actorId": 13,
+          "targetId": 16,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 34
+        },
+        {
+          "kind": "medical",
+          "text": "玩家#5 击倒了 玩家#4，等待救援",
+          "tick": 2431,
+          "actorId": 5,
+          "targetId": 4,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 35
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#2 击杀了 玩家#9（爆头）",
+          "tick": 2444,
+          "actorId": 2,
+          "targetId": 9,
+          "weaponNumericId": 1,
+          "headshot": true,
+          "team": 0,
+          "important": false,
+          "id": 36
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#1 击杀了 玩家#12",
+          "tick": 2469,
+          "actorId": 1,
+          "targetId": 12,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 37
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#13 击杀了 玩家#2",
+          "tick": 2471,
+          "actorId": 13,
+          "targetId": 2,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 38
+        },
+        {
+          "kind": "capture",
+          "text": "蓝队占领了据点 A",
+          "tick": 2670,
+          "actorId": 1,
+          "targetId": 0,
+          "weaponNumericId": 0,
+          "headshot": false,
+          "team": 1,
+          "important": true,
+          "id": 39
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#4 击杀了 玩家#13",
+          "tick": 2682,
+          "actorId": 4,
+          "targetId": 13,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 40
+        }
+      ]
+    },
+    "kill": {
+      "atMs": 110473,
+      "kills": 1,
+      "deaths": 5,
+      "pos": {
+        "x": 2.34375,
+        "y": 6.079365742206574,
+        "z": 1.75
+      },
+      "feed": [
+        {
+          "kind": "medical",
+          "text": "你 击倒了 玩家#14，等待救援",
+          "tick": 6766,
+          "actorId": 17,
+          "targetId": 14,
+          "weaponNumericId": 110,
+          "headshot": false,
+          "team": 0,
+          "important": true,
+          "id": 93
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#14 击杀了 玩家#9",
+          "tick": 6803,
+          "actorId": 14,
+          "targetId": 9,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 94
+        },
+        {
+          "kind": "medical",
+          "text": "玩家#6 击倒了 你，等待救援",
+          "tick": 6811,
+          "actorId": 6,
+          "targetId": 17,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": true,
+          "id": 95
+        },
+        {
+          "kind": "medical",
+          "text": "玩家#6 击倒了 玩家#1，等待救援",
+          "tick": 6883,
+          "actorId": 6,
+          "targetId": 1,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 96
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#6 击杀了 你",
+          "tick": 6884,
+          "actorId": 6,
+          "targetId": 17,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": true,
+          "id": 97
+        },
+        {
+          "kind": "medical",
+          "text": "玩家#5 击倒了 玩家#16（爆头），等待救援",
+          "tick": 6956,
+          "actorId": 5,
+          "targetId": 16,
+          "weaponNumericId": 1,
+          "headshot": true,
+          "team": 0,
+          "important": false,
+          "id": 98
+        },
+        {
+          "kind": "medical",
+          "text": "玩家#2 击倒了 玩家#5（爆头），等待救援",
+          "tick": 7016,
+          "actorId": 2,
+          "targetId": 5,
+          "weaponNumericId": 1,
+          "headshot": true,
+          "team": 0,
+          "important": false,
+          "id": 99
+        },
+        {
+          "kind": "kill",
+          "text": "你 击杀了 玩家#8",
+          "tick": 7030,
+          "actorId": 17,
+          "targetId": 8,
+          "weaponNumericId": 110,
+          "headshot": false,
+          "team": 0,
+          "important": true,
+          "id": 100
+        }
+      ]
+    },
+    "combatTimeline": [
+      {
+        "atMs": 13279,
+        "pos": {
+          "x": -41.25,
+          "y": 3.6913340628519657,
+          "z": 9.28125
+        },
+        "hp": 0,
+        "dead": false,
+        "downed": true,
+        "kills": 0,
+        "deaths": 0,
+        "scoreDom": "0",
+        "aOwner": 2,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 113.749999999999,
+        "redTickets": 118,
+        "feed": [
+          "玩家#14 击杀了 玩家#7",
+          "玩家#10 击杀了 玩家#5"
+        ]
+      },
+      {
+        "atMs": 18464,
+        "pos": {
+          "x": -41.25,
+          "y": 3.6913340628519657,
+          "z": 9.28125
+        },
+        "hp": 0,
+        "dead": true,
+        "downed": false,
+        "kills": 0,
+        "deaths": 1,
+        "scoreDom": "0",
+        "aOwner": 2,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 110.14999999999694,
+        "redTickets": 118,
+        "feed": [
+          "玩家#10 击杀了 玩家#5",
+          "玩家#2 击杀了 玩家#9"
+        ]
+      },
+      {
+        "atMs": 23966,
+        "pos": {
+          "x": -37.82115042250423,
+          "y": 3.8172444330087756,
+          "z": -3.599478660313431
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 1,
+        "scoreDom": "0",
+        "aOwner": 2,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 107.44999999999479,
+        "redTickets": 118,
+        "feed": [
+          "玩家#8 击倒了 你，等待救援",
+          "玩家#1 击杀了 玩家#14"
+        ]
+      },
+      {
+        "atMs": 29168,
+        "pos": {
+          "x": -27.598382323390435,
+          "y": 4.460605778189608,
+          "z": -2.63137284321962
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 1,
+        "scoreDom": "0",
+        "aOwner": 2,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 104.84999999999272,
+        "redTickets": 116,
+        "feed": [
+          "玩家#12 击倒了 玩家#7，等待救援",
+          "玩家#1 击倒了 玩家#8，等待救援"
+        ]
+      },
+      {
+        "atMs": 34258,
+        "pos": {
+          "x": -17.368929281929333,
+          "y": 5.30959459288413,
+          "z": -1.8977438976541443
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 1,
+        "scoreDom": "0",
+        "aOwner": 2,
+        "aProgress": 0.22500000000000028,
+        "aProgressTeam": 1,
+        "blueTickets": 100.29999999999069,
+        "redTickets": 111,
+        "feed": [
+          "玩家#12 击杀了 玩家#7",
+          "玩家#1 击杀了 玩家#8"
+        ]
+      },
+      {
+        "atMs": 39830,
+        "pos": {
+          "x": -7.625043793141789,
+          "y": 5.935049343703626,
+          "z": -0.8284748013036879
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 1,
+        "scoreDom": "0",
+        "aOwner": 1,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 97.7583333333228,
+        "redTickets": 108.74166666666567,
+        "feed": [
+          "玩家#13 击杀了 玩家#16",
+          "玩家#5 击倒了 玩家#4，等待救援"
+        ]
+      },
+      {
+        "atMs": 45163,
+        "pos": {
+          "x": -7.179002731892076,
+          "y": 5.95447502311583,
+          "z": -0.69077794099237
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 1,
+        "scoreDom": "0",
+        "aOwner": 1,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 97.7583333333228,
+        "redTickets": 106.09166666666356,
+        "feed": [
+          "玩家#5 击倒了 玩家#4，等待救援",
+          "玩家#2 击杀了 玩家#9（爆头）"
+        ]
+      },
+      {
+        "atMs": 50303,
+        "pos": {
+          "x": 1.4046289127256875,
+          "y": 6.090592337381749,
+          "z": 1.5017241741510283
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 1,
+        "scoreDom": "0",
+        "aOwner": 1,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 96.7583333333228,
+        "redTickets": 103.54166666666153,
+        "feed": [
+          "玩家#13 击杀了 玩家#2",
+          "蓝队占领了据点 A"
+        ]
+      },
+      {
+        "atMs": 56057,
+        "pos": {
+          "x": 1.609375,
+          "y": 6.093607705831528,
+          "z": 0.5625
+        },
+        "hp": 0,
+        "dead": true,
+        "downed": false,
+        "kills": 0,
+        "deaths": 2,
+        "scoreDom": "0",
+        "aOwner": 1,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 93.7583333333228,
+        "redTickets": 100.54166666665914,
+        "feed": [
+          "玩家#6 击倒了 玩家#5，等待救援",
+          "玩家#2 击倒了 玩家#1，等待救援"
+        ]
+      },
+      {
+        "atMs": 61115,
+        "pos": {
+          "x": -36.42649781912807,
+          "y": 3.884531423354728,
+          "z": 3.47226137075565
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 2,
+        "scoreDom": "0",
+        "aOwner": 1,
+        "aProgress": 0.5916666666666658,
+        "aProgressTeam": 2,
+        "blueTickets": 93.7583333333228,
+        "redTickets": 98.14166666665723,
+        "feed": [
+          "玩家#14 击倒了 你，等待救援",
+          "玩家#14 击杀了 你"
+        ]
+      },
+      {
+        "atMs": 70669,
+        "pos": {
+          "x": -40.81375328572434,
+          "y": 3.7023223348397174,
+          "z": 9.27362030837457
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 3,
+        "scoreDom": "0",
+        "aOwner": 2,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 86.76666666665295,
+        "redTickets": 96.33333333332325,
+        "feed": [
+          "玩家#6 击倒了 你，等待救援",
+          "玩家#16 击杀了 玩家#7（爆头）"
+        ]
+      },
+      {
+        "atMs": 76521,
+        "pos": {
+          "x": -28.526448084469703,
+          "y": 4.32577553408475,
+          "z": 6.481799157037247
+        },
+        "hp": 30,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 3,
+        "scoreDom": "0",
+        "aOwner": 2,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 83.8166666666506,
+        "redTickets": 95.33333333332325,
+        "feed": [
+          "玩家#5 击倒了 玩家#10，等待救援",
+          "已在 base 重生"
+        ]
+      },
+      {
+        "atMs": 81976,
+        "pos": {
+          "x": -26.703125,
+          "y": 4.464172283716036,
+          "z": 6.078125
+        },
+        "hp": 0,
+        "dead": true,
+        "downed": false,
+        "kills": 0,
+        "deaths": 4,
+        "scoreDom": "0",
+        "aOwner": 2,
+        "aProgress": 0.45208333333333234,
+        "aProgressTeam": 1,
+        "blueTickets": 78.01666666664838,
+        "redTickets": 93.33333333332325,
+        "feed": [
+          "玩家#7 击倒了 玩家#6，等待救援",
+          "玩家#13 击杀了 玩家#8"
+        ]
+      },
+      {
+        "atMs": 87277,
+        "pos": {
+          "x": -37.203837031998575,
+          "y": 3.8566273714946533,
+          "z": -7.657559297898023e-17
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 4,
+        "scoreDom": "0",
+        "aOwner": 1,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 76.291666666647,
+        "redTickets": 87.40833333332252,
+        "feed": [
+          "玩家#2 击杀了 玩家#5（爆头）",
+          "玩家#13 击杀了 玩家#16"
+        ]
+      },
+      {
+        "atMs": 92833,
+        "pos": {
+          "x": -25.067709418849358,
+          "y": 4.6591516818258505,
+          "z": -7.91141136866106e-17
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 4,
+        "scoreDom": "0",
+        "aOwner": 1,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 76.291666666647,
+        "redTickets": 84.70833333332037,
+        "feed": [
+          "玩家#13 击杀了 玩家#16",
+          "玩家#7 击杀了 玩家#6"
+        ]
+      },
+      {
+        "atMs": 98435,
+        "pos": {
+          "x": -11.606574463679655,
+          "y": 5.723516025089492,
+          "z": 0.4366386559699948
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 4,
+        "scoreDom": "0",
+        "aOwner": 1,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 76.291666666647,
+        "redTickets": 81.90833333331814,
+        "feed": [
+          "玩家#7 击杀了 玩家#6",
+          "玩家#9 击杀了 玩家#2"
+        ]
+      },
+      {
+        "atMs": 103460,
+        "pos": {
+          "x": -0.5375875894871791,
+          "y": 6.096651964127844,
+          "z": 2.175181639899003
+        },
+        "hp": 100,
+        "dead": false,
+        "downed": false,
+        "kills": 0,
+        "deaths": 4,
+        "scoreDom": "0",
+        "aOwner": 1,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 75.291666666647,
+        "redTickets": 78.30833333331607,
+        "feed": [
+          "玩家#7 击杀了 玩家#12",
+          "玩家#9 击杀了 玩家#4"
+        ]
+      },
+      {
+        "atMs": 109259,
+        "pos": {
+          "x": 2.34375,
+          "y": 6.079365742206574,
+          "z": 1.75
+        },
+        "hp": 0,
+        "dead": true,
+        "downed": false,
+        "kills": 0,
+        "deaths": 5,
+        "scoreDom": "0",
+        "aOwner": 1,
+        "aProgress": 0,
+        "aProgressTeam": 0,
+        "blueTickets": 72.291666666647,
+        "redTickets": 75.4583333333138,
+        "feed": [
+          "你 击倒了 玩家#8，等待救援",
+          "玩家#14 击杀了 玩家#7"
+        ]
+      }
+    ],
+    "respawn": {
+      "atMs": 116696,
+      "deaths": 5,
+      "respawnPos": {
+        "x": -39,
+        "y": 3.7261956770718108,
+        "z": -8
+      },
+      "respawnedDistance": 42.47785498424443,
+      "health": 100,
+      "feed": [
+        {
+          "kind": "medical",
+          "text": "玩家#2 击倒了 玩家#5（爆头），等待救援",
+          "tick": 7016,
+          "actorId": 2,
+          "targetId": 5,
+          "weaponNumericId": 1,
+          "headshot": true,
+          "team": 0,
+          "important": false,
+          "id": 99
+        },
+        {
+          "kind": "kill",
+          "text": "你 击杀了 玩家#8",
+          "tick": 7030,
+          "actorId": 17,
+          "targetId": 8,
+          "weaponNumericId": 110,
+          "headshot": false,
+          "team": 0,
+          "important": true,
+          "id": 100
+        },
+        {
+          "kind": "kill",
+          "text": "你 击杀了 玩家#14",
+          "tick": 7127,
+          "actorId": 17,
+          "targetId": 14,
+          "weaponNumericId": 110,
+          "headshot": false,
+          "team": 0,
+          "important": true,
+          "id": 101
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#6 击杀了 玩家#1",
+          "tick": 7244,
+          "actorId": 6,
+          "targetId": 1,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 102
+        },
+        {
+          "kind": "capture",
+          "text": "红队占领了据点 A",
+          "tick": 7255,
+          "actorId": 2,
+          "targetId": 0,
+          "weaponNumericId": 0,
+          "headshot": false,
+          "team": 2,
+          "important": true,
+          "id": 103
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#5 击杀了 玩家#16（爆头）",
+          "tick": 7317,
+          "actorId": 5,
+          "targetId": 16,
+          "weaponNumericId": 1,
+          "headshot": true,
+          "team": 0,
+          "important": false,
+          "id": 104
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#2 击杀了 玩家#5（爆头）",
+          "tick": 7377,
+          "actorId": 2,
+          "targetId": 5,
+          "weaponNumericId": 1,
+          "headshot": true,
+          "team": 0,
+          "important": false,
+          "id": 105
+        },
+        {
+          "kind": "spawn",
+          "text": "已在 base 重生",
+          "tick": 7389,
+          "actorId": 17,
+          "targetId": 0,
+          "weaponNumericId": 0,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 106
+        }
+      ]
+    },
+    "settlement": {
+      "atMs": 216794,
+      "settlement": {
+        "visible": true,
+        "result": "红队获胜 · 票数耗尽",
+        "scoreline": "蓝 0 : 红 44.3",
+        "duration": "3:42",
+        "mapMode": "golden-frontline / golden",
+        "kills": "2",
+        "deaths": "6",
+        "score": "450",
+        "captures": "1"
+      },
+      "match": {
+        "status": 2,
+        "elapsedMs": 221483,
+        "durationMs": 300000,
+        "winner": 2,
+        "reason": "tickets_depleted",
+        "blueTickets": 0,
+        "redTickets": 44.25833333331205
+      },
+      "feed": [
+        {
+          "kind": "medical",
+          "text": "玩家#1 击倒了 玩家#6，等待救援",
+          "tick": 12705,
+          "actorId": 1,
+          "targetId": 6,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 192
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#7 击杀了 玩家#14",
+          "tick": 12721,
+          "actorId": 7,
+          "targetId": 14,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 193
+        },
+        {
+          "kind": "medical",
+          "text": "玩家#8 击倒了 玩家#1，等待救援",
+          "tick": 12754,
+          "actorId": 8,
+          "targetId": 1,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 194
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#8 击杀了 玩家#9",
+          "tick": 12812,
+          "actorId": 8,
+          "targetId": 9,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 195
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#8 击杀了 玩家#7（爆头）",
+          "tick": 12956,
+          "actorId": 8,
+          "targetId": 7,
+          "weaponNumericId": 1,
+          "headshot": true,
+          "team": 0,
+          "important": false,
+          "id": 196
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#1 击杀了 玩家#6",
+          "tick": 13066,
+          "actorId": 1,
+          "targetId": 6,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 197
+        },
+        {
+          "kind": "kill",
+          "text": "玩家#8 击杀了 玩家#1",
+          "tick": 13115,
+          "actorId": 8,
+          "targetId": 1,
+          "weaponNumericId": 1,
+          "headshot": false,
+          "team": 0,
+          "important": false,
+          "id": 198
+        },
+        {
+          "kind": "match",
+          "text": "对局结束：红队获胜 · 票数耗尽（蓝 0 / 红 44）",
+          "tick": 13289,
+          "actorId": 2,
+          "targetId": 0,
+          "weaponNumericId": 0,
+          "headshot": false,
+          "team": 2,
+          "important": true,
+          "id": 199
+        }
+      ],
+      "autoRespawnsBeforeDeathTest": 4
+    }
+  },
+  "errors": [],
+  "failedRequests": []
+}

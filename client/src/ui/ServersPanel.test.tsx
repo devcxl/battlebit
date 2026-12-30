@@ -52,7 +52,7 @@ describe('ServersPanel', () => {
     const onJoinRoom = vi.fn();
     render(<ServersPanel onJoinRoom={onJoinRoom} />);
     await waitFor(() => expect(screen.getByTestId('server-list')).toBeInTheDocument());
-    expect(screen.getByTestId('server-room-1-count')).toHaveTextContent('人数 4 / 32');
+    expect(screen.getByTestId('server-room-1-count')).toHaveTextContent('4 / 32');
     expect(screen.getByTestId('server-room-1-status')).toHaveTextContent('开放');
     expect(screen.getByTestId('server-room-2-status')).toHaveTextContent('满员');
 

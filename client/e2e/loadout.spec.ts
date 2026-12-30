@@ -268,7 +268,8 @@ test.describe('T19 loadout UI and attachment closed loop', () => {
       await page.getByTestId('auth-submit').click();
       await expect(page.getByTestId('profile-nickname')).toHaveText(nickname);
 
-      // Loadout UI: 47 official weapons + 25 attachments browsable, default unlocked.
+      // Loadout modal: 47 official weapons + 25 attachments browsable, default unlocked.
+      await page.getByTestId('lobby-loadout-open').click();
       await expect(page.getByTestId('loadout-panel')).toBeVisible();
       await expect(page.locator('[data-testid^="loadout-weapon-option-"]')).toHaveCount(47);
       for (const btn of await page.locator('[data-testid^="loadout-weapon-option-"]').all()) {
@@ -317,6 +318,9 @@ test.describe('T19 loadout UI and attachment closed loop', () => {
       expect(await page.evaluate(() => JSON.parse(localStorage.getItem('battlebit.loadout.v1') ?? '{}').attachments)).toBe(
         'primary=extended_mag,primary=laser_sight,primary=red_dot,primary=suppressor',
       );
+
+      await page.getByTestId('loadout-modal-close').click();
+      await expect(page.getByTestId('loadout-modal')).toHaveCount(0);
 
       // Ensure world renderer is ready before connecting so session/model sync attaches.
       await expect
@@ -424,6 +428,7 @@ test.describe('T19 loadout UI and attachment closed loop', () => {
         .toBe(true);
       await page.getByTestId('net-disconnect').click();
       await expect(page.getByTestId('net-connect')).toBeVisible();
+      await page.getByTestId('lobby-loadout-open').click();
 
       await page.getByTestId('loadout-class-recon').click();
       await expect(page.getByTestId('loadout-primary')).toHaveValue('m200');
@@ -444,6 +449,7 @@ test.describe('T19 loadout UI and attachment closed loop', () => {
         'primary=bipod,primary=laser_sight,primary=quick_mag,primary=sniper_scope,primary=suppressor',
       );
 
+      await page.getByTestId('loadout-modal-close').click();
       await page.getByTestId('net-connect').click();
       await expect(page.getByTestId('battle-hud')).toBeVisible({ timeout: 10_000 });
       await page.getByTestId('game-menu-button').click();

@@ -475,7 +475,7 @@ export function LoadoutPanel({
       data-class-id={def.id}
     >
       <h3>{heading}</h3>
-      <p className="hint" data-testid="loadout-captain-note">
+      <p className="hint sr-only" data-testid="loadout-captain-note">
         房间队长（每队一名）为身份而非兵种，任意兵种均可担任房间队长。
       </p>
 

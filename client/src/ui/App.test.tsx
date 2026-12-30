@@ -381,8 +381,13 @@ describe('App lobby IA, single join flow and scene state', () => {
     expect(screen.getByTestId('start-game')).toBeInTheDocument();
     expect(screen.getByTestId('net-connect')).toHaveTextContent('快速加入');
     expect(screen.getByTestId('servers-panel')).toBeInTheDocument();
-    expect(screen.getByTestId('loadout-panel')).toBeInTheDocument();
     expect(screen.getByTestId('lobby-loadout')).toBeInTheDocument();
+    expect(screen.getByTestId('lobby-loadout-summary')).toBeInTheDocument();
+    expect(screen.queryByTestId('loadout-panel')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('lobby-loadout-open'));
+    expect(screen.getByTestId('loadout-panel')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('loadout-modal-close'));
+    expect(screen.queryByTestId('loadout-panel')).not.toBeInTheDocument();
     expect(screen.getByTestId('settings-backdrop')).toHaveAttribute('hidden');
     expect(screen.getByTestId('account-settings')).toBeInTheDocument();
     expect(screen.queryByTestId('world-debug')).not.toBeInTheDocument();
