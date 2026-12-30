@@ -13,6 +13,7 @@ import damageTaken from '../../../shared/audio/damage_taken.wav?url';
 import explosion from '../../../shared/audio/explosion.wav?url';
 import vehicleEngine from '../../../shared/audio/vehicle_engine.wav?url';
 import ambienceWind from '../../../shared/audio/ambience_wind.wav?url';
+import ambienceBattlefield from '../../../shared/audio/ambience_battlefield.wav?url';
 import weaponFireCarbine from '../../../shared/audio/weapon_fire_carbine.wav?url';
 import weaponFirePdw from '../../../shared/audio/weapon_fire_pdw.wav?url';
 import weaponFireSmg from '../../../shared/audio/weapon_fire_smg.wav?url';
@@ -68,6 +69,7 @@ export const audioAssetUrls: Record<string, string> = {
   explosion: explosion,
   vehicle_engine: vehicleEngine,
   ambience_wind: ambienceWind,
+  ambience_battlefield: ambienceBattlefield,
   weapon_fire_carbine: weaponFireCarbine,
   weapon_fire_pdw: weaponFirePdw,
   weapon_fire_smg: weaponFireSmg,

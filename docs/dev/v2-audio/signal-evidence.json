@@ -1,0 +1,33 @@
+{
+  "browser": "Chromium headless (SwiftShader)",
+  "signal": {
+    "peakBefore": 0.33095037937164307,
+    "peakMuted": 0,
+    "peakAfter": 0.2655079662799835
+  },
+  "buses": {
+    "sfxSlider": 0.5,
+    "sfxGain": 0.25,
+    "sfxDb": -12.041199826559248,
+    "masterSlider": 0.8,
+    "masterGain": 0.64
+  },
+  "spatial": {
+    "rightPan": 0.75,
+    "leftPan": -0.75
+  },
+  "variation": {
+    "rightPitch": 1,
+    "rightVolumeDb": -2
+  },
+  "ducking": {
+    "active": true,
+    "sfxSliderAfterDuck": 1
+  },
+  "feedbackScale": 0.4,
+  "visibility": {
+    "pausedPlay": "paused",
+    "resumedPlay": true
+  },
+  "notes": "AnalyserNode sample peak after Master (digital sample peak, not BS.1770 true-peak); assets measured offline by Go audio-import (independently verified in docs/dev/audio-b.md)."
+}

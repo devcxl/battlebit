@@ -8,7 +8,7 @@
 
 - **原始音频不入库、不分发**：从本地 BattleBit 原版游戏离线提取的原始音频、游戏包（`.pak/.ucas/.utoc/.uasset/.upk/.fsb/.bank/...`）、解包工具以及未处理的原始音频 fixture 都不得提交到仓库，也不得打包进构建产物。
 - 本目录**不提交任何音频文件**：`fixtures/synthetic_tone.spec.json` 只是合成 fixture 的参数描述，测试与手动示例通过 `audio-import fixture` 将其生成到临时目录（如 `/tmp`）。
-- `shared/audio/` 只保留项目自有音频数据、manifest 与许可证说明：
+- `shared/audio/` 只保留项目自有音频数据、manifest 与许可证说明（当前 54 槽：46 个 CC0 录音/复合 + 8 个程序化合成；来源明细见 `shared/audio/NOTICE.md` 与 `docs/dev/v2-audio.md`）：
   - `cc0`：登记来源 URL、作者、许可 `CC0-1.0` 与 SHA-256；
   - `converted-original`：本地原版音效离线转换/处理产物，必须记录 `gameVersion` 与至少一项转换处理步骤（重编码/裁剪/变调/EQ/响度归一/去尾/重命名等），不包含原始输入；
   - `procedural`（`origin: project-generated`）：项目内程序化 DSP 合成，以 `CC0-1.0` 献给公有领域。

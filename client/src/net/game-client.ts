@@ -1348,7 +1348,7 @@ export class GameSession {
   }
 
   private stopAudioLoops(): void {
-    for (const key of ['ambience_wind', 'vehicle_engine', 'vehicle_engine_heli']) {
+    for (const key of ['ambience_wind', 'ambience_battlefield', 'vehicle_engine', 'vehicle_engine_heli']) {
       this.audioRouter.stopLoop(key);
     }
     this.activeAudioLoops.clear();
@@ -1361,6 +1361,12 @@ export class GameSession {
       connected,
       { volume: 0.55, priority: 2 },
       'ambience',
+    );
+    this.syncLoopSound(
+      'ambience_battlefield',
+      connected,
+      { volume: 0.5, priority: 2 },
+      'battlefield',
     );
     const localId = this.combat.getLocalPlayerId() || this.predictor.playerId;
     const found = findLocalVehicle(this.vehiclesState, localId);

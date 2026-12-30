@@ -362,6 +362,7 @@ describe('GameSession audio triggers (#184)', () => {
     // Ambient wind starts once in-match and stops on disconnect.
     vi.advanceTimersByTime(20);
     expect(sink.loops.get('ambience_wind')?.slotId).toBe('ambience_wind');
+    expect(sink.loops.get('ambience_battlefield')?.slotId).toBe('ambience_battlefield');
 
     // Destruction events trigger rubble_debris at the event position.
     now += 100;
@@ -426,6 +427,7 @@ describe('GameSession audio triggers (#184)', () => {
     // Disconnect/leave stops ambience as well.
     session.disconnect();
     expect(sink.stopped).toContain('ambience_wind');
+    expect(sink.stopped).toContain('ambience_battlefield');
     expect(sink.loops.size).toBe(0);
   });
 

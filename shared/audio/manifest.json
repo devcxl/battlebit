@@ -26,43 +26,52 @@
       },
       "asset": {
         "file": "ui_click.wav",
-        "sha256": "98f1ca13e298e661a30b48c57e80a76abb8cd2cdde471b604b3dc36942511ec7",
+        "sha256": "34f4ce74bfe5c62f0012142ede6c50ed6473b9ab3e0bf84893d663df30d1499e",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.06,
-          "peak": 0.2966,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -10.5566,
+          "durationSeconds": 0.14,
+          "peak": 0.2922,
+          "integratedLufs": -23.986,
+          "truePeakDb": -10.6862,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Real UI click from Robin Lamb ui-sound-effects-button-clicks-user-feedback-notifications click_2.wav (OpenGameArt CC0-1.0); EQ/loudness normalized",
+          "author": "Robin Lamb",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/ui-sound-effects-button-clicks-user-feedback-notifications",
+          "inputSha256": "82989b44b5862c075df5794c22555d0388d59c1cc5e6402dd37605b3c21d956f",
+          "inputName": "ui_click.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe ui_click: layered transient click (noise tick + 1450 Hz decaying tone + inharmonic partial)); no external samples"
+            "step": "import_source",
+            "summary": "decoded ui_click.wav (44100Hz, 0.140s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@150Hz(+0.0dB,Q=0.70), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -10.56 dBTP, 4x oversampled sinc); gain -8.55 dB"
+            "summary": "integrated loudness normalized from -13.51 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -10.69 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 15ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -87,43 +96,52 @@
       },
       "asset": {
         "file": "ui_confirm.wav",
-        "sha256": "e4eb9f9a64c032ad432d7d1882e901ebb2c5f1c091adb705bc07609105b69dfb",
+        "sha256": "8e93555403994d6ff84036e2641178502bd877c6cbc6eefa001860d4fd7d56d2",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.22,
-          "peak": 0.1595,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -15.9473,
+          "durationSeconds": 0.36,
+          "peak": 0.4975,
+          "integratedLufs": -24.0441,
+          "truePeakDb": -6.0636,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Real chime from qubodup 6-user-interface-ding-clicks dingCling-positive.ogg (OpenGameArt CC0-1.0); de-harshed/EQ/loudness normalized",
+          "author": "qubodup",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/6-user-interface-ding-clicks",
+          "inputSha256": "f940803919c9da995ac146b48165001f08b3fc3bd798524e14e611c66dbc67df",
+          "inputName": "ui_confirm.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe ui_confirm: ascending two-note key confirmation (660 Hz -> 880 Hz) with harmonics, air transient and soft tail); no external samples"
+            "step": "import_source",
+            "summary": "decoded ui_confirm.wav (44100Hz, 0.360s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@200Hz(+0.0dB,Q=0.70), highshelf@6000Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -15.95 dBTP, 4x oversampled sinc); gain -13.87 dB"
+            "summary": "integrated loudness normalized from -19.04 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -5.85 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 2ms, fade-out 60ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -148,43 +166,52 @@
       },
       "asset": {
         "file": "ui_error.wav",
-        "sha256": "233f948fb11e87e77fc31b5accc1ebb109074a87bd3c20b2e8473b0c6fe56c5d",
+        "sha256": "b40bdd11c15abf6aae56201474658d267e57026bc705cfbe80d82e5117ece78b",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.24,
-          "peak": 0.1759,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -15.0916,
+          "durationSeconds": 0.43,
+          "peak": 0.4579,
+          "integratedLufs": -24.1061,
+          "truePeakDb": -6.3007,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Real negative chime from qubodup 6-user-interface-ding-clicks dingCling-negative.ogg (OpenGameArt CC0-1.0); EQ/loudness normalized",
+          "author": "qubodup",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/6-user-interface-ding-clicks",
+          "inputSha256": "f68f4c83d08cdb260a83c474dd48975f93f23ea06a5cbd759bcd5b9a5a4ee65a",
+          "inputName": "ui_error.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe ui_error: descending two-note denial buzzer (420 Hz -> 300 Hz) with odd harmonics and clipped decay); no external samples"
+            "step": "import_source",
+            "summary": "decoded ui_error.wav (44100Hz, 0.430s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@120Hz(+0.0dB,Q=0.70), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -15.09 dBTP, 4x oversampled sinc); gain -12.72 dB"
+            "summary": "integrated loudness normalized from -18.31 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -6.01 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 2ms, fade-out 50ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -209,52 +236,48 @@
       },
       "asset": {
         "file": "weapon_fire_rifle.wav",
-        "sha256": "f0bb9bd674246654e9faed93bd5035f663fc3d366caa1a25825308328ef84bf1",
+        "sha256": "ea4b18b80fb203a1956fba8a7ccc567957da24459abeedf3e30c74f2a62f90cd",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.9,
-          "peak": 0.4107,
-          "integratedLufs": -23.9905,
-          "truePeakDb": -7.6298,
+          "durationSeconds": 1.1,
+          "peak": 0.8011,
+          "integratedLufs": -24.0057,
+          "truePeakDb": -1.9134,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Gunshot Sounds (sks.wav single shot slice) - real recorded rifle gunshot; CC0-1.0 original by Tabasco from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "Tabasco",
+          "description": "The Free Firearm Sound Library (OpenGameArt CC0-1.0) real 96kHz/24-bit outdoor gunshot take, mono high-energy channel, trimmed tail, layered with project-generated low-frequency thump and soft-clip dynamics, EQ/loudness normalized via tools/audio-import; raw original not committed; source take: AR-15 D_32P near-distance single shot",
+          "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://opengameart.org/content/gunshot-sounds",
-          "inputSha256": "e420148dca698fea95b4a853b239dcf4c4151d3af73f19f53fc1caa9d34aa48c",
+          "sourceUrl": "https://opengameart.org/content/the-free-firearm-sound-library",
+          "inputSha256": "4b68b6ef3a8ed2dfe5ca5a5da589072d176371235f09620e62c3e80d2dc83b4b",
           "inputName": "weapon_fire_rifle.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded weapon_fire_rifle.wav (44100Hz, 0.900s, peak 0.5526); original input kept outside repository"
+            "summary": "decoded weapon_fire_rifle.wav (44100Hz, 1.100s, peak 0.9788); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@30Hz(+0.0dB,Q=0.70), lowshelf@75Hz(+2.5dB,Q=0.70), peak@180Hz(+1.5dB,Q=0.90), peak@2800Hz(+2.0dB,Q=0.90), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -20.85 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -7.63 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -20.10 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.92 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 12ms"
+            "summary": "fade-in 1ms, fade-out 20ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to weapon_fire_rifle.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -283,52 +306,48 @@
       },
       "asset": {
         "file": "weapon_fire_pistol.wav",
-        "sha256": "56f894ff2b95b7ecadbd583ffb7bb0210216fe1bacbe63b878d36d1ff40b15e1",
+        "sha256": "2fab77aaf41b2330cfe62a35d8eb29e11a8ff2fd94ab29d4371a4d6879158db0",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.34,
-          "peak": 0.8771,
-          "integratedLufs": -25.4056,
-          "truePeakDb": -1.0818,
+          "durationSeconds": 0.8,
+          "peak": 0.8818,
+          "integratedLufs": -25.0069,
+          "truePeakDb": -1.0831,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Gunshots (22_Pistol.wav single shot slice) - real recorded pistol gunshot; CC0-1.0 original by kurt from OpenGameArt; input pre-conditioned with ffmpeg acompressor (strong dynamics compression to fit -24 LUFS target at -1 dBTP ceiling) then sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "kurt",
+          "description": "The Free Firearm Sound Library (OpenGameArt CC0-1.0) real 96kHz/24-bit outdoor gunshot take, mono high-energy channel, trimmed tail, layered with project-generated low-frequency thump and soft-clip dynamics, EQ/loudness normalized via tools/audio-import; raw original not committed; source take: Walther PPQ 9mm X_39P near-distance single shot",
+          "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://opengameart.org/content/gunshots",
-          "inputSha256": "e41544f8f59379415bc186ab42242b07bb585998f6f44a4258b9e74a5cee2506",
-          "inputName": "weapon_fire_pistol_c.wav"
+          "sourceUrl": "https://opengameart.org/content/the-free-firearm-sound-library",
+          "inputSha256": "b120ba5fea407835e6bac386d6d0de2c421b6b36fd580afcaaaec942cccc6ea4",
+          "inputName": "weapon_fire_pistol.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded weapon_fire_pistol_c.wav (44100Hz, 0.340s, peak 0.1761); original input kept outside repository"
+            "summary": "decoded weapon_fire_pistol.wav (44100Hz, 0.800s, peak 0.9773); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70), lowshelf@110Hz(+1.5dB,Q=0.70), peak@3000Hz(+2.0dB,Q=0.90), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -37.90 to -25.29 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.05 dBTP (ceiling -1.0 dBTP, inter-sample cap true)"
+            "summary": "integrated loudness normalized from -22.59 to -24.99 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.05 dBTP (ceiling -1.0 dBTP, inter-sample cap true)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 12ms"
+            "summary": "fade-in 1ms, fade-out 20ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to weapon_fire_pistol.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -357,56 +376,48 @@
       },
       "asset": {
         "file": "weapon_reload.wav",
-        "sha256": "fd929b8481648f2e8faac80cb6a9f523e8d151e99ab522f063b7931826007c6c",
+        "sha256": "4e112885e13d38c05d551acceca721b94815d9816f6175000b3aae9a04e5f481",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 1.45,
-          "peak": 0.6625,
-          "integratedLufs": -24.877,
-          "truePeakDb": -1.0502,
+          "durationSeconds": 1.25,
+          "peak": 0.7572,
+          "integratedLufs": -23.9895,
+          "truePeakDb": -2.3723,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Gun Reload Sounds (assaultriflereload1.wav) - airsoft-recorded assault rifle reload mechanical sequence; CC0-1.0 original by SpringySpringo from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "SpringySpringo",
+          "description": "Layered real reload mechanics: StarNinjas \"2 Gun Reloads\" gun_reload.2.ogg (OpenGameArt CC0-1.0) + BMacZero clipload1/clipload2 magazine clicks (/content/gun-reload-sound-effects, CC0-1.0) + project-generated low mechanical body; compressed/EQ/loudness normalized via tools/audio-import",
+          "author": "StarNinjas; BMacZero",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://opengameart.org/content/gun-reload-sounds",
-          "inputSha256": "03b06dca195ff165dc2d0545b8a859dabbb286a36481c81968dc5a23f6520175",
+          "sourceUrl": "https://opengameart.org/content/2-gun-reloads",
+          "inputSha256": "02551e62dfde4e087befcfdd4192966e73a12c379a1273cd019c743f7cd94188",
           "inputName": "weapon_reload.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded weapon_reload.wav (44100Hz, 1.450s, peak 1.0000); original input kept outside repository"
+            "summary": "decoded weapon_reload.wav (44100Hz, 1.250s, peak 0.9481); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@90Hz(+0.0dB,Q=0.70), peak@250Hz(+2.0dB,Q=1.00), highshelf@5500Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -21.05 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.54 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -22.05 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -2.32 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 2ms, fade-out 30ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "true_peak_limit",
-            "summary": "true-peak safety ceiling -1.0 dBTP applied after fade/resample (was -0.15 dBTP, now -1.05 dBTP)"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to weapon_reload.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -435,52 +446,48 @@
       },
       "asset": {
         "file": "weapon_dry_fire.wav",
-        "sha256": "8c89d3cc34aac9c7a5014ff75be697153469117e08abae86b39edce4f0056bc1",
+        "sha256": "d36401febde04c507de860e5b6658c25737d992e2ea094d3aead776eae1706a7",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.17,
-          "peak": 0.2313,
-          "integratedLufs": -24.066,
-          "truePeakDb": -10.9367,
+          "durationSeconds": 0.2,
+          "peak": 0.4979,
+          "integratedLufs": -23.997,
+          "truePeakDb": -4.5442,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Gun Reload Sounds (shotguncock.wav first click slice) - short dry-fire mechanical click; CC0-1.0 original by SpringySpringo from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "SpringySpringo",
+          "description": "Real mechanical click from BMacZero gun-reload-sound-effects clipload2.wav (OpenGameArt CC0-1.0) + subtle project-generated low click body; EQ/loudness normalized via tools/audio-import",
+          "author": "BMacZero",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://opengameart.org/content/gun-reload-sounds",
-          "inputSha256": "a2133c157c284672aa9b54619d1bc66788133eff713c9bcc3a3c595b52e20e1a",
+          "sourceUrl": "https://opengameart.org/content/gun-reload-sound-effects",
+          "inputSha256": "314a602ef0432a69135745d3eb36e514c1fc2ce0d5c58f1f4ac52aa047e3ec90",
           "inputName": "weapon_dry_fire.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded weapon_dry_fire.wav (44100Hz, 0.170s, peak 1.0000); original input kept outside repository"
+            "summary": "decoded weapon_dry_fire.wav (44100Hz, 0.200s, peak 0.9513); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@90Hz(+0.0dB,Q=0.70), peak@250Hz(+2.0dB,Q=1.00), highshelf@5500Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -9.74 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -10.81 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -18.62 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -5.73 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 1ms, fade-out 20ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to weapon_dry_fire.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -509,52 +516,48 @@
       },
       "asset": {
         "file": "player_footstep.wav",
-        "sha256": "2d2fe97235911a668137ae2df20983fd420cf987635da924503effaaab837ca1",
+        "sha256": "421e8fe1fb8a12f1ae038446718451d4e91a35de52ee9814b5883866a46c88e8",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.3729,
-          "peak": 0.5564,
-          "integratedLufs": -23.9939,
-          "truePeakDb": -5.0242,
+          "durationSeconds": 0.22,
+          "peak": 0.5286,
+          "integratedLufs": -24.02,
+          "truePeakDb": -5.5233,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Fantozzi's Footsteps (Fantozzi-StoneL1.flac) - stone footstep; CC0-1.0 original by Fantozzi (qubodup) from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "Fantozzi (qubodup)",
+          "description": "Real boot-on-concrete step (Thimras metal-footsteps-on-concrete metal_steps_03.wav, CC0-1.0) + cloth (HaelDB footsteps-leather-cloth-armor, CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
+          "author": "Thimras; HaelDB",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
-          "inputSha256": "bab6345b794369c309697419f189aaff259aac095008942e0b1df3507942bfec",
+          "sourceUrl": "https://opengameart.org/content/metal-footsteps-on-concrete",
+          "inputSha256": "bf4d8f82dac1a0c64978203a457194245cfb12094be81c9e96232b5ca077aa15",
           "inputName": "player_footstep.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded player_footstep.wav (44100Hz, 0.373s, peak 0.9988); original input kept outside repository"
+            "summary": "decoded player_footstep.wav (44100Hz, 0.220s, peak 0.9486); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@50Hz(+0.0dB,Q=0.70), lowshelf@90Hz(+2.0dB,Q=0.70), highshelf@6000Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -18.95 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -5.02 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -19.23 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -5.52 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 2ms, fade-out 30ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to player_footstep.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -583,43 +586,52 @@
       },
       "asset": {
         "file": "player_jump.wav",
-        "sha256": "ffab3047b6186ec9f45c8df0010cb99b3c0e52b397c7817ffd5f6990e0b6243e",
+        "sha256": "fefdebdd81049f8e856bfa2302bb0cfef238a6995493dbdfc7cbd91dbb9f25e1",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.19,
-          "peak": 0.1444,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -16.8011,
+          "durationSeconds": 0.28,
+          "peak": 0.3156,
+          "integratedLufs": -24.0084,
+          "truePeakDb": -10.018,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Layered cloth/leather gear rustle (HaelDB footsteps-leather-cloth-armor, CC0-1.0) + project-generated soft whoosh; EQ/loudness normalized",
+          "author": "HaelDB",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+          "inputSha256": "38a6609f2318cfc261c0f8a27b1320453333e38169b431ce14929d91a112489b",
+          "inputName": "player_jump.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe player_jump: jump/vault whoosh: band-limited noise sweep plus rising tone); no external samples"
+            "step": "import_source",
+            "summary": "decoded player_jump.wav (44100Hz, 0.280s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@50Hz(+0.0dB,Q=0.70), lowshelf@90Hz(+2.0dB,Q=0.70), highshelf@6000Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.80 dBTP, 4x oversampled sinc); gain -13.19 dB"
+            "summary": "integrated loudness normalized from -14.22 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -10.02 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 3ms, fade-out 40ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -644,43 +656,52 @@
       },
       "asset": {
         "file": "hit_marker.wav",
-        "sha256": "559797f96149f65bf4fd29f21e789d60e263ed70a9276d507f8b8a1d6829b784",
+        "sha256": "493c06d82f6f169d260c25da313a72de9b963c6016b7d6eec53e3a3be488d71f",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.075,
-          "peak": 0.2224,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -13.058,
+          "durationSeconds": 0.11,
+          "peak": 0.2462,
+          "integratedLufs": -23.9941,
+          "truePeakDb": -12.0518,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Real metal clink (hazmat-harry metal-impact-sounds clink1_0.wav, CC0-1.0) layered with project-generated short dual-tone ping; softened highs/EQ/loudness normalized",
+          "author": "hazmat-harry",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/metal-impact-sounds",
+          "inputSha256": "6d8485cc47260fda07f0f537287140cab5d03448691e19f012e6a8b27338056f",
+          "inputName": "hit_marker.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe hit_marker: crisp dual-tone hit marker (1900/2600 Hz) with transient click and bright decay); no external samples"
+            "step": "import_source",
+            "summary": "decoded hit_marker.wav (44100Hz, 0.110s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@150Hz(+0.0dB,Q=0.70), highshelf@6500Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.06 dBTP, 4x oversampled sinc); gain -10.68 dB"
+            "summary": "integrated loudness normalized from -12.15 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -12.14 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 15ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -705,52 +726,48 @@
       },
       "asset": {
         "file": "damage_taken.wav",
-        "sha256": "bdd214d3b9e700a868f4f941ef250ad981e42ef85339f64758c41bb179091cfc",
+        "sha256": "29ce698322d675e5dae8cd5416f8862c836c00d6183cab14641e4e1b0ef1e4b2",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.0951,
-          "peak": 0.2151,
-          "integratedLufs": -24.2725,
-          "truePeakDb": -13.3464,
+          "durationSeconds": 0.42,
+          "peak": 0.2426,
+          "integratedLufs": -24.0034,
+          "truePeakDb": -12.1496,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Player Hit Damage (playerhit.mp3) - local player hit feedback; CC0-1.0 original by GreyFrogGames from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "GreyFrogGames",
+          "description": "Layered real pain grunt (qubodup 15-vocal-male-strainhurtpainjump-sounds slightscream-11.flac, CC0-1.0) + body thud (hazmat-harry metal-impact-sounds thud2.wav, CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
+          "author": "qubodup; hazmat-harry",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://opengameart.org/content/player-hit-damage",
-          "inputSha256": "7132e7fc5ac4827bde011b7cce813c97217f1628fad339e628e9daf75363391a",
+          "sourceUrl": "https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds",
+          "inputSha256": "039d9e2f14e73b5e672c430081895904686cc23da2408083aea087be24c6b9cc",
           "inputName": "damage_taken.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded damage_taken.wav (44100Hz, 0.095s, peak 0.1149); original input kept outside repository"
+            "summary": "decoded damage_taken.wav (44100Hz, 0.420s, peak 0.9464); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@70Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@70Hz(+0.0dB,Q=0.70), lowshelf@100Hz(+2.0dB,Q=0.70), peak@400Hz(+1.0dB,Q=1.00), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -29.02 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -13.35 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -11.44 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -12.20 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 2ms, fade-out 40ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to damage_taken.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -779,52 +796,48 @@
       },
       "asset": {
         "file": "explosion.wav",
-        "sha256": "91c348210c4c9a6d4eab6431cbcdfec24c169ccb44c35f25b8cd55d229b0ae1e",
+        "sha256": "177f80f1285c0aba40fd908234f49ff4fec96c5b145cf6ef7e35852f09de8236",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 2.6,
-          "peak": 0.69,
-          "integratedLufs": -23.9952,
-          "truePeakDb": -3.2234,
+          "durationSeconds": 2,
+          "peak": 0.3472,
+          "integratedLufs": -24.0032,
+          "truePeakDb": -9.1877,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Explosions 4 (explosion1.ogg) - explosion blast; CC0-1.0 original by EZduzziteh from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "EZduzziteh",
+          "description": "Layered explosion: EZduzziteh explosion1.ogg (/content/explosions-4, CC0-1.0) + NenadSimic muffled distant explosion low boom (/content/muffled-distant-explosion, CC0-1.0) + Musheran low-rumbling bed (/content/low-rumbling, CC0-1.0) + project-generated 62->32Hz sub thump; soft-clipped/EQ/loudness normalized",
+          "author": "EZduzziteh; NenadSimic; Musheran",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
           "sourceUrl": "https://opengameart.org/content/explosions-4",
-          "inputSha256": "b7ec7d0a86e199c2ef823b431bbe69c0cabcc849617fa41dd4fd9c1a386a16f8",
+          "inputSha256": "556529145f01403a05cd9a718f7de89d0eafa43a0e2d1cd1a5edbdfc22e84b54",
           "inputName": "explosion.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded explosion.wav (44100Hz, 2.600s, peak 0.6367); original input kept outside repository"
+            "summary": "decoded explosion.wav (44100Hz, 2.000s, peak 0.9484); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@28Hz(+0.0dB,Q=0.70), lowshelf@65Hz(+2.5dB,Q=0.70), peak@120Hz(+1.0dB,Q=0.80), highshelf@6000Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -24.31 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -3.20 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -12.07 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -9.19 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 2ms, fade-out 100ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to explosion.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -849,39 +862,48 @@
       "synth": "vehicle_engine",
       "asset": {
         "file": "vehicle_engine.wav",
-        "sha256": "d459d13bf1ba1066cdf99090444e2b66d2f7870c21269f93eb3beb3d34f811ff",
+        "sha256": "52607b93b50b0a6982db2f1f30cf28d5f8ca09a20cbc27e30d4aa72288b68ab9",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
-          "sampleRate": 22050,
+          "sampleRate": 16000,
           "channels": 1,
-          "durationSeconds": 1,
-          "peak": 0.1908,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -14.3856,
+          "durationSeconds": 2,
+          "peak": 0.2458,
+          "integratedLufs": -24.0294,
+          "truePeakDb": -12.1854,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Real car engine loop (GGBotNet car-sound-effects-pack-low-quality car_engine_loop_1.ogg, CC0-1.0) + Musheran low-rumbling.mp3 bed (/content/low-rumbling, CC0-1.0), equal-power crossfaded seamless loop; soft-clipped/EQ/loudness normalized",
+          "author": "GGBotNet; Musheran",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/car-sound-effects-pack-low-quality",
+          "inputSha256": "685e35a48e76eb3c592144ba11a45c0f2e6dacf1c8de19069b028cf75d91671c",
+          "inputName": "vehicle_engine.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe vehicle_engine: seamless 1s engine loop: 75/150/225 Hz harmonics + periodic noise texture + 8/16 Hz modulation); no external samples"
+            "step": "import_source",
+            "summary": "decoded vehicle_engine.wav (44100Hz, 2.000s, peak 0.9799); original input kept outside repository"
+          },
+          {
+            "step": "eq",
+            "summary": "biquad EQ: highpass@35Hz(+0.0dB,Q=0.70), lowshelf@80Hz(+2.0dB,Q=0.70), highshelf@5000Hz(-3.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -14.39 dBTP, 4x oversampled sinc); gain -12.76 dB"
+            "summary": "integrated loudness normalized from -11.91 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -12.18 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 16000Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 16000Hz"
           }
         ]
       }
@@ -902,39 +924,110 @@
       "synth": "ambience_wind",
       "asset": {
         "file": "ambience_wind.wav",
-        "sha256": "4c07536d6bff0ed69ec75a44075c245c2094aa3b551f2243c9e49d08cd64c879",
+        "sha256": "c31b4bbb286384a1e28d621998329e9f0130172786245468ab66da2ef3662847",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
-          "sampleRate": 22050,
+          "sampleRate": 16000,
           "channels": 1,
-          "durationSeconds": 1,
-          "peak": 0.2527,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -11.9401,
+          "durationSeconds": 4.1,
+          "peak": 0.8855,
+          "integratedLufs": -24.0766,
+          "truePeakDb": -1.0557,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Real wind field recording (Bashar3A mild-wind-background-noise wind background noise 2.wav, CC0-1.0), equal-power crossfaded seamless loop; EQ/loudness normalized",
+          "author": "Bashar3A",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/mild-wind-background-noise",
+          "inputSha256": "8ccd262aec5e8c129c1e6e052fd5bece6ba0abcfc3c7f5737f22fe8665e925bd",
+          "inputName": "ambience_wind.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe ambience_wind: seamless 1s wind loop: integer-cycle partials + low body + slow 1/3 Hz modulation); no external samples"
+            "step": "import_source",
+            "summary": "decoded ambience_wind.wav (44100Hz, 4.100s, peak 0.9505); original input kept outside repository"
+          },
+          {
+            "step": "eq",
+            "summary": "biquad EQ: highpass@30Hz(+0.0dB,Q=0.70), highshelf@5000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.94 dBTP, 4x oversampled sinc); gain -9.06 dB"
+            "summary": "integrated loudness normalized from -25.20 to -24.08 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.05 dBTP (ceiling -1.0 dBTP, inter-sample cap true)"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 16000Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 16000Hz"
+          }
+        ]
+      }
+    },
+    {
+      "id": "ambience_battlefield",
+      "category": "ambient",
+      "key": false,
+      "loop": true,
+      "spatial": false,
+      "maxConcurrent": 1,
+      "priority": 2,
+      "refDistance": 5,
+      "maxDistance": 100,
+      "rolloff": 1,
+      "volume": 0.28,
+      "description": "Non-spatial looping distant battlefield ambience bed (distant gunfire and explosions under wind).",
+      "synth": "ambience_battlefield",
+      "asset": {
+        "file": "ambience_battlefield.wav",
+        "sha256": "1b06b5cb3834f75f258e173bc65579da7dda80d564471da373e3d4309ebfeb4d",
+        "format": {
+          "container": "wav",
+          "codec": "pcm_s16le",
+          "sampleRate": 16000,
+          "channels": 1,
+          "durationSeconds": 6,
+          "peak": 0.394,
+          "integratedLufs": -24.0164,
+          "truePeakDb": -8.0898,
+          "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
+        },
+        "source": {
+          "type": "cc0",
+          "description": "Composed distant battlefield ambience loop: Bashar3A wind bed (/content/mild-wind-background-noise, CC0-1.0) + Musheran low-rumbling bed (/content/low-rumbling, CC0-1.0) + NenadSimic muffled distant explosions (/content/muffled-distant-explosion, CC0-1.0) + Ben Jaszczak et al. Free Firearm Sound Library distant gunshots (/content/the-free-firearm-sound-library, CC0-1.0) convolved with synthetic outdoor reverb/decay, equal-power crossfaded seamless loop; soft-clipped/EQ/loudness normalized",
+          "author": "Bashar3A; NenadSimic; Musheran; Ben Jaszczak et al.",
+          "license": "CC0-1.0",
+          "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+          "sourceUrl": "https://opengameart.org/content/mild-wind-background-noise",
+          "inputSha256": "5cc968d34e922ea3bb5c5bd7d5a15832aecb83b257b4c144221009a1c69ac000",
+          "inputName": "ambience_battlefield.wav"
+        },
+        "processing": [
+          {
+            "step": "import_source",
+            "summary": "decoded ambience_battlefield.wav (44100Hz, 6.000s, peak 0.9223); original input kept outside repository"
+          },
+          {
+            "step": "eq",
+            "summary": "biquad EQ: highpass@35Hz(+0.0dB,Q=0.70), highshelf@5500Hz(-2.0dB,Q=0.70)"
+          },
+          {
+            "step": "loudness_normalize_lufs",
+            "summary": "integrated loudness normalized from -15.50 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -8.08 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 16000Hz"
+          },
+          {
+            "step": "encode_pcm16_wav",
+            "summary": "re-encoded to 16-bit PCM mono WAV 16000Hz"
           }
         ]
       }
@@ -959,43 +1052,52 @@
       },
       "asset": {
         "file": "weapon_fire_carbine.wav",
-        "sha256": "448f73a86489861dbed35e071552a06b300404576ba5232d7d690f3e4303d0fc",
+        "sha256": "02929b41760420d3738cd88ed3ca5f89858feaffa1a2f3fbfb2374c65ae7dea5",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.28,
-          "peak": 0.2157,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -13.3119,
+          "durationSeconds": 1,
+          "peak": 0.6931,
+          "integratedLufs": -24.0004,
+          "truePeakDb": -3.1847,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "The Free Firearm Sound Library (OpenGameArt CC0-1.0) real 96kHz/24-bit outdoor gunshot take, mono high-energy channel, trimmed tail, layered with project-generated low-frequency thump and soft-clip dynamics, EQ/loudness normalized via tools/audio-import; raw original not committed; source take: AR-15 D_24P single shot",
+          "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/the-free-firearm-sound-library",
+          "inputSha256": "a683d27821225e5537f1509410070afc666ba4cf1785b82963408366cdf98c0d",
+          "inputName": "weapon_fire_carbine.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_carbine: layered carbine shot: mid crack + 108 Hz body + medium tail); no external samples"
+            "step": "import_source",
+            "summary": "decoded weapon_fire_carbine.wav (44100Hz, 1.000s, peak 0.9759); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@30Hz(+0.0dB,Q=0.70), lowshelf@75Hz(+2.5dB,Q=0.70), peak@180Hz(+1.5dB,Q=0.90), peak@2800Hz(+2.0dB,Q=0.90), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.31 dBTP, 4x oversampled sinc); gain -13.09 dB"
+            "summary": "integrated loudness normalized from -21.05 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -3.15 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 20ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -1020,43 +1122,52 @@
       },
       "asset": {
         "file": "weapon_fire_pdw.wav",
-        "sha256": "f5cf6b30aeac3d0fac01ed097be5024bfc5cef4bf7fd95ff19779d8fcdcf1989",
+        "sha256": "0b470cfc87b455aacd34fef5613bd053d45c481e27f2bd1f37a837e88c896121",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.19,
-          "peak": 0.2559,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -11.4727,
+          "durationSeconds": 0.8,
+          "peak": 0.7126,
+          "integratedLufs": -24.0107,
+          "truePeakDb": -2.9436,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "The Free Firearm Sound Library (OpenGameArt CC0-1.0) real 96kHz/24-bit outdoor gunshot take, mono high-energy channel, trimmed tail, layered with project-generated low-frequency thump and soft-clip dynamics, EQ/loudness normalized via tools/audio-import; raw original not committed; source take: PPSh P_30P near-distance single shot",
+          "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/the-free-firearm-sound-library",
+          "inputSha256": "592ca3c788a2fedeeaa717ad6166c809d03c1a1b29c595853f9aaa4b7a4b82bd",
+          "inputName": "weapon_fire_pdw.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_pdw: layered PDW shot: fast high-frequency crack + 172 Hz body); no external samples"
+            "step": "import_source",
+            "summary": "decoded weapon_fire_pdw.wav (44100Hz, 0.800s, peak 0.9769); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@30Hz(+0.0dB,Q=0.70), lowshelf@75Hz(+2.5dB,Q=0.70), peak@180Hz(+1.5dB,Q=0.90), peak@2800Hz(+2.0dB,Q=0.90), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.47 dBTP, 4x oversampled sinc); gain -11.40 dB"
+            "summary": "integrated loudness normalized from -21.48 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -2.93 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 20ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -1081,43 +1192,52 @@
       },
       "asset": {
         "file": "weapon_fire_smg.wav",
-        "sha256": "fe040af646f4ab1e716788ac96e373fcef8559d6c4c71d10d67b1a4afdfcdf5c",
+        "sha256": "890c469b2ca4bdccf6cee5ddd1f8ef153dee0e4ea33983fc237f1fa0a3e681ff",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.2,
-          "peak": 0.2539,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -11.6957,
+          "durationSeconds": 0.9,
+          "peak": 0.8775,
+          "integratedLufs": -24.0025,
+          "truePeakDb": -1.1261,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "The Free Firearm Sound Library (OpenGameArt CC0-1.0) real 96kHz/24-bit outdoor gunshot take, mono high-energy channel, trimmed tail, layered with project-generated low-frequency thump and soft-clip dynamics, EQ/loudness normalized via tools/audio-import; raw original not committed; source take: Carl Gustav M45 G_31P near-distance single shot",
+          "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/the-free-firearm-sound-library",
+          "inputSha256": "b466436250f4edb6e89f5109c10d55115db97c28b65f0dd8bac04eb31f931b28",
+          "inputName": "weapon_fire_smg.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_smg: layered SMG shot: compact crack + 155 Hz body); no external samples"
+            "step": "import_source",
+            "summary": "decoded weapon_fire_smg.wav (44100Hz, 0.900s, peak 0.9767); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@30Hz(+0.0dB,Q=0.70), lowshelf@75Hz(+2.5dB,Q=0.70), peak@180Hz(+1.5dB,Q=0.90), peak@2800Hz(+2.0dB,Q=0.90), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.70 dBTP, 4x oversampled sinc); gain -11.55 dB"
+            "summary": "integrated loudness normalized from -21.58 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.13 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 20ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -1142,43 +1262,52 @@
       },
       "asset": {
         "file": "weapon_fire_lsg.wav",
-        "sha256": "3dde949574602aa5bb3cc13d3b1d0ec1b9470774d25983fbd35e7ae0b432be60",
+        "sha256": "e2d4dd5ecea49c540029f59c311bc58c6dd335beb992d31854097851d8f22ab5",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.42,
-          "peak": 0.2159,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -13.2572,
+          "durationSeconds": 1,
+          "peak": 0.8387,
+          "integratedLufs": -24.0144,
+          "truePeakDb": -1.5088,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "The Free Firearm Sound Library (OpenGameArt CC0-1.0) real 96kHz/24-bit outdoor gunshot take, mono high-energy channel, trimmed tail, layered with project-generated low-frequency thump and soft-clip dynamics, EQ/loudness normalized via tools/audio-import; raw original not committed; source take: Benelli Nova O_21P near-distance 12-gauge shotgun shot",
+          "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/the-free-firearm-sound-library",
+          "inputSha256": "a5fa4032c1a84775c64342d87f2f16e6be5faecf6822082dfd8af90a2d98213f",
+          "inputName": "weapon_fire_lsg.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_lsg: layered LSG shotgun blast: wide low crack + deep 68 Hz boom + long tail); no external samples"
+            "step": "import_source",
+            "summary": "decoded weapon_fire_lsg.wav (44100Hz, 1.000s, peak 0.9780); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@30Hz(+0.0dB,Q=0.70), lowshelf@75Hz(+2.5dB,Q=0.70), peak@180Hz(+1.5dB,Q=0.90), peak@2800Hz(+2.0dB,Q=0.90), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.26 dBTP, 4x oversampled sinc); gain -13.23 dB"
+            "summary": "integrated loudness normalized from -19.89 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.52 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 20ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -1203,43 +1332,52 @@
       },
       "asset": {
         "file": "weapon_fire_lmg.wav",
-        "sha256": "f88913c9df2a42cf11e549d1280fac7b5f8ee92609a12ecb0402ccfa8785da0f",
+        "sha256": "c10474bbc2221d77542fc27bdffdb1fe831f6ac7447f18b9532665a56b97c0bb",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.35,
-          "peak": 0.2,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -13.9499,
+          "durationSeconds": 1.15,
+          "peak": 0.8386,
+          "integratedLufs": -24.0009,
+          "truePeakDb": -1.5003,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "The Free Firearm Sound Library (OpenGameArt CC0-1.0) real 96kHz/24-bit outdoor gunshot take, mono high-energy channel, trimmed tail, layered with project-generated low-frequency thump and soft-clip dynamics, EQ/loudness normalized via tools/audio-import; raw original not committed; source take: AK-47 C_28P near-distance single shot",
+          "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/the-free-firearm-sound-library",
+          "inputSha256": "9a54b2bf27b59da41ef1e6761aee17f94a6ca858582848c3a068c86f0b249f6e",
+          "inputName": "weapon_fire_lmg.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_lmg: layered LMG shot: heavy 85 Hz body + dense crack + longer tail); no external samples"
+            "step": "import_source",
+            "summary": "decoded weapon_fire_lmg.wav (44100Hz, 1.150s, peak 0.9768); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@30Hz(+0.0dB,Q=0.70), lowshelf@75Hz(+2.5dB,Q=0.70), peak@180Hz(+1.5dB,Q=0.90), peak@2800Hz(+2.0dB,Q=0.90), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.95 dBTP, 4x oversampled sinc); gain -13.87 dB"
+            "summary": "integrated loudness normalized from -20.66 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.53 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 20ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -1264,43 +1402,52 @@
       },
       "asset": {
         "file": "weapon_fire_dmr.wav",
-        "sha256": "29f42e3b84817be88d3c16bf70e041c9068bb898ca8a5feae7bc35793d9f4b57",
+        "sha256": "e8b2bc65d567452db9f12c3ae6ef603a30a1553d3d371f8f4f9881451e5d4650",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.46,
-          "peak": 0.2088,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -13.5955,
+          "durationSeconds": 1.05,
+          "peak": 0.6959,
+          "integratedLufs": -23.9988,
+          "truePeakDb": -3.0231,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "The Free Firearm Sound Library (OpenGameArt CC0-1.0) real 96kHz/24-bit outdoor gunshot take, mono high-energy channel, trimmed tail, layered with project-generated low-frequency thump and soft-clip dynamics, EQ/loudness normalized via tools/audio-import; raw original not committed; source take: Savage 10 .300 Blackout T_27P near-distance single shot",
+          "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/the-free-firearm-sound-library",
+          "inputSha256": "f0f6326beeef92f45d9feed74f96d2b826111d2fcd46e62075a8a485432b01a0",
+          "inputName": "weapon_fire_dmr.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_dmr: layered DMR shot: sharp crack + 78 Hz body + medium-long decay); no external samples"
+            "step": "import_source",
+            "summary": "decoded weapon_fire_dmr.wav (44100Hz, 1.050s, peak 0.9766); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@30Hz(+0.0dB,Q=0.70), lowshelf@75Hz(+2.5dB,Q=0.70), peak@180Hz(+1.5dB,Q=0.90), peak@2800Hz(+2.0dB,Q=0.90), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.60 dBTP, 4x oversampled sinc); gain -13.55 dB"
+            "summary": "integrated loudness normalized from -20.45 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -2.90 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 20ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -1325,43 +1472,52 @@
       },
       "asset": {
         "file": "weapon_fire_sniper.wav",
-        "sha256": "b9f1e4f838092650c0765e0b46facf4e2c7ea7e8a27ac3024d625195178f2105",
+        "sha256": "36e5d2b3494292a56b30467a90e95321e0dfa9373f537bb1d421e0f4e0cee1bc",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.72,
-          "peak": 0.2643,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -11.2276,
+          "durationSeconds": 1.35,
+          "peak": 0.8794,
+          "integratedLufs": -24.3501,
+          "truePeakDb": -1.0726,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "The Free Firearm Sound Library (OpenGameArt CC0-1.0) real 96kHz/24-bit outdoor gunshot take, mono high-energy channel, trimmed tail, layered with project-generated low-frequency thump and soft-clip dynamics, EQ/loudness normalized via tools/audio-import; raw original not committed; source take: Tikka T3 .30-06 W_29P near-distance single shot",
+          "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/the-free-firearm-sound-library",
+          "inputSha256": "a9f6b8524c23203731e74ee11d5599d988537bc14609fcd5b145e952f042e240",
+          "inputName": "weapon_fire_sniper.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe weapon_fire_sniper: layered sniper shot: sharp snap + crack + 58 Hz boom + long low tail); no external samples"
+            "step": "import_source",
+            "summary": "decoded weapon_fire_sniper.wav (44100Hz, 1.350s, peak 0.9748); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@28Hz(+0.0dB,Q=0.70), lowshelf@70Hz(+1.2dB,Q=0.70), peak@2000Hz(+2.0dB,Q=0.90), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.23 dBTP, 4x oversampled sinc); gain -11.50 dB"
+            "summary": "integrated loudness normalized from -22.30 to -24.35 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.05 dBTP (ceiling -1.0 dBTP, inter-sample cap true)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 20ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -1386,52 +1542,48 @@
       },
       "asset": {
         "file": "weapon_switch.wav",
-        "sha256": "5d678349ab9f4528da6396ecd58f40af2044d9c21d5765feeda46df0c327fa11",
+        "sha256": "ae11f0df44e3a7bc58146b4b7b99e21b214c0d6adb8233605153c2296caab19a",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.32,
-          "peak": 0.2551,
-          "integratedLufs": -24.0167,
-          "truePeakDb": -10.5215,
+          "durationSeconds": 0.34,
+          "peak": 0.3449,
+          "integratedLufs": -23.9945,
+          "truePeakDb": -8.6834,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Gun Reload Sounds (gunreload1.wav mechanical clack slice) - weapon switch mechanical clack; CC0-1.0 original by SpringySpringo from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "SpringySpringo",
+          "description": "Layered cloth/leather rustle (HaelDB footsteps-leather-cloth-armor, CC0-1.0) + metal clink (hazmat-harry metal-impact-sounds clink1_0.wav, CC0-1.0) + qubodup click (button-click-sound-effect-cc0public-domain, CC0-1.0), soft-clipped/EQ/loudness normalized",
+          "author": "HaelDB; hazmat-harry; qubodup",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://opengameart.org/content/gun-reload-sounds",
-          "inputSha256": "f17055d8fedd68f1a12a5c4ac82a1dfcfd807de1979a2e71239daa139e4d46f8",
+          "sourceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+          "inputSha256": "ba6acb854d6278508e242f7a8ff60ff29322bdf1746ccb1e96e66965467d3b83",
           "inputName": "weapon_switch.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded weapon_switch.wav (44100Hz, 0.320s, peak 1.0000); original input kept outside repository"
+            "summary": "decoded weapon_switch.wav (44100Hz, 0.340s, peak 0.9518); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@90Hz(+0.0dB,Q=0.70), peak@250Hz(+2.0dB,Q=1.00), highshelf@5500Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -9.98 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -10.84 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -14.20 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -9.18 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 2ms, fade-out 30ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to weapon_switch.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1460,43 +1612,52 @@
       },
       "asset": {
         "file": "weapon_ads.wav",
-        "sha256": "d47aefd2605c2644085ba8e2f8ea55308284e86f6d8c673f03dc3f494cf10e1d",
+        "sha256": "82312187cc03586077eac199fb6629d3366481a385da0a229f3ff063d96a279a",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.06,
-          "peak": 0.2485,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -12.0697,
+          "durationSeconds": 0.18,
+          "peak": 0.3558,
+          "integratedLufs": -24.0058,
+          "truePeakDb": -8.9534,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Subtle cloth rustle (HaelDB footsteps-leather-cloth-armor, CC0-1.0) + qubodup click (button-click-sound-effect-cc0public-domain, CC0-1.0); soft-clipped/EQ/loudness normalized",
+          "author": "HaelDB; qubodup",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+          "inputSha256": "72f1e099d94dea0ca91671a657342effbe1f4eeb4cd658c2211e93be0f70dab7",
+          "inputName": "weapon_ads.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe weapon_ads: ADS sight click with soft cloth noise layer); no external samples"
+            "step": "import_source",
+            "summary": "decoded weapon_ads.wav (44100Hz, 0.180s, peak 0.9023); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@90Hz(+0.0dB,Q=0.70), peak@250Hz(+2.0dB,Q=1.00), highshelf@5500Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -12.07 dBTP, 4x oversampled sinc); gain -10.32 dB"
+            "summary": "integrated loudness normalized from -15.02 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -8.91 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 2ms, fade-out 20ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -1521,52 +1682,48 @@
       },
       "asset": {
         "file": "player_footstep_alt.wav",
-        "sha256": "330962fa1d8417a8003be63e8e3e216a642dd45548c3b8746da0bba3a4cb9731",
+        "sha256": "20aa5ac4d422ae9318de39305cc7b273d4cc23beabdddf9899f6ce7c7236329e",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.3567,
-          "peak": 0.5777,
-          "integratedLufs": -23.9983,
-          "truePeakDb": -4.7655,
+          "durationSeconds": 0.22,
+          "peak": 0.447,
+          "integratedLufs": -24.0277,
+          "truePeakDb": -6.9934,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Fantozzi's Footsteps (Fantozzi-StoneR1.flac) - alternate stone footstep; CC0-1.0 original by Fantozzi (qubodup) from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "Fantozzi (qubodup)",
+          "description": "Real boot-on-concrete step (Thimras metal-footsteps-on-concrete metal_steps_07.wav, CC0-1.0) + cloth (HaelDB, CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
+          "author": "Thimras; HaelDB",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://opengameart.org/content/fantozzis-footsteps-grasssand-stone",
-          "inputSha256": "2e41cbf9f76d38fafdaa320592d543231bf66a7b60861b759d9c8af0acbba2aa",
+          "sourceUrl": "https://opengameart.org/content/metal-footsteps-on-concrete",
+          "inputSha256": "67e1166c4ea9f2666a733ee3499282171f88824f08d178e3b64e1f246a8de202",
           "inputName": "player_footstep_alt.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded player_footstep_alt.wav (44100Hz, 0.357s, peak 0.9623); original input kept outside repository"
+            "summary": "decoded player_footstep_alt.wav (44100Hz, 0.220s, peak 0.9478); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@50Hz(+0.0dB,Q=0.70), lowshelf@90Hz(+2.0dB,Q=0.70), highshelf@6000Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -19.62 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -4.77 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -17.91 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -6.99 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 2ms, fade-out 30ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to player_footstep_alt.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1595,56 +1752,48 @@
       },
       "asset": {
         "file": "player_sprint.wav",
-        "sha256": "c4bed85a1fc03cb6257348cc4f3d79f6f8915d70a3876380cc390f01400ca20b",
+        "sha256": "ffd8ffc0414a66c8599ed0ae71f97df84ae93f70724e88cfd7f1665f67408141",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.55,
-          "peak": 0.812,
-          "integratedLufs": -25.8778,
-          "truePeakDb": -1.0502,
+          "durationSeconds": 0.38,
+          "peak": 0.5436,
+          "integratedLufs": -24.0078,
+          "truePeakDb": -5.2906,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Different Steps (gravel.ogg) - gravel sprint footstep; CC0-1.0 original by TinyWorlds from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "TinyWorlds",
+          "description": "Heavier layered boots-on-concrete sprint step (Thimras metal_steps_09 + metal_steps_02, CC0-1.0) + cloth (HaelDB, CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
+          "author": "Thimras; HaelDB",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://opengameart.org/content/different-steps-on-wood-stone-leaves-gravel-and-mud",
-          "inputSha256": "ce1c2343476596eb3aaaa7773668fdd761b0a9b22472ea0f3585eaec6a2ce255",
+          "sourceUrl": "https://opengameart.org/content/metal-footsteps-on-concrete",
+          "inputSha256": "3f2203a9c9bdffc1ae888ebcdbf1bfbcbebd2fc1e967c2e9b56bec33b987764f",
           "inputName": "player_sprint.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded player_sprint.wav (44100Hz, 0.550s, peak 0.1557); original input kept outside repository"
+            "summary": "decoded player_sprint.wav (44100Hz, 0.380s, peak 0.9565); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@50Hz(+0.0dB,Q=0.70), lowshelf@90Hz(+2.0dB,Q=0.70), highshelf@6000Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -41.35 to -25.85 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.05 dBTP (ceiling -1.0 dBTP, inter-sample cap true)"
+            "summary": "integrated loudness normalized from -17.94 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -5.28 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 2ms, fade-out 40ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "true_peak_limit",
-            "summary": "true-peak safety ceiling -1.0 dBTP applied after fade/resample (was -1.02 dBTP, now -1.05 dBTP)"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to player_sprint.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1673,43 +1822,52 @@
       },
       "asset": {
         "file": "player_land.wav",
-        "sha256": "8a722c39bac2bb5f0473f51e1210efd5f9f7ec6a35e2843682c8fcad9c808e3c",
+        "sha256": "afbc72bf3099deedc6978ec38a110f6e2bb84f7c3c7cd6b79d98ce427cd7fd2e",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.22,
-          "peak": 0.2961,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -10.4632,
+          "durationSeconds": 0.34,
+          "peak": 0.5168,
+          "integratedLufs": -24.0031,
+          "truePeakDb": -5.7312,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Boot-on-concrete landing (Thimras metal_steps_02.wav, CC0-1.0) + cloth (HaelDB, CC0-1.0) + strong project-generated low thump; soft-clipped/EQ/loudness normalized",
+          "author": "Thimras; HaelDB",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/metal-footsteps-on-concrete",
+          "inputSha256": "20e2e924a046d2ed8db4e052c81c3563bd7acf9b2598316b392f355c21d36f6d",
+          "inputName": "player_land.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe player_land: landing impact: deep 56 Hz body + low scuff + debris tail); no external samples"
+            "step": "import_source",
+            "summary": "decoded player_land.wav (44100Hz, 0.340s, peak 0.9440); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@50Hz(+0.0dB,Q=0.70), lowshelf@90Hz(+2.0dB,Q=0.70), highshelf@6000Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -10.46 dBTP, 4x oversampled sinc); gain -9.74 dB"
+            "summary": "integrated loudness normalized from -19.77 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -5.73 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 2ms, fade-out 40ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -1734,43 +1892,52 @@
       },
       "asset": {
         "file": "headshot_marker.wav",
-        "sha256": "9f7bf9f5d3ab34a4431ff2bc6a4d9c52a815619d97bf0829fc8238b0c115cd85",
+        "sha256": "632e70032a678fa5c7bcd32a196748bd491d3e74cb5bbf5f021b6cbf7ebffbde",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.13,
-          "peak": 0.1685,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -14.6885,
+          "durationSeconds": 0.17,
+          "peak": 0.2493,
+          "integratedLufs": -23.9978,
+          "truePeakDb": -11.2552,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Layered bright confirm ding (qubodup dingClicks positive, CC0-1.0) + metal snap (rubberduck 75-cc0-breaking-falling-hit-sfx bfh1_metal_hit_02.ogg, CC0-1.0) + project-generated high ping; de-harshed/EQ/loudness normalized",
+          "author": "qubodup; rubberduck",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/6-user-interface-ding-clicks",
+          "inputSha256": "f1e663e72d75cda34cd37cc410cf302e86d5dc9af7ad714b93595913692b15a9",
+          "inputName": "headshot_marker.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe headshot_marker: bright headshot chime (2200/3300/4400 Hz) with tick transient); no external samples"
+            "step": "import_source",
+            "summary": "decoded headshot_marker.wav (44100Hz, 0.170s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@200Hz(+0.0dB,Q=0.70), highshelf@7000Hz(-3.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -14.69 dBTP, 4x oversampled sinc); gain -14.67 dB"
+            "summary": "integrated loudness normalized from -13.45 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -11.02 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 25ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -1795,43 +1962,52 @@
       },
       "asset": {
         "file": "kill_confirm.wav",
-        "sha256": "d9124568cf6ba4a26c424aefab2a9cf00d0b8d95ac3d6355f4ceb5e852b6b462",
+        "sha256": "8d0533d928dfdd524911527adf644641c10fbc0f9cec8233fea2ad02a29bc8b6",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.24,
-          "peak": 0.1279,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -17.8094,
+          "durationSeconds": 0.42,
+          "peak": 0.3861,
+          "integratedLufs": -24.0124,
+          "truePeakDb": -8.2651,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Layered warm confirm chimes from qubodup dingClicks positive + neutral (OpenGameArt CC0-1.0) with project-generated low body; de-harshed/EQ/loudness normalized",
+          "author": "qubodup",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/6-user-interface-ding-clicks",
+          "inputSha256": "77037a5f95a399ba27bfe06489c8edee049a5be4cda7693bdd9e1369c2169667",
+          "inputName": "kill_confirm.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe kill_confirm: kill confirmation two-note chime (1320 -> 1760 Hz) with harmonics and tail); no external samples"
+            "step": "import_source",
+            "summary": "decoded kill_confirm.wav (44100Hz, 0.420s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@120Hz(+0.0dB,Q=0.70), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -17.81 dBTP, 4x oversampled sinc); gain -15.67 dB"
+            "summary": "integrated loudness normalized from -16.97 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -8.10 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 40ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -1856,52 +2032,48 @@
       },
       "asset": {
         "file": "player_death.wav",
-        "sha256": "1c2bf92ad6f7ddb72e465b659a1fed099a1d8c3ddb7b1e4ef90dc68e6dcd14ae",
+        "sha256": "4d919c6651beb4c6d3fc780c1cd1fc404b055a3f17da6ae563704eeacc16b0eb",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 2.1,
-          "peak": 0.3004,
-          "integratedLufs": -24.0133,
-          "truePeakDb": -10.3089,
+          "durationSeconds": 1.5,
+          "peak": 0.2621,
+          "integratedLufs": -24.0201,
+          "truePeakDb": -11.6322,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Grunts male death and pain (death grunt slice 3.95-6.05s) - male death grunt; CC0-1.0 original by thebardofblasphemy from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "thebardofblasphemy",
+          "description": "Existing CC0 death vocal (thebardofblasphemy grunts-male-death-and-pain, CC0-1.0) layered with body collapse thud (hazmat-harry metal-impact-sounds thud2.wav, CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
+          "author": "thebardofblasphemy; hazmat-harry",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
           "sourceUrl": "https://opengameart.org/content/grunts-male-death-and-pain",
-          "inputSha256": "3b21665f913a953ec92ad442fda14fb299a0e41b458086158efd8d6af1d22f39",
+          "inputSha256": "600c3e024cab75669b7ce60f32ec56fe150978fa9411df4f463917fad9c63966",
           "inputName": "player_death.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded player_death.wav (44100Hz, 2.100s, peak 0.5354); original input kept outside repository"
+            "summary": "decoded player_death.wav (44100Hz, 1.500s, peak 0.9516); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@70Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@70Hz(+0.0dB,Q=0.70), lowshelf@100Hz(+2.0dB,Q=0.70), peak@400Hz(+1.0dB,Q=1.00), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -19.27 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -10.19 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -12.08 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -11.63 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 2ms, fade-out 60ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to player_death.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -1930,52 +2102,48 @@
       },
       "asset": {
         "file": "bullet_impact_world.wav",
-        "sha256": "e8e55e9137cbeb473bab8542624fbab2c00e54a588b15627049b3f6a448fff4a",
+        "sha256": "0fb1ff63d89d80f324ffc22d68cbaaa838dc8e7859d2d6102526bf78868404bd",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.4971,
-          "peak": 0.5621,
-          "integratedLufs": -24.1224,
-          "truePeakDb": -4.5884,
+          "durationSeconds": 0.32,
+          "peak": 0.4076,
+          "integratedLufs": -24.0457,
+          "truePeakDb": -7.6933,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Impact (qubodupImpactMetal.ogg) - metal bullet impact sample; CC0-1.0 original by qubodup from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "qubodup",
+          "description": "Layered concrete/rock impact (rubberduck bfh1_rock_hit_01.ogg, CC0-1.0) + metal clink (hazmat-harry clink1_0.wav, CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
+          "author": "rubberduck; hazmat-harry",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://opengameart.org/content/impact",
-          "inputSha256": "227de03149aef9e5f3ad9f9d590d30cc8776adbfedd86259c36833a7e08f127d",
+          "sourceUrl": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+          "inputSha256": "565c56b7632dff037171f4dfb1a39c26c788e13a0bf70ea2eabd9818a990a961",
           "inputName": "bullet_impact_world.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded bullet_impact_world.wav (44100Hz, 0.497s, peak 1.0000); original input kept outside repository"
+            "summary": "decoded bullet_impact_world.wav (44100Hz, 0.320s, peak 0.9453); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70), lowshelf@90Hz(+1.5dB,Q=0.70), peak@2500Hz(+1.0dB,Q=1.00), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -19.71 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -4.82 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -17.02 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -7.70 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 12ms"
+            "summary": "fade-in 2ms, fade-out 40ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to bullet_impact_world.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2004,52 +2172,48 @@
       },
       "asset": {
         "file": "bullet_impact_flesh.wav",
-        "sha256": "3561daffdf2de5bed1cdbe8a5450579d057c03eeccd2fd05970b9510b2bde34d",
+        "sha256": "d79cdbcf47048073c44fe9668ad8c0169271b4eb1aa3141aef0155f0db95835e",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.5,
-          "peak": 0.7295,
-          "integratedLufs": -23.9895,
-          "truePeakDb": -2.7396,
+          "durationSeconds": 0.48,
+          "peak": 0.4102,
+          "integratedLufs": -23.9965,
+          "truePeakDb": -7.7397,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Impact (qubodupImpactMeat01.ogg) - wet meat bullet impact sample; CC0-1.0 original by qubodup from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
+          "description": "Real meat impact (qubodup qubodupImpactMeat01.ogg from OpenGameArt impact pack, CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
           "author": "qubodup",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
           "sourceUrl": "https://opengameart.org/content/impact",
-          "inputSha256": "6595bb5510816c99782d73548d89430d4c8a85f344da458a2465f7348f05f8c4",
+          "inputSha256": "baa2456c1419041911e7b8da55c0b8484a61c307dbcc38d14ef1d7633f947019",
           "inputName": "bullet_impact_flesh.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded bullet_impact_flesh.wav (44100Hz, 0.500s, peak 0.9730); original input kept outside repository"
+            "summary": "decoded bullet_impact_flesh.wav (44100Hz, 0.480s, peak 0.9423); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@70Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70), lowshelf@90Hz(+1.5dB,Q=0.70), peak@2500Hz(+1.0dB,Q=1.00), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -20.82 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -2.74 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -16.26 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -7.49 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 12ms"
+            "summary": "fade-in 2ms, fade-out 50ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to bullet_impact_flesh.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2078,43 +2242,52 @@
       },
       "asset": {
         "file": "grenade_throw.wav",
-        "sha256": "23dd2dfc410935add0664e5b2199c03063ca99e367edaa8943bdb10e4c83a1bb",
+        "sha256": "13e6cfd74d331fc04e07bd4aa3a0688928d0467ae537eb67e96e8af4500c7f4f",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.24,
-          "peak": 0.1544,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -16.1758,
+          "durationSeconds": 0.36,
+          "peak": 0.3043,
+          "integratedLufs": -23.996,
+          "truePeakDb": -10.3084,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Cloth/leather throw rustle (HaelDB footsteps-leather-cloth-armor step_lth1.ogg, CC0-1.0) + project-generated whoosh; EQ/loudness normalized",
+          "author": "HaelDB",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+          "inputSha256": "86feee1bac8e52f4536f2195db7b67fd1cf936b707522150dacc74bf7ccba65d",
+          "inputName": "grenade_throw.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe grenade_throw: grenade throw whoosh with band-limited noise and rising tone); no external samples"
+            "step": "import_source",
+            "summary": "decoded grenade_throw.wav (44100Hz, 0.360s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@80Hz(+0.0dB,Q=0.70), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.18 dBTP, 4x oversampled sinc); gain -13.74 dB"
+            "summary": "integrated loudness normalized from -13.66 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -10.33 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 3ms, fade-out 40ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -2139,43 +2312,52 @@
       },
       "asset": {
         "file": "grenade_bounce.wav",
-        "sha256": "efc853cbc139c2637489c7190cab844116584bd16f420e6c8948272590cd7193",
+        "sha256": "9bfed6dbedaa9725e00e3d0a480d6da7928f0095fbab1c207de0b4f59b732c4d",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.09,
-          "peak": 0.2435,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -12.1656,
+          "durationSeconds": 0.28,
+          "peak": 0.4273,
+          "integratedLufs": -23.982,
+          "truePeakDb": -7.0578,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Real metal clink (hazmat-harry metal-impact-sounds clink1_0.wav, CC0-1.0); EQ/loudness normalized",
+          "author": "hazmat-harry",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/metal-impact-sounds",
+          "inputSha256": "60dcf0c6c99e57fa770846de2118dcd28f04fd1ae256894fec99d74d0a1daf43",
+          "inputName": "grenade_bounce.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe grenade_bounce: grenade bounce metallic clink with inharmonic ring); no external samples"
+            "step": "import_source",
+            "summary": "decoded grenade_bounce.wav (44100Hz, 0.280s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@80Hz(+0.0dB,Q=0.70), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -12.17 dBTP, 4x oversampled sinc); gain -11.60 dB"
+            "summary": "integrated loudness normalized from -16.76 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -7.39 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 40ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -2200,43 +2382,52 @@
       },
       "asset": {
         "file": "medical_bandage_use.wav",
-        "sha256": "13dadaab33788462c4b0bb6e5ac924fb7e4c3b8610a924cc5a353d0760c38410",
+        "sha256": "836141690edf3367a1390ddece200f69ee846508a9934a2442b9c670ac84f911",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.34,
-          "peak": 0.2151,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -13.0386,
+          "durationSeconds": 0.55,
+          "peak": 0.5601,
+          "integratedLufs": -24.0093,
+          "truePeakDb": -4.9998,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Layered cloth rustle sequence (HaelDB footsteps-leather-cloth-armor cloth1/cloth3/cloth4.ogg, CC0-1.0); EQ/loudness normalized",
+          "author": "HaelDB",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+          "inputSha256": "b55bb9ffe78ff87428370c7eff48d83767ac63b4b6519da326446fcd66bd47d9",
+          "inputName": "medical_bandage_use.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe medical_bandage_use: bandage cloth rustle with band-limited noise and rising tone); no external samples"
+            "step": "import_source",
+            "summary": "decoded medical_bandage_use.wav (44100Hz, 0.550s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@80Hz(+0.0dB,Q=0.70), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.04 dBTP, 4x oversampled sinc); gain -9.08 dB"
+            "summary": "integrated loudness normalized from -18.88 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -4.99 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 5ms, fade-out 60ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -2261,43 +2452,52 @@
       },
       "asset": {
         "file": "medical_revive.wav",
-        "sha256": "e55652439a5b7c029efb29b8a02690ac746cbc9b32c1ecb98bcec44ecf44b90d",
+        "sha256": "d307b409ecb68031dd4915e0486909caffc280d614e27fb8ec9a3fcd2d06ce72",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.45,
-          "peak": 0.1584,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -15.9972,
+          "durationSeconds": 0.55,
+          "peak": 0.4421,
+          "integratedLufs": -24.0077,
+          "truePeakDb": -7.0894,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Layered cloth (HaelDB step_lth1.ogg, CC0-1.0) + gentle confirm chime (qubodup dingClicks positive, CC0-1.0); EQ/loudness normalized",
+          "author": "HaelDB; qubodup",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/footsteps-leather-cloth-armor",
+          "inputSha256": "74ee3422d42ee04a7df3a79f2b98b076edd495caa6b52710723fd070819d7c4c",
+          "inputName": "medical_revive.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe medical_revive: revive ascending reassuring tones (440 -> 660 Hz) with soft air and tail); no external samples"
+            "step": "import_source",
+            "summary": "decoded medical_revive.wav (44100Hz, 0.550s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@80Hz(+0.0dB,Q=0.70), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -16.00 dBTP, 4x oversampled sinc); gain -13.79 dB"
+            "summary": "integrated loudness normalized from -18.13 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -6.84 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 5ms, fade-out 60ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -2322,43 +2522,52 @@
       },
       "asset": {
         "file": "medical_kit_place.wav",
-        "sha256": "31728bdb7f21cf808b8228e980e4414a3e305efac9d2b7369602a34df9f6313b",
+        "sha256": "6f3b526789a198e9743e61695ecbe0c32744f41bca6cb1fe7878a88925e17c8e",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.3,
-          "peak": 0.3763,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -8.4883,
+          "durationSeconds": 0.42,
+          "peak": 0.4841,
+          "integratedLufs": -23.992,
+          "truePeakDb": -6.1231,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Layered metal latch (hazmat-harry clink1_0.wav, CC0-1.0) + cloth (HaelDB, CC0-1.0) + project-generated low thump; EQ/loudness normalized",
+          "author": "hazmat-harry; HaelDB",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/metal-impact-sounds",
+          "inputSha256": "01e558a10c056aaea56378160df45ecda6168008d5106480b671f4399178f98d",
+          "inputName": "medical_kit_place.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe medical_kit_place: medic kit placement: two mechanical clicks with cloth scrape); no external samples"
+            "step": "import_source",
+            "summary": "decoded medical_kit_place.wav (44100Hz, 0.420s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@80Hz(+0.0dB,Q=0.70), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -8.49 dBTP, 4x oversampled sinc); gain -7.85 dB"
+            "summary": "integrated loudness normalized from -17.99 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -6.30 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 2ms, fade-out 40ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -2383,52 +2592,48 @@
       },
       "asset": {
         "file": "player_downed.wav",
-        "sha256": "2479b6b7e4700a75e281554d1b87250bb886cc9da0456bf109aeab0b667bb937",
+        "sha256": "634c5626db228849a01a79d4506f66bad4be9980b1a81f7d75326afe4cf46ea2",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 1.45,
-          "peak": 0.2123,
-          "integratedLufs": -24.0046,
-          "truePeakDb": -13.4606,
+          "durationSeconds": 0.8,
+          "peak": 0.3692,
+          "integratedLufs": -23.9999,
+          "truePeakDb": -8.5931,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "Grunts male death and pain (pain grunt slice 0.45-1.90s) - male pain grunt for downed state; CC0-1.0 original by thebardofblasphemy from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
-          "author": "thebardofblasphemy",
+          "description": "Layered real pain grunt (qubodup 15-vocal-male-strainhurtpainjump-sounds slightscream-15.flac, CC0-1.0) + fall thud (hazmat-harry metal-impact-sounds thud2.wav, CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
+          "author": "qubodup; hazmat-harry",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://opengameart.org/content/grunts-male-death-and-pain",
-          "inputSha256": "62f8bb70102d81c98a7f69a413cb956a0c1ede41f836eb533acc7a1e228db7a5",
+          "sourceUrl": "https://opengameart.org/content/15-vocal-male-strainhurtpainjump-sounds",
+          "inputSha256": "9a075b8d7db4c43a8b8a852be293e07320c62dd7549452c37982a2a778599bc1",
           "inputName": "player_downed.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded player_downed.wav (44100Hz, 1.450s, peak 0.5680); original input kept outside repository"
+            "summary": "decoded player_downed.wav (44100Hz, 0.800s, peak 0.9512); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@70Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@70Hz(+0.0dB,Q=0.70), lowshelf@100Hz(+2.0dB,Q=0.70), peak@400Hz(+1.0dB,Q=1.00), highshelf@6000Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -15.45 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -13.40 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -15.52 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -8.49 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 2ms, fade-out 50ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to player_downed.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2457,43 +2662,52 @@
       },
       "asset": {
         "file": "part_damaged.wav",
-        "sha256": "2da1c87247a1cab19c49396463e053c6b0158e1a8dad755695d5b6e45fe7300c",
+        "sha256": "4bb9dacec0973586a7916bc14ed4cfd177967ff42f7c876f90e63030152ed486",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.12,
-          "peak": 0.192,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -14.0246,
+          "durationSeconds": 0.36,
+          "peak": 0.5412,
+          "integratedLufs": -24.0412,
+          "truePeakDb": -5.2052,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Layered concrete hit (rubberduck bfh1_rock_hit_01.ogg, CC0-1.0) + thud (hazmat-harry thud2.wav, CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
+          "author": "rubberduck; hazmat-harry",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+          "inputSha256": "326483c903a7d7226d27e893dce1e3fef6eb25cf872f6b51abea38024a7dfe95",
+          "inputName": "part_damaged.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe part_damaged: destructible part damaged: band-passed impact crunch + 92 Hz thud + transient); no external samples"
+            "step": "import_source",
+            "summary": "decoded part_damaged.wav (44100Hz, 0.360s, peak 0.9031); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70), lowshelf@90Hz(+1.5dB,Q=0.70), peak@2500Hz(+1.0dB,Q=1.00), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -14.02 dBTP, 4x oversampled sinc); gain -13.44 dB"
+            "summary": "integrated loudness normalized from -18.23 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -5.22 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 2ms, fade-out 40ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -2518,52 +2732,48 @@
       },
       "asset": {
         "file": "part_destroyed.wav",
-        "sha256": "3f5f1087e53bf29c43841e163de1aeb75f9b41213e830e7ce2e28136d6321cec",
+        "sha256": "944af720310eb63540c9ea03c80ee0b59a05b21bbf41e6121f4fe85c3e848095",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 1.1466,
-          "peak": 0.6448,
-          "integratedLufs": -24.011,
-          "truePeakDb": -3.5903,
+          "durationSeconds": 1,
+          "peak": 0.8696,
+          "integratedLufs": -24.0079,
+          "truePeakDb": -1.2009,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "75 CC0 breaking, falling, hit SFX (bfh1_rock_breaking_01.ogg) - destructible part crack/break; CC0-1.0 original by rubberduck from OpenGameArt; input pre-conditioned with ffmpeg acompressor (reduce crest factor for -24 LUFS target at -1 dBTP ceiling) then sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
+          "description": "Layered rock breaking (rubberduck bfh1_rock_breaking_01.ogg) + rock falling debris (bfh1_rock_falling_03.ogg) (OpenGameArt CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
           "author": "rubberduck",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
           "sourceUrl": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
-          "inputSha256": "ad3639b2a3d8ba357ab199277ab36eb6b1a2b51cc4cb9b78b9875e1713f76c93",
-          "inputName": "part_destroyed_c.wav"
+          "inputSha256": "d56425f623bf55a1f348b2e440a00ae6e703ddab23a433440368fb08cbffcf42",
+          "inputName": "part_destroyed.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded part_destroyed_c.wav (44100Hz, 1.147s, peak 0.4604); original input kept outside repository"
+            "summary": "decoded part_destroyed.wav (44100Hz, 1.000s, peak 0.9481); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@28Hz(+0.0dB,Q=0.70), lowshelf@65Hz(+2.5dB,Q=0.70), peak@120Hz(+1.0dB,Q=0.80), highshelf@6000Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -26.59 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -3.81 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+            "summary": "integrated loudness normalized from -22.52 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.21 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 2ms, fade-out 50ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to part_destroyed.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2592,43 +2802,52 @@
       },
       "asset": {
         "file": "structure_collapsed.wav",
-        "sha256": "9c75ab0eacac56e18cb9f28c28099f8a258b7e97ea4f903954d2c88660cdda83",
+        "sha256": "66ce933648a7edac0cf83319acc94fc7d1a2cbbe70f5bea0dcc3447e19f7df74",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 1.45,
-          "peak": 0.2483,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -12.0987,
+          "durationSeconds": 1.7,
+          "peak": 0.7076,
+          "integratedLufs": -23.9993,
+          "truePeakDb": -2.1412,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Layered building collapse: rubberduck breaking/falling debris layers (bfh1_rock_breaking_01..03, bfh1_rock_falling_02/05/07, CC0-1.0) + Musheran low-rumbling.mp3 (/content/low-rumbling, CC0-1.0) + NenadSimic muffled distant explosion (/content/muffled-distant-explosion, CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
+          "author": "rubberduck; Musheran; NenadSimic",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+          "inputSha256": "03b1d86cdfa9373a9bf0d610ac41276d6e62f2a8204d34d3e6a053d038a0bddc",
+          "inputName": "structure_collapsed.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe structure_collapsed: layered building collapse: low rumble bed + multi-event crack transients + debris tail); no external samples"
+            "step": "import_source",
+            "summary": "decoded structure_collapsed.wav (44100Hz, 1.700s, peak 0.9476); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@28Hz(+0.0dB,Q=0.70), lowshelf@65Hz(+2.5dB,Q=0.70), peak@120Hz(+1.0dB,Q=0.80), highshelf@6000Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -12.10 dBTP, 4x oversampled sinc); gain -12.07 dB"
+            "summary": "integrated loudness normalized from -19.55 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -2.05 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 3ms, fade-out 80ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -2653,52 +2872,48 @@
       },
       "asset": {
         "file": "rubble_debris.wav",
-        "sha256": "792687c1cce780d676e81e4492efdb641d73ef94b3dfdee92259cdd4cce06e32",
+        "sha256": "af091fcc24aad8a429d952be7a9311efba61bb60e0680564b638cb6a2140da01",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.9165,
-          "peak": 0.8829,
-          "integratedLufs": -24.1348,
-          "truePeakDb": -1.0814,
+          "durationSeconds": 0.85,
+          "peak": 0.5749,
+          "integratedLufs": -24.0181,
+          "truePeakDb": -4.6773,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
           "type": "cc0",
-          "description": "75 CC0 breaking, falling, hit SFX (bfh1_rock_falling_01.ogg) - rubble/debris scatter; CC0-1.0 original by rubberduck from OpenGameArt, converted/sliced/EQ/loudness-normalized via tools/audio-import; raw original not committed",
+          "description": "Layered rock/debris falling (rubberduck bfh1_rock_falling_01/04/06.ogg, OpenGameArt CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
           "author": "rubberduck",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
           "sourceUrl": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
-          "inputSha256": "3b9f0d549e11e42ff76acedb6ba9ed6b93ff60d6b749b928045e0f935cb4e4b3",
+          "inputSha256": "b6f15893b5bde2051335d4aec9ede5225186c3a5b7083882445629b02759b24d",
           "inputName": "rubble_debris.wav"
         },
         "processing": [
           {
             "step": "import_source",
-            "summary": "decoded rubble_debris.wav (44100Hz, 0.916s, peak 0.8199); original input kept outside repository"
+            "summary": "decoded rubble_debris.wav (44100Hz, 0.850s, peak 0.9474); original input kept outside repository"
           },
           {
             "step": "eq",
-            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70)"
+            "summary": "biquad EQ: highpass@45Hz(+0.0dB,Q=0.70), lowshelf@90Hz(+1.5dB,Q=0.70), peak@2500Hz(+1.0dB,Q=1.00), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized from -24.58 to -24.14 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.05 dBTP (ceiling -1.0 dBTP, inter-sample cap true)"
+            "summary": "integrated loudness normalized from -19.00 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -4.65 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
           },
           {
             "step": "fade",
-            "summary": "fade-in 2ms, fade-out 25ms"
+            "summary": "fade-in 2ms, fade-out 50ms"
           },
           {
             "step": "reencode_resample",
             "summary": "resampled 44100Hz -> 22050Hz"
-          },
-          {
-            "step": "rename",
-            "summary": "renamed output to rubble_debris.wav"
           },
           {
             "step": "encode_pcm16_wav",
@@ -2723,39 +2938,48 @@
       "synth": "vehicle_engine_heli",
       "asset": {
         "file": "vehicle_engine_heli.wav",
-        "sha256": "6398526597bed37c208cd9bbc0328fbe95cac52186afe671dcd060e73d740825",
+        "sha256": "055dd3d8f646dc99abddca6420a3cf5c1dd9013312afaf7ee6af5f3a34846fc2",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
-          "sampleRate": 22050,
+          "sampleRate": 16000,
           "channels": 1,
-          "durationSeconds": 1,
-          "peak": 0.3087,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -10.2105,
+          "durationSeconds": 2.45,
+          "peak": 0.3196,
+          "integratedLufs": -24.0178,
+          "truePeakDb": -9.7917,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Real helicopter field recording (WuxiaScrub helicopter-sfx heli.ogg, CC0-1.0), equal-power crossfaded seamless loop; soft-clipped/EQ/loudness normalized",
+          "author": "WuxiaScrub",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/helicopter-sfx",
+          "inputSha256": "5f2830ca551e27847f268749a208e5b41d3ca2ee2f0bd51a6061d32cb0097a23",
+          "inputName": "vehicle_engine_heli.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe vehicle_engine_heli: seamless 1s helicopter loop: 42/84/126 Hz rotor harmonics + periodic noise + 18 Hz blade chop); no external samples"
+            "step": "import_source",
+            "summary": "decoded vehicle_engine_heli.wav (44100Hz, 2.450s, peak 0.8961); original input kept outside repository"
+          },
+          {
+            "step": "eq",
+            "summary": "biquad EQ: highpass@40Hz(+0.0dB,Q=0.70), highshelf@5500Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -10.21 dBTP, 4x oversampled sinc); gain -8.62 dB"
+            "summary": "integrated loudness normalized from -15.24 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -9.81 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 16000Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 16000Hz"
           }
         ]
       }
@@ -2780,43 +3004,52 @@
       },
       "asset": {
         "file": "vehicle_horn.wav",
-        "sha256": "72cf67096ed5fb7da7e9dfcfcf6aef67b0c94fe6d506fe5fe8772db4959682c1",
+        "sha256": "612705185411290ba807abb8cfe93f9d9cd1b73c21dda0afd313c848a5204c72",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.6,
-          "peak": 0.1258,
-          "integratedLufs": -24.0003,
-          "truePeakDb": -17.9266,
+          "durationSeconds": 0.5,
+          "peak": 0.404,
+          "integratedLufs": -24.0036,
+          "truePeakDb": -7.8216,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Real car horn (GGBotNet car-sound-effects-pack-low-quality car_horn_0.ogg, CC0-1.0); EQ/loudness normalized",
+          "author": "GGBotNet",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/car-sound-effects-pack-low-quality",
+          "inputSha256": "f6b6ee39b63914254e0914f1b03d7ae81874e58b25683ea452a8115141559b49",
+          "inputName": "vehicle_horn.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe vehicle_horn: dual-tone vehicle horn (280/350 Hz) with harmonics, slight vibrato and release tail); no external samples"
+            "step": "import_source",
+            "summary": "decoded vehicle_horn.wav (44100Hz, 0.500s, peak 0.9799); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@120Hz(+0.0dB,Q=0.70), highshelf@5500Hz(-1.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -17.93 dBTP, 4x oversampled sinc); gain -17.43 dB"
+            "summary": "integrated loudness normalized from -15.94 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -7.77 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 3ms, fade-out 40ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -2841,43 +3074,52 @@
       },
       "asset": {
         "file": "vehicle_collision.wav",
-        "sha256": "e0fdcc1119c400a14bb14a50993e4596823505e22885e97cc43cbef70a5a4d5b",
+        "sha256": "b8fc030f01bcee5ee46fceaa9388339c9be79563131f7dc383003781b53d2602",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.34,
-          "peak": 0.2616,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -11.6006,
+          "durationSeconds": 0.8,
+          "peak": 0.7569,
+          "integratedLufs": -23.9973,
+          "truePeakDb": -2.4189,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "Layered metal hit (rubberduck bfh1_metal_hit_02.ogg) + metal falling (bfh1_metal_falling_01.ogg) (OpenGameArt CC0-1.0) + project-generated low thump; soft-clipped/EQ/loudness normalized",
+          "author": "rubberduck",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/75-cc0-breaking-falling-hit-sfx",
+          "inputSha256": "ee00e094299faf214ca2eefabdd2847928ba1f07914d73da5e4e4c7b13dbd71f",
+          "inputName": "vehicle_collision.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe vehicle_collision: vehicle collision: broadband crunch + 65 Hz thump + inharmonic metal partials); no external samples"
+            "step": "import_source",
+            "summary": "decoded vehicle_collision.wav (44100Hz, 0.800s, peak 0.9513); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@28Hz(+0.0dB,Q=0.70), lowshelf@65Hz(+2.5dB,Q=0.70), peak@120Hz(+1.0dB,Q=0.80), highshelf@6000Hz(-2.5dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -11.60 dBTP, 4x oversampled sinc); gain -11.54 dB"
+            "summary": "integrated loudness normalized from -19.40 to -24.00 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -2.42 dBTP (ceiling -1.0 dBTP, inter-sample cap false)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 2ms, fade-out 50ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
@@ -2902,43 +3144,56 @@
       },
       "asset": {
         "file": "vehicle_weapon.wav",
-        "sha256": "df7c60ed0fa74eaa80900745cd084b3725fb990c964b7790d28b44c6de455ca5",
+        "sha256": "1758bb146309e85ba68fa9b73b55d01c83495d639486518de6aecbf6bc928bd8",
         "format": {
           "container": "wav",
           "codec": "pcm_s16le",
           "sampleRate": 22050,
           "channels": 1,
-          "durationSeconds": 0.27,
-          "peak": 0.2029,
-          "integratedLufs": -24.0002,
-          "truePeakDb": -13.2231,
+          "durationSeconds": 1.15,
+          "peak": 0.8799,
+          "integratedLufs": -24.2766,
+          "truePeakDb": -1.0503,
           "loudnessMethod": "bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak"
         },
         "source": {
-          "type": "procedural",
-          "origin": "project-generated",
-          "description": "Original DSP synthesized audio created by tools/audio-import; dedicated to the public domain under CC0-1.0. No external or game samples used.",
-          "author": "battlebit project",
+          "type": "cc0",
+          "description": "The Free Firearm Sound Library AK-47 C_28P second take (OpenGameArt CC0-1.0) with project-generated heavy sub thump and soft-clip saturation; raw original not committed",
+          "author": "Ben Jaszczak, Brian Nelson, Kevin Heras, Matthew Nanney",
           "license": "CC0-1.0",
           "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-          "sourceUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+          "sourceUrl": "https://opengameart.org/content/the-free-firearm-sound-library",
+          "inputSha256": "1a7577bf95a4c5bd3a150973f69890bfb968f1eda95b8cc7ea64c22c771742f4",
+          "inputName": "vehicle_weapon.wav"
         },
         "processing": [
           {
-            "step": "procedural_dsp_synthesis",
-            "summary": "original deterministic layered DSP synthesis (recipe vehicle_weapon: layered vehicle mounted weapon shot with heavy body and tail); no external samples"
+            "step": "import_source",
+            "summary": "decoded vehicle_weapon.wav (44100Hz, 1.150s, peak 0.9765); original input kept outside repository"
           },
           {
-            "step": "fade",
-            "summary": "2ms cosine fade-in/out to avoid clicks"
+            "step": "eq",
+            "summary": "biquad EQ: highpass@30Hz(+0.0dB,Q=0.70), lowshelf@75Hz(+2.5dB,Q=0.70), peak@180Hz(+1.5dB,Q=0.90), peak@2800Hz(+2.0dB,Q=0.90), highshelf@6500Hz(-2.0dB,Q=0.70)"
           },
           {
             "step": "loudness_normalize_lufs",
-            "summary": "integrated loudness normalized to -24.0 LUFS (measured -24.00 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak; short-clip single block when < 400ms), true-peak ceiling -1.0 dBTP (measured -13.22 dBTP, 4x oversampled sinc); gain -13.68 dB"
+            "summary": "integrated loudness normalized from -20.88 to -24.21 LUFS (target -24.0 LUFS, bs1770-style-k-weighting-400ms-gating-4x-sinc-true-peak), true peak -1.05 dBTP (ceiling -1.0 dBTP, inter-sample cap true)"
+          },
+          {
+            "step": "fade",
+            "summary": "fade-in 1ms, fade-out 50ms"
+          },
+          {
+            "step": "reencode_resample",
+            "summary": "resampled 44100Hz -> 22050Hz"
+          },
+          {
+            "step": "true_peak_limit",
+            "summary": "true-peak safety ceiling -1.0 dBTP applied after fade/resample (was -0.99 dBTP, now -1.05 dBTP)"
           },
           {
             "step": "encode_pcm16_wav",
-            "summary": "encoded as 16-bit PCM mono WAV 22050 Hz"
+            "summary": "re-encoded to 16-bit PCM mono WAV 22050Hz"
           }
         ]
       }
