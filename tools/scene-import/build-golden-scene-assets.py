@@ -5,7 +5,7 @@ Reads the verified Poly Haven CC0 downloads (see docs/dev/research/golden-assets
 and writes compact, self-hosted runtime assets:
 
   client/src/assets/scene/textures/<set>/{diffuse,normal,arm}.webp   (512px PBR sets)
-  client/src/assets/scene/env/wasteland_clouds_puresky_1k.hdr      (unchanged 1K HDR)
+  client/src/assets/scene/env/wasteland_clouds_puresky_512.hdr     (downsampled 512x256 HDR)
   client/src/assets/scene/models/*.glb   (vertex-clustered LOD props, 256-512px WebP embedded)
 
 Usage:
@@ -52,6 +52,118 @@ TEXTURE_SETS = {
         "arm": "concrete_wall_004_arm_2k.jpg",
     },
 }
+
+def _read_hdr_rgbe(path: Path) -> tuple[int, int, np.ndarray]:
+    """Decode a Radiance RGBE HDR (RLE or flat) into a (h, w, 4) uint8 RGBE array."""
+    data = path.read_bytes()
+    header_end = data.find(b"\n\n")
+    if header_end < 0:
+        raise ValueError(f"invalid HDR header: {path}")
+    pos = header_end + 2
+    line_end = data.find(b"\n", pos)
+    res_line = data[pos:line_end].decode("ascii").strip()
+    pos = line_end + 1
+    parts = res_line.split()
+    if len(parts) != 4 or parts[0] != "-Y" or parts[2] != "+X":
+        raise ValueError(f"unsupported HDR resolution line: {res_line}")
+    h = int(parts[1])
+    w = int(parts[3])
+    out = np.zeros((h, w, 4), dtype=np.uint8)
+    for y in range(h):
+        if w >= 8 and w <= 0x7FFF and data[pos] == 2 and data[pos + 1] == 2 and not (data[pos + 2] & 0x80):
+            if ((data[pos + 2] << 8) | data[pos + 3]) != w:
+                raise ValueError("wrong HDR scanline width")
+            pos += 4
+            scan = np.zeros((4, w), dtype=np.uint8)
+            for c in range(4):
+                x = 0
+                while x < w:
+                    code = data[pos]
+                    pos += 1
+                    if code > 128:
+                        count = code - 128
+                        scan[c, x : x + count] = data[pos]
+                        pos += 1
+                        x += count
+                    else:
+                        count = code
+                        scan[c, x : x + count] = np.frombuffer(data, dtype=np.uint8, count=count, offset=pos)
+                        pos += count
+                        x += count
+            out[y, :, 0] = scan[0]
+            out[y, :, 1] = scan[1]
+            out[y, :, 2] = scan[2]
+            out[y, :, 3] = scan[3]
+        else:
+            px = np.frombuffer(data, dtype=np.uint8, count=w * 4, offset=pos).reshape(w, 4)
+            out[y] = px
+            pos += w * 4
+    return h, w, out
+
+
+def _encode_rle_channel(values: np.ndarray) -> bytearray:
+    out = bytearray()
+    n = len(values)
+    i = 0
+    while i < n:
+        run = 1
+        while i + run < n and values[i + run] == values[i] and run < 127:
+            run += 1
+        if run >= 4:
+            out.append(128 + run)
+            out.append(int(values[i]))
+            i += run
+            continue
+        start = i
+        i += 1
+        while i < n and i - start < 128:
+            run2 = 1
+            while i + run2 < n and values[i + run2] == values[i] and run2 < 127:
+                run2 += 1
+            if run2 >= 4:
+                break
+            i += 1
+        count = i - start
+        out.append(count)
+        out.extend(values[start:i].tobytes())
+    return out
+
+
+def _write_hdr_rgbe(path: Path, rgbe: np.ndarray) -> None:
+    """Encode an (h, w, 4) uint8 RGBE array as a Radiance HDR (RLE scanlines)."""
+    h, w = rgbe.shape[:2]
+    out = bytearray(b"#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n")
+    out.extend(f"-Y {h} +X {w}\n".encode("ascii"))
+    for y in range(h):
+        line = rgbe[y]
+        out.extend(bytes([2, 2, (w >> 8) & 0xFF, w & 0xFF]))
+        for c in range(4):
+            out.extend(_encode_rle_channel(line[:, c]))
+    path.write_bytes(out)
+
+
+def downsample_hdr(src_path: Path, dst_path: Path, target_w: int, target_h: int) -> None:
+    """Box-filter linear RGBE HDR to target dimensions and write RLE HDR."""
+    h, w, rgbe = _read_hdr_rgbe(src_path)
+    if w % target_w or h % target_h:
+        raise ValueError(f"unsupported downsample {w}x{h} -> {target_w}x{target_h}")
+    exp = rgbe[..., 3].astype(np.int32)
+    scale = np.where(exp > 0, np.ldexp(1.0, exp - 128 - 8), 0.0).astype(np.float32)
+    rgb = rgbe[..., :3].astype(np.float32) * scale[..., None]
+    fy = h // target_h
+    fx = w // target_w
+    rgb = rgb.reshape(target_h, fy, target_w, fx, 3).mean(axis=(1, 3))
+    maxc = rgb.max(axis=2)
+    out = np.zeros((target_h, target_w, 4), dtype=np.uint8)
+    nz = maxc > 1e-32
+    if nz.any():
+        mant, e = np.frexp(maxc[nz])
+        factor = (mant * 256.0) / maxc[nz]
+        out[nz, :3] = np.clip(rgb[nz] * factor[:, None], 0, 255).astype(np.uint8)
+        out[nz, 3] = np.clip(e + 128, 0, 255).astype(np.uint8)
+    dst_path.parent.mkdir(parents=True, exist_ok=True)
+    _write_hdr_rgbe(dst_path, out)
+
 
 PROP_SPECS = {
     "barrier": {
@@ -557,9 +669,8 @@ def main():
             )
 
     env_src = src / "hdri" / "wasteland_clouds_puresky_1k.hdr"
-    env_dst = out / "env" / "wasteland_clouds_puresky_1k.hdr"
-    env_dst.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(env_src, env_dst)
+    env_dst = out / "env" / "wasteland_clouds_puresky_512.hdr"
+    downsample_hdr(env_src, env_dst, 512, 256)
     report["env"].append(
         {
             "path": str(env_dst),

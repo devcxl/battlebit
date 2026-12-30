@@ -234,14 +234,14 @@
       "notes": "Golden Frontline only; 512px WebP set (25892 bytes total)."
     },
     {
-      "id": "golden_scene_hdri_wasteland_clouds_puresky_1k",
-      "name": "Wasteland Clouds (Pure Sky) (1K HDRI)",
+      "id": "golden_scene_hdri_wasteland_clouds_puresky_512",
+      "name": "Wasteland Clouds (Pure Sky) (512x256 HDRI)",
       "role": "hdri",
       "files": [
         {
-          "path": "client/src/assets/scene/env/wasteland_clouds_puresky_1k.hdr",
-          "sha256": "cb5729bca3698ed59078c909a5afea746b198cec30b16be958b2489b4de50702",
-          "bytes": 1219444
+          "path": "client/src/assets/scene/env/wasteland_clouds_puresky_512.hdr",
+          "sha256": "008438c49547befd40762ab2db99d38b599d3934968efbee45d7a84f07ec31bf",
+          "bytes": 333932
         }
       ],
       "source": {
@@ -255,7 +255,7 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "downloadDate": "2026-12-30",
       "localChanges": [
-        "Copied unchanged (1024x512 Radiance RGBE HDR, meets <=1024 env-map edge policy).",
+        "Downsampled from the 1024x512 Poly Haven 1K RGBE source to 512x256 RGBE (2x2 box filter, Radiance RLE) to keep golden dist within the 15 MiB budget after V2 audio assets grew.",
         "Runtime: preloaded during world loading via three HDRLoader + PMREMGenerator for environment/background on golden-frontline; procedural sky remains as fallback."
       ],
       "notes": "Sunset partly-cloudy sky HDRI: visible clouds, low sun and warm horizon haze for golden-frontline late-afternoon atmosphere."
