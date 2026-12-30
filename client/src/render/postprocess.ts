@@ -112,6 +112,18 @@ export class PostProcessPass {
             float highlight = smoothstep(0.65, 1.0, luma);
             color += sum * highlight * 0.25;
           }
+          // Filmic grade: slight contrast lift, warm highlights / cool shadows
+          // and a soft vignette (subtle; keeps HUD-free scene rich).
+          {
+            float l = lumaOf(color);
+            color = mix(vec3(l), color, 1.16);
+            vec3 shadowTint = vec3(0.94, 0.98, 1.07);
+            vec3 highTint = vec3(1.06, 1.0, 0.92);
+            color *= mix(shadowTint, highTint, smoothstep(0.06, 0.7, l));
+            vec2 q = vUv - 0.5;
+            float vig = 1.0 - dot(q, q) * 0.62;
+            color *= mix(1.0, vig, 0.32);
+          }
           if (uFxaa > 0.5) {
             // 单 pass 轻量 FXAA：按中心与四邻域亮度差做边缘混合。
             vec3 cN = texture2D(tDiffuse, vUv + vec2(0.0, uTexel.y)).rgb;

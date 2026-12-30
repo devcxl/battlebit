@@ -215,6 +215,19 @@ export interface WorldDebugApi {
   setParticleStress(enabled: boolean, options?: { origin?: [number, number, number]; count?: number }): ParticlePoolStats;
   getWarmupInfo(): WorldWarmupInfo;
   getGoldenSceneInfo(): GoldenSceneInfo | null;
+  getAtmosphereDebug(): {
+    background: string;
+    backgroundRotation: [number, number, number];
+    backgroundIntensity: number;
+    environmentIntensity: number;
+    environment: string;
+    exposure: number;
+    fog: { near: number; far: number; color: string } | null;
+    sun: { color: string; intensity: number; offset: [number, number, number] };
+    skyVisible: boolean | null;
+    mountains: { visible: boolean } | null;
+    cloudsVisible: boolean | null;
+  };
   setFirstPerson(enabled: boolean): void;
   getFirstPerson(): boolean;
   /** #154 手感 B 公共相机震动/镜头上抬偏移接入点（在平滑跟随之后叠加）。 */
@@ -466,6 +479,10 @@ export class WorldRenderer {
   private readonly built!: BuiltWorld;
   private readonly environment!: SceneEnvironment;
   private goldenScene: GoldenSceneOverlay | null = null;
+  private goldenLoadPromise: Promise<void> | null = null;
+  private weaponLoadPromise: Promise<boolean> | null = null;
+  private assetsPreloaded = false;
+  private readonly sunOffset = new THREE.Vector3(...WORLD_LIGHTING.sunOffset);
   private readonly controls!: OrbitCameraController;
   private readonly light!: THREE.DirectionalLight;
   private readonly debugOverlay!: DebugOverlay;
@@ -635,16 +652,8 @@ export class WorldRenderer {
         });
         this.goldenScene = overlay;
         this.scene.add(overlay.group);
-        // Lazy CC0 scene assets: never block the first rendered frame/match
-        // entry; failures keep the procedural scene and are reported in debug.
-        const startGolden = () => {
-          void overlay.load();
-        };
-        if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-          window.requestIdleCallback(startGolden, { timeout: 1200 });
-        } else if (typeof setTimeout === 'function') {
-          setTimeout(startGolden, 0);
-        }
+        const [sx, sy, sz] = overlay.getSunOffset();
+        this.sunOffset.set(sx, sy, sz);
       }
 
       this.camera = new THREE.PerspectiveCamera(60, width / height, 0.1, Math.max(1400, mapSize * 2.6));
@@ -687,18 +696,9 @@ export class WorldRenderer {
         enableGltf: urlGltfEnabled,
         rifleAssetMode: urlLegacyGlb ? 'glb' : 'v2',
       });
-      if (urlGltfEnabled) {
-        // Lazy: load the CC0 rifle/hands GLB after startup so it never blocks
-        // entering the match; failures keep the procedural weapon/hands.
-        const startGltf = () => {
-          void this.weaponLayer.loadRifleAsset();
-        };
-        if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-          window.requestIdleCallback(startGltf, { timeout: 1500 });
-        } else if (typeof setTimeout === 'function') {
-          setTimeout(startGltf, 0);
-        }
-      }
+      // CC0 rifle/hands GLB + golden scene assets are preloaded after the
+      // quality tier is resolved (so low/software tiers keep their cheaper
+      // asset set) and before the loading overlay reports ready.
       this.lastAppliedReducedMotion = null;
       this.destructionView = new DestructionView({
         pkg,
@@ -742,8 +742,14 @@ export class WorldRenderer {
       this.registerCommands();
       this.setupResize();
       this.applySettingsInternal();
-      // Shader/材质预编译：主场景、武器层与后处理在首帧前一次编译，避免首次开火/切换镜位卡顿。
-      this.warmupShaders();
+      // Start preloading CC0 scene assets + first-person GLB now that the tier
+      // is known; preloadAssets() awaits them and compiles shaders while the
+      // loading overlay is still visible.
+      if (this.goldenScene) this.goldenLoadPromise = this.goldenScene.load();
+      if (urlGltfEnabled) this.weaponLoadPromise = this.weaponLayer.loadRifleAsset();
+      // Shader/材质预编译由 preloadAssets() 在加载遮罩期间通过 compileAsync
+      // 一次完成（覆盖已加载的 CC0 资产与第一人称 GLB），避免构造时同步阻塞
+      // 再重复编译。
       this.installDebugApi();
       window.addEventListener('keydown', this.onDebugKeyDown);
 
@@ -1219,6 +1225,82 @@ export class WorldRenderer {
     this.postProcess?.setSize(this.width, this.height, ratio);
   }
 
+  /**
+   * Preload golden scene assets + first-person GLB and compile their shaders
+   * while the world loading overlay is still visible. Idempotent; resolves
+   * even on partial asset failures (procedural fallbacks remain).
+   */
+  async preloadAssets(
+    onProgress?: (fraction: number, label: string) => void,
+  ): Promise<void> {
+    const tasks: Array<Promise<unknown>> = [];
+    if (this.goldenLoadPromise) tasks.push(this.goldenLoadPromise);
+    if (this.weaponLoadPromise) tasks.push(this.weaponLoadPromise);
+    if (tasks.length > 0) {
+      onProgress?.(0.1, '预加载场景资产');
+      await Promise.allSettled(tasks);
+    }
+    if (this.disposed) return;
+    this.assetsPreloaded = true;
+    onProgress?.(0.65, '编译着色器');
+    // Let the loading overlay paint between network/decode and compilation.
+    await new Promise<void>((resolve) => {
+      if (typeof requestAnimationFrame === 'function') {
+        const timer = setTimeout(resolve, 60);
+        requestAnimationFrame(() => {
+          clearTimeout(timer);
+          resolve();
+        });
+      } else {
+        setTimeout(resolve, 0);
+      }
+    });
+    if (this.disposed) return;
+    await this.warmupShadersAsync();
+    if (this.disposed) return;
+    if (this.goldenLoadPromise || this.weaponLoadPromise) {
+      this.assetsPreloaded = true;
+    }
+    onProgress?.(1, '预加载完成');
+    this.publishState();
+  }
+
+  private async warmupShadersAsync(): Promise<void> {
+    const start = typeof performance !== 'undefined' ? performance.now() : 0;
+    const targets: string[] = [];
+    let error: string | null = null;
+    const renderer = this.renderer as THREE.WebGLRenderer & {
+      compileAsync?: (scene: THREE.Scene, camera: THREE.Camera) => Promise<unknown>;
+    };
+    try {
+      this.camera.updateMatrixWorld();
+      this.scene.updateMatrixWorld(true);
+      if (typeof renderer.compileAsync === 'function') {
+        await renderer.compileAsync(this.scene, this.camera);
+        targets.push('world');
+        await renderer.compileAsync(this.weaponLayer.scene, this.weaponLayer.camera);
+        targets.push('weapon');
+        if (this.postProcess) {
+          await renderer.compileAsync(this.postProcess.postScene, this.postProcess.postCamera);
+          targets.push('postprocess');
+        }
+      } else {
+        this.warmupShaders();
+        return;
+      }
+    } catch (err) {
+      error = err instanceof Error ? err.message : String(err);
+    }
+    const end = typeof performance !== 'undefined' ? performance.now() : start;
+    this.warmupInfo = {
+      compiled: error === null,
+      durationMs: Math.max(0, end - start),
+      error,
+      programs: this.renderer.info?.programs?.length ?? 0,
+      targets: targets.length > 0 ? Array.from(new Set([...this.warmupInfo.targets, ...targets])) : this.warmupInfo.targets,
+    };
+  }
+
   private warmupShaders(): void {
     const start = typeof performance !== 'undefined' ? performance.now() : 0;
     const targets: string[] = [];
@@ -1361,7 +1443,7 @@ export class WorldRenderer {
     if (typeof window === 'undefined') return;
     const debug: WorldDebugApi = {
       mapId: this.package.mapId,
-      getStats: () => this.lastStats,
+      getStats: () => (this.assetsPreloaded ? this.lastStats : null),
       setPreset: (id) => this.setPreset(id),
       getPresets: () => this.presets,
       getCamera: () => ({
@@ -1409,6 +1491,25 @@ export class WorldRenderer {
       },
       getWarmupInfo: () => ({ ...this.warmupInfo, targets: [...this.warmupInfo.targets] }),
       getGoldenSceneInfo: () => (this.goldenScene ? this.goldenScene.getInfo() : null),
+      getAtmosphereDebug: () => {
+        const bg = this.scene.background as THREE.Texture | THREE.Color | null;
+        const sky = this.scene.getObjectByName('sky:dome');
+        const mountains = this.scene.getObjectByName('environment:mountains');
+        const clouds = this.scene.getObjectByName('environment:clouds');
+        return {
+          background: bg && (bg as THREE.Texture).isTexture ? 'texture' : bg && (bg as THREE.Color).isColor ? `color:${(bg as THREE.Color).getHexString()}` : 'none',
+          backgroundRotation: [this.scene.backgroundRotation.x, this.scene.backgroundRotation.y, this.scene.backgroundRotation.z],
+          backgroundIntensity: this.scene.backgroundIntensity,
+          environmentIntensity: this.scene.environmentIntensity,
+          environment: this.scene.environment ? 'texture' : 'none',
+          exposure: this.renderer.toneMappingExposure,
+          fog: this.scene.fog instanceof THREE.Fog ? { near: this.scene.fog.near, far: this.scene.fog.far, color: this.scene.fog.color.getHexString() } : null,
+          sun: { color: this.light.color.getHexString(), intensity: this.light.intensity, offset: [this.sunOffset.x, this.sunOffset.y, this.sunOffset.z] },
+          skyVisible: sky ? sky.visible : null,
+          mountains: mountains ? { visible: mountains.visible } : null,
+          cloudsVisible: clouds ? clouds.visible : null,
+        };
+      },
       setFirstPerson: (enabled) => {
         this.setFirstPerson(enabled);
       },
@@ -1877,7 +1978,11 @@ export class WorldRenderer {
     const focus = this.firstPersonEnabled && localPose
       ? this.focusVector.set(this.camera.position.x, this.camera.position.y, this.camera.position.z)
       : this.controls.getTarget();
-    this.light.position.set(focus.x + 100, focus.y + 160, focus.z + 70);
+    this.light.position.set(
+      focus.x + this.sunOffset.x,
+      focus.y + this.sunOffset.y,
+      focus.z + this.sunOffset.z,
+    );
     this.light.target.position.copy(focus);
     this.light.target.updateMatrixWorld();
     const shadowFrames = Math.max(1, this.effectiveSettings.shadowUpdateFrames);

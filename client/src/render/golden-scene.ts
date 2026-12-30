@@ -6,11 +6,38 @@ import {
 } from './golden-scene-assets';
 import { WORLD_LIGHTING } from './lighting';
 import { buildGoldenStructures, type GoldenStructures } from './golden-structures';
+import { buildGoldenBattlefield, type GoldenBattlefield } from './golden-battlefield';
 import type { SceneEnvironment } from './scene-dressing';
 import { sampleHeight, type RenderPackage } from './world-package';
 import type { MaterialCache } from './material-batching';
 
 export const GOLDEN_SCENE_MAP_ID = 'golden-frontline';
+
+/**
+ * Late-afternoon golden-hour lighting for golden-frontline: low warm sun
+ * (long shadows), cool sky fill, warm dusty aerial haze and a slightly
+ * brighter exposure. The HDRI sun is rotated to sit on the same side as the
+ * directional key light.
+ */
+export const GOLDEN_LIGHTING = {
+  sunColor: 0xffa860,
+  sunIntensity: 4.15,
+  sunOffset: [142, 46, -96] as [number, number, number],
+  hemiSky: 0x6f95cf,
+  hemiGround: 0x483624,
+  hemiIntensity: 0.54,
+  fogColor: 0xc2a38a,
+  fogNear: 140,
+  fogFar: 1700,
+  exposure: 1.1,
+  environmentIntensity: 0.74,
+  backgroundIntensity: 0.85,
+  backgroundRotationY: -0.9,
+  shadowExtent: 88,
+  shadowFar: 360,
+  shadowBias: -0.0007,
+  shadowNormalBias: 0.035,
+} as const;
 
 export type GoldenPropKind = 'barrier' | 'crate' | 'rock' | 'shrub' | 'ammo_box' | 'fort_wall';
 
@@ -141,15 +168,17 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
         yawDeg: yaw - 10,
         scale: 1,
       });
-      // Ammo box tucked at the edge of every crate footprint (decorative).
-      const offAmmo = rotateLocal(1.12, 1.08, yaw);
-      add({
-        id: `prop:ammo:${inst.id}`,
-        kind: 'ammo_box',
-        position: [x + offAmmo[0], sampleHeight(pkg.terrain, x + offAmmo[0], z + offAmmo[1]), z + offAmmo[1]],
-        yawDeg: yaw + 35 + (ammoIndex % 3) * 25,
-        scale: 0.95 + (ammoIndex % 3) * 0.1,
-      });
+      // Ammo box tucked at the edge of every other crate footprint (decorative).
+      if (ammoIndex % 2 === 0) {
+        const offAmmo = rotateLocal(1.12, 1.08, yaw);
+        add({
+          id: `prop:ammo:${inst.id}`,
+          kind: 'ammo_box',
+          position: [x + offAmmo[0], sampleHeight(pkg.terrain, x + offAmmo[0], z + offAmmo[1]), z + offAmmo[1]],
+          yawDeg: yaw + 35 + (ammoIndex % 3) * 25,
+          scale: 0.95 + (ammoIndex % 3) * 0.1,
+        });
+      }
       ammoIndex += 1;
       continue;
     }
@@ -252,8 +281,8 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
       placed += 1;
     }
   };
-  scatter('shrub', 48, 0x9e3779b1);
-  scatter('rock', 30, 0x85ebca6b);
+  scatter('shrub', 24, 0x9e3779b1);
+  scatter('rock', 18, 0x85ebca6b);
 
   const flags: GoldenFlagPlacement[] = pkg.controlPoints.map((cp, index) => ({
     id: `flag:${cp.id}`,
@@ -270,6 +299,8 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
     [-152, 54, 15],
     [152, 54, 14],
     [0, -132, 13],
+    [230, -150, 21],
+    [-238, 148, 19],
   ];
   const smoke: GoldenSmokePlacement[] = smokeAnchors.map(([x, z, height]) => ({
     position: [x, sampleHeight(pkg.terrain, x, z), z],
@@ -472,10 +503,10 @@ export class GoldenSceneOverlay {
   private hdriTarget?: { dispose: () => void };
   private envTexture?: THREE.Texture;
   private skyDome?: THREE.Object3D;
-  private hemiRestIntensity: number | null = null;
   private disposed = false;
   private readonly isLowTier: () => boolean;
   private readonly structures: GoldenStructures;
+  private readonly battlefield: GoldenBattlefield;
   private loading: Promise<void> | null = null;
   private elapsed = 0;
   private readonly info: GoldenSceneInfo;
@@ -484,7 +515,28 @@ export class GoldenSceneOverlay {
   private prevExposure: number | null = null;
   private prevFog: { near: number; far: number; color: number; isFog: boolean } | null = null;
   private prevMountain: { color: number; envMapIntensity: number } | null = null;
-  private prevPlain: { color: number; envMapIntensity: number } | null = null;
+  private prevPlain: { color: number; envMapIntensity: number; roughness: number } | null = null;
+  private prevLight: {
+    sunColor: number;
+    sunIntensity: number;
+    sunCastShadow: boolean;
+    shadowLeft: number;
+    shadowRight: number;
+    shadowTop: number;
+    shadowBottom: number;
+    shadowFar: number;
+    shadowBias: number;
+    shadowNormalBias: number;
+    hemiColor: number;
+    hemiGround: number;
+    hemiIntensity: number;
+  } | null = null;
+  private prevHemi: { color: number; ground: number; intensity: number } | null = null;
+  private prevBackgroundIntensity: number | null = null;
+  private prevEnvironmentIntensity: number | null = null;
+  private prevBackgroundRotation: [number, number, number] | null = null;
+  private prevCloudsVisible: boolean | null = null;
+  private prevSkyUniforms: Record<string, unknown> | null = null;
 
   constructor(pkg: RenderPackage, options: GoldenSceneOptions = {}) {
     this.options = options;
@@ -511,6 +563,21 @@ export class GoldenSceneOverlay {
     // the battlefield never degrades into plain colored boxes.
     this.structures = buildGoldenStructures(pkg);
     this.group.add(this.structures.group);
+    // Procedural battlefield density (craters/rubble/pines/wrecks/outer ring
+    // silhouettes/road decals) merged into a handful of meshes, present on all
+    // quality tiers including low so the battlefield never reads as empty.
+    this.battlefield = buildGoldenBattlefield(pkg);
+    this.group.add(this.battlefield.group);
+  }
+
+  /** Directional sun offset (relative to focus) used by the renderer's key light. */
+  getSunOffset(): [number, number, number] {
+    return [...GOLDEN_LIGHTING.sunOffset] as [number, number, number];
+  }
+
+  /** Steady-state asset/preload info for the loading overlay and debug API. */
+  isReady(): boolean {
+    return this.info.assetsLoaded;
   }
 
   /** Visible draw-call/triangle cost of the golden overlay (instanced props, flags, smoke). */
@@ -631,24 +698,27 @@ export class GoldenSceneOverlay {
       map: texture,
       transparent: true,
       depthWrite: false,
-      opacity: 0.24,
-      color: 0xd7dde0,
+      opacity: 0.32,
+      color: 0xc8b6a4,
       fog: true,
     });
     material.name = 'golden:smoke-material';
     this.ownedMaterials.push(material);
     for (let i = 0; i < this.layout.smoke.length; i += 1) {
       const plume = this.layout.smoke[i];
-      const sprite = new THREE.Sprite(material);
-      sprite.position.set(
-        plume.position[0],
-        plume.position[1] + plume.height * 0.55,
-        plume.position[2],
-      );
-      sprite.scale.set(plume.height * 0.55, plume.height, 1);
-      sprite.name = `golden:smoke:${i}`;
-      sprite.renderOrder = 1;
-      this.group.add(sprite);
+      for (let puff = 0; puff < 2; puff += 1) {
+        const sprite = new THREE.Sprite(material);
+        const scale = puff === 0 ? 0.78 : 0.52;
+        sprite.position.set(
+          plume.position[0] + (puff === 0 ? 0 : plume.height * 0.22),
+          plume.position[1] + plume.height * (puff === 0 ? 0.55 : 0.95),
+          plume.position[2] + (puff === 0 ? 0 : plume.height * 0.1),
+        );
+        sprite.scale.set(plume.height * scale, plume.height * scale * 1.35, 1);
+        sprite.name = `golden:smoke:${i}:${puff}`;
+        sprite.renderOrder = 1;
+        this.group.add(sprite);
+      }
     }
   }
 
@@ -659,15 +729,61 @@ export class GoldenSceneOverlay {
     this.info.assetsLoaded = true;
   }
 
-  /** Golden battlefield atmosphere: warm exposure + closer ground haze so the
-   * distant buildings, hills and smoke sit in aerial perspective. */
+  /**
+   * Golden battlefield atmosphere + lighting rig override: low warm sun with
+   * long shadows, cool ambient fill, warm dusty aerial perspective and a
+   * richer tone-mapped exposure. Applied on every tier (low keeps the
+   * procedural sky but warms its gradient/clouds to the same sunset palette).
+   */
   private applyAtmosphere(): void {
+    const scene = this.options.scene;
     const renderer = this.options.renderer;
     if (renderer && this.prevExposure === null) {
       this.prevExposure = renderer.toneMappingExposure;
-      renderer.toneMappingExposure = 1.12;
+      renderer.toneMappingExposure = GOLDEN_LIGHTING.exposure;
     }
-    const fog = this.options.scene?.fog;
+    const sun = scene?.getObjectByName('world:sun') as THREE.DirectionalLight | undefined;
+    const hemi = scene?.getObjectByName('world:hemi') as THREE.HemisphereLight | undefined;
+    if (sun && !this.prevLight) {
+      this.prevLight = {
+        sunColor: sun.color.getHex(),
+        sunIntensity: sun.intensity,
+        sunCastShadow: sun.castShadow,
+        shadowLeft: sun.shadow.camera.left,
+        shadowRight: sun.shadow.camera.right,
+        shadowTop: sun.shadow.camera.top,
+        shadowBottom: sun.shadow.camera.bottom,
+        shadowFar: sun.shadow.camera.far,
+        shadowBias: sun.shadow.bias,
+        shadowNormalBias: sun.shadow.normalBias,
+        hemiColor: hemi ? hemi.color.getHex() : 0xffffff,
+        hemiGround: hemi ? hemi.groundColor.getHex() : 0x000000,
+        hemiIntensity: hemi ? hemi.intensity : 1,
+      };
+      sun.color.setHex(GOLDEN_LIGHTING.sunColor);
+      sun.intensity = GOLDEN_LIGHTING.sunIntensity;
+      sun.shadow.camera.left = -GOLDEN_LIGHTING.shadowExtent;
+      sun.shadow.camera.right = GOLDEN_LIGHTING.shadowExtent;
+      sun.shadow.camera.top = GOLDEN_LIGHTING.shadowExtent;
+      sun.shadow.camera.bottom = -GOLDEN_LIGHTING.shadowExtent;
+      sun.shadow.camera.far = GOLDEN_LIGHTING.shadowFar;
+      sun.shadow.bias = GOLDEN_LIGHTING.shadowBias;
+      sun.shadow.normalBias = GOLDEN_LIGHTING.shadowNormalBias;
+      sun.shadow.camera.updateProjectionMatrix();
+    }
+    if (hemi && !this.prevHemi) {
+      this.prevHemi = {
+        color: hemi.color.getHex(),
+        ground: hemi.groundColor.getHex(),
+        intensity: hemi.intensity,
+      };
+      hemi.color.setHex(GOLDEN_LIGHTING.hemiSky);
+      hemi.groundColor.setHex(GOLDEN_LIGHTING.hemiGround);
+      // Low tier has no HDRI environment IBL, so lift the hemisphere fill a
+      // little to keep shadowed facades readable under the warm key light.
+      hemi.intensity = this.isLowTier() ? 0.82 : GOLDEN_LIGHTING.hemiIntensity;
+    }
+    const fog = scene?.fog;
     if (fog instanceof THREE.Fog && !this.prevFog) {
       this.prevFog = {
         near: fog.near,
@@ -675,9 +791,50 @@ export class GoldenSceneOverlay {
         color: fog.color.getHex(),
         isFog: true,
       };
-      fog.near = 100;
-      fog.far = 2600;
-      fog.color.setHex(0xbccad4);
+      fog.near = GOLDEN_LIGHTING.fogNear;
+      fog.far = GOLDEN_LIGHTING.fogFar;
+      fog.color.setHex(GOLDEN_LIGHTING.fogColor);
+    }
+    // Sky palette: warm the procedural dome (low/fallback) and rotate the HDRI
+    // so its sun sits on the same side as the warm key light.
+    const sky = scene?.getObjectByName('sky:dome') as THREE.Mesh | undefined;
+    if (sky && sky.material instanceof THREE.ShaderMaterial && !this.prevSkyUniforms) {
+      const u = sky.material.uniforms;
+      this.prevSkyUniforms = {
+        uZenith: (u.uZenith?.value as THREE.Color | undefined)?.getHex() ?? null,
+        uHorizon: (u.uHorizon?.value as THREE.Color | undefined)?.getHex() ?? null,
+        uGround: (u.uGround?.value as THREE.Color | undefined)?.getHex() ?? null,
+        uSunColor: (u.uSunColor?.value as THREE.Color | undefined)?.getHex() ?? null,
+        uCloudColor: (u.uCloudColor?.value as THREE.Color | undefined)?.getHex() ?? null,
+        sunDir: (u.uSunDir?.value as THREE.Vector3 | undefined)?.clone() ?? null,
+      };
+      (u.uZenith?.value as THREE.Color | undefined)?.setHex(0x31547f);
+      (u.uHorizon?.value as THREE.Color | undefined)?.setHex(0xe9b47c);
+      (u.uGround?.value as THREE.Color | undefined)?.setHex(0x5b4a3b);
+      (u.uSunColor?.value as THREE.Color | undefined)?.setHex(0xffe1b0);
+      (u.uCloudColor?.value as THREE.Color | undefined)?.setHex(0xf4c79c);
+      const sunDir = u.uSunDir?.value as THREE.Vector3 | undefined;
+      if (sunDir) sunDir.set(...GOLDEN_LIGHTING.sunOffset).normalize();
+    }
+    if (scene && this.prevBackgroundRotation === null) {
+      const r = scene.backgroundRotation;
+      this.prevBackgroundRotation = [r.x, r.y, r.z];
+      scene.backgroundRotation.set(0, GOLDEN_LIGHTING.backgroundRotationY, 0);
+    }
+    // Warm dusty valley floor on the outer plain (avoids the cold teal band).
+    const outerPlain = this.options.environment?.group.getObjectByName('environment:outer-plain') as
+      | THREE.Mesh
+      | undefined;
+    if (outerPlain && outerPlain.material instanceof THREE.MeshStandardMaterial && !this.prevPlain) {
+      this.prevPlain = {
+        color: outerPlain.material.color.getHex(),
+        envMapIntensity: outerPlain.material.envMapIntensity,
+        roughness: outerPlain.material.roughness,
+      };
+      outerPlain.material.color.setHex(0x5b4c3d);
+      outerPlain.material.roughness = 0.95;
+      outerPlain.material.envMapIntensity = 0.18;
+      outerPlain.material.needsUpdate = true;
     }
   }
 
@@ -688,11 +845,15 @@ export class GoldenSceneOverlay {
     for (const key of keys) {
       const urls: GoldenTextureSetUrls = sets[key];
       const loaded: LoadedTextureSet = {};
-      const roles: Array<[keyof LoadedTextureSet, string, boolean]> = [
-        ['diffuse', urls.diffuse, true],
-        ['normal', urls.normal, false],
-        ['arm', urls.arm, false],
-      ];
+      // Low/software tier only uses diffuse maps; skip fetching/decoding
+      // normal + roughness maps it would never bind, keeping loading fast.
+      const roles: Array<[keyof LoadedTextureSet, string, boolean]> = this.isLowTier()
+        ? [['diffuse', urls.diffuse, true]]
+        : [
+            ['diffuse', urls.diffuse, true],
+            ['normal', urls.normal, false],
+            ['arm', urls.arm, false],
+          ];
       const outcomes = await Promise.allSettled(
         roles.map(async ([role, url, srgb]) => {
           const tex = await this.loaders.loadTexture(url, srgb);
@@ -758,7 +919,7 @@ export class GoldenSceneOverlay {
       grass.arm.repeat.set(3, 3);
       material.roughnessMap = grass.arm;
     }
-    if (mud.diffuse && !this.isLowTier()) {
+    if (mud.diffuse) {
       const mudMap = mud.diffuse;
       mudMap.repeat.set(1, 1);
       material.onBeforeCompile = (shader) => {
@@ -766,22 +927,30 @@ export class GoldenSceneOverlay {
         shader.vertexShader = shader.vertexShader
           .replace(
             '#include <common>',
-            '#include <common>\nattribute float aSurf;\nvarying float vSurf;',
+            '#include <common>\nattribute float aSurf;\nvarying float vSurf;\nvarying vec2 vGoldenXZ;',
           )
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSurf = aSurf;');
+          .replace(
+            '#include <begin_vertex>',
+            '#include <begin_vertex>\nvSurf = aSurf;\nvGoldenXZ = ( modelMatrix * vec4( position, 1.0 ) ).xz;',
+          );
         shader.fragmentShader = shader.fragmentShader
           .replace(
             '#include <common>',
-            '#include <common>\nuniform sampler2D uMudMap;\nvarying float vSurf;',
+            '#include <common>\nuniform sampler2D uMudMap;\nvarying float vSurf;\nvarying vec2 vGoldenXZ;',
           )
           .replace(
             '#include <map_fragment>',
             [
               'vec4 goldenGrass = texture2D( map, vMapUv );',
               'vec4 goldenMud = texture2D( uMudMap, vMapUv );',
-              'goldenGrass.rgb *= vec3( 0.62, 0.9, 0.5 );',
-              'goldenMud.rgb *= vec3( 0.8, 0.76, 0.68 );',
-              'float goldenSurfMix = smoothstep( 0.2, 0.8, vSurf );',
+              'goldenGrass.rgb *= vec3( 0.5, 0.66, 0.36 );',
+              'goldenMud.rgb *= vec3( 0.72, 0.6, 0.46 );',
+              // Large-scale battlefield patchwork (olive/dry/earth patches) + fine variation.
+              'float gMacro = sin( vGoldenXZ.x * 0.085 + sin( vGoldenXZ.y * 0.06 ) * 1.7 ) * 0.5 + 0.5;',
+              'float gPatch = smoothstep( 0.42, 0.85, gMacro );',
+              'goldenGrass.rgb = mix( goldenGrass.rgb * vec3( 0.82, 0.86, 0.78 ), goldenGrass.rgb * vec3( 1.08, 0.98, 0.82 ), gPatch );',
+              'float gWear = smoothstep( 0.45, 0.95, vSurf ) * ( 0.75 + 0.25 * sin( vGoldenXZ.x * 0.31 + vGoldenXZ.y * 0.27 ) );',
+              'float goldenSurfMix = clamp( smoothstep( 0.18, 0.72, vSurf ) + gWear * 0.35, 0.0, 1.0 );',
               'vec4 sampledDiffuseColor = mix( goldenGrass, goldenMud, goldenSurfMix );',
               'diffuseColor *= sampledDiffuseColor;',
             ].join('\n'),
@@ -800,8 +969,8 @@ export class GoldenSceneOverlay {
     const material = roads.material as THREE.MeshStandardMaterial;
     if (!material || !asphalt.diffuse) return;
     material.vertexColors = false;
-    material.color.setHex(0xffffff);
-    material.roughness = 1;
+    material.color.setRGB(0.72, 0.72, 0.74);
+    material.roughness = 0.94;
     material.metalness = 0;
     material.map = asphalt.diffuse;
     if (asphalt.normal && !this.isLowTier()) {
@@ -815,7 +984,7 @@ export class GoldenSceneOverlay {
   private applyConcreteMaterial(concrete: LoadedTextureSet): void {
     const material = this.options.worldMaterials?.get('concrete');
     if (!material || !concrete.diffuse) return;
-    material.color.setRGB(1.48, 1.44, 1.34);
+    material.color.setRGB(1.18, 1.12, 1.02);
     material.roughness = 1;
     material.metalness = 0;
     material.map = concrete.diffuse;
@@ -874,8 +1043,18 @@ export class GoldenSceneOverlay {
       this.hdriTarget = pmrem;
       this.envTexture = pmrem.texture;
       scene.environment = pmrem.texture;
-      scene.environmentIntensity = 1.08;
+      if (this.prevEnvironmentIntensity === null) this.prevEnvironmentIntensity = scene.environmentIntensity;
+      scene.environmentIntensity = GOLDEN_LIGHTING.environmentIntensity;
       scene.background = hdr;
+      if (this.prevBackgroundIntensity === null) this.prevBackgroundIntensity = scene.backgroundIntensity;
+      scene.backgroundIntensity = GOLDEN_LIGHTING.backgroundIntensity;
+      scene.backgroundRotation.set(0, GOLDEN_LIGHTING.backgroundRotationY, 0);
+      // HDRI already carries the sunset cloud deck; hide the procedural cloud blobs.
+      const cloudMesh = this.options.environment?.group.getObjectByName('environment:clouds');
+      if (cloudMesh) {
+        this.prevCloudsVisible = cloudMesh.visible;
+        cloudMesh.visible = false;
+      }
       this.skyDome =
         this.options.environment?.group.getObjectByName('sky:dome') ??
         scene.getObjectByName('sky:dome');
@@ -890,28 +1069,10 @@ export class GoldenSceneOverlay {
           color: mountains.material.color.getHex(),
           envMapIntensity: mountains.material.envMapIntensity,
         };
-        mountains.material.color.setRGB(0.5, 0.6, 0.72);
-        mountains.material.envMapIntensity = 0.18;
+        // Warm-blue backlit ridges sitting in the sunset haze.
+        mountains.material.color.setRGB(0.26, 0.3, 0.42);
+        mountains.material.envMapIntensity = 0.08;
         mountains.material.needsUpdate = true;
-      }
-      const outerPlain = this.options.environment?.group.getObjectByName('environment:outer-plain') as
-        | THREE.Mesh
-        | undefined;
-      if (outerPlain && outerPlain.material instanceof THREE.MeshStandardMaterial) {
-        this.prevPlain = {
-          color: outerPlain.material.color.getHex(),
-          envMapIntensity: outerPlain.material.envMapIntensity,
-        };
-        outerPlain.material.envMapIntensity = 0.35;
-        outerPlain.material.needsUpdate = true;
-      }
-      const hemi = scene.getObjectByName('world:hemi') as THREE.HemisphereLight | undefined;
-      if (hemi) {
-        this.hemiRestIntensity = hemi.intensity;
-        hemi.intensity = WORLD_LIGHTING.hemiIntensity * 1.15;
-      }
-      if (scene.fog instanceof THREE.Fog) {
-        scene.fog.color.setHex(0xbccad4);
       }
       this.info.hdri = 'loaded';
       this.info.environmentIbl = true;
@@ -1072,14 +1233,61 @@ export class GoldenSceneOverlay {
       if (this.hdriTexture && scene.background === this.hdriTexture) {
         scene.background = new THREE.Color(WORLD_LIGHTING.skyHorizon);
       }
-      const hemi = scene.getObjectByName('world:hemi') as THREE.HemisphereLight | undefined;
-      if (hemi && this.hemiRestIntensity !== null) hemi.intensity = this.hemiRestIntensity;
+      if (this.prevEnvironmentIntensity !== null) scene.environmentIntensity = this.prevEnvironmentIntensity;
+      if (this.prevBackgroundIntensity !== null) scene.backgroundIntensity = this.prevBackgroundIntensity;
+      if (this.prevBackgroundRotation) {
+        scene.backgroundRotation.set(
+          this.prevBackgroundRotation[0],
+          this.prevBackgroundRotation[1],
+          this.prevBackgroundRotation[2],
+        );
+      }
+      if (this.prevLight) {
+        const sun = scene.getObjectByName('world:sun') as THREE.DirectionalLight | undefined;
+        if (sun) {
+          sun.color.setHex(this.prevLight.sunColor);
+          sun.intensity = this.prevLight.sunIntensity;
+          sun.castShadow = this.prevLight.sunCastShadow;
+          sun.shadow.camera.left = this.prevLight.shadowLeft;
+          sun.shadow.camera.right = this.prevLight.shadowRight;
+          sun.shadow.camera.top = this.prevLight.shadowTop;
+          sun.shadow.camera.bottom = this.prevLight.shadowBottom;
+          sun.shadow.camera.far = this.prevLight.shadowFar;
+          sun.shadow.bias = this.prevLight.shadowBias;
+          sun.shadow.normalBias = this.prevLight.shadowNormalBias;
+          sun.shadow.camera.updateProjectionMatrix();
+        }
+      }
+      if (this.prevHemi) {
+        const hemi = scene.getObjectByName('world:hemi') as THREE.HemisphereLight | undefined;
+        if (hemi) {
+          hemi.color.setHex(this.prevHemi.color);
+          hemi.groundColor.setHex(this.prevHemi.ground);
+          hemi.intensity = this.prevHemi.intensity;
+        }
+      }
       if (scene.fog instanceof THREE.Fog && this.prevFog) {
         scene.fog.near = this.prevFog.near;
         scene.fog.far = this.prevFog.far;
         scene.fog.color.setHex(this.prevFog.color);
       } else if (scene.fog instanceof THREE.Fog) {
         scene.fog.color.setHex(WORLD_LIGHTING.fogColor);
+      }
+      if (this.prevSkyUniforms) {
+        const sky = scene.getObjectByName('sky:dome') as THREE.Mesh | undefined;
+        if (sky && sky.material instanceof THREE.ShaderMaterial) {
+          const u = sky.material.uniforms;
+          for (const key of ['uZenith', 'uHorizon', 'uGround', 'uSunColor', 'uCloudColor'] as const) {
+            const hex = this.prevSkyUniforms[key];
+            if (typeof hex === 'number') (u[key]?.value as THREE.Color | undefined)?.setHex(hex);
+          }
+          const prevDir = this.prevSkyUniforms.sunDir as THREE.Vector3 | null;
+          if (prevDir) (u.uSunDir?.value as THREE.Vector3 | undefined)?.copy(prevDir);
+        }
+      }
+      if (this.prevCloudsVisible !== null) {
+        const cloudMesh = this.options.environment?.group.getObjectByName('environment:clouds');
+        if (cloudMesh) cloudMesh.visible = this.prevCloudsVisible;
       }
     }
     if (this.options.renderer && this.prevExposure !== null) {
@@ -1098,6 +1306,8 @@ export class GoldenSceneOverlay {
     if (outerPlain && outerPlain.material instanceof THREE.MeshStandardMaterial && this.prevPlain) {
       outerPlain.material.color.setHex(this.prevPlain.color);
       outerPlain.material.envMapIntensity = this.prevPlain.envMapIntensity;
+      outerPlain.material.roughness = this.prevPlain.roughness;
+      outerPlain.material.needsUpdate = true;
     }
     if (this.skyDome) this.skyDome.visible = true;
     if (this.terrainMaterial) {
@@ -1108,6 +1318,7 @@ export class GoldenSceneOverlay {
       delete withKey.customProgramCacheKey;
     }
     this.structures.dispose();
+    this.battlefield.dispose();
     this.group.removeFromParent();
     this.group.clear();
   }

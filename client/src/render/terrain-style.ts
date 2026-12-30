@@ -189,14 +189,14 @@ export function sampleGoldenTerrainDetail(
   const macro = fbm2D(x * 0.004 + 17.3, z * 0.004 - 9.1, 3);
   const detail = valueNoise2D(x * 0.035, z * 0.035);
   const fine = valueNoise2D(x * 0.12 + 5.7, z * 0.12 - 2.3);
-  const dryPatch = clamp01((valueNoise2D(x * 0.009 + 31.7, z * 0.009 - 12.4) - 0.56) * 2.6);
-  const barePatch = clamp01((valueNoise2D(x * 0.006 - 4.3, z * 0.006 + 8.9) - 0.66) * 3.2);
+  const dryPatch = clamp01((valueNoise2D(x * 0.009 + 31.7, z * 0.009 - 12.4) - 0.5) * 2.6);
+  const barePatch = clamp01((valueNoise2D(x * 0.006 - 4.3, z * 0.006 + 8.9) - 0.57) * 3.2);
   const rockMix = clamp01((slope - 0.08) * 2.6);
 
   let pad = 0;
   for (const cp of pkg.controlPoints) {
     const d = Math.hypot(x - cp.position[0], z - cp.position[2]);
-    const r = cp.radius * 1.12;
+    const r = cp.radius * 1.28;
     if (d < r) pad = Math.max(pad, 1 - smooth(d / r));
   }
   for (const zone of pkg.spawnZones) {
@@ -211,12 +211,12 @@ export function sampleGoldenTerrainDetail(
   }
 
   const surf = clamp01(
-    barePatch * 0.55 +
-      dryPatch * 0.35 +
+    barePatch * 0.72 +
+      dryPatch * 0.45 +
       rockMix * 0.75 +
       pad * 0.85 +
-      clamp01((elevation - 0.62) * 1.8) * 0.35 +
-      clamp01((detail - 0.58) * 2.0) * 0.25,
+      clamp01((elevation - 0.58) * 1.8) * 0.35 +
+      clamp01((detail - 0.52) * 2.0) * 0.3,
   );
   const shade = 0.9 + macro * 0.16 + (detail - 0.5) * 0.08 + (fine - 0.5) * 0.04;
   const warm = clamp01((surf - 0.35) * 0.9);

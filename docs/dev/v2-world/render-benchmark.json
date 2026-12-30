@@ -1,0 +1,5378 @@
+{
+  "generatedAt": "2026-12-30T11:37:36.770Z",
+  "base": "http://127.0.0.1:4214",
+  "entities": 256,
+  "durationMs": 15000,
+  "warmupMs": 2500,
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "particleStress": true,
+  "destructionStress": true,
+  "reports": [
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "high",
+        "preference": "high",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "center",
+      "destructionStress": true,
+      "particleStress": true,
+      "errors": [],
+      "report": {
+        "version": 1,
+        "generatedAt": "2026-12-30T11:35:16.418Z",
+        "config": {
+          "entities": 256,
+          "characters": 240,
+          "vehicles": 16,
+          "quality": "high",
+          "durationMs": 15000,
+          "warmupMs": 2500,
+          "seed": 1337
+        },
+        "frameTime": {
+          "frames": 24,
+          "meanMs": 668.84583333383,
+          "minMs": 602.9000000357628,
+          "maxMs": 925.8999999761581,
+          "p50Ms": 665,
+          "p95Ms": 719.8000000119209,
+          "p99Ms": 925.8999999761581,
+          "fps": 1.4951128498708708
+        },
+        "targetFps": 60,
+        "fpsMet": false,
+        "render": {
+          "drawCalls": {
+            "last": 167,
+            "max": 167,
+            "avg": 167
+          },
+          "triangles": {
+            "last": 492248,
+            "max": 492248,
+            "avg": 492248
+          },
+          "postProcess": {
+            "lastMs": 4.900000035762787,
+            "maxMs": 15,
+            "p50Ms": 5.300000011920929,
+            "p95Ms": 12.300000011920929,
+            "fallback": false
+          },
+          "characterBatches": 5,
+          "vehicleBatches": 3
+        },
+        "budgets": {
+          "drawCalls": {
+            "value": 167,
+            "max": 400,
+            "withinBudget": true
+          },
+          "triangles": {
+            "value": 492248,
+            "max": 600000,
+            "withinBudget": true
+          },
+          "postProcess": {
+            "value": 12.300000011920929,
+            "max": 2,
+            "withinBudget": false
+          },
+          "withinBudget": false
+        },
+        "environment": {
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "gpuRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "devicePixelRatio": 1,
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "qualityTier": "high",
+          "pixelRatio": 1,
+          "resolutionScale": 1,
+          "degradationLevel": 0,
+          "postProcessFallback": false
+        },
+        "withinBudget": false
+      },
+      "stats": {
+        "drawCalls": 112,
+        "triangles": 248806,
+        "totalTriangles": 136256,
+        "chunks": {
+          "total": 64,
+          "visible": 28
+        },
+        "meshes": {
+          "total": 130,
+          "visible": 75,
+          "terrain": 28,
+          "static": 19,
+          "destructible": 20,
+          "instanced": 8
+        },
+        "instances": {
+          "total": 19,
+          "visible": 19,
+          "instancedMeshes": 8
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": false
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": {
+          "ms": 3.699999988079071,
+          "budgetMs": 2,
+          "withinBudget": false
+        },
+        "quality": {
+          "tier": "high",
+          "preference": "high",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 174,
+          "triangles": 405364
+        },
+        "destruction": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        },
+        "particles": {
+          "drawCalls": 1,
+          "triangles": 6144,
+          "active": 512,
+          "capacity": 512,
+          "stress": true
+        },
+        "goldenScene": {
+          "drawCalls": 35,
+          "triangles": 178706
+        }
+      },
+      "destruction": {
+        "partCount": 343,
+        "intact": 263,
+        "damaged": 0,
+        "destroyed": 80,
+        "rubbleParts": 0,
+        "rubbleBoxes": 0,
+        "collapsedInstances": 0,
+        "lastKeyframeTick": -1,
+        "tick": 83,
+        "mapId": "golden-frontline",
+        "indexAligned": true,
+        "instanceCount": 203,
+        "debris": {
+          "capacity": 256,
+          "active": 256,
+          "peakActive": 256,
+          "allocated": 256,
+          "reused": 5609,
+          "spawned": 5865,
+          "runtimeObjectAllocations": 0,
+          "lifetimeSeconds": 1.4,
+          "gravity": 9.8
+        },
+        "rubbleRenderBoxes": 0,
+        "rubbleCapacity": 256,
+        "render": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "debrisTriangles": 3072,
+          "rubbleBoxes": 0,
+          "rubbleTriangles": 0
+        },
+        "collapsedInstanceIds": []
+      },
+      "particles": {
+        "capacity": 512,
+        "active": 512,
+        "peakActive": 512,
+        "allocated": 512,
+        "reused": 1021,
+        "spawned": 1533,
+        "runtimeObjectAllocations": 0,
+        "stress": true,
+        "lifetimeSeconds": 1.1,
+        "gravity": 3.5,
+        "triangles": 6144
+      },
+      "warmup": {
+        "compiled": true,
+        "durationMs": 75.80000001192093,
+        "error": null,
+        "programs": 59,
+        "targets": [
+          "world",
+          "weapon",
+          "postprocess"
+        ]
+      },
+      "qualityNotice": null,
+      "models": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 52,
+          "animations": [
+            "idle",
+            "run",
+            "fire",
+            "hit",
+            "downed",
+            "death"
+          ]
+        },
+        "vehicles": {
+          "name": "apc",
+          "fallback": false,
+          "vatHeight": 32,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "weapon": {
+          "name": "m4a1",
+          "fallback": false,
+          "vertexCount": 352,
+          "triangleCount": 178
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          }
+        },
+        "vehicleLayers": {
+          "apc": {
+            "name": "apc",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "truck": {
+            "name": "truck",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "helicopter": {
+            "name": "helicopter",
+            "fallback": false,
+            "vatHeight": 58,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "weaponLayers": {
+          "acr": {
+            "name": "acr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak15": {
+            "name": "ak15",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak5c": {
+            "name": "ak5c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak74": {
+            "name": "ak74",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "aug_a3": {
+            "name": "aug_a3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "f2000": {
+            "name": "f2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "fal": {
+            "name": "fal",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "famas": {
+            "name": "famas",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g36c": {
+            "name": "g36c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "hk419": {
+            "name": "hk419",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m4a1": {
+            "name": "m4a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scar_h": {
+            "name": "scar_h",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sg550": {
+            "name": "sg550",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "as_val": {
+            "name": "as_val",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scorpion_evo": {
+            "name": "scorpion_evo",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "groza": {
+            "name": "groza",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "honey_badger": {
+            "name": "honey_badger",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "p90": {
+            "name": "p90",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "kriss_vector": {
+            "name": "kriss_vector",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp5": {
+            "name": "mp5",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp7": {
+            "name": "mp7",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp19": {
+            "name": "pp19",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp2000": {
+            "name": "pp2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ump45": {
+            "name": "ump45",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l86a1": {
+            "name": "l86a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mg36": {
+            "name": "mg36",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m249": {
+            "name": "m249",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ultimax_100": {
+            "name": "ultimax_100",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g3": {
+            "name": "g3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m110": {
+            "name": "m110",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk14_ebr": {
+            "name": "mk14_ebr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk20": {
+            "name": "mk20",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "svd": {
+            "name": "svd",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l96": {
+            "name": "l96",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m200": {
+            "name": "m200",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "msr": {
+            "name": "msr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "r700": {
+            "name": "r700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rem700": {
+            "name": "rem700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ssg69": {
+            "name": "ssg69",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sv98": {
+            "name": "sv98",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "desert_eagle": {
+            "name": "desert_eagle",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "glock18": {
+            "name": "glock18",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m9": {
+            "name": "m9",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp443": {
+            "name": "mp443",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rsh12": {
+            "name": "rsh12",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "unica": {
+            "name": "unica",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "usp": {
+            "name": "usp",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          }
+        },
+        "weaponId": "m4a1",
+        "characterClass": "assault",
+        "errors": []
+      },
+      "memory": {
+        "before": {
+          "usedJSHeapSize": 67993336,
+          "totalJSHeapSize": 123246036
+        },
+        "after": {
+          "usedJSHeapSize": 64428302,
+          "totalJSHeapSize": 125143478
+        }
+      }
+    },
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "high",
+        "preference": "high",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "overview",
+      "destructionStress": true,
+      "particleStress": true,
+      "errors": [],
+      "report": {
+        "version": 1,
+        "generatedAt": "2026-12-30T11:35:46.070Z",
+        "config": {
+          "entities": 256,
+          "characters": 240,
+          "vehicles": 16,
+          "quality": "high",
+          "durationMs": 15000,
+          "warmupMs": 2500,
+          "seed": 1337
+        },
+        "frameTime": {
+          "frames": 27,
+          "meanMs": 575.8666666657837,
+          "minMs": 522.5999999642372,
+          "maxMs": 828.6000000238419,
+          "p50Ms": 568.6000000238419,
+          "p95Ms": 619.5,
+          "p99Ms": 828.6000000238419,
+          "fps": 1.736513081734545
+        },
+        "targetFps": 60,
+        "fpsMet": false,
+        "render": {
+          "drawCalls": {
+            "last": 222,
+            "max": 222,
+            "avg": 222
+          },
+          "triangles": {
+            "last": 566660,
+            "max": 566660,
+            "avg": 566660
+          },
+          "postProcess": {
+            "lastMs": 8,
+            "maxMs": 11.300000011920929,
+            "p50Ms": 5.800000011920929,
+            "p95Ms": 10.5,
+            "fallback": false
+          },
+          "characterBatches": 5,
+          "vehicleBatches": 3
+        },
+        "budgets": {
+          "drawCalls": {
+            "value": 222,
+            "max": 400,
+            "withinBudget": true
+          },
+          "triangles": {
+            "value": 566660,
+            "max": 600000,
+            "withinBudget": true
+          },
+          "postProcess": {
+            "value": 10.5,
+            "max": 2,
+            "withinBudget": false
+          },
+          "withinBudget": false
+        },
+        "environment": {
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "gpuRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "devicePixelRatio": 1,
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "qualityTier": "high",
+          "pixelRatio": 1,
+          "resolutionScale": 1,
+          "degradationLevel": 0,
+          "postProcessFallback": false
+        },
+        "withinBudget": false
+      },
+      "stats": {
+        "drawCalls": 167,
+        "triangles": 323218,
+        "totalTriangles": 136256,
+        "chunks": {
+          "total": 64,
+          "visible": 64
+        },
+        "meshes": {
+          "total": 130,
+          "visible": 130,
+          "terrain": 64,
+          "static": 26,
+          "destructible": 32,
+          "instanced": 8
+        },
+        "instances": {
+          "total": 19,
+          "visible": 19,
+          "instancedMeshes": 8
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": false
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": {
+          "ms": 5.799999952316284,
+          "budgetMs": 2,
+          "withinBudget": false
+        },
+        "quality": {
+          "tier": "high",
+          "preference": "high",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 175,
+          "triangles": 338410
+        },
+        "destruction": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        },
+        "particles": {
+          "drawCalls": 1,
+          "triangles": 6144,
+          "active": 512,
+          "capacity": 512,
+          "stress": true
+        },
+        "goldenScene": {
+          "drawCalls": 35,
+          "triangles": 178706
+        }
+      },
+      "destruction": {
+        "partCount": 343,
+        "intact": 263,
+        "damaged": 0,
+        "destroyed": 80,
+        "rubbleParts": 0,
+        "rubbleBoxes": 0,
+        "collapsedInstances": 0,
+        "lastKeyframeTick": -1,
+        "tick": 83,
+        "mapId": "golden-frontline",
+        "indexAligned": true,
+        "instanceCount": 203,
+        "debris": {
+          "capacity": 256,
+          "active": 256,
+          "peakActive": 256,
+          "allocated": 256,
+          "reused": 5609,
+          "spawned": 5865,
+          "runtimeObjectAllocations": 0,
+          "lifetimeSeconds": 1.4,
+          "gravity": 9.8
+        },
+        "rubbleRenderBoxes": 0,
+        "rubbleCapacity": 256,
+        "render": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "debrisTriangles": 3072,
+          "rubbleBoxes": 0,
+          "rubbleTriangles": 0
+        },
+        "collapsedInstanceIds": []
+      },
+      "particles": {
+        "capacity": 512,
+        "active": 512,
+        "peakActive": 512,
+        "allocated": 512,
+        "reused": 1089,
+        "spawned": 1601,
+        "runtimeObjectAllocations": 0,
+        "stress": true,
+        "lifetimeSeconds": 1.1,
+        "gravity": 3.5,
+        "triangles": 6144
+      },
+      "warmup": {
+        "compiled": true,
+        "durationMs": 74.80000001192093,
+        "error": null,
+        "programs": 59,
+        "targets": [
+          "world",
+          "weapon",
+          "postprocess"
+        ]
+      },
+      "qualityNotice": null,
+      "models": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 52,
+          "animations": [
+            "idle",
+            "run",
+            "fire",
+            "hit",
+            "downed",
+            "death"
+          ]
+        },
+        "vehicles": {
+          "name": "apc",
+          "fallback": false,
+          "vatHeight": 32,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "weapon": {
+          "name": "m4a1",
+          "fallback": false,
+          "vertexCount": 352,
+          "triangleCount": 178
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          }
+        },
+        "vehicleLayers": {
+          "apc": {
+            "name": "apc",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "truck": {
+            "name": "truck",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "helicopter": {
+            "name": "helicopter",
+            "fallback": false,
+            "vatHeight": 58,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "weaponLayers": {
+          "acr": {
+            "name": "acr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak15": {
+            "name": "ak15",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak5c": {
+            "name": "ak5c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak74": {
+            "name": "ak74",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "aug_a3": {
+            "name": "aug_a3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "f2000": {
+            "name": "f2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "fal": {
+            "name": "fal",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "famas": {
+            "name": "famas",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g36c": {
+            "name": "g36c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "hk419": {
+            "name": "hk419",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m4a1": {
+            "name": "m4a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scar_h": {
+            "name": "scar_h",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sg550": {
+            "name": "sg550",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "as_val": {
+            "name": "as_val",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scorpion_evo": {
+            "name": "scorpion_evo",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "groza": {
+            "name": "groza",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "honey_badger": {
+            "name": "honey_badger",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "p90": {
+            "name": "p90",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "kriss_vector": {
+            "name": "kriss_vector",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp5": {
+            "name": "mp5",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp7": {
+            "name": "mp7",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp19": {
+            "name": "pp19",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp2000": {
+            "name": "pp2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ump45": {
+            "name": "ump45",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l86a1": {
+            "name": "l86a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mg36": {
+            "name": "mg36",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m249": {
+            "name": "m249",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ultimax_100": {
+            "name": "ultimax_100",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g3": {
+            "name": "g3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m110": {
+            "name": "m110",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk14_ebr": {
+            "name": "mk14_ebr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk20": {
+            "name": "mk20",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "svd": {
+            "name": "svd",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l96": {
+            "name": "l96",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m200": {
+            "name": "m200",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "msr": {
+            "name": "msr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "r700": {
+            "name": "r700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rem700": {
+            "name": "rem700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ssg69": {
+            "name": "ssg69",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sv98": {
+            "name": "sv98",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "desert_eagle": {
+            "name": "desert_eagle",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "glock18": {
+            "name": "glock18",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m9": {
+            "name": "m9",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp443": {
+            "name": "mp443",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rsh12": {
+            "name": "rsh12",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "unica": {
+            "name": "unica",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "usp": {
+            "name": "usp",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          }
+        },
+        "weaponId": "m4a1",
+        "characterClass": "assault",
+        "errors": []
+      },
+      "memory": {
+        "before": {
+          "usedJSHeapSize": 53051039,
+          "totalJSHeapSize": 122721247
+        },
+        "after": {
+          "usedJSHeapSize": 78669798,
+          "totalJSHeapSize": 126192270
+        }
+      }
+    },
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "medium",
+        "preference": "medium",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "center",
+      "destructionStress": true,
+      "particleStress": true,
+      "errors": [],
+      "report": {
+        "version": 1,
+        "generatedAt": "2026-12-30T11:36:16.712Z",
+        "config": {
+          "entities": 256,
+          "characters": 240,
+          "vehicles": 16,
+          "quality": "medium",
+          "durationMs": 15000,
+          "warmupMs": 2500,
+          "seed": 1337
+        },
+        "frameTime": {
+          "frames": 25,
+          "meanMs": 630.6320000004769,
+          "minMs": 573.8000000119209,
+          "maxMs": 889.9000000357628,
+          "p50Ms": 625,
+          "p95Ms": 737.0999999642372,
+          "p99Ms": 889.9000000357628,
+          "fps": 1.5857108424552573
+        },
+        "targetFps": 60,
+        "fpsMet": false,
+        "render": {
+          "drawCalls": {
+            "last": 167,
+            "max": 167,
+            "avg": 167
+          },
+          "triangles": {
+            "last": 492248,
+            "max": 492248,
+            "avg": 492248
+          },
+          "postProcess": {
+            "lastMs": 8.699999988079071,
+            "maxMs": 9.699999988079071,
+            "p50Ms": 5.599999964237213,
+            "p95Ms": 8.699999988079071,
+            "fallback": false
+          },
+          "characterBatches": 5,
+          "vehicleBatches": 3
+        },
+        "budgets": {
+          "drawCalls": {
+            "value": 167,
+            "max": 400,
+            "withinBudget": true
+          },
+          "triangles": {
+            "value": 492248,
+            "max": 600000,
+            "withinBudget": true
+          },
+          "postProcess": {
+            "value": 8.699999988079071,
+            "max": 2,
+            "withinBudget": false
+          },
+          "withinBudget": false
+        },
+        "environment": {
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "gpuRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "devicePixelRatio": 1,
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "qualityTier": "medium",
+          "pixelRatio": 1,
+          "resolutionScale": 1,
+          "degradationLevel": 0,
+          "postProcessFallback": false
+        },
+        "withinBudget": false
+      },
+      "stats": {
+        "drawCalls": 112,
+        "triangles": 248806,
+        "totalTriangles": 136256,
+        "chunks": {
+          "total": 64,
+          "visible": 28
+        },
+        "meshes": {
+          "total": 130,
+          "visible": 75,
+          "terrain": 28,
+          "static": 19,
+          "destructible": 20,
+          "instanced": 8
+        },
+        "instances": {
+          "total": 19,
+          "visible": 19,
+          "instancedMeshes": 8
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": false
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": {
+          "ms": 2.699999988079071,
+          "budgetMs": 2,
+          "withinBudget": false
+        },
+        "quality": {
+          "tier": "medium",
+          "preference": "medium",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 174,
+          "triangles": 405364
+        },
+        "destruction": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        },
+        "particles": {
+          "drawCalls": 1,
+          "triangles": 6144,
+          "active": 512,
+          "capacity": 512,
+          "stress": true
+        },
+        "goldenScene": {
+          "drawCalls": 35,
+          "triangles": 178706
+        }
+      },
+      "destruction": {
+        "partCount": 343,
+        "intact": 263,
+        "damaged": 0,
+        "destroyed": 80,
+        "rubbleParts": 0,
+        "rubbleBoxes": 0,
+        "collapsedInstances": 0,
+        "lastKeyframeTick": -1,
+        "tick": 83,
+        "mapId": "golden-frontline",
+        "indexAligned": true,
+        "instanceCount": 203,
+        "debris": {
+          "capacity": 256,
+          "active": 256,
+          "peakActive": 256,
+          "allocated": 256,
+          "reused": 5609,
+          "spawned": 5865,
+          "runtimeObjectAllocations": 0,
+          "lifetimeSeconds": 1.4,
+          "gravity": 9.8
+        },
+        "rubbleRenderBoxes": 0,
+        "rubbleCapacity": 256,
+        "render": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "debrisTriangles": 3072,
+          "rubbleBoxes": 0,
+          "rubbleTriangles": 0
+        },
+        "collapsedInstanceIds": []
+      },
+      "particles": {
+        "capacity": 512,
+        "active": 512,
+        "peakActive": 512,
+        "allocated": 512,
+        "reused": 1039,
+        "spawned": 1551,
+        "runtimeObjectAllocations": 0,
+        "stress": true,
+        "lifetimeSeconds": 1.1,
+        "gravity": 3.5,
+        "triangles": 6144
+      },
+      "warmup": {
+        "compiled": true,
+        "durationMs": 76.29999995231628,
+        "error": null,
+        "programs": 59,
+        "targets": [
+          "world",
+          "weapon",
+          "postprocess"
+        ]
+      },
+      "qualityNotice": null,
+      "models": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 52,
+          "animations": [
+            "idle",
+            "run",
+            "fire",
+            "hit",
+            "downed",
+            "death"
+          ]
+        },
+        "vehicles": {
+          "name": "apc",
+          "fallback": false,
+          "vatHeight": 32,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "weapon": {
+          "name": "m4a1",
+          "fallback": false,
+          "vertexCount": 352,
+          "triangleCount": 178
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          }
+        },
+        "vehicleLayers": {
+          "apc": {
+            "name": "apc",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "truck": {
+            "name": "truck",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "helicopter": {
+            "name": "helicopter",
+            "fallback": false,
+            "vatHeight": 58,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "weaponLayers": {
+          "acr": {
+            "name": "acr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak15": {
+            "name": "ak15",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak5c": {
+            "name": "ak5c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak74": {
+            "name": "ak74",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "aug_a3": {
+            "name": "aug_a3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "f2000": {
+            "name": "f2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "fal": {
+            "name": "fal",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "famas": {
+            "name": "famas",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g36c": {
+            "name": "g36c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "hk419": {
+            "name": "hk419",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m4a1": {
+            "name": "m4a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scar_h": {
+            "name": "scar_h",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sg550": {
+            "name": "sg550",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "as_val": {
+            "name": "as_val",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scorpion_evo": {
+            "name": "scorpion_evo",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "groza": {
+            "name": "groza",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "honey_badger": {
+            "name": "honey_badger",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "p90": {
+            "name": "p90",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "kriss_vector": {
+            "name": "kriss_vector",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp5": {
+            "name": "mp5",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp7": {
+            "name": "mp7",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp19": {
+            "name": "pp19",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp2000": {
+            "name": "pp2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ump45": {
+            "name": "ump45",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l86a1": {
+            "name": "l86a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mg36": {
+            "name": "mg36",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m249": {
+            "name": "m249",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ultimax_100": {
+            "name": "ultimax_100",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g3": {
+            "name": "g3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m110": {
+            "name": "m110",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk14_ebr": {
+            "name": "mk14_ebr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk20": {
+            "name": "mk20",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "svd": {
+            "name": "svd",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l96": {
+            "name": "l96",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m200": {
+            "name": "m200",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "msr": {
+            "name": "msr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "r700": {
+            "name": "r700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rem700": {
+            "name": "rem700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ssg69": {
+            "name": "ssg69",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sv98": {
+            "name": "sv98",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "desert_eagle": {
+            "name": "desert_eagle",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "glock18": {
+            "name": "glock18",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m9": {
+            "name": "m9",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp443": {
+            "name": "mp443",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rsh12": {
+            "name": "rsh12",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "unica": {
+            "name": "unica",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "usp": {
+            "name": "usp",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          }
+        },
+        "weaponId": "m4a1",
+        "characterClass": "assault",
+        "errors": []
+      },
+      "memory": {
+        "before": {
+          "usedJSHeapSize": 53432343,
+          "totalJSHeapSize": 122721247
+        },
+        "after": {
+          "usedJSHeapSize": 77505332,
+          "totalJSHeapSize": 126192272
+        }
+      }
+    },
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "medium",
+        "preference": "medium",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "overview",
+      "destructionStress": true,
+      "particleStress": true,
+      "errors": [],
+      "report": {
+        "version": 1,
+        "generatedAt": "2026-12-30T11:36:46.152Z",
+        "config": {
+          "entities": 256,
+          "characters": 240,
+          "vehicles": 16,
+          "quality": "medium",
+          "durationMs": 15000,
+          "warmupMs": 2500,
+          "seed": 1337
+        },
+        "frameTime": {
+          "frames": 28,
+          "meanMs": 575.6785714285714,
+          "minMs": 517.9000000357628,
+          "maxMs": 785.6999999880791,
+          "p50Ms": 568.1999999880791,
+          "p95Ms": 667.2999999523163,
+          "p99Ms": 785.6999999880791,
+          "fps": 1.7370804640486381
+        },
+        "targetFps": 60,
+        "fpsMet": false,
+        "render": {
+          "drawCalls": {
+            "last": 222,
+            "max": 222,
+            "avg": 222
+          },
+          "triangles": {
+            "last": 566660,
+            "max": 566660,
+            "avg": 566660
+          },
+          "postProcess": {
+            "lastMs": 5.399999976158142,
+            "maxMs": 12,
+            "p50Ms": 6,
+            "p95Ms": 9.899999976158142,
+            "fallback": false
+          },
+          "characterBatches": 5,
+          "vehicleBatches": 3
+        },
+        "budgets": {
+          "drawCalls": {
+            "value": 222,
+            "max": 400,
+            "withinBudget": true
+          },
+          "triangles": {
+            "value": 566660,
+            "max": 600000,
+            "withinBudget": true
+          },
+          "postProcess": {
+            "value": 9.899999976158142,
+            "max": 2,
+            "withinBudget": false
+          },
+          "withinBudget": false
+        },
+        "environment": {
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "gpuRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "devicePixelRatio": 1,
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "qualityTier": "medium",
+          "pixelRatio": 1,
+          "resolutionScale": 1,
+          "degradationLevel": 0,
+          "postProcessFallback": false
+        },
+        "withinBudget": false
+      },
+      "stats": {
+        "drawCalls": 167,
+        "triangles": 323218,
+        "totalTriangles": 136256,
+        "chunks": {
+          "total": 64,
+          "visible": 64
+        },
+        "meshes": {
+          "total": 130,
+          "visible": 130,
+          "terrain": 64,
+          "static": 26,
+          "destructible": 32,
+          "instanced": 8
+        },
+        "instances": {
+          "total": 19,
+          "visible": 19,
+          "instancedMeshes": 8
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": false
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": {
+          "ms": 4.300000011920929,
+          "budgetMs": 2,
+          "withinBudget": false
+        },
+        "quality": {
+          "tier": "medium",
+          "preference": "medium",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 175,
+          "triangles": 338410
+        },
+        "destruction": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        },
+        "particles": {
+          "drawCalls": 1,
+          "triangles": 6144,
+          "active": 512,
+          "capacity": 512,
+          "stress": true
+        },
+        "goldenScene": {
+          "drawCalls": 35,
+          "triangles": 178706
+        }
+      },
+      "destruction": {
+        "partCount": 343,
+        "intact": 263,
+        "damaged": 0,
+        "destroyed": 80,
+        "rubbleParts": 0,
+        "rubbleBoxes": 0,
+        "collapsedInstances": 0,
+        "lastKeyframeTick": -1,
+        "tick": 83,
+        "mapId": "golden-frontline",
+        "indexAligned": true,
+        "instanceCount": 203,
+        "debris": {
+          "capacity": 256,
+          "active": 256,
+          "peakActive": 256,
+          "allocated": 256,
+          "reused": 5609,
+          "spawned": 5865,
+          "runtimeObjectAllocations": 0,
+          "lifetimeSeconds": 1.4,
+          "gravity": 9.8
+        },
+        "rubbleRenderBoxes": 0,
+        "rubbleCapacity": 256,
+        "render": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "debrisTriangles": 3072,
+          "rubbleBoxes": 0,
+          "rubbleTriangles": 0
+        },
+        "collapsedInstanceIds": []
+      },
+      "particles": {
+        "capacity": 512,
+        "active": 512,
+        "peakActive": 512,
+        "allocated": 512,
+        "reused": 1135,
+        "spawned": 1647,
+        "runtimeObjectAllocations": 0,
+        "stress": true,
+        "lifetimeSeconds": 1.1,
+        "gravity": 3.5,
+        "triangles": 6144
+      },
+      "warmup": {
+        "compiled": true,
+        "durationMs": 75.60000002384186,
+        "error": null,
+        "programs": 59,
+        "targets": [
+          "world",
+          "weapon",
+          "postprocess"
+        ]
+      },
+      "qualityNotice": null,
+      "models": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 52,
+          "animations": [
+            "idle",
+            "run",
+            "fire",
+            "hit",
+            "downed",
+            "death"
+          ]
+        },
+        "vehicles": {
+          "name": "apc",
+          "fallback": false,
+          "vatHeight": 32,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "weapon": {
+          "name": "m4a1",
+          "fallback": false,
+          "vertexCount": 352,
+          "triangleCount": 178
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          }
+        },
+        "vehicleLayers": {
+          "apc": {
+            "name": "apc",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "truck": {
+            "name": "truck",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "helicopter": {
+            "name": "helicopter",
+            "fallback": false,
+            "vatHeight": 58,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "weaponLayers": {
+          "acr": {
+            "name": "acr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak15": {
+            "name": "ak15",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak5c": {
+            "name": "ak5c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak74": {
+            "name": "ak74",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "aug_a3": {
+            "name": "aug_a3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "f2000": {
+            "name": "f2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "fal": {
+            "name": "fal",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "famas": {
+            "name": "famas",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g36c": {
+            "name": "g36c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "hk419": {
+            "name": "hk419",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m4a1": {
+            "name": "m4a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scar_h": {
+            "name": "scar_h",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sg550": {
+            "name": "sg550",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "as_val": {
+            "name": "as_val",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scorpion_evo": {
+            "name": "scorpion_evo",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "groza": {
+            "name": "groza",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "honey_badger": {
+            "name": "honey_badger",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "p90": {
+            "name": "p90",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "kriss_vector": {
+            "name": "kriss_vector",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp5": {
+            "name": "mp5",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp7": {
+            "name": "mp7",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp19": {
+            "name": "pp19",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp2000": {
+            "name": "pp2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ump45": {
+            "name": "ump45",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l86a1": {
+            "name": "l86a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mg36": {
+            "name": "mg36",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m249": {
+            "name": "m249",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ultimax_100": {
+            "name": "ultimax_100",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g3": {
+            "name": "g3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m110": {
+            "name": "m110",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk14_ebr": {
+            "name": "mk14_ebr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk20": {
+            "name": "mk20",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "svd": {
+            "name": "svd",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l96": {
+            "name": "l96",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m200": {
+            "name": "m200",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "msr": {
+            "name": "msr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "r700": {
+            "name": "r700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rem700": {
+            "name": "rem700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ssg69": {
+            "name": "ssg69",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sv98": {
+            "name": "sv98",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "desert_eagle": {
+            "name": "desert_eagle",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "glock18": {
+            "name": "glock18",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m9": {
+            "name": "m9",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp443": {
+            "name": "mp443",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rsh12": {
+            "name": "rsh12",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "unica": {
+            "name": "unica",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "usp": {
+            "name": "usp",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          }
+        },
+        "weaponId": "m4a1",
+        "characterClass": "assault",
+        "errors": []
+      },
+      "memory": {
+        "before": {
+          "usedJSHeapSize": 72487460,
+          "totalJSHeapSize": 130319984
+        },
+        "after": {
+          "usedJSHeapSize": 73333806,
+          "totalJSHeapSize": 126716338
+        }
+      }
+    },
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "low",
+        "preference": "low",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "center",
+      "destructionStress": true,
+      "particleStress": true,
+      "errors": [],
+      "report": {
+        "version": 1,
+        "generatedAt": "2026-12-30T11:37:11.002Z",
+        "config": {
+          "entities": 256,
+          "characters": 240,
+          "vehicles": 16,
+          "quality": "low",
+          "durationMs": 15000,
+          "warmupMs": 2500,
+          "seed": 1337
+        },
+        "frameTime": {
+          "frames": 31,
+          "meanMs": 503.9709677427046,
+          "minMs": 472.19999998807907,
+          "maxMs": 587,
+          "p50Ms": 502.10000002384186,
+          "p95Ms": 546.4000000357628,
+          "p99Ms": 587,
+          "fps": 1.9842412837370746
+        },
+        "targetFps": 30,
+        "fpsMet": false,
+        "render": {
+          "drawCalls": {
+            "last": 164,
+            "max": 164,
+            "avg": 164
+          },
+          "triangles": {
+            "last": 458804,
+            "max": 458804,
+            "avg": 458804
+          },
+          "postProcess": {
+            "lastMs": 0,
+            "maxMs": 0,
+            "p50Ms": 0,
+            "p95Ms": 0,
+            "fallback": false
+          },
+          "characterBatches": 5,
+          "vehicleBatches": 3
+        },
+        "budgets": {
+          "drawCalls": {
+            "value": 164,
+            "max": 400,
+            "withinBudget": true
+          },
+          "triangles": {
+            "value": 458804,
+            "max": 600000,
+            "withinBudget": true
+          },
+          "postProcess": {
+            "value": 0,
+            "max": 2,
+            "withinBudget": true
+          },
+          "withinBudget": true
+        },
+        "environment": {
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "gpuRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "devicePixelRatio": 1,
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "qualityTier": "low",
+          "pixelRatio": 1,
+          "resolutionScale": 1,
+          "degradationLevel": 0,
+          "postProcessFallback": false
+        },
+        "withinBudget": true
+      },
+      "stats": {
+        "drawCalls": 109,
+        "triangles": 215362,
+        "totalTriangles": 136256,
+        "chunks": {
+          "total": 64,
+          "visible": 28
+        },
+        "meshes": {
+          "total": 130,
+          "visible": 75,
+          "terrain": 28,
+          "static": 19,
+          "destructible": 20,
+          "instanced": 8
+        },
+        "instances": {
+          "total": 19,
+          "visible": 19,
+          "instancedMeshes": 8
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": true
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": null,
+        "quality": {
+          "tier": "low",
+          "preference": "low",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 110,
+          "triangles": 231324
+        },
+        "destruction": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        },
+        "particles": {
+          "drawCalls": 1,
+          "triangles": 6144,
+          "active": 512,
+          "capacity": 512,
+          "stress": true
+        },
+        "goldenScene": {
+          "drawCalls": 32,
+          "triangles": 145262
+        }
+      },
+      "destruction": {
+        "partCount": 343,
+        "intact": 263,
+        "damaged": 0,
+        "destroyed": 80,
+        "rubbleParts": 0,
+        "rubbleBoxes": 0,
+        "collapsedInstances": 0,
+        "lastKeyframeTick": -1,
+        "tick": 83,
+        "mapId": "golden-frontline",
+        "indexAligned": true,
+        "instanceCount": 203,
+        "debris": {
+          "capacity": 256,
+          "active": 256,
+          "peakActive": 256,
+          "allocated": 256,
+          "reused": 5609,
+          "spawned": 5865,
+          "runtimeObjectAllocations": 0,
+          "lifetimeSeconds": 1.4,
+          "gravity": 9.8
+        },
+        "rubbleRenderBoxes": 0,
+        "rubbleCapacity": 256,
+        "render": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "debrisTriangles": 3072,
+          "rubbleBoxes": 0,
+          "rubbleTriangles": 0
+        },
+        "collapsedInstanceIds": []
+      },
+      "particles": {
+        "capacity": 512,
+        "active": 512,
+        "peakActive": 512,
+        "allocated": 512,
+        "reused": 1391,
+        "spawned": 1903,
+        "runtimeObjectAllocations": 0,
+        "stress": true,
+        "lifetimeSeconds": 1.1,
+        "gravity": 3.5,
+        "triangles": 6144
+      },
+      "warmup": {
+        "compiled": true,
+        "durationMs": 43.60000002384186,
+        "error": null,
+        "programs": 24,
+        "targets": [
+          "world",
+          "weapon"
+        ]
+      },
+      "qualityNotice": null,
+      "models": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 52,
+          "animations": [
+            "idle",
+            "run",
+            "fire",
+            "hit",
+            "downed",
+            "death"
+          ]
+        },
+        "vehicles": {
+          "name": "apc",
+          "fallback": false,
+          "vatHeight": 32,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "weapon": {
+          "name": "m4a1",
+          "fallback": false,
+          "vertexCount": 352,
+          "triangleCount": 178
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          }
+        },
+        "vehicleLayers": {
+          "apc": {
+            "name": "apc",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "truck": {
+            "name": "truck",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "helicopter": {
+            "name": "helicopter",
+            "fallback": false,
+            "vatHeight": 58,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "weaponLayers": {
+          "acr": {
+            "name": "acr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak15": {
+            "name": "ak15",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak5c": {
+            "name": "ak5c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak74": {
+            "name": "ak74",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "aug_a3": {
+            "name": "aug_a3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "f2000": {
+            "name": "f2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "fal": {
+            "name": "fal",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "famas": {
+            "name": "famas",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g36c": {
+            "name": "g36c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "hk419": {
+            "name": "hk419",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m4a1": {
+            "name": "m4a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scar_h": {
+            "name": "scar_h",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sg550": {
+            "name": "sg550",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "as_val": {
+            "name": "as_val",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scorpion_evo": {
+            "name": "scorpion_evo",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "groza": {
+            "name": "groza",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "honey_badger": {
+            "name": "honey_badger",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "p90": {
+            "name": "p90",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "kriss_vector": {
+            "name": "kriss_vector",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp5": {
+            "name": "mp5",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp7": {
+            "name": "mp7",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp19": {
+            "name": "pp19",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp2000": {
+            "name": "pp2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ump45": {
+            "name": "ump45",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l86a1": {
+            "name": "l86a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mg36": {
+            "name": "mg36",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m249": {
+            "name": "m249",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ultimax_100": {
+            "name": "ultimax_100",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g3": {
+            "name": "g3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m110": {
+            "name": "m110",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk14_ebr": {
+            "name": "mk14_ebr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk20": {
+            "name": "mk20",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "svd": {
+            "name": "svd",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l96": {
+            "name": "l96",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m200": {
+            "name": "m200",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "msr": {
+            "name": "msr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "r700": {
+            "name": "r700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rem700": {
+            "name": "rem700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ssg69": {
+            "name": "ssg69",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sv98": {
+            "name": "sv98",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "desert_eagle": {
+            "name": "desert_eagle",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "glock18": {
+            "name": "glock18",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m9": {
+            "name": "m9",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp443": {
+            "name": "mp443",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rsh12": {
+            "name": "rsh12",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "unica": {
+            "name": "unica",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "usp": {
+            "name": "usp",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          }
+        },
+        "weaponId": "m4a1",
+        "characterClass": "assault",
+        "errors": []
+      },
+      "memory": {
+        "before": {
+          "usedJSHeapSize": 64202067,
+          "totalJSHeapSize": 95066315
+        },
+        "after": {
+          "usedJSHeapSize": 64634617,
+          "totalJSHeapSize": 110933957
+        }
+      }
+    },
+    {
+      "mapId": "golden-frontline",
+      "quality": {
+        "tier": "low",
+        "preference": "low",
+        "detectedTier": "low",
+        "degradationLevel": 0,
+        "resolutionScale": 1
+      },
+      "preset": "overview",
+      "destructionStress": true,
+      "particleStress": true,
+      "errors": [],
+      "report": {
+        "version": 1,
+        "generatedAt": "2026-12-30T11:37:35.728Z",
+        "config": {
+          "entities": 256,
+          "characters": 240,
+          "vehicles": 16,
+          "quality": "low",
+          "durationMs": 15000,
+          "warmupMs": 2500,
+          "seed": 1337
+        },
+        "frameTime": {
+          "frames": 29,
+          "meanMs": 535.700000000411,
+          "minMs": 508.7000000476837,
+          "maxMs": 632.4000000357628,
+          "p50Ms": 523.3000000119209,
+          "p95Ms": 619.1999999880791,
+          "p99Ms": 632.4000000357628,
+          "fps": 1.866716445770455
+        },
+        "targetFps": 30,
+        "fpsMet": false,
+        "render": {
+          "drawCalls": {
+            "last": 219,
+            "max": 219,
+            "avg": 219
+          },
+          "triangles": {
+            "last": 533216,
+            "max": 533216,
+            "avg": 533216
+          },
+          "postProcess": {
+            "lastMs": 0,
+            "maxMs": 0,
+            "p50Ms": 0,
+            "p95Ms": 0,
+            "fallback": false
+          },
+          "characterBatches": 5,
+          "vehicleBatches": 3
+        },
+        "budgets": {
+          "drawCalls": {
+            "value": 219,
+            "max": 400,
+            "withinBudget": true
+          },
+          "triangles": {
+            "value": 533216,
+            "max": 600000,
+            "withinBudget": true
+          },
+          "postProcess": {
+            "value": 0,
+            "max": 2,
+            "withinBudget": true
+          },
+          "withinBudget": true
+        },
+        "environment": {
+          "userAgent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/159.0.0.0 Safari/537.36",
+          "gpuRenderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "devicePixelRatio": 1,
+          "viewport": {
+            "width": 1280,
+            "height": 720
+          },
+          "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+          "qualityTier": "low",
+          "pixelRatio": 1,
+          "resolutionScale": 1,
+          "degradationLevel": 0,
+          "postProcessFallback": false
+        },
+        "withinBudget": true
+      },
+      "stats": {
+        "drawCalls": 164,
+        "triangles": 289774,
+        "totalTriangles": 136256,
+        "chunks": {
+          "total": 64,
+          "visible": 64
+        },
+        "meshes": {
+          "total": 130,
+          "visible": 130,
+          "terrain": 64,
+          "static": 26,
+          "destructible": 32,
+          "instanced": 8
+        },
+        "instances": {
+          "total": 19,
+          "visible": 19,
+          "instancedMeshes": 8
+        },
+        "materials": [
+          "concrete",
+          "foliage",
+          "metal",
+          "terrain",
+          "wood"
+        ],
+        "budget": {
+          "maxDrawCalls": 400,
+          "maxTriangles": 600000,
+          "withinBudget": true
+        },
+        "entities": {
+          "characters": 0,
+          "vehicles": 0,
+          "instancedMeshes": 0,
+          "drawCalls": 0,
+          "triangles": 0
+        },
+        "postProcess": null,
+        "quality": {
+          "tier": "low",
+          "preference": "low",
+          "resolutionScale": 1,
+          "pixelRatio": 1,
+          "degradationLevel": 0
+        },
+        "gpu": {
+          "calls": 172,
+          "triangles": 305912
+        },
+        "destruction": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "rubbleBoxes": 0
+        },
+        "particles": {
+          "drawCalls": 1,
+          "triangles": 6144,
+          "active": 512,
+          "capacity": 512,
+          "stress": true
+        },
+        "goldenScene": {
+          "drawCalls": 32,
+          "triangles": 145262
+        }
+      },
+      "destruction": {
+        "partCount": 343,
+        "intact": 263,
+        "damaged": 0,
+        "destroyed": 80,
+        "rubbleParts": 0,
+        "rubbleBoxes": 0,
+        "collapsedInstances": 0,
+        "lastKeyframeTick": -1,
+        "tick": 83,
+        "mapId": "golden-frontline",
+        "indexAligned": true,
+        "instanceCount": 203,
+        "debris": {
+          "capacity": 256,
+          "active": 256,
+          "peakActive": 256,
+          "allocated": 256,
+          "reused": 5609,
+          "spawned": 5865,
+          "runtimeObjectAllocations": 0,
+          "lifetimeSeconds": 1.4,
+          "gravity": 9.8
+        },
+        "rubbleRenderBoxes": 0,
+        "rubbleCapacity": 256,
+        "render": {
+          "drawCalls": 1,
+          "triangles": 3072,
+          "debrisActive": 256,
+          "debrisCapacity": 256,
+          "debrisTriangles": 3072,
+          "rubbleBoxes": 0,
+          "rubbleTriangles": 0
+        },
+        "collapsedInstanceIds": []
+      },
+      "particles": {
+        "capacity": 512,
+        "active": 512,
+        "peakActive": 512,
+        "allocated": 512,
+        "reused": 1241,
+        "spawned": 1753,
+        "runtimeObjectAllocations": 0,
+        "stress": true,
+        "lifetimeSeconds": 1.1,
+        "gravity": 3.5,
+        "triangles": 6144
+      },
+      "warmup": {
+        "compiled": true,
+        "durationMs": 622.3999999761581,
+        "error": null,
+        "programs": 24,
+        "targets": [
+          "world",
+          "weapon"
+        ]
+      },
+      "qualityNotice": null,
+      "models": {
+        "characters": {
+          "name": "assault",
+          "fallback": false,
+          "vatHeight": 52,
+          "animations": [
+            "idle",
+            "run",
+            "fire",
+            "hit",
+            "downed",
+            "death"
+          ]
+        },
+        "vehicles": {
+          "name": "apc",
+          "fallback": false,
+          "vatHeight": 32,
+          "animations": [
+            "idle",
+            "run"
+          ]
+        },
+        "weapon": {
+          "name": "m4a1",
+          "fallback": false,
+          "vertexCount": 352,
+          "triangleCount": 178
+        },
+        "characterLayers": {
+          "assault": {
+            "name": "assault",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "medic": {
+            "name": "medic",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "engineer": {
+            "name": "engineer",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "support": {
+            "name": "support",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          },
+          "recon": {
+            "name": "recon",
+            "fallback": false,
+            "vatHeight": 52,
+            "animations": [
+              "idle",
+              "run",
+              "fire",
+              "hit",
+              "downed",
+              "death"
+            ]
+          }
+        },
+        "vehicleLayers": {
+          "apc": {
+            "name": "apc",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "truck": {
+            "name": "truck",
+            "fallback": false,
+            "vatHeight": 32,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          },
+          "helicopter": {
+            "name": "helicopter",
+            "fallback": false,
+            "vatHeight": 58,
+            "animations": [
+              "idle",
+              "run"
+            ]
+          }
+        },
+        "weaponLayers": {
+          "acr": {
+            "name": "acr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak15": {
+            "name": "ak15",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak5c": {
+            "name": "ak5c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ak74": {
+            "name": "ak74",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "aug_a3": {
+            "name": "aug_a3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "f2000": {
+            "name": "f2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "fal": {
+            "name": "fal",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "famas": {
+            "name": "famas",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g36c": {
+            "name": "g36c",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "hk419": {
+            "name": "hk419",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m4a1": {
+            "name": "m4a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scar_h": {
+            "name": "scar_h",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sg550": {
+            "name": "sg550",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "as_val": {
+            "name": "as_val",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "scorpion_evo": {
+            "name": "scorpion_evo",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "groza": {
+            "name": "groza",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "honey_badger": {
+            "name": "honey_badger",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "p90": {
+            "name": "p90",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "kriss_vector": {
+            "name": "kriss_vector",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp5": {
+            "name": "mp5",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp7": {
+            "name": "mp7",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp19": {
+            "name": "pp19",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "pp2000": {
+            "name": "pp2000",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ump45": {
+            "name": "ump45",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l86a1": {
+            "name": "l86a1",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mg36": {
+            "name": "mg36",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m249": {
+            "name": "m249",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ultimax_100": {
+            "name": "ultimax_100",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "g3": {
+            "name": "g3",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m110": {
+            "name": "m110",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk14_ebr": {
+            "name": "mk14_ebr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mk20": {
+            "name": "mk20",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "svd": {
+            "name": "svd",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "l96": {
+            "name": "l96",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m200": {
+            "name": "m200",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "msr": {
+            "name": "msr",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "r700": {
+            "name": "r700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rem700": {
+            "name": "rem700",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "ssg69": {
+            "name": "ssg69",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "sv98": {
+            "name": "sv98",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "desert_eagle": {
+            "name": "desert_eagle",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "glock18": {
+            "name": "glock18",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "m9": {
+            "name": "m9",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "mp443": {
+            "name": "mp443",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "rsh12": {
+            "name": "rsh12",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "unica": {
+            "name": "unica",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          },
+          "usp": {
+            "name": "usp",
+            "fallback": false,
+            "vatHeight": 21,
+            "animations": [
+              "idle"
+            ]
+          }
+        },
+        "weaponId": "m4a1",
+        "characterClass": "assault",
+        "errors": []
+      },
+      "memory": {
+        "before": {
+          "usedJSHeapSize": 64709858,
+          "totalJSHeapSize": 96114934
+        },
+        "after": {
+          "usedJSHeapSize": 63712004,
+          "totalJSHeapSize": 111196100
+        }
+      }
+    }
+  ],
+  "assertion": {
+    "ok": true,
+    "thresholds": {
+      "maxDrawCalls": 400,
+      "maxTriangles": 600000,
+      "postProcessP95Ms": 2,
+      "minEntities": 256,
+      "minFrames": 5
+    },
+    "summary": {
+      "reports": 6,
+      "maps": [
+        "golden-frontline"
+      ],
+      "qualities": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "hardwareVerified": 0,
+      "environmentSkipped": 6,
+      "countsWithinBudget": 6,
+      "hardwareFrameRateVerified": 0,
+      "hardwarePostProcessVerified": 0,
+      "softwarePostProcessSkipped": 6,
+      "softwareFrameRateSkipped": 6,
+      "maxDrawCalls": 222,
+      "maxTriangles": 566660
+    },
+    "checks": [
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "pageErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "modelErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "modelFallback === false",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "entities >= 256",
+        "status": "pass",
+        "actual": 256,
+        "budget": 256,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "drawCalls.max < 400",
+        "status": "pass",
+        "actual": 167,
+        "budget": 400,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "triangles.max < 600000",
+        "status": "pass",
+        "actual": 492248,
+        "budget": 600000,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "measurement stability (frames/finite/no fallback)",
+        "status": "pass",
+        "actual": {
+          "frames": 24,
+          "p50Ms": 665,
+          "p95Ms": 719.8000000119209,
+          "fps": 1.4951128498708708,
+          "postFallback": false
+        },
+        "budget": {
+          "minFrames": 5
+        },
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "debris pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "debris.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "debris.capacity/reuse bounded",
+        "status": "pass",
+        "actual": {
+          "active": 256,
+          "capacity": 256
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "particle pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "particles.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "particles.active > 0 under stress",
+        "status": "pass",
+        "actual": 512,
+        "budget": "> 0",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "particles.active <= capacity",
+        "status": "pass",
+        "actual": {
+          "active": 512,
+          "capacity": 512
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "postProcess.p95 <= 2ms",
+        "status": "environment-skipped",
+        "actual": 12.300000011920929,
+        "budget": 2,
+        "note": "software renderer: measured p95=12.300000011920929ms is not representative of hardware"
+      },
+      {
+        "label": "golden-frontline/high/center#0",
+        "name": "frameTime.fps >= targetFps",
+        "status": "environment-skipped",
+        "actual": 1.4951128498708708,
+        "budget": 60,
+        "note": "software renderer: measured fps=1.4951128498708708 is not representative of hardware"
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "pageErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "modelErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "modelFallback === false",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "entities >= 256",
+        "status": "pass",
+        "actual": 256,
+        "budget": 256,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "drawCalls.max < 400",
+        "status": "pass",
+        "actual": 222,
+        "budget": 400,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "triangles.max < 600000",
+        "status": "pass",
+        "actual": 566660,
+        "budget": 600000,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "measurement stability (frames/finite/no fallback)",
+        "status": "pass",
+        "actual": {
+          "frames": 27,
+          "p50Ms": 568.6000000238419,
+          "p95Ms": 619.5,
+          "fps": 1.736513081734545,
+          "postFallback": false
+        },
+        "budget": {
+          "minFrames": 5
+        },
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "debris pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "debris.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "debris.capacity/reuse bounded",
+        "status": "pass",
+        "actual": {
+          "active": 256,
+          "capacity": 256
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "particle pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "particles.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "particles.active > 0 under stress",
+        "status": "pass",
+        "actual": 512,
+        "budget": "> 0",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "particles.active <= capacity",
+        "status": "pass",
+        "actual": {
+          "active": 512,
+          "capacity": 512
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "postProcess.p95 <= 2ms",
+        "status": "environment-skipped",
+        "actual": 10.5,
+        "budget": 2,
+        "note": "software renderer: measured p95=10.5ms is not representative of hardware"
+      },
+      {
+        "label": "golden-frontline/high/overview#1",
+        "name": "frameTime.fps >= targetFps",
+        "status": "environment-skipped",
+        "actual": 1.736513081734545,
+        "budget": 60,
+        "note": "software renderer: measured fps=1.736513081734545 is not representative of hardware"
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "pageErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "modelErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "modelFallback === false",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "entities >= 256",
+        "status": "pass",
+        "actual": 256,
+        "budget": 256,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "drawCalls.max < 400",
+        "status": "pass",
+        "actual": 167,
+        "budget": 400,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "triangles.max < 600000",
+        "status": "pass",
+        "actual": 492248,
+        "budget": 600000,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "measurement stability (frames/finite/no fallback)",
+        "status": "pass",
+        "actual": {
+          "frames": 25,
+          "p50Ms": 625,
+          "p95Ms": 737.0999999642372,
+          "fps": 1.5857108424552573,
+          "postFallback": false
+        },
+        "budget": {
+          "minFrames": 5
+        },
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "debris pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "debris.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "debris.capacity/reuse bounded",
+        "status": "pass",
+        "actual": {
+          "active": 256,
+          "capacity": 256
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "particle pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "particles.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "particles.active > 0 under stress",
+        "status": "pass",
+        "actual": 512,
+        "budget": "> 0",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "particles.active <= capacity",
+        "status": "pass",
+        "actual": {
+          "active": 512,
+          "capacity": 512
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "postProcess.p95 <= 2ms",
+        "status": "environment-skipped",
+        "actual": 8.699999988079071,
+        "budget": 2,
+        "note": "software renderer: measured p95=8.699999988079071ms is not representative of hardware"
+      },
+      {
+        "label": "golden-frontline/medium/center#2",
+        "name": "frameTime.fps >= targetFps",
+        "status": "environment-skipped",
+        "actual": 1.5857108424552573,
+        "budget": 60,
+        "note": "software renderer: measured fps=1.5857108424552573 is not representative of hardware"
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "pageErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "modelErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "modelFallback === false",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "entities >= 256",
+        "status": "pass",
+        "actual": 256,
+        "budget": 256,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "drawCalls.max < 400",
+        "status": "pass",
+        "actual": 222,
+        "budget": 400,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "triangles.max < 600000",
+        "status": "pass",
+        "actual": 566660,
+        "budget": 600000,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "measurement stability (frames/finite/no fallback)",
+        "status": "pass",
+        "actual": {
+          "frames": 28,
+          "p50Ms": 568.1999999880791,
+          "p95Ms": 667.2999999523163,
+          "fps": 1.7370804640486381,
+          "postFallback": false
+        },
+        "budget": {
+          "minFrames": 5
+        },
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "debris pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "debris.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "debris.capacity/reuse bounded",
+        "status": "pass",
+        "actual": {
+          "active": 256,
+          "capacity": 256
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "particle pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "particles.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "particles.active > 0 under stress",
+        "status": "pass",
+        "actual": 512,
+        "budget": "> 0",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "particles.active <= capacity",
+        "status": "pass",
+        "actual": {
+          "active": 512,
+          "capacity": 512
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "postProcess.p95 <= 2ms",
+        "status": "environment-skipped",
+        "actual": 9.899999976158142,
+        "budget": 2,
+        "note": "software renderer: measured p95=9.899999976158142ms is not representative of hardware"
+      },
+      {
+        "label": "golden-frontline/medium/overview#3",
+        "name": "frameTime.fps >= targetFps",
+        "status": "environment-skipped",
+        "actual": 1.7370804640486381,
+        "budget": 60,
+        "note": "software renderer: measured fps=1.7370804640486381 is not representative of hardware"
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "pageErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "modelErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "modelFallback === false",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "entities >= 256",
+        "status": "pass",
+        "actual": 256,
+        "budget": 256,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "drawCalls.max < 400",
+        "status": "pass",
+        "actual": 164,
+        "budget": 400,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "triangles.max < 600000",
+        "status": "pass",
+        "actual": 458804,
+        "budget": 600000,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "measurement stability (frames/finite/no fallback)",
+        "status": "pass",
+        "actual": {
+          "frames": 31,
+          "p50Ms": 502.10000002384186,
+          "p95Ms": 546.4000000357628,
+          "fps": 1.9842412837370746,
+          "postFallback": false
+        },
+        "budget": {
+          "minFrames": 5
+        },
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "debris pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "debris.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "debris.capacity/reuse bounded",
+        "status": "pass",
+        "actual": {
+          "active": 256,
+          "capacity": 256
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "particle pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "particles.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "particles.active > 0 under stress",
+        "status": "pass",
+        "actual": 512,
+        "budget": "> 0",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "particles.active <= capacity",
+        "status": "pass",
+        "actual": {
+          "active": 512,
+          "capacity": 512
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "postProcess.p95 <= 2ms",
+        "status": "environment-skipped",
+        "actual": 0,
+        "budget": 2,
+        "note": "software renderer: measured p95=0ms is not representative of hardware"
+      },
+      {
+        "label": "golden-frontline/low/center#4",
+        "name": "frameTime.fps >= targetFps",
+        "status": "environment-skipped",
+        "actual": 1.9842412837370746,
+        "budget": 30,
+        "note": "software renderer: measured fps=1.9842412837370746 is not representative of hardware"
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "pageErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "modelErrors === 0",
+        "status": "pass",
+        "actual": [],
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "modelFallback === false",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "entities >= 256",
+        "status": "pass",
+        "actual": 256,
+        "budget": 256,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "drawCalls.max < 400",
+        "status": "pass",
+        "actual": 219,
+        "budget": 400,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "triangles.max < 600000",
+        "status": "pass",
+        "actual": 533216,
+        "budget": 600000,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "measurement stability (frames/finite/no fallback)",
+        "status": "pass",
+        "actual": {
+          "frames": 29,
+          "p50Ms": 523.3000000119209,
+          "p95Ms": 619.1999999880791,
+          "fps": 1.866716445770455,
+          "postFallback": false
+        },
+        "budget": {
+          "minFrames": 5
+        },
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "debris pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "debris.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "debris.capacity/reuse bounded",
+        "status": "pass",
+        "actual": {
+          "active": 256,
+          "capacity": 256
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "particle pool present",
+        "status": "pass",
+        "actual": true,
+        "budget": true,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "particles.runtimeObjectAllocations === 0",
+        "status": "pass",
+        "actual": 0,
+        "budget": 0,
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "particles.active > 0 under stress",
+        "status": "pass",
+        "actual": 512,
+        "budget": "> 0",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "particles.active <= capacity",
+        "status": "pass",
+        "actual": {
+          "active": 512,
+          "capacity": 512
+        },
+        "budget": "active <= capacity",
+        "note": ""
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "postProcess.p95 <= 2ms",
+        "status": "environment-skipped",
+        "actual": 0,
+        "budget": 2,
+        "note": "software renderer: measured p95=0ms is not representative of hardware"
+      },
+      {
+        "label": "golden-frontline/low/overview#5",
+        "name": "frameTime.fps >= targetFps",
+        "status": "environment-skipped",
+        "actual": 1.866716445770455,
+        "budget": 30,
+        "note": "software renderer: measured fps=1.866716445770455 is not representative of hardware"
+      }
+    ],
+    "failures": []
+  }
+}

@@ -909,18 +909,21 @@ export function buildSceneEnvironment(pkg: RenderPackage): SceneEnvironment {
       side: THREE.DoubleSide,
     }),
   );
+  const golden = pkg.mapId === 'golden-frontline';
   const grass = scatterInstances(
     pkg,
     grassGeometry,
     grassMaterial,
-    large ? 720 : 200,
+    golden ? 2200 : large ? 720 : 200,
     seedBase * 31 + 7,
     {
-      palette: [0x5c7a3e, 0x6f8a45, 0x7f924c, 0x4d6937],
-      heightRange: [0.6, 1.35],
-      widthRange: [0.8, 1.5],
+      palette: golden
+        ? [0x586b36, 0x687638, 0x7b7d3e, 0x48582b, 0x84784a, 0x5f6d3a]
+        : [0x5c7a3e, 0x6f8a45, 0x7f924c, 0x4d6937],
+      heightRange: golden ? [0.55, 1.5] : [0.6, 1.35],
+      widthRange: golden ? [0.9, 1.75] : [0.8, 1.5],
       avoidPads: true,
-      avoidRoutes: pkg.mapId === 'golden-frontline' ? routes : undefined,
+      avoidRoutes: golden ? routes : undefined,
     },
   );
   if (grass) {
@@ -944,7 +947,7 @@ export function buildSceneEnvironment(pkg: RenderPackage): SceneEnvironment {
     pkg,
     rockGeometry,
     rockMaterial,
-    large ? 240 : 70,
+    golden ? 380 : large ? 240 : 70,
     seedBase * 17 + 3,
     {
       palette: [0x7d807a, 0x8c8e84, 0x6d706b, 0x96968a],

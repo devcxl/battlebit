@@ -149,9 +149,23 @@ export function useWorldRenderer({
           modelCatalog,
         });
         rendererRef.current = renderer;
+        // Attach the live session / first-person camera immediately (same as
+        // before preload) so rapid quick-join flows never observe a
+        // third-person frame while assets finish preloading.
         if (activeSessionRef.current) {
           renderer.attachSession(activeSessionRef.current);
           if (wantFirstPersonRef.current) renderer.setFirstPerson(true);
+        }
+        // Preload map-specific scene assets (HDRI/PBR textures/props) and the
+        // first-person GLB, then compile shaders, all while the loading
+        // overlay is visible so entering the match does not hitch.
+        report(0.92, '预加载场景资产');
+        await renderer.preloadAssets((fraction, label) => {
+          report(0.92 + Math.min(Math.max(fraction, 0), 1) * 0.07, label);
+        });
+        if (cancelled) return;
+        if (activeSessionRef.current && wantFirstPersonRef.current) {
+          renderer.setFirstPerson(true);
         }
         report(1, '世界就绪');
         setWorldLoad({

@@ -293,6 +293,8 @@ export class DynamicResolutionController {
   readonly windowFrames: number;
   private scaleValue = 1;
   private samples: number[] = [];
+  /** Consecutive low-frame-time windows; recovering requires 2 windows to avoid ping-pong. */
+  private lowWindows = 0;
 
   constructor(options: DynamicResolutionOptions = {}) {
     this.minScale = clampNumber(
@@ -317,6 +319,7 @@ export class DynamicResolutionController {
 
   setScale(scale: number): number {
     this.scaleValue = clampNumber(scale, this.minScale, this.maxScale);
+    this.lowWindows = 0;
     return this.scaleValue;
   }
 
@@ -328,6 +331,7 @@ export class DynamicResolutionController {
   reset(): void {
     this.scaleValue = this.maxScale;
     this.samples = [];
+    this.lowWindows = 0;
   }
 
   sample(frameMs: number): number {
@@ -337,17 +341,27 @@ export class DynamicResolutionController {
     const avg = this.samples.reduce((a, b) => a + b, 0) / this.samples.length;
     this.samples = [];
     if (avg > this.downThresholdMs) {
+      // Drop immediately when over budget, resetting the recovery streak.
+      this.lowWindows = 0;
       this.scaleValue = clampNumber(
         this.scaleValue - this.step,
         this.minScale,
         this.maxScale,
       );
     } else if (avg < this.upThresholdMs) {
-      this.scaleValue = clampNumber(
-        this.scaleValue + this.step,
-        this.minScale,
-        this.maxScale,
-      );
+      // Only step back up after two consecutive low windows one step at a time
+      // (hysteresis prevents oscillating between two scales on jittery frames).
+      this.lowWindows += 1;
+      if (this.lowWindows >= 2) {
+        this.lowWindows = 0;
+        this.scaleValue = clampNumber(
+          this.scaleValue + this.step,
+          this.minScale,
+          this.maxScale,
+        );
+      }
+    } else {
+      this.lowWindows = 0;
     }
     return this.scaleValue;
   }

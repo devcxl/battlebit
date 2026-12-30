@@ -234,31 +234,31 @@
       "notes": "Golden Frontline only; 512px WebP set (25892 bytes total)."
     },
     {
-      "id": "golden_scene_hdri_qwantani_afternoon_puresky_1k",
-      "name": "Qwantani Afternoon Pure Sky (1K HDRI)",
+      "id": "golden_scene_hdri_wasteland_clouds_puresky_512",
+      "name": "Wasteland Clouds (Pure Sky) (512x256 HDRI)",
       "role": "hdri",
       "files": [
         {
-          "path": "client/src/assets/scene/env/qwantani_afternoon_puresky_1k.hdr",
-          "sha256": "fe51588d9957afe0fc24b24433df8bebff507be9b6630211d6f618e15f3921a9",
-          "bytes": 1086770
+          "path": "client/src/assets/scene/env/wasteland_clouds_puresky_512.hdr",
+          "sha256": "008438c49547befd40762ab2db99d38b599d3934968efbee45d7a84f07ec31bf",
+          "bytes": 333932
         }
       ],
       "source": {
         "site": "Poly Haven",
-        "page": "https://polyhaven.com/a/qwantani_afternoon_puresky",
-        "url": "https://polyhaven.com/a/qwantani_afternoon_puresky",
-        "file": "qwantani_afternoon_puresky_1k.hdr"
+        "page": "https://polyhaven.com/a/wasteland_clouds_puresky",
+        "url": "https://polyhaven.com/a/wasteland_clouds_puresky",
+        "file": "wasteland_clouds_puresky_1k.hdr"
       },
-      "author": "Greg Zaal + Jarod Guest",
+      "author": "Jarod Guest (Sky Edits) + Sergej Majboroda (Original)",
       "license": "CC0-1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "downloadDate": "2026-12-30",
       "localChanges": [
-        "Copied unchanged (1024x512 Radiance RGBE HDR, meets <=1024 env-map edge policy).",
-        "Runtime: lazy-loaded via three HDRLoader + PMREMGenerator for environment/background on golden-frontline; procedural sky remains as fallback."
+        "Downsampled from the 1024x512 Poly Haven 1K RGBE source to 512x256 RGBE (2x2 box filter, Radiance RLE) to keep golden dist within the 15 MiB budget after V2 audio assets grew.",
+        "Runtime: preloaded during world loading via three HDRLoader + PMREMGenerator for environment/background on golden-frontline; procedural sky remains as fallback."
       ],
-      "notes": "Image-based lighting and sky background for golden-frontline."
+      "notes": "Sunset partly-cloudy sky HDRI: visible clouds, low sun and warm horizon haze for golden-frontline late-afternoon atmosphere."
     },
     {
       "id": "golden_scene_model_barrier",
