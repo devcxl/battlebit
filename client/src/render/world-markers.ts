@@ -227,33 +227,115 @@ function markerColor(team: number): string {
   return '#9ca3af';
 }
 
+function drawRoundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+): void {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
 function defaultTextureFactory(marker: WorldMarker): THREE.Texture {
   try {
     if (typeof document !== 'undefined') {
       const canvas = document.createElement('canvas');
-      canvas.width = 256;
-      canvas.height = marker.kind === 'controlPoint' ? 88 : marker.kind === 'beacon' ? 82 : 64;
       const ctx = canvas.getContext('2d');
       if (ctx) {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = 'rgba(15,20,26,0.78)';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = markerColor(marker.team);
-        ctx.fillRect(0, 0, 6, canvas.height);
-        ctx.fillStyle = '#e8eef5';
-        ctx.font = 'bold 22px system-ui, sans-serif';
-        ctx.fillText(marker.text.slice(0, 20), 16, 28);
-        ctx.fillStyle = '#b9c6d4';
-        ctx.font = '15px system-ui, sans-serif';
-        const detail = marker.subtext.slice(0, 30);
-        ctx.fillText(detail, 16, 50);
-        if ((marker.kind === 'nameplate' || marker.kind === 'beacon') && marker.health !== undefined) {
-          const pct = Math.max(0, Math.min(100, marker.health));
-          ctx.fillStyle = '#1c2632';
-          ctx.fillRect(16, 56, 220, 5);
-          ctx.fillStyle = pct > 30 ? '#43c36a' : '#ff6b6b';
-          ctx.fillRect(16, 56, (220 * pct) / 100, 5);
+        const color = markerColor(marker.team);
+        if (marker.kind === 'nameplate') {
+          // V2：世界名牌收敛为“小队伍点 + 细血条”，不再绘制文字/大底板。
+          canvas.width = 128;
+          canvas.height = 40;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = color;
+          ctx.strokeStyle = 'rgba(8, 12, 16, 0.7)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (marker.team === TEAM_RED) {
+            ctx.moveTo(64, 4);
+            ctx.lineTo(75, 13);
+            ctx.lineTo(64, 22);
+            ctx.lineTo(53, 13);
+            ctx.closePath();
+          } else {
+            ctx.arc(64, 13, 7, 0, Math.PI * 2);
+          }
+          ctx.fill();
+          ctx.stroke();
+          if (marker.health !== undefined) {
+            const pct = Math.max(0, Math.min(100, marker.health));
+            const bw = 54;
+            ctx.fillStyle = 'rgba(8, 12, 16, 0.72)';
+            drawRoundRect(ctx, 64 - bw / 2, 26, bw, 6, 3);
+            ctx.fill();
+            ctx.fillStyle = pct > 35 ? '#5fe08e' : '#ff5a5a';
+            drawRoundRect(ctx, 64 - bw / 2, 26, Math.max(2, (bw * pct) / 100), 6, 3);
+            ctx.fill();
+          }
+          const texture = new THREE.CanvasTexture(canvas);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.needsUpdate = true;
+          return texture;
         }
+        if (marker.kind === 'controlPoint') {
+          canvas.width = 96;
+          canvas.height = 96;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.beginPath();
+          ctx.arc(48, 36, 22, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(8, 12, 16, 0.6)';
+          ctx.fill();
+          ctx.lineWidth = 3;
+          ctx.strokeStyle = color;
+          ctx.stroke();
+          ctx.fillStyle = '#f2f7ff';
+          ctx.font = 'bold 24px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(marker.id.slice(0, 2), 48, 37);
+          const pct = Math.max(0, Math.min(100, (marker.progress ?? 0) * 100));
+          ctx.fillStyle = 'rgba(8, 12, 16, 0.65)';
+          drawRoundRect(ctx, 26, 64, 44, 5, 2.5);
+          ctx.fill();
+          ctx.fillStyle = color;
+          drawRoundRect(ctx, 26, 64, Math.max(2, (44 * pct) / 100), 5, 2.5);
+          ctx.fill();
+          const texture = new THREE.CanvasTexture(canvas);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.needsUpdate = true;
+          return texture;
+        }
+        canvas.width = 160;
+        canvas.height = 44;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const short =
+          marker.kind === 'beacon'
+            ? `信标 ${Math.round(marker.health ?? 100)}%`
+            : marker.kind === 'ping'
+              ? `${markerTypeName(marker.markerType ?? 0)}${marker.remainingSeconds ? ` ${marker.remainingSeconds}s` : ''}`
+              : marker.text.slice(0, 12);
+        ctx.fillStyle = 'rgba(8, 12, 16, 0.58)';
+        drawRoundRect(ctx, 4, 8, 148, 28, 6);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.fillRect(4, 8, 4, 28);
+        ctx.fillStyle = '#eaf2ff';
+        ctx.font = 'bold 15px system-ui, sans-serif';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(short.slice(0, 14), 16, 23);
         const texture = new THREE.CanvasTexture(canvas);
         texture.colorSpace = THREE.SRGBColorSpace;
         texture.needsUpdate = true;
@@ -292,11 +374,11 @@ interface MarkerEntry {
 }
 
 const MARKER_SCALE: Record<WorldMarkerKind, [number, number]> = {
-  nameplate: [2.5, 0.62],
-  controlPoint: [2.9, 1.0],
-  squad: [2.0, 0.55],
-  ping: [2.4, 0.72],
-  beacon: [3.0, 0.85],
+  nameplate: [0.5, 0.16],
+  controlPoint: [1.0, 1.0],
+  squad: [1.35, 0.38],
+  ping: [1.45, 0.4],
+  beacon: [1.5, 0.42],
 };
 
 // #207：世界空间名牌/标记按距离收敛为近似恒定屏幕尺寸，近距离淡出/隐藏，

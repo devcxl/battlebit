@@ -51,7 +51,12 @@ function Crosshair({ model }: { model: NonNullable<ReturnType<typeof buildHudMod
       <span className="ch-line ch-right" />
       <span className="ch-dot" />
       {c.hit && (
-        <span className="ch-hit" data-testid="hud-hit-marker" data-headshot={c.headshot ? 'true' : 'false'} data-kill={c.kill ? 'true' : 'false'}>
+        <span
+          className="ch-hit"
+          data-testid="hud-hit-marker"
+          data-headshot={c.headshot ? 'true' : 'false'}
+          data-kill={c.kill ? 'true' : 'false'}
+        >
           {c.kill ? '击杀' : c.headshot ? '爆头' : '命中'}
         </span>
       )}
@@ -112,14 +117,18 @@ function HudSection({
 
 /**
  * 基础战斗 HUD（DOM overlay，数据全部来自 10Hz 节流的服务器快照/事件）。
- * 核心常驻：准星、血量/护甲、弹药/武器、票数/计时/据点、击杀播报/命中、目标朝向；
- * 场景化渐进披露：医疗/小队/信标/载具/工兵/放置物/特殊/侦察、聊天/标记/语音（可折叠）。
+ * V2 极简布局：左下生命/护甲、右下弹药/武器、顶部极简票数/计时/据点、
+ * 目标方向、击杀播报与受击反馈；其余场景面板按需/通过角落图标或 Esc 菜单展开。
  * 世界空间标记/名牌由 Three.js 层渲染（见 render/world-markers.ts）。
  */
 function modeNoteFor(mapId: string | undefined): string {
   if (mapId === 'training-400m') return '训练场';
   if (mapId === 'saltline-2km') return '征服 2km';
   return '占点削票';
+}
+
+function feedText(text: string): string {
+  return text.replace(/，等待救援$/, '');
 }
 
 export function BattleHud({
@@ -158,7 +167,7 @@ export function BattleHud({
   const model = buildHudModel(debug, { selectedObjectiveId });
   if (!model) return null;
   const { vitals, weapon, classInfo, match, objectiveDirection } = model;
-  const feed = model.feed.slice(-5).reverse();
+  const feed = model.feed.slice(-3).reverse();
   const announcement =
     model.announcement && dismissedAnnouncementId !== model.announcement.id ? model.announcement : null;
   const disclosure = buildHudDisclosure(debug);
@@ -193,7 +202,7 @@ export function BattleHud({
         </div>
         {match && (
           <div className="hud-objectives" data-testid="hud-objectives" aria-label="据点状态">
-            <h3>据点</h3>
+            <h3 className="sr-only">据点</h3>
             <ul>
               {match.points.map((p) => (
                 <li
@@ -202,19 +211,28 @@ export function BattleHud({
                   data-owner={p.owner}
                   data-locked={p.spawnLocked ? 'true' : 'false'}
                   data-target={objectiveDirection?.pointId === p.id ? 'true' : 'false'}
+                  data-capturing={p.progressTeam !== 0 ? 'true' : 'false'}
                   className={objectiveDirection?.pointId === p.id ? 'is-target' : undefined}
                 >
                   <div className="hud-point-head">
                     <span className={`team-shape owner-${p.owner}`} aria-hidden="true" />
                     <strong>{p.id}</strong>
-                    <span className={`owner-label owner-${p.owner}`}>{p.ownerLabel}</span>
-                    {p.progressTeam !== 0 && <span>（{p.progressTeamLabel}占领中）</span>}
-                    {p.spawnLocked && <span className="hud-lock">重生锁定</span>}
+                    <span className={`owner-label owner-${p.owner} sr-only`}>{p.ownerLabel}</span>
+                    {p.progressTeam !== 0 && (
+                      <span className="sr-only">（{p.progressTeamLabel}占领中）</span>
+                    )}
+                    {p.spawnLocked && <span className="hud-lock sr-only">重生锁定</span>}
                   </div>
-                  <div className="hud-progress" role="progressbar" aria-valuenow={Math.round(p.progressPercent)} aria-valuemin={0} aria-valuemax={100}>
+                  <div
+                    className="hud-progress"
+                    role="progressbar"
+                    aria-valuenow={Math.round(p.progressPercent)}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
                     <span style={{ width: `${p.progressPercent}%` }} />
                   </div>
-                  <span className="hud-point-pct" data-testid={`hud-point-${p.id}-progress`}>
+                  <span className="hud-point-pct sr-only" data-testid={`hud-point-${p.id}-progress`}>
                     {(p.progress * 100).toFixed(0)}%
                   </span>
                 </li>
@@ -253,16 +271,17 @@ export function BattleHud({
             {match && match.points.length > 1 && (
               <button
                 type="button"
-                className="hud-collapse-btn"
+                className="hud-objective-cycle"
                 data-testid="hud-objective-cycle"
                 title="切换推荐目标"
+                aria-label="切换推荐目标"
                 onClick={() => {
                   const ids = match.points.map((p) => p.id);
                   const index = ids.indexOf(objectiveDirection.pointId);
                   setSelectedObjectiveId(ids[(index + 1) % ids.length] ?? null);
                 }}
               >
-                切换目标
+                ↻
               </button>
             )}
           </div>
@@ -320,60 +339,61 @@ export function BattleHud({
       )}
 
       <div className="hud-bottom">
-        <div className="hud-vitals" data-testid="hud-vitals">
-          <div className="hud-bar-row">
-            <span>生命</span>
+        <div className="hud-vitals" data-testid="hud-vitals" aria-label="生命与护甲">
+          <div className="hud-bar-row hud-vital-health">
+            <span className="sr-only">生命</span>
+            <strong data-testid="hud-health">{vitals.health}</strong>
             <div className="hud-bar health">
               <span data-testid="hud-health-bar" style={{ width: `${vitals.healthPercent}%` }} />
             </div>
-            <strong data-testid="hud-health">{vitals.health}</strong>
           </div>
-          <div className="hud-bar-row">
-            <span>护甲</span>
+          <div className="hud-bar-row hud-vital-armor">
+            <span className="sr-only">护甲</span>
+            <strong data-testid="hud-armor">{vitals.armor}</strong>
             <div className="hud-bar armor">
               <span data-testid="hud-armor-bar" style={{ width: `${vitals.armorPercent}%` }} />
             </div>
-            <strong data-testid="hud-armor">{vitals.armor}</strong>
           </div>
-          <p className="hint" data-testid="hud-alive">
+          <p className="sr-only" data-testid="hud-alive">
             {vitals.dead ? '已阵亡' : debug?.medical?.downed ? '倒地' : '存活'}
           </p>
           {debug?.input?.restriction && (
-            <p className="hint" data-testid="hud-input-restriction">
+            <p className="hint hud-input-restriction" data-testid="hud-input-restriction">
               {debug.input.restriction.label}
             </p>
           )}
         </div>
 
         <div className="hud-weapon" data-testid="hud-weapon">
-          {classInfo && (
-            <div
-              className="hud-class"
-              data-testid="hud-class"
-              data-class-id={classInfo.id}
-              data-captain={classInfo.isCaptain ? 'true' : 'false'}
-              style={{ borderColor: classInfo.color }}
-            >
-              <span className="hud-class-swatch" style={{ background: classInfo.color }} />
-              <strong data-testid="hud-class-label">{classInfo.label}</strong>
-              {classInfo.isCaptain && (
-                <span className="hud-captain" data-testid="hud-captain">
-                  房间队长
+          <div className="hud-weapon-top">
+            {classInfo && (
+              <div
+                className="hud-class"
+                data-testid="hud-class"
+                data-class-id={classInfo.id}
+                data-captain={classInfo.isCaptain ? 'true' : 'false'}
+              >
+                <span className="hud-class-swatch" style={{ background: classInfo.color }} />
+                <span data-testid="hud-class-label">{classInfo.label}</span>
+                {classInfo.isCaptain && (
+                  <span className="hud-captain sr-only" data-testid="hud-captain">
+                    房间队长
+                  </span>
+                )}
+                <span className="hud-bandages" data-testid="hud-bandages">
+                  {debug?.medical
+                    ? `绷带 ${debug.medical.bandages}/${debug.medical.maxBandages}`
+                    : `绷带 ${classInfo.bandages}`}
                 </span>
-              )}
-              <span className="hud-bandages" data-testid="hud-bandages">
-                {debug?.medical
-                  ? `绷带 ${debug.medical.bandages}/${debug.medical.maxBandages}`
-                  : `绷带 ${classInfo.bandages}`}
-              </span>
-              {!classInfo.applied && (
-                <span className="hud-loadout-pending" data-testid="hud-loadout-pending">
-                  下次重生生效
-                </span>
-              )}
-            </div>
-          )}
-          <div className="hud-weapon-name" data-testid="hud-weapon-name">{weapon.name}</div>
+                {!classInfo.applied && (
+                  <span className="hud-loadout-pending" data-testid="hud-loadout-pending">
+                    下次重生生效
+                  </span>
+                )}
+              </div>
+            )}
+            <div className="hud-weapon-name" data-testid="hud-weapon-name">{weapon.name}</div>
+          </div>
           <div className="hud-ammo" data-testid="hud-ammo">
             <strong>{weapon.ammo}</strong> / {weapon.reserve}
           </div>
@@ -381,7 +401,6 @@ export function BattleHud({
             {weapon.reloading && <span data-testid="hud-reload">换弹中</span>}
             {weapon.switching && <span data-testid="hud-switching">切枪中</span>}
             {weapon.ads && <span data-testid="hud-ads">开镜</span>}
-            {!weapon.reloading && !weapon.switching && !weapon.ads && <span className="hud-ready">就绪</span>}
           </div>
           {weapon.reloading && (
             <div className="hud-reload-track" data-testid="hud-reload-progress" aria-hidden="true">
@@ -390,7 +409,7 @@ export function BattleHud({
           )}
         </div>
 
-        <div className="hud-score" data-testid="hud-score">
+        <div className="hud-score sr-only" data-testid="hud-score">
           <span>击杀 <strong data-testid="hud-kills">{model.kills}</strong></span>
           <span>死亡 <strong data-testid="hud-deaths">{model.deaths}</strong></span>
           <span>得分 <strong data-testid="hud-points">{model.score}</strong></span>
@@ -401,8 +420,13 @@ export function BattleHud({
       <div className="hud-right">
         <ul className="hud-feed" data-testid="hud-feed">
           {feed.map((entry) => (
-            <li key={entry.id} data-testid={`hud-feed-${entry.id}`} data-kind={entry.kind} className={entry.important ? 'important' : ''}>
-              {entry.text}
+            <li
+              key={entry.id}
+              data-testid={`hud-feed-${entry.id}`}
+              data-kind={entry.kind}
+              className={entry.important ? 'important' : ''}
+            >
+              {feedText(entry.text)}
             </li>
           ))}
         </ul>
@@ -412,13 +436,15 @@ export function BattleHud({
             <span className="hud-social-title">通讯</span>
             <button
               type="button"
-              className="hud-collapse-btn"
+              className="hud-icon-btn hud-social-toggle"
               data-testid="hud-social-toggle"
               aria-expanded={socialOpen}
               aria-controls="hud-social-body"
+              aria-label={socialOpen ? '收起通讯' : '展开通讯'}
+              title={socialOpen ? '收起通讯' : '通讯'}
               onClick={() => setSocialOpen((v) => !v)}
             >
-              {socialOpen ? '收起' : '展开'}
+              {socialOpen ? '×' : '✉'}
             </button>
           </div>
           <div id="hud-social-body" className="hud-social-body" hidden={!socialOpen}>

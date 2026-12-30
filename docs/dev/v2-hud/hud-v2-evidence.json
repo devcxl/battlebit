@@ -1,0 +1,281 @@
+{
+  "errors": [],
+  "failedRequests": [],
+  "viewports": {
+    "1440x900": {
+      "vw": 1440,
+      "vh": 900,
+      "rects": [
+        {
+          "key": "topbar",
+          "x": 1290,
+          "y": 10,
+          "w": 138,
+          "h": 26,
+          "right": 1428,
+          "bottom": 36
+        },
+        {
+          "key": "top",
+          "x": 585,
+          "y": 12,
+          "w": 271,
+          "h": 79,
+          "right": 855,
+          "bottom": 91
+        },
+        {
+          "key": "bottom",
+          "x": 0,
+          "y": 822,
+          "w": 1440,
+          "h": 78,
+          "right": 1440,
+          "bottom": 900
+        },
+        {
+          "key": "feed",
+          "x": 1316,
+          "y": 42,
+          "w": 112,
+          "h": 50,
+          "right": 1428,
+          "bottom": 92
+        },
+        {
+          "key": "social",
+          "x": 1402,
+          "y": 95,
+          "w": 26,
+          "h": 26,
+          "right": 1428,
+          "bottom": 121
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "scrollWidth": 1440,
+      "scrollHeight": 900
+    },
+    "1024x600": {
+      "vw": 1024,
+      "vh": 600,
+      "rects": [
+        {
+          "key": "topbar",
+          "x": 874,
+          "y": 10,
+          "w": 138,
+          "h": 26,
+          "right": 1012,
+          "bottom": 36
+        },
+        {
+          "key": "top",
+          "x": 378,
+          "y": 12,
+          "w": 268,
+          "h": 74,
+          "right": 646,
+          "bottom": 86
+        },
+        {
+          "key": "bottom",
+          "x": 0,
+          "y": 530,
+          "w": 1024,
+          "h": 70,
+          "right": 1024,
+          "bottom": 600
+        },
+        {
+          "key": "feed",
+          "x": 905,
+          "y": 38,
+          "w": 107,
+          "h": 48,
+          "right": 1012,
+          "bottom": 86
+        },
+        {
+          "key": "social",
+          "x": 986,
+          "y": 89,
+          "w": 26,
+          "h": 26,
+          "right": 1012,
+          "bottom": 115
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "scrollWidth": 1024,
+      "scrollHeight": 600
+    },
+    "1280x720": {
+      "vw": 1280,
+      "vh": 720,
+      "rects": [
+        {
+          "key": "topbar",
+          "x": 1130,
+          "y": 10,
+          "w": 138,
+          "h": 26,
+          "right": 1268,
+          "bottom": 36
+        },
+        {
+          "key": "top",
+          "x": 505,
+          "y": 12,
+          "w": 271,
+          "h": 79,
+          "right": 775,
+          "bottom": 91
+        },
+        {
+          "key": "bottom",
+          "x": 0,
+          "y": 642,
+          "w": 1280,
+          "h": 78,
+          "right": 1280,
+          "bottom": 720
+        },
+        {
+          "key": "feed",
+          "x": 1114,
+          "y": 42,
+          "w": 154,
+          "h": 50,
+          "right": 1268,
+          "bottom": 92
+        },
+        {
+          "key": "social",
+          "x": 1242,
+          "y": 95,
+          "w": 26,
+          "h": 26,
+          "right": 1268,
+          "bottom": 121
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "scrollWidth": 1280,
+      "scrollHeight": 720
+    },
+    "1280x720-panels-open": {
+      "vw": 1280,
+      "vh": 720,
+      "rects": [
+        {
+          "key": "topbar",
+          "x": 1130,
+          "y": 10,
+          "w": 138,
+          "h": 26,
+          "right": 1268,
+          "bottom": 36
+        },
+        {
+          "key": "top",
+          "x": 505,
+          "y": 12,
+          "w": 271,
+          "h": 79,
+          "right": 775,
+          "bottom": 91
+        },
+        {
+          "key": "bottom",
+          "x": 0,
+          "y": 642,
+          "w": 1280,
+          "h": 78,
+          "right": 1280,
+          "bottom": 720
+        },
+        {
+          "key": "side",
+          "x": 12,
+          "y": 52,
+          "w": 280,
+          "h": 572,
+          "right": 292,
+          "bottom": 624
+        },
+        {
+          "key": "feed",
+          "x": 1156,
+          "y": 42,
+          "w": 112,
+          "h": 50,
+          "right": 1268,
+          "bottom": 92
+        },
+        {
+          "key": "social",
+          "x": 1242,
+          "y": 95,
+          "w": 26,
+          "h": 26,
+          "right": 1268,
+          "bottom": 121
+        }
+      ],
+      "overlaps": [],
+      "overflow": [],
+      "centerHits": [],
+      "crossCenter": {
+        "dx": 0,
+        "dy": 0
+      },
+      "scrollWidth": 1280,
+      "scrollHeight": 720
+    }
+  },
+  "lobby": {
+    "summary": "当前配装\n突击兵\n·\nM4A1\n·\nHeavy\n·\n大锤",
+    "loadoutPanelClosedOnFirstScreen": true
+  },
+  "pointerLock": {
+    "beforeClick": {
+      "locked": false,
+      "hintVisible": true,
+      "hintText": "◎点击画面开始瞄准锁定鼠标 · 按 Esc 释放"
+    },
+    "afterClick": {
+      "locked": true,
+      "hintVisible": false
+    },
+    "afterRelease": {
+      "locked": false,
+      "hintVisible": true,
+      "hintText": "◎点击画面开始瞄准锁定鼠标 · 按 Esc 释放"
+    }
+  },
+  "screenshots": [
+    "lobby-1440x900.jpg",
+    "lobby-1280x720.jpg",
+    "lobby-1024x600.jpg"
+  ],
+  "notes": "HUD DOM layout measured on golden quick-play stack; panels/social/help/menu/settings screenshots recaptured on conquest-256 stack to avoid golden close-combat interference in the same independent stack."
+}
