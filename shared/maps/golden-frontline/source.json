@@ -600,6 +600,946 @@
       "yawDeg": 0
     },
     {
+      "id": "town-house-n-82w",
+      "prefab": "house-12x5x10",
+      "position": [
+        -82,
+        3.914,
+        -19
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-house-n-69e",
+      "prefab": "house-12x5x10",
+      "position": [
+        69,
+        4.678,
+        -19
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-house-s-82w",
+      "prefab": "house-12x5x10",
+      "position": [
+        -82,
+        3.681,
+        19
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-house-s-69e",
+      "prefab": "house-12x5x10",
+      "position": [
+        69,
+        5.216,
+        19
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-house2-s-58w",
+      "prefab": "house-12x5x10",
+      "position": [
+        -58,
+        3.935,
+        27
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-1",
+      "prefab": "house-12x5x10",
+      "position": [
+        -82,
+        3.084,
+        39
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-5",
+      "prefab": "house-12x5x10",
+      "position": [
+        -56,
+        4.11,
+        39
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-11",
+      "prefab": "house-12x5x10",
+      "position": [
+        -17,
+        4.364,
+        39
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-12",
+      "prefab": "house-12x5x10",
+      "position": [
+        22,
+        4.509,
+        -39
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-18",
+      "prefab": "house-12x5x10",
+      "position": [
+        61,
+        4.388,
+        -39
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-23",
+      "prefab": "house-12x5x10",
+      "position": [
+        -82,
+        3.306,
+        52
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-27",
+      "prefab": "house-12x5x10",
+      "position": [
+        -56,
+        4.151,
+        52
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-30",
+      "prefab": "house-12x5x10",
+      "position": [
+        -30,
+        3.093,
+        -52
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-31",
+      "prefab": "house-12x5x10",
+      "position": [
+        -30,
+        3.912,
+        52
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-34",
+      "prefab": "house-12x5x10",
+      "position": [
+        22,
+        3.764,
+        -52
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-35",
+      "prefab": "house-12x5x10",
+      "position": [
+        22,
+        3.613,
+        52
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-38",
+      "prefab": "house-12x5x10",
+      "position": [
+        48,
+        3.654,
+        -52
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-42",
+      "prefab": "house-12x5x10",
+      "position": [
+        74,
+        3.746,
+        -52
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-45",
+      "prefab": "house-12x5x10",
+      "position": [
+        -82,
+        3.596,
+        65
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-46",
+      "prefab": "house-12x5x10",
+      "position": [
+        -69,
+        1.41,
+        -65
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-49",
+      "prefab": "house-12x5x10",
+      "position": [
+        -56,
+        4.145,
+        65
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-50",
+      "prefab": "house-12x5x10",
+      "position": [
+        -43,
+        1.675,
+        -65
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-53",
+      "prefab": "house-12x5x10",
+      "position": [
+        -30,
+        3.518,
+        65
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-54",
+      "prefab": "house-12x5x10",
+      "position": [
+        -17,
+        2.788,
+        -65
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-56",
+      "prefab": "house-12x5x10",
+      "position": [
+        22,
+        3.015,
+        -65
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-57",
+      "prefab": "house-12x5x10",
+      "position": [
+        22,
+        3.078,
+        65
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-60",
+      "prefab": "house-12x5x10",
+      "position": [
+        48,
+        3.068,
+        -65
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-61",
+      "prefab": "house-12x5x10",
+      "position": [
+        48,
+        4.265,
+        65
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-64",
+      "prefab": "house-12x5x10",
+      "position": [
+        74,
+        3.188,
+        -65
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-65",
+      "prefab": "house-12x5x10",
+      "position": [
+        74,
+        6.032,
+        65
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-66",
+      "prefab": "house-12x5x10",
+      "position": [
+        -82,
+        0.595,
+        -78
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-67",
+      "prefab": "house-12x5x10",
+      "position": [
+        -82,
+        4.079,
+        78
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-70",
+      "prefab": "house-12x5x10",
+      "position": [
+        -56,
+        1.016,
+        -78
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-71",
+      "prefab": "house-12x5x10",
+      "position": [
+        -56,
+        3.891,
+        78
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-74",
+      "prefab": "house-12x5x10",
+      "position": [
+        -30,
+        1.268,
+        -78
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-75",
+      "prefab": "house-12x5x10",
+      "position": [
+        -30,
+        3.075,
+        78
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-78",
+      "prefab": "house-12x5x10",
+      "position": [
+        22,
+        2.528,
+        -78
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-79",
+      "prefab": "house-12x5x10",
+      "position": [
+        22,
+        2.512,
+        78
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-82",
+      "prefab": "house-12x5x10",
+      "position": [
+        48,
+        2.609,
+        -78
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-83",
+      "prefab": "house-12x5x10",
+      "position": [
+        48,
+        4.193,
+        78
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-86",
+      "prefab": "house-12x5x10",
+      "position": [
+        74,
+        2.589,
+        -78
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-87",
+      "prefab": "house-12x5x10",
+      "position": [
+        74,
+        6.088,
+        78
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-88",
+      "prefab": "house-12x5x10",
+      "position": [
+        -82,
+        0.696,
+        -90
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-89",
+      "prefab": "house-12x5x10",
+      "position": [
+        -82,
+        4.036,
+        90
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-92",
+      "prefab": "house-12x5x10",
+      "position": [
+        -56,
+        1.016,
+        -90
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-93",
+      "prefab": "house-12x5x10",
+      "position": [
+        -56,
+        3.73,
+        90
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-96",
+      "prefab": "house-12x5x10",
+      "position": [
+        -30,
+        1.323,
+        -90
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-97",
+      "prefab": "house-12x5x10",
+      "position": [
+        -30,
+        2.968,
+        90
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-100",
+      "prefab": "house-12x5x10",
+      "position": [
+        22,
+        2.431,
+        -90
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-101",
+      "prefab": "house-12x5x10",
+      "position": [
+        22,
+        2.514,
+        90
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-104",
+      "prefab": "house-12x5x10",
+      "position": [
+        48,
+        2.471,
+        -90
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-105",
+      "prefab": "house-12x5x10",
+      "position": [
+        48,
+        4.029,
+        90
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-block-108",
+      "prefab": "house-12x5x10",
+      "position": [
+        74,
+        2.586,
+        -90
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-block-109",
+      "prefab": "house-12x5x10",
+      "position": [
+        74,
+        6.031,
+        90
+      ],
+      "yawDeg": 180
+    },
+    {
+      "id": "town-side-111",
+      "prefab": "house-12x5x10",
+      "position": [
+        93,
+        2.572,
+        -84
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-115",
+      "prefab": "house-12x5x10",
+      "position": [
+        93,
+        3.153,
+        -58
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-118",
+      "prefab": "house-12x5x10",
+      "position": [
+        -93,
+        3.362,
+        -32
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-119",
+      "prefab": "house-12x5x10",
+      "position": [
+        93,
+        4.385,
+        -32
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-123",
+      "prefab": "house-12x5x10",
+      "position": [
+        93,
+        5.526,
+        20
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-132",
+      "prefab": "house-12x5x10",
+      "position": [
+        -106,
+        1.253,
+        -84
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-133",
+      "prefab": "house-12x5x10",
+      "position": [
+        106,
+        2.446,
+        -84
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-137",
+      "prefab": "house-12x5x10",
+      "position": [
+        106,
+        2.334,
+        -58
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-140",
+      "prefab": "house-12x5x10",
+      "position": [
+        -106,
+        3.365,
+        -32
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-141",
+      "prefab": "house-12x5x10",
+      "position": [
+        106,
+        3.463,
+        -32
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-144",
+      "prefab": "house-12x5x10",
+      "position": [
+        -106,
+        2.923,
+        20
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-145",
+      "prefab": "house-12x5x10",
+      "position": [
+        106,
+        4.581,
+        20
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-148",
+      "prefab": "house-12x5x10",
+      "position": [
+        -106,
+        3.265,
+        46
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-152",
+      "prefab": "house-12x5x10",
+      "position": [
+        -106,
+        3.793,
+        72
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-154",
+      "prefab": "house-12x5x10",
+      "position": [
+        -119,
+        1.991,
+        -84
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-155",
+      "prefab": "house-12x5x10",
+      "position": [
+        119,
+        2.204,
+        -84
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-158",
+      "prefab": "house-12x5x10",
+      "position": [
+        -119,
+        2.558,
+        -58
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-159",
+      "prefab": "house-12x5x10",
+      "position": [
+        119,
+        1.893,
+        -58
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-162",
+      "prefab": "house-12x5x10",
+      "position": [
+        -119,
+        3.437,
+        -32
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-163",
+      "prefab": "house-12x5x10",
+      "position": [
+        119,
+        2.465,
+        -32
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-166",
+      "prefab": "house-12x5x10",
+      "position": [
+        -119,
+        2.411,
+        20
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-167",
+      "prefab": "house-12x5x10",
+      "position": [
+        119,
+        3.313,
+        20
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-170",
+      "prefab": "house-12x5x10",
+      "position": [
+        -119,
+        3.518,
+        46
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-171",
+      "prefab": "house-12x5x10",
+      "position": [
+        119,
+        3.225,
+        46
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-side-174",
+      "prefab": "house-12x5x10",
+      "position": [
+        -119,
+        3.972,
+        72
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-side-175",
+      "prefab": "house-12x5x10",
+      "position": [
+        119,
+        3.112,
+        72
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-depot-side-188",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        -134,
+        2.107,
+        -78
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-depot-side-189",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        -134,
+        2.575,
+        -52
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-depot-side-190",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        -134,
+        2.624,
+        -26
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-depot-side-191",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        -134,
+        2.339,
+        26
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-depot-side-192",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        -134,
+        2.912,
+        52
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-depot-side-193",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        -134,
+        3.336,
+        78
+      ],
+      "yawDeg": 90
+    },
+    {
+      "id": "town-depot-side-194",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        134,
+        2.773,
+        -78
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-depot-side-195",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        134,
+        2.382,
+        -52
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-depot-side-196",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        134,
+        1.862,
+        -26
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-depot-side-197",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        134,
+        2.129,
+        26
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-depot-side-198",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        134,
+        2.022,
+        52
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-depot-side-199",
+      "prefab": "warehouse-24x8x16",
+      "position": [
+        134,
+        2.127,
+        78
+      ],
+      "yawDeg": 270
+    },
+    {
+      "id": "town-infill-n2",
+      "prefab": "house-12x5x10",
+      "position": [
+        0,
+        3.242,
+        -64
+      ],
+      "yawDeg": 0
+    },
+    {
+      "id": "town-infill-s2",
+      "prefab": "house-12x5x10",
+      "position": [
+        0,
+        2.976,
+        64
+      ],
+      "yawDeg": 180
+    },
+    {
       "id": "a-tree-3",
       "prefab": "tree-pine",
       "position": [
@@ -608,16 +1548,6 @@
         45
       ],
       "yawDeg": 46
-    },
-    {
-      "id": "a-tree-4",
-      "prefab": "tree-pine",
-      "position": [
-        -26,
-        4.131,
-        41
-      ],
-      "yawDeg": 69
     },
     {
       "id": "a-tree-8",
@@ -630,16 +1560,6 @@
       "yawDeg": 161
     },
     {
-      "id": "a-tree-9",
-      "prefab": "tree-pine",
-      "position": [
-        24,
-        4.53,
-        -38
-      ],
-      "yawDeg": 184
-    },
-    {
       "id": "lane-tree-62--26",
       "prefab": "tree-pine",
       "position": [
@@ -648,26 +1568,6 @@
         -26
       ],
       "yawDeg": 12
-    },
-    {
-      "id": "lane-tree-60-24",
-      "prefab": "tree-pine",
-      "position": [
-        -60,
-        3.905,
-        24
-      ],
-      "yawDeg": 170
-    },
-    {
-      "id": "lane-tree-60--24",
-      "prefab": "tree-pine",
-      "position": [
-        60,
-        4.548,
-        -24
-      ],
-      "yawDeg": 350
     },
     {
       "id": "lane-tree-44-48",
@@ -680,14 +1580,14 @@
       "yawDeg": 110
     },
     {
-      "id": "lane-tree-44--48",
+      "id": "lane-tree-56--26",
       "prefab": "tree-pine",
       "position": [
-        44,
-        3.867,
-        -48
+        56,
+        4.594,
+        -26
       ],
-      "yawDeg": 290
+      "yawDeg": 160
     },
     {
       "id": "blue-yard-warehouse-n",
@@ -860,16 +1760,6 @@
       "yawDeg": 0
     },
     {
-      "id": "blue-yard-tree-1",
-      "prefab": "tree-pine",
-      "position": [
-        -144,
-        1.989,
-        -36
-      ],
-      "yawDeg": 0
-    },
-    {
       "id": "blue-yard-tree-2",
       "prefab": "tree-pine",
       "position": [
@@ -878,16 +1768,6 @@
         -24
       ],
       "yawDeg": 29
-    },
-    {
-      "id": "blue-yard-tree-3",
-      "prefab": "tree-pine",
-      "position": [
-        -144,
-        1.869,
-        -12
-      ],
-      "yawDeg": 58
     },
     {
       "id": "blue-yard-tree-4",
@@ -900,16 +1780,6 @@
       "yawDeg": 87
     },
     {
-      "id": "blue-yard-tree-5",
-      "prefab": "tree-pine",
-      "position": [
-        -144,
-        2.198,
-        12
-      ],
-      "yawDeg": 116
-    },
-    {
       "id": "blue-yard-tree-6",
       "prefab": "tree-pine",
       "position": [
@@ -918,16 +1788,6 @@
         24
       ],
       "yawDeg": 145
-    },
-    {
-      "id": "blue-yard-tree-7",
-      "prefab": "tree-pine",
-      "position": [
-        -144,
-        1.953,
-        36
-      ],
-      "yawDeg": 174
     },
     {
       "id": "red-yard-warehouse-n",
@@ -1100,16 +1960,6 @@
       "yawDeg": 0
     },
     {
-      "id": "red-yard-tree-1",
-      "prefab": "tree-pine",
-      "position": [
-        144,
-        2.359,
-        -36
-      ],
-      "yawDeg": 0
-    },
-    {
       "id": "red-yard-tree-2",
       "prefab": "tree-pine",
       "position": [
@@ -1118,16 +1968,6 @@
         -24
       ],
       "yawDeg": 29
-    },
-    {
-      "id": "red-yard-tree-3",
-      "prefab": "tree-pine",
-      "position": [
-        144,
-        1.669,
-        -12
-      ],
-      "yawDeg": 58
     },
     {
       "id": "red-yard-tree-4",
@@ -1140,16 +1980,6 @@
       "yawDeg": 87
     },
     {
-      "id": "red-yard-tree-5",
-      "prefab": "tree-pine",
-      "position": [
-        144,
-        1.732,
-        12
-      ],
-      "yawDeg": 116
-    },
-    {
       "id": "red-yard-tree-6",
       "prefab": "tree-pine",
       "position": [
@@ -1158,16 +1988,6 @@
         24
       ],
       "yawDeg": 145
-    },
-    {
-      "id": "red-yard-tree-7",
-      "prefab": "tree-pine",
-      "position": [
-        144,
-        0.981,
-        36
-      ],
-      "yawDeg": 174
     },
     {
       "id": "north-house-w",

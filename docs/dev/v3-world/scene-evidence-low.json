@@ -1,0 +1,364 @@
+{
+  "baseURL": "https://localhost:18415",
+  "username": "v3world_n31nd250",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "qualities": {
+    "low": {
+      "worldReadyMs": 12378,
+      "assetsReadyMs": 14369,
+      "joinInfo": {
+        "mapId": "golden-frontline",
+        "firstPerson": true,
+        "golden": {
+          "active": true,
+          "assetsLoaded": true,
+          "hdri": "skipped",
+          "environmentIbl": false,
+          "texturesLoaded": 4,
+          "texturesFailed": 0,
+          "modelsLoaded": 3,
+          "modelsFailed": 0,
+          "propCounts": {
+            "barrier": 11,
+            "crate": 8,
+            "rock": 0,
+            "shrub": 0,
+            "ammo_box": 0,
+            "fort_wall": 4
+          },
+          "errors": []
+        },
+        "quality": {
+          "tier": "low",
+          "preference": "low",
+          "detectedTier": "low",
+          "degradationLevel": 0,
+          "resolutionScale": 1
+        },
+        "atmosphere": {
+          "background": "color:d3e0ea",
+          "backgroundRotation": [
+            0,
+            0,
+            0
+          ],
+          "backgroundIntensity": 1,
+          "environmentIntensity": 1,
+          "environment": "none",
+          "exposure": 1.1,
+          "fog": {
+            "near": 115,
+            "far": 1050,
+            "color": "b9cbd9"
+          },
+          "sun": {
+            "color": "fff1db",
+            "intensity": 4.35,
+            "offset": [
+              96,
+              136,
+              82
+            ]
+          },
+          "skyVisible": true,
+          "mountains": {
+            "visible": true
+          },
+          "cloudsVisible": false
+        },
+        "warmup": {
+          "compiled": true,
+          "durationMs": 37.80000001192093,
+          "error": null,
+          "programs": 30,
+          "targets": [
+            "world",
+            "weapon"
+          ]
+        },
+        "stats": {
+          "drawCalls": 113,
+          "triangles": 221600,
+          "totalTriangles": 142172,
+          "chunks": {
+            "total": 64,
+            "visible": 26
+          },
+          "meshes": {
+            "total": 118,
+            "visible": 62,
+            "terrain": 26,
+            "static": 9,
+            "destructible": 20,
+            "instanced": 7
+          },
+          "instances": {
+            "total": 19,
+            "visible": 16,
+            "instancedMeshes": 7
+          },
+          "materials": [
+            "concrete",
+            "metal",
+            "terrain",
+            "wood"
+          ],
+          "budget": {
+            "maxDrawCalls": 400,
+            "maxTriangles": 600000,
+            "withinBudget": true
+          },
+          "entities": {
+            "characters": 15,
+            "vehicles": 0,
+            "instancedMeshes": 5,
+            "drawCalls": 16,
+            "triangles": 16864
+          },
+          "postProcess": null,
+          "quality": {
+            "tier": "low",
+            "preference": "low",
+            "resolutionScale": 1,
+            "pixelRatio": 0.8784104611578831,
+            "degradationLevel": 0
+          },
+          "gpu": {
+            "calls": 144,
+            "triangles": 239640
+          },
+          "destruction": {
+            "drawCalls": 1,
+            "triangles": 24,
+            "debrisActive": 0,
+            "debrisCapacity": 256,
+            "rubbleBoxes": 2
+          },
+          "particles": {
+            "drawCalls": 0,
+            "triangles": 0,
+            "active": 0,
+            "capacity": 512,
+            "stress": false
+          },
+          "goldenScene": {
+            "drawCalls": 34,
+            "triangles": 141672
+          }
+        },
+        "renderer": {
+          "calls": 144,
+          "triangles": 239640,
+          "geometries": 135
+        },
+        "pos": {
+          "x": -43.59375,
+          "y": 3.6434617256792263,
+          "z": 9.796875
+        },
+        "predictedYaw": -1.349615471941636,
+        "objectiveText": "目标 A（中立）· 45 m"
+      },
+      "views": {
+        "after-low-a-point": {
+          "renderer": {
+            "calls": 104,
+            "triangles": 223144,
+            "geometries": 136
+          },
+          "stats": {
+            "drawCalls": 104,
+            "triangles": 215144,
+            "totalTriangles": 142172,
+            "chunks": {
+              "total": 64,
+              "visible": 24
+            },
+            "meshes": {
+              "total": 118,
+              "visible": 48,
+              "terrain": 24,
+              "static": 7,
+              "destructible": 13,
+              "instanced": 4
+            },
+            "instances": {
+              "total": 19,
+              "visible": 9,
+              "instancedMeshes": 4
+            },
+            "materials": [
+              "concrete",
+              "metal",
+              "terrain",
+              "wood"
+            ],
+            "budget": {
+              "maxDrawCalls": 400,
+              "maxTriangles": 600000,
+              "withinBudget": true
+            },
+            "entities": {
+              "characters": 16,
+              "vehicles": 0,
+              "instancedMeshes": 5,
+              "drawCalls": 21,
+              "triangles": 18704
+            },
+            "postProcess": null,
+            "quality": {
+              "tier": "low",
+              "preference": "low",
+              "resolutionScale": 0.95,
+              "pixelRatio": 0.834489938099989,
+              "degradationLevel": 1
+            },
+            "gpu": {
+              "calls": 104,
+              "triangles": 223144
+            },
+            "destruction": {
+              "drawCalls": 1,
+              "triangles": 24,
+              "debrisActive": 0,
+              "debrisCapacity": 256,
+              "rubbleBoxes": 2
+            },
+            "particles": {
+              "drawCalls": 0,
+              "triangles": 0,
+              "active": 0,
+              "capacity": 512,
+              "stress": false
+            },
+            "goldenScene": {
+              "drawCalls": 34,
+              "triangles": 141672
+            }
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "skipped",
+            "environmentIbl": false,
+            "texturesLoaded": 4,
+            "texturesFailed": 0,
+            "modelsLoaded": 3,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 11,
+              "crate": 8,
+              "rock": 0,
+              "shrub": 0,
+              "ammo_box": 0,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        },
+        "after-low-aerial": {
+          "renderer": {
+            "calls": 153,
+            "triangles": 248764,
+            "geometries": 169
+          },
+          "stats": {
+            "drawCalls": 136,
+            "triangles": 240406,
+            "totalTriangles": 142172,
+            "chunks": {
+              "total": 64,
+              "visible": 32
+            },
+            "meshes": {
+              "total": 118,
+              "visible": 82,
+              "terrain": 34,
+              "static": 12,
+              "destructible": 28,
+              "instanced": 8
+            },
+            "instances": {
+              "total": 19,
+              "visible": 19,
+              "instancedMeshes": 8
+            },
+            "materials": [
+              "concrete",
+              "metal",
+              "terrain",
+              "wood"
+            ],
+            "budget": {
+              "maxDrawCalls": 400,
+              "maxTriangles": 600000,
+              "withinBudget": true
+            },
+            "entities": {
+              "characters": 16,
+              "vehicles": 0,
+              "instancedMeshes": 5,
+              "drawCalls": 19,
+              "triangles": 18338
+            },
+            "postProcess": null,
+            "quality": {
+              "tier": "low",
+              "preference": "low",
+              "resolutionScale": 0.95,
+              "pixelRatio": 0.834489938099989,
+              "degradationLevel": 1
+            },
+            "gpu": {
+              "calls": 153,
+              "triangles": 248764
+            },
+            "destruction": {
+              "drawCalls": 1,
+              "triangles": 24,
+              "debrisActive": 0,
+              "debrisCapacity": 256,
+              "rubbleBoxes": 2
+            },
+            "particles": {
+              "drawCalls": 0,
+              "triangles": 0,
+              "active": 0,
+              "capacity": 512,
+              "stress": false
+            },
+            "goldenScene": {
+              "drawCalls": 34,
+              "triangles": 141672
+            }
+          },
+          "golden": {
+            "active": true,
+            "assetsLoaded": true,
+            "hdri": "skipped",
+            "environmentIbl": false,
+            "texturesLoaded": 4,
+            "texturesFailed": 0,
+            "modelsLoaded": 3,
+            "modelsFailed": 0,
+            "propCounts": {
+              "barrier": 11,
+              "crate": 8,
+              "rock": 0,
+              "shrub": 0,
+              "ammo_box": 0,
+              "fort_wall": 4
+            },
+            "errors": []
+          }
+        }
+      }
+    }
+  },
+  "errors": [],
+  "failedRequests": [],
+  "httpErrors": []
+}

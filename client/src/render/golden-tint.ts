@@ -44,32 +44,35 @@ function shade(rgb: [number, number, number], factor: number): [number, number, 
   ];
 }
 
-const CONCRETE_WAREHOUSE = [0xe4e7e8, 0xd6dde0, 0xdcd8ce, 0xc9d2d6].map(hexToLinearRgb);
-const CONCRETE_BUNKER = [0xb7bfa9, 0xaab29c, 0xc0b99f, 0x9ea892].map(hexToLinearRgb);
-const CONCRETE_HOUSE = [0xeadfc9, 0xe2d6bd, 0xddd3c0, 0xd8d0c2].map(hexToLinearRgb);
-const CONCRETE_BARRIER = [0xd4d0c2, 0xc9c6b9, 0xbfc0b4].map(hexToLinearRgb);
-const CONCRETE_PILLAR = [0xd8d5c9, 0xccccc0].map(hexToLinearRgb);
-const CONCRETE_DEFAULT = [0xd9d7ce, 0xcfcfc5, 0xd5cebd].map(hexToLinearRgb);
+// V3 military low-poly palette: muted, low-saturation plaster/concrete/steel
+// with occasional brick/rust accents. Team colors stay on flags/signs only.
+const CONCRETE_WAREHOUSE = [0x99958a, 0x8e8c84, 0x9c8f7c, 0x85887f, 0x948a79].map(hexToLinearRgb);
+const CONCRETE_BUNKER = [0x7f8577, 0x747a6c, 0x89846f, 0x6d7462, 0x81806e].map(hexToLinearRgb);
+const CONCRETE_HOUSE = [0xa69c87, 0x958d7c, 0x9a6d56, 0x8c9190, 0xa89d86, 0x847f71, 0xa39172].map(hexToLinearRgb);
+const CONCRETE_BARRIER = [0xa9a59a, 0x9d998f, 0x939087].map(hexToLinearRgb);
+const CONCRETE_PILLAR = [0xa19f93, 0x908e84].map(hexToLinearRgb);
+const CONCRETE_DEFAULT = [0x969288, 0x8b877d, 0x888374].map(hexToLinearRgb);
 
-const WOOD_HOUSE_ROOF = [0xa65a3c, 0x91503a, 0x8a5a45, 0x7c6352].map(hexToLinearRgb);
-const WOOD_TOWER = [0x966b47, 0x846040, 0xa07650].map(hexToLinearRgb);
-const WOOD_CRATE = [0xb58a58, 0xa67c4f, 0xc09865].map(hexToLinearRgb);
-const WOOD_DEFAULT = [0xa77a4f, 0x936b46].map(hexToLinearRgb);
-const WOOD_TRUNK = [0x7a6048, 0x6d543e].map(hexToLinearRgb);
+const WOOD_HOUSE_ROOF = [0x4e362d, 0x59392f, 0x3e3a35, 0x4a3b2d, 0x3c4042].map(hexToLinearRgb);
+const WOOD_TOWER = [0x8c7258, 0x7b624a, 0x987e60].map(hexToLinearRgb);
+const WOOD_CRATE = [0xb08f66, 0x9d7f5a, 0xba996c].map(hexToLinearRgb);
+const WOOD_DEFAULT = [0xa2845e, 0x8e7250].map(hexToLinearRgb);
+const WOOD_TRUNK = [0x6e5c4b, 0x5f4f41].map(hexToLinearRgb);
 
-const METAL_WAREHOUSE_ROOF = [0x5e6b72, 0x687680, 0x7a6555, 0x566066].map(hexToLinearRgb);
+const METAL_WAREHOUSE_ROOF = [0x5c5a54, 0x67625a, 0x6b5c4e, 0x54524d, 0x615f57].map(hexToLinearRgb);
 const METAL_CONTAINERS = [
-  0xa14c3a, // rust red
-  0x2f6e72, // teal
-  0x355c8c, // navy
-  0xb08a3e, // ochre
-  0x4d6b3f, // olive
-  0x7d8790, // steel
-  0x8a5636, // burnt orange
+  0x70473d, // rust brown-red
+  0x404a47, // slate green-grey
+  0x3d424a, // slate
+  0x665c43, // ochre olive
+  0x485244, // olive drab
+  0x5e6365, // steel grey
+  0x5f4d3e, // brown
+  0x6b3f35, // dull red
 ].map(hexToLinearRgb);
-const METAL_DEFAULT = [0x77828c, 0x6c7780].map(hexToLinearRgb);
+const METAL_DEFAULT = [0x8c959b, 0x818b91].map(hexToLinearRgb);
 
-const FOLIAGE_PINE = [0x4e7a3f, 0x5c8a46, 0x3f6b3a, 0x6b8a3c, 0x467043].map(hexToLinearRgb);
+const FOLIAGE_PINE = [0x2c4130, 0x334a36, 0x273b2c, 0x38503a, 0x2f4634].map(hexToLinearRgb);
 
 export function goldenPartTint(
   prefabId: string,
@@ -106,6 +109,6 @@ export function goldenPartTint(
     if (prefabId === 'pillar-2x3x2') return shade(pick(CONCRETE_PILLAR, seed), jitter);
     return shade(pick(CONCRETE_DEFAULT, seed), jitter);
   }
-  if (kind === 'sand') return shade(hexToLinearRgb(0xc9b586), jitter);
-  return shade(hexToLinearRgb(0xb8b8b0), jitter);
+  if (kind === 'sand') return shade(hexToLinearRgb(0xb2a482), jitter);
+  return shade(hexToLinearRgb(0xa5a49b), jitter);
 }

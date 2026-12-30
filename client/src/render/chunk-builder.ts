@@ -231,7 +231,7 @@ function mergeTransformedParts(entries: TransformedPart[], worldUv = false): {
   if (worldUv) {
     // Golden-frontline: world-scale box-projected UVs so CC0 PBR wall textures
     // tile consistently across differently sized prefab boxes.
-    const tile = 3.2;
+    const tile = 4.0;
     for (let i = 0; i < positions.length / 3; i += 1) {
       const x = positions[i * 3];
       const y = positions[i * 3 + 1];
@@ -603,7 +603,9 @@ export function buildWorld(pkg: RenderPackage): BuiltWorld {
 
     for (const [, prefabInstances] of byPrefab) {
       const prefab = prefabInstances[0].prefab;
-      const staticParts = prefab.parts.filter((p) => !p.destructible);
+      const staticParts = prefab.parts.filter(
+        (p) => !p.destructible && !(goldenWorldUv && prefab.id === 'tree-pine' && p.material === 'foliage'),
+      );
       const destructibleParts = prefab.parts.filter((p) => p.destructible);
 
       if (mergeGlobally) {

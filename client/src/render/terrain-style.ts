@@ -210,20 +210,22 @@ export function sampleGoldenTerrainDetail(
     }
   }
 
+  // V3: grass/olive ground dominates; compacted pad soil and bare patches are
+  // subtle accents instead of turning the whole field into orange mud.
   const surf = clamp01(
-    barePatch * 0.72 +
-      dryPatch * 0.45 +
-      rockMix * 0.75 +
-      pad * 0.85 +
-      clamp01((elevation - 0.58) * 1.8) * 0.35 +
-      clamp01((detail - 0.52) * 2.0) * 0.3,
+    barePatch * 0.42 +
+      dryPatch * 0.3 +
+      rockMix * 0.7 +
+      pad * 0.55 +
+      clamp01((elevation - 0.64) * 1.6) * 0.25 +
+      clamp01((detail - 0.58) * 1.6) * 0.2,
   );
-  const shade = 0.9 + macro * 0.16 + (detail - 0.5) * 0.08 + (fine - 0.5) * 0.04;
+  const shade = 0.92 + macro * 0.14 + (detail - 0.5) * 0.07 + (fine - 0.5) * 0.04;
   const warm = clamp01((surf - 0.35) * 0.9);
   const tint = {
-    r: shade * (1.0 + warm * 0.05),
-    g: shade * (1.0 - warm * 0.02),
-    b: shade * (0.97 - warm * 0.1),
+    r: shade * (1.0 + warm * 0.03),
+    g: shade * (1.0 - warm * 0.01),
+    b: shade * (0.98 - warm * 0.05),
   };
   return { tint, surf };
 }
