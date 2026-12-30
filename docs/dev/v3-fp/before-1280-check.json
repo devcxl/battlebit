@@ -1,0 +1,816 @@
+{
+  "base": "http://127.0.0.1:4294",
+  "prefix": "before-1280",
+  "mode": "before",
+  "map": "golden-frontline",
+  "quality": "high",
+  "viewport": {
+    "width": 1280,
+    "height": 720
+  },
+  "shots": [
+    "before-1280-hip.jpg",
+    "before-1280-closeup.jpg",
+    "before-1280-ads.jpg",
+    "before-1280-fire.jpg",
+    "before-1280-reload-magout.jpg",
+    "before-1280-reload-insert.jpg",
+    "before-1280-reload-charge.jpg",
+    "before-1280-switch.jpg",
+    "before-1280-ads-fire.jpg"
+  ],
+  "states": {
+    "hip": {
+      "weapon": {
+        "name": "m4a1",
+        "fallback": false,
+        "vertexCount": 352,
+        "triangleCount": 178
+      },
+      "animation": {
+        "config": {
+          "enabled": true,
+          "reducedMotion": false,
+          "reducedMotionScale": 0.25,
+          "muzzleFlashSeconds": 0.055,
+          "bob": {
+            "frequency": 7.5,
+            "lateral": 0.005,
+            "vertical": 0.0035,
+            "roll": 0.012,
+            "maxSpeed": 5.2,
+            "sprintScale": 1.35
+          },
+          "sway": {
+            "maxYaw": 0.05,
+            "maxPitch": 0.04,
+            "smoothing": 14,
+            "maxRate": 4.5,
+            "positionX": 0.12,
+            "positionY": 0.1,
+            "rotation": 1
+          },
+          "recoil": {
+            "back": 0.014,
+            "up": 0.008,
+            "pitch": 0.022,
+            "roll": 0.03,
+            "yaw": 0.012,
+            "recovery": 10,
+            "maxBack": 0.05,
+            "maxPitch": 0.09
+          },
+          "ads": {
+            "transitionSeconds": 0.18,
+            "fovScale": 0.7
+          },
+          "reload": {
+            "duration": 2.4,
+            "dip": 0.06,
+            "back": 0.01,
+            "roll": 0.32,
+            "pitch": 0.08
+          },
+          "switch": {
+            "duration": 0.35,
+            "lower": 0.2,
+            "roll": 0.35,
+            "back": 0.04
+          },
+          "sprint": {
+            "lower": 0.05,
+            "roll": 0.16,
+            "pitch": 0.09,
+            "rate": 9
+          }
+        },
+        "aiming": false,
+        "adsBlend": 0,
+        "fovScale": 1,
+        "bobPhase": 0,
+        "bobAmount": 0,
+        "recoil": {
+          "back": 0,
+          "up": 0,
+          "pitch": 0,
+          "roll": 0,
+          "yaw": 0
+        },
+        "sway": {
+          "yaw": -0.00002517036952828798,
+          "pitch": 0
+        },
+        "reloadProgress": 0,
+        "reloadBlend": 0,
+        "switchProgress": 1,
+        "switchBlend": 0,
+        "sprintBlend": 0,
+        "muzzleFlash": 0,
+        "effectiveScale": 1,
+        "shotCount": 0,
+        "switchCount": 0,
+        "baseFov": 58.715507085582544,
+        "horizontalFov": 90,
+        "fov": 58.715507085582544,
+        "weaponFov": null,
+        "hipPosition": [
+          0.235,
+          -0.15,
+          -0.48
+        ],
+        "adsPosition": [
+          0,
+          -0.13799999523162843,
+          -0.34
+        ],
+        "meshPosition": [
+          0.2349969795556566,
+          -0.15,
+          -0.48
+        ],
+        "meshRotation": [
+          0.02330620172871302,
+          0.09143684988049088,
+          -0.018421299442817334
+        ],
+        "hands": {
+          "visible": true,
+          "gloves": 10,
+          "sleeves": 4,
+          "triangles": 168,
+          "pistol": false
+        },
+        "muzzleVisible": false,
+        "modelName": "m4a1",
+        "usingFallback": false,
+        "gltf": {
+          "enabled": false,
+          "loaded": false,
+          "active": false,
+          "failed": false,
+          "error": null,
+          "animations": [],
+          "fireClip": null,
+          "meshCount": 0,
+          "vertexCount": 0,
+          "triangleCount": 0,
+          "assetKind": "none"
+        }
+      }
+    },
+    "ads": {
+      "config": {
+        "enabled": true,
+        "reducedMotion": false,
+        "reducedMotionScale": 0.25,
+        "muzzleFlashSeconds": 0.055,
+        "bob": {
+          "frequency": 7.5,
+          "lateral": 0.005,
+          "vertical": 0.0035,
+          "roll": 0.012,
+          "maxSpeed": 5.2,
+          "sprintScale": 1.35
+        },
+        "sway": {
+          "maxYaw": 0.05,
+          "maxPitch": 0.04,
+          "smoothing": 14,
+          "maxRate": 4.5,
+          "positionX": 0.12,
+          "positionY": 0.1,
+          "rotation": 1
+        },
+        "recoil": {
+          "back": 0.014,
+          "up": 0.008,
+          "pitch": 0.022,
+          "roll": 0.03,
+          "yaw": 0.012,
+          "recovery": 10,
+          "maxBack": 0.05,
+          "maxPitch": 0.09
+        },
+        "ads": {
+          "transitionSeconds": 0.18,
+          "fovScale": 0.7
+        },
+        "reload": {
+          "duration": 2.4,
+          "dip": 0.06,
+          "back": 0.01,
+          "roll": 0.32,
+          "pitch": 0.08
+        },
+        "switch": {
+          "duration": 0.35,
+          "lower": 0.2,
+          "roll": 0.35,
+          "back": 0.04
+        },
+        "sprint": {
+          "lower": 0.05,
+          "roll": 0.16,
+          "pitch": 0.09,
+          "rate": 9
+        }
+      },
+      "aiming": true,
+      "adsBlend": 1,
+      "fovScale": 0.7,
+      "bobPhase": 0,
+      "bobAmount": 0,
+      "recoil": {
+        "back": 0,
+        "up": 0,
+        "pitch": 0,
+        "roll": 0,
+        "yaw": 0
+      },
+      "sway": {
+        "yaw": 0,
+        "pitch": 0
+      },
+      "reloadProgress": 0,
+      "reloadBlend": 0,
+      "switchProgress": 1,
+      "switchBlend": 0,
+      "sprintBlend": 0,
+      "muzzleFlash": 0,
+      "effectiveScale": 1,
+      "shotCount": 0,
+      "switchCount": 0,
+      "baseFov": 58.715507085582544,
+      "horizontalFov": 67.36436130018812,
+      "fov": 41.10085495990778,
+      "weaponFov": null,
+      "hipPosition": [
+        0.235,
+        -0.15,
+        -0.48
+      ],
+      "adsPosition": [
+        0,
+        -0.13799999523162843,
+        -0.34
+      ],
+      "meshPosition": [
+        0,
+        -0.13799999523162843,
+        -0.34
+      ],
+      "meshRotation": [
+        0.0011374381841348597,
+        0.0009498358174777461,
+        0.0007341491602997151
+      ],
+      "hands": {
+        "visible": true,
+        "gloves": 10,
+        "sleeves": 4,
+        "triangles": 168,
+        "pistol": false
+      },
+      "muzzleVisible": false,
+      "modelName": "m4a1",
+      "usingFallback": false,
+      "gltf": {
+        "enabled": false,
+        "loaded": false,
+        "active": false,
+        "failed": false,
+        "error": null,
+        "animations": [],
+        "fireClip": null,
+        "meshCount": 0,
+        "vertexCount": 0,
+        "triangleCount": 0,
+        "assetKind": "none"
+      }
+    },
+    "fire": {
+      "config": {
+        "enabled": true,
+        "reducedMotion": false,
+        "reducedMotionScale": 0.25,
+        "muzzleFlashSeconds": 0.6,
+        "bob": {
+          "frequency": 7.5,
+          "lateral": 0.005,
+          "vertical": 0.0035,
+          "roll": 0.012,
+          "maxSpeed": 5.2,
+          "sprintScale": 1.35
+        },
+        "sway": {
+          "maxYaw": 0.05,
+          "maxPitch": 0.04,
+          "smoothing": 14,
+          "maxRate": 4.5,
+          "positionX": 0.12,
+          "positionY": 0.1,
+          "rotation": 1
+        },
+        "recoil": {
+          "back": 0.014,
+          "up": 0.008,
+          "pitch": 0.022,
+          "roll": 0.03,
+          "yaw": 0.012,
+          "recovery": 2.5,
+          "maxBack": 0.05,
+          "maxPitch": 0.09
+        },
+        "ads": {
+          "transitionSeconds": 0.18,
+          "fovScale": 0.7
+        },
+        "reload": {
+          "duration": 2.4,
+          "dip": 0.06,
+          "back": 0.01,
+          "roll": 0.32,
+          "pitch": 0.08
+        },
+        "switch": {
+          "duration": 0.35,
+          "lower": 0.2,
+          "roll": 0.35,
+          "back": 0.04
+        },
+        "sprint": {
+          "lower": 0.05,
+          "roll": 0.16,
+          "pitch": 0.09,
+          "rate": 9
+        }
+      },
+      "aiming": false,
+      "adsBlend": 0,
+      "fovScale": 1,
+      "bobPhase": 0,
+      "bobAmount": 0,
+      "recoil": {
+        "back": 0.05,
+        "up": 0.032,
+        "pitch": 0.088,
+        "roll": 0,
+        "yaw": 0
+      },
+      "sway": {
+        "yaw": 0,
+        "pitch": 0
+      },
+      "reloadProgress": 0,
+      "reloadBlend": 0,
+      "switchProgress": 1,
+      "switchBlend": 0,
+      "sprintBlend": 0,
+      "muzzleFlash": 0.6,
+      "effectiveScale": 1,
+      "shotCount": 4,
+      "switchCount": 0,
+      "baseFov": 58.715507085582544,
+      "horizontalFov": 90,
+      "fov": 58.715507085582544,
+      "weaponFov": null,
+      "hipPosition": [
+        0.235,
+        -0.15,
+        -0.48
+      ],
+      "adsPosition": [
+        0,
+        -0.13799999523162843,
+        -0.34
+      ],
+      "meshPosition": [
+        0.235,
+        -0.118,
+        -0.43
+      ],
+      "meshRotation": [
+        0.11000405609766588,
+        0.09239858392944057,
+        -0.01841827425469009
+      ],
+      "hands": {
+        "visible": true,
+        "gloves": 10,
+        "sleeves": 4,
+        "triangles": 168,
+        "pistol": false
+      },
+      "muzzleVisible": true,
+      "modelName": "m4a1",
+      "usingFallback": false,
+      "gltf": {
+        "enabled": false,
+        "loaded": false,
+        "active": false,
+        "failed": false,
+        "error": null,
+        "animations": [],
+        "fireClip": null,
+        "meshCount": 0,
+        "vertexCount": 0,
+        "triangleCount": 0,
+        "assetKind": "none"
+      }
+    },
+    "reload": {
+      "config": {
+        "enabled": true,
+        "reducedMotion": false,
+        "reducedMotionScale": 0.25,
+        "muzzleFlashSeconds": 0.055,
+        "bob": {
+          "frequency": 7.5,
+          "lateral": 0.005,
+          "vertical": 0.0035,
+          "roll": 0.012,
+          "maxSpeed": 5.2,
+          "sprintScale": 1.35
+        },
+        "sway": {
+          "maxYaw": 0.05,
+          "maxPitch": 0.04,
+          "smoothing": 14,
+          "maxRate": 4.5,
+          "positionX": 0.12,
+          "positionY": 0.1,
+          "rotation": 1
+        },
+        "recoil": {
+          "back": 0.014,
+          "up": 0.008,
+          "pitch": 0.022,
+          "roll": 0.03,
+          "yaw": 0.012,
+          "recovery": 10,
+          "maxBack": 0.05,
+          "maxPitch": 0.09
+        },
+        "ads": {
+          "transitionSeconds": 0.18,
+          "fovScale": 0.7
+        },
+        "reload": {
+          "duration": 2.4,
+          "dip": 0.06,
+          "back": 0.01,
+          "roll": 0.32,
+          "pitch": 0.08
+        },
+        "switch": {
+          "duration": 0.35,
+          "lower": 0.2,
+          "roll": 0.35,
+          "back": 0.04
+        },
+        "sprint": {
+          "lower": 0.05,
+          "roll": 0.16,
+          "pitch": 0.09,
+          "rate": 9
+        }
+      },
+      "aiming": false,
+      "adsBlend": 0,
+      "fovScale": 1,
+      "bobPhase": 0,
+      "bobAmount": 0,
+      "recoil": {
+        "back": 0,
+        "up": 0,
+        "pitch": 0,
+        "roll": 0,
+        "yaw": 0
+      },
+      "sway": {
+        "yaw": 0,
+        "pitch": 0
+      },
+      "reloadProgress": 0.982733333309492,
+      "reloadBlend": 0.9991158823554986,
+      "switchProgress": 1,
+      "switchBlend": 0,
+      "sprintBlend": 0,
+      "muzzleFlash": 0,
+      "effectiveScale": 1,
+      "shotCount": 0,
+      "switchCount": 0,
+      "baseFov": 58.715507085582544,
+      "horizontalFov": 90,
+      "fov": 58.715507085582544,
+      "weaponFov": null,
+      "hipPosition": [
+        0.235,
+        -0.15,
+        -0.48
+      ],
+      "adsPosition": [
+        0,
+        -0.13799999523162843,
+        -0.34
+      ],
+      "meshPosition": [
+        0.235,
+        -0.15325309407316545,
+        -0.47945781765447243
+      ],
+      "meshRotation": [
+        0.02759837878240283,
+        0.08763547869886061,
+        -0.054603255215887485
+      ],
+      "hands": {
+        "visible": true,
+        "gloves": 10,
+        "sleeves": 4,
+        "triangles": 168,
+        "pistol": false
+      },
+      "muzzleVisible": false,
+      "modelName": "m4a1",
+      "usingFallback": false,
+      "gltf": {
+        "enabled": false,
+        "loaded": false,
+        "active": false,
+        "failed": false,
+        "error": null,
+        "animations": [],
+        "fireClip": null,
+        "meshCount": 0,
+        "vertexCount": 0,
+        "triangleCount": 0,
+        "assetKind": "none"
+      }
+    },
+    "switch": {
+      "config": {
+        "enabled": true,
+        "reducedMotion": false,
+        "reducedMotionScale": 0.25,
+        "muzzleFlashSeconds": 0.055,
+        "bob": {
+          "frequency": 7.5,
+          "lateral": 0.005,
+          "vertical": 0.0035,
+          "roll": 0.012,
+          "maxSpeed": 5.2,
+          "sprintScale": 1.35
+        },
+        "sway": {
+          "maxYaw": 0.05,
+          "maxPitch": 0.04,
+          "smoothing": 14,
+          "maxRate": 4.5,
+          "positionX": 0.12,
+          "positionY": 0.1,
+          "rotation": 1
+        },
+        "recoil": {
+          "back": 0.014,
+          "up": 0.008,
+          "pitch": 0.022,
+          "roll": 0.03,
+          "yaw": 0.012,
+          "recovery": 10,
+          "maxBack": 0.05,
+          "maxPitch": 0.09
+        },
+        "ads": {
+          "transitionSeconds": 0.18,
+          "fovScale": 0.7
+        },
+        "reload": {
+          "duration": 2.4,
+          "dip": 0.06,
+          "back": 0.01,
+          "roll": 0.32,
+          "pitch": 0.08
+        },
+        "switch": {
+          "duration": 0.35,
+          "lower": 0.2,
+          "roll": 0.35,
+          "back": 0.04
+        },
+        "sprint": {
+          "lower": 0.05,
+          "roll": 0.16,
+          "pitch": 0.09,
+          "rate": 9
+        }
+      },
+      "aiming": false,
+      "adsBlend": 0,
+      "fovScale": 1,
+      "bobPhase": 0,
+      "bobAmount": 0,
+      "recoil": {
+        "back": 0,
+        "up": 0,
+        "pitch": 0,
+        "roll": 0,
+        "yaw": 0
+      },
+      "sway": {
+        "yaw": 0,
+        "pitch": 0
+      },
+      "reloadProgress": 0,
+      "reloadBlend": 0,
+      "switchProgress": 0.35511111107137466,
+      "switchBlend": 0.8981810887320975,
+      "sprintBlend": 0,
+      "muzzleFlash": 0,
+      "effectiveScale": 1,
+      "shotCount": 0,
+      "switchCount": 1,
+      "baseFov": 58.715507085582544,
+      "horizontalFov": 90,
+      "fov": 58.715507085582544,
+      "weaponFov": null,
+      "hipPosition": [
+        0.235,
+        -0.15,
+        -0.48
+      ],
+      "adsPosition": [
+        0,
+        -0.13799999523162843,
+        -0.34
+      ],
+      "meshPosition": [
+        0.235,
+        -0.3296362177464195,
+        -0.4440727564507161
+      ],
+      "meshRotation": [
+        0.023789103861353078,
+        0.08761598526241492,
+        0.29518289877239645
+      ],
+      "hands": {
+        "visible": true,
+        "gloves": 10,
+        "sleeves": 4,
+        "triangles": 168,
+        "pistol": false
+      },
+      "muzzleVisible": false,
+      "modelName": "m4a1",
+      "usingFallback": false,
+      "gltf": {
+        "enabled": false,
+        "loaded": false,
+        "active": false,
+        "failed": false,
+        "error": null,
+        "animations": [],
+        "fireClip": null,
+        "meshCount": 0,
+        "vertexCount": 0,
+        "triangleCount": 0,
+        "assetKind": "none"
+      }
+    },
+    "adsFire": {
+      "animation": {
+        "config": {
+          "enabled": true,
+          "reducedMotion": false,
+          "reducedMotionScale": 0.25,
+          "muzzleFlashSeconds": 0.6,
+          "bob": {
+            "frequency": 7.5,
+            "lateral": 0.005,
+            "vertical": 0.0035,
+            "roll": 0.012,
+            "maxSpeed": 5.2,
+            "sprintScale": 1.35
+          },
+          "sway": {
+            "maxYaw": 0.05,
+            "maxPitch": 0.04,
+            "smoothing": 14,
+            "maxRate": 4.5,
+            "positionX": 0.12,
+            "positionY": 0.1,
+            "rotation": 1
+          },
+          "recoil": {
+            "back": 0.014,
+            "up": 0.008,
+            "pitch": 0.022,
+            "roll": 0.03,
+            "yaw": 0.012,
+            "recovery": 2.5,
+            "maxBack": 0.05,
+            "maxPitch": 0.09
+          },
+          "ads": {
+            "transitionSeconds": 0.18,
+            "fovScale": 0.7
+          },
+          "reload": {
+            "duration": 2.4,
+            "dip": 0.06,
+            "back": 0.01,
+            "roll": 0.32,
+            "pitch": 0.08
+          },
+          "switch": {
+            "duration": 0.35,
+            "lower": 0.2,
+            "roll": 0.35,
+            "back": 0.04
+          },
+          "sprint": {
+            "lower": 0.05,
+            "roll": 0.16,
+            "pitch": 0.09,
+            "rate": 9
+          }
+        },
+        "aiming": true,
+        "adsBlend": 1,
+        "fovScale": 0.7,
+        "bobPhase": 0,
+        "bobAmount": 0,
+        "recoil": {
+          "back": 0.028,
+          "up": 0.016,
+          "pitch": 0.044,
+          "roll": 0,
+          "yaw": 0
+        },
+        "sway": {
+          "yaw": 0,
+          "pitch": 0
+        },
+        "reloadProgress": 0,
+        "reloadBlend": 0,
+        "switchProgress": 1,
+        "switchBlend": 0,
+        "sprintBlend": 0,
+        "muzzleFlash": 0.6,
+        "effectiveScale": 1,
+        "shotCount": 2,
+        "switchCount": 0,
+        "baseFov": 58.715507085582544,
+        "horizontalFov": 67.36436130018812,
+        "fov": 41.10085495990778,
+        "weaponFov": null,
+        "hipPosition": [
+          0.235,
+          -0.15,
+          -0.48
+        ],
+        "adsPosition": [
+          0,
+          -0.13799999523162843,
+          -0.34
+        ],
+        "meshPosition": [
+          0,
+          -0.12199999523162842,
+          -0.312
+        ],
+        "meshRotation": [
+          0.04533081389555426,
+          -0.0008535097248285228,
+          0.0006375410172689642
+        ],
+        "hands": {
+          "visible": true,
+          "gloves": 10,
+          "sleeves": 4,
+          "triangles": 168,
+          "pistol": false
+        },
+        "muzzleVisible": true,
+        "modelName": "m4a1",
+        "usingFallback": false,
+        "gltf": {
+          "enabled": false,
+          "loaded": false,
+          "active": false,
+          "failed": false,
+          "error": null,
+          "animations": [],
+          "fireClip": null,
+          "meshCount": 0,
+          "vertexCount": 0,
+          "triangleCount": 0,
+          "assetKind": "none"
+        }
+      },
+      "fp": true
+    }
+  },
+  "errors": []
+}

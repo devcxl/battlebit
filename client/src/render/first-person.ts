@@ -12,7 +12,7 @@ import {
   type PreparedRifleHands,
   type RifleHandsSource,
 } from './first-person-gltf';
-import { createHiDetailRifleRig, type PreparedV2Rifle, type V2RiflePose } from './first-person-rifle-v2';
+import { createHiDetailRifleRig, type PreparedV3Rifle, type V3RiflePose } from './first-person-rifle-v3';
 import { createMuzzleFlashTexture } from './first-person-textures';
 import {
   WeaponAnimator,
@@ -147,6 +147,8 @@ export interface WeaponLayerAnimationDebug extends WeaponAnimationDebug {
   baseFov: number;
   horizontalFov: number;
   fov: number;
+  /** Independent view-model vertical FOV when the procedural rifle is active. */
+  weaponFov: number | null;
   aiming: boolean;
   hipPosition: [number, number, number];
   adsPosition: [number, number, number];
@@ -246,7 +248,8 @@ export class WeaponLayer {
   private readonly enableGltf: boolean;
   private readonly gltfSource?: () => Promise<RifleHandsSource>;
   private readonly rifleAssetMode: 'v2' | 'glb';
-  private rifleAsset: (PreparedRifleHands & { kind?: string; setPose?: (pose: V2RiflePose) => void; notifyFire?: () => void }) | null = null;
+  private rifleAsset: (PreparedRifleHands & { kind?: string; layout?: { weaponFov?: number }; setPose?: (pose: V3RiflePose) => void; notifyFire?: () => void }) | null = null;
+  private weaponFovOverride: number | null = null;
   private rifleLoadPromise: Promise<boolean> | null = null;
   private rifleActive = false;
   private assetKind: 'v2' | 'glb' | 'none' = 'none';
@@ -299,7 +302,7 @@ export class WeaponLayer {
     this.lastPose = this.animator.getPose();
 
     this.muzzleTexture = createMuzzleFlashTexture();
-    this.muzzleGeometry = new THREE.PlaneGeometry(0.2, 0.2);
+    this.muzzleGeometry = new THREE.PlaneGeometry(0.17, 0.17);
     this.muzzleMaterial = new THREE.MeshBasicMaterial({
       map: this.muzzleTexture ?? undefined,
       color: this.muzzleTexture ? 0xffffff : 0xffd166,
@@ -307,6 +310,7 @@ export class WeaponLayer {
       opacity: 1,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
+      depthTest: false,
       toneMapped: false,
       side: THREE.DoubleSide,
     });
@@ -356,7 +360,7 @@ export class WeaponLayer {
     ).normalize();
     const key = new THREE.DirectionalLight(
       WORLD_LIGHTING.sunColor,
-      WORLD_LIGHTING.sunIntensity * 1.1,
+      WORLD_LIGHTING.sunIntensity * 1.05,
     );
     key.position.copy(sunOffset);
     key.name = 'weapon:key';
@@ -368,10 +372,14 @@ export class WeaponLayer {
     );
     fill.name = 'weapon:fill';
     this.scene.add(fill);
-    const rim = new THREE.DirectionalLight(0xa8c8ff, 0.75);
-    rim.position.set(-0.6, 0.35, -1).normalize();
+    const rim = new THREE.DirectionalLight(0xa8c8ff, 1.15);
+    rim.position.set(-0.8, 0.4, -1.1).normalize();
     rim.name = 'weapon:rim';
     this.scene.add(rim);
+    const bounce = new THREE.DirectionalLight(0xffe2bd, 0.38);
+    bounce.position.set(-0.35, -0.6, 0.7).normalize();
+    bounce.name = 'weapon:bounce';
+    this.scene.add(bounce);
   }
 
   private resolveWeaponModel(weaponId: string | null): BakedModel | null {
@@ -546,7 +554,7 @@ export class WeaponLayer {
       if (this.mesh && this.mesh.geometry !== this.emptyGeometry) {
         this.mesh.geometry = this.emptyGeometry;
       }
-      const v2 = asset.kind === 'procedural-v2' ? (asset as PreparedV2Rifle) : null;
+      const v2 = asset.kind === 'procedural-v2' ? (asset as PreparedV3Rifle) : null;
       if (v2) {
         // V2 rig carries its own hip/ADS layout: ADS puts the red-dot optic
         // axis at the exact screen centre with the receiver below it.
@@ -558,6 +566,7 @@ export class WeaponLayer {
         this.muzzleBaseX = l.muzzle[0];
         this.muzzleBaseY = l.muzzle[1];
         this.muzzleBaseZ = l.muzzle[2];
+        this.weaponFovOverride = l.weaponFov ?? null;
       } else {
         this.hipPosition.copy(this.defaultHipPosition);
         this.hipRotation.copy(this.defaultHipRotation);
@@ -569,6 +578,7 @@ export class WeaponLayer {
         this.muzzleBaseX = 0;
         this.muzzleBaseZ = asset.bounds.min[2] - 0.07;
         this.muzzleBaseY = (asset.bounds.max[1] + asset.bounds.min[1]) * 0.25;
+        this.weaponFovOverride = null;
       }
       if (this.muzzleFlash) {
         this.muzzleFlash.position.set(this.muzzleBaseX, this.muzzleBaseY, this.muzzleBaseZ);
@@ -582,6 +592,7 @@ export class WeaponLayer {
       this.hipPosition.copy(this.defaultHipPosition);
       this.hipRotation.copy(this.defaultHipRotation);
       this.adsRotation.copy(this.defaultAdsRotation);
+      this.weaponFovOverride = null;
       this.updateWeaponLayout();
     }
   }
@@ -609,6 +620,10 @@ export class WeaponLayer {
     if (this.hands && !this.hands.group.parent && this.mesh) {
       this.mesh.add(this.hands.group);
     }
+  }
+
+  private effectiveCameraFov(pose: WeaponAnimationPose): number {
+    return this.weaponFovOverride ?? this.baseFov * pose.fovScale;
   }
 
   private applyPose(pose: WeaponAnimationPose): void {
@@ -649,7 +664,7 @@ export class WeaponLayer {
         sprintBlend: pose.sprintBlend,
       });
     }
-    const fov = this.baseFov * pose.fovScale;
+    const fov = this.effectiveCameraFov(pose);
     if (Math.abs(this.camera.fov - fov) > 1e-4) {
       this.camera.fov = fov;
       this.camera.updateProjectionMatrix();
@@ -662,7 +677,7 @@ export class WeaponLayer {
           0.01,
           this.animator.animationConfig.muzzleFlashSeconds,
         );
-        const pulse = 0.8 + Math.min(1, pose.muzzleFlash / flashSeconds) * 0.5;
+        const pulse = 0.72 + Math.min(1, pose.muzzleFlash / flashSeconds) * 0.38;
         this.muzzleFlash.scale.set(pulse, pulse, pulse);
         this.muzzleFlash.rotation.z = (pose.recoil.yaw + pose.bobPhase) * 3;
       }
@@ -787,14 +802,38 @@ export class WeaponLayer {
       const sun = new THREE.Mesh(sunGeo, sunMat);
       sun.position.copy(sunDir.multiplyScalar(14));
       envScene.add(sun);
+      // Soft studio panels give the gunmetal / lenses / glass readable
+      // highlights without blowing out the scene lighting match.
+      const panelGeo = new THREE.PlaneGeometry(1, 1);
+      const panels: { pos: [number, number, number]; size: [number, number]; color: [number, number, number] }[] = [
+        { pos: [-7, 9, 7], size: [11, 6], color: [1.9, 1.75, 1.45] },
+        { pos: [10, 4, 3], size: [6, 8], color: [0.9, 1.05, 1.3] },
+        { pos: [0, -6, 5], size: [10, 5], color: [0.55, 0.48, 0.38] },
+        { pos: [-2, 3, -10], size: [8, 5], color: [0.45, 0.55, 0.7] },
+      ];
+      const panelMaterials: THREE.MeshBasicMaterial[] = [];
+      for (const panel of panels) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(panel.color[0], panel.color[1], panel.color[2]),
+          side: THREE.DoubleSide,
+        });
+        panelMaterials.push(mat);
+        const mesh = new THREE.Mesh(panelGeo, mat);
+        mesh.position.set(panel.pos[0], panel.pos[1], panel.pos[2]);
+        mesh.scale.set(panel.size[0], panel.size[1], 1);
+        mesh.lookAt(0, 0, 0);
+        envScene.add(mesh);
+      }
       const target = pmrem.fromScene(envScene, 0.04);
       this.envTarget = target;
       this.scene.environment = target.texture;
-      this.scene.environmentIntensity = 1.15;
+      this.scene.environmentIntensity = 1.25;
       sky.dispose();
       skyMat.dispose();
       sunGeo.dispose();
       sunMat.dispose();
+      panelGeo.dispose();
+      for (const mat of panelMaterials) mat.dispose();
       pmrem.dispose();
     } catch {
       // Environment is a visual enhancement; keep directional/hemi lighting.
@@ -880,6 +919,7 @@ export class WeaponLayer {
       baseFov: this.baseFov,
       horizontalFov: horizontalFovForVertical(this.camera.fov, this.camera.aspect),
       fov: this.camera.fov,
+      weaponFov: this.weaponFovOverride,
       aiming: this.aiming,
       hipPosition: [this.hipPosition.x, this.hipPosition.y, this.hipPosition.z],
       adsPosition: [this.adsPosition.x, this.adsPosition.y, this.adsPosition.z],
@@ -922,7 +962,7 @@ export class WeaponLayer {
     if (Math.abs(this.baseFov - baseFov) > 1e-4) {
       this.baseFov = baseFov;
     }
-    const fov = this.baseFov * this.lastPose.fovScale;
+    const fov = this.effectiveCameraFov(this.lastPose);
     if (Math.abs(this.camera.fov - fov) > 1e-4) {
       this.camera.fov = fov;
       this.camera.updateProjectionMatrix();

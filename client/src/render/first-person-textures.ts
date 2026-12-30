@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 
 /**
- * Deterministic procedural PBR texture sets for the V2 first-person weapon and
+ * Deterministic procedural PBR texture sets for the V3 first-person weapon and
  * tactical gloves. Generated on a 2D canvas at runtime (no external image
  * assets / network requests); falls back to null in non-DOM test environments
  * (jsdom) where materials keep their flat PBR factors.
@@ -49,13 +49,50 @@ interface Rgb {
   b: number;
 }
 
-function heightToNormalCanvas(height: Float32Array, size: number): HTMLCanvasElement | null {
+/** Tileable value-noise field sampled from a seeded random lattice. */
+function latticeNoise(size: number, cells: number, seed: number): Float32Array {
+  const rand = mulberry32(seed);
+  const grid = new Float32Array(cells * cells);
+  for (let i = 0; i < grid.length; i += 1) grid[i] = rand();
+  const out = new Float32Array(size * size);
+  const at = (ix: number, iy: number) => grid[((iy + cells) % cells) * cells + ((ix + cells) % cells)];
+  const smooth = (t: number) => t * t * (3 - 2 * t);
+  for (let y = 0; y < size; y += 1) {
+    const fy = (y / size) * cells;
+    const iy = Math.floor(fy);
+    const ty = smooth(fy - iy);
+    for (let x = 0; x < size; x += 1) {
+      const fx = (x / size) * cells;
+      const ix = Math.floor(fx);
+      const tx = smooth(fx - ix);
+      const a = at(ix, iy) * (1 - tx) + at(ix + 1, iy) * tx;
+      const b = at(ix, iy + 1) * (1 - tx) + at(ix + 1, iy + 1) * tx;
+      out[y * size + x] = a * (1 - ty) + b * ty;
+    }
+  }
+  return out;
+}
+
+function fbm(size: number, seed: number, octaves: number[] = [4, 9, 21]): Float32Array {
+  const out = new Float32Array(size * size);
+  let amp = 0.55;
+  let total = 0;
+  for (let i = 0; i < octaves.length; i += 1) {
+    const layer = latticeNoise(size, octaves[i], seed + i * 977);
+    for (let p = 0; p < out.length; p += 1) out[p] += layer[p] * amp;
+    total += amp;
+    amp *= 0.5;
+  }
+  for (let p = 0; p < out.length; p += 1) out[p] /= total;
+  return out;
+}
+
+function heightToNormalCanvas(height: Float32Array, size: number, strength = 3.2): HTMLCanvasElement | null {
   const out = makeCanvas(size);
   if (!out) return null;
   const { canvas, ctx } = out;
   const image = ctx.createImageData(size, size);
   const at = (x: number, y: number) => height[((y + size) % size) * size + ((x + size) % size)];
-  const strength = 2.6;
   for (let y = 0; y < size; y += 1) {
     for (let x = 0; x < size; x += 1) {
       const dx = (at(x + 1, y) - at(x - 1, y)) * strength;
@@ -110,7 +147,7 @@ function colorCanvas(
   return canvas;
 }
 
-export type SurfaceStyle = 'metal' | 'polymer' | 'glove' | 'sleeve';
+export type SurfaceStyle = 'metal' | 'polymer' | 'fde' | 'glove' | 'leather' | 'sleeve';
 
 export interface SurfaceTextureSet {
   map: THREE.CanvasTexture | null;
@@ -134,127 +171,217 @@ function toTexture(
   return texture;
 }
 
+function addScratches(
+  canvas: HTMLCanvasElement | null,
+  seed: number,
+  count: number,
+  palette: string[],
+): void {
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const rand = mulberry32(seed);
+  const size = canvas.width;
+  ctx.save();
+  for (let i = 0; i < count; i += 1) {
+    const x = rand() * size;
+    const y = rand() * size;
+    const len = 2 + rand() * 16;
+    const angle = (rand() - 0.5) * 0.5 + (i % 3 === 0 ? Math.PI / 2 : 0);
+    ctx.strokeStyle = palette[Math.floor(rand() * palette.length)];
+    ctx.lineWidth = 0.6 + rand() * 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(angle) * len, y + Math.sin(angle) * len);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function buildMetal(size: number): SurfaceTextureSet {
-  const rand = mulberry32(1337);
-  const grain = new Float32Array(size * size);
+  const grain = fbm(size, 1337, [12, 30, 70]);
+  const blotch = fbm(size, 5521, [3, 7]);
+  const height = new Float32Array(size * size);
+  const rough = new Float32Array(size * size);
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const i = y * size + x;
+      const brushed = Math.sin((y / size) * Math.PI * 2 * 40 + blotch[i] * 3.5) * 0.1;
+      const scratch = grain[i] > 0.72 ? 0.12 : 0;
+      height[i] = 0.4 + grain[i] * 0.18 + brushed * 0.25 + scratch;
+      rough[i] = 0.37 + grain[i] * 0.12 + blotch[i] * 0.1 - scratch * 0.3;
+    }
+  }
+  const map = colorCanvas(size, (x, y) => {
+    const i = y * size + x;
+    const wear = Math.max(0, blotch[i] - 0.64) * 1.5;
+    const base = 44 + grain[i] * 10 + Math.sin((y / size) * Math.PI * 2 * 40) * 2;
+    return {
+      r: base * 0.96 + wear * 38,
+      g: base * 1.0 + wear * 37,
+      b: base * 1.07 + wear * 34,
+    };
+  });
+  addScratches(map, 9001, 28, [
+    'rgba(170,178,190,0.16)',
+    'rgba(140,148,160,0.12)',
+    'rgba(16,18,22,0.24)',
+  ]);
+  return {
+    map: toTexture(map, true, [2, 2]),
+    roughnessMap: toTexture(grayCanvas(rough, size), false, [2, 2]),
+    normalMap: toTexture(heightToNormalCanvas(height, size, 1.5), false, [2, 2]),
+  };
+}
+
+function buildStipplePolymer(
+  size: number,
+  seed: number,
+  baseColor: Rgb,
+  wearColor: Rgb,
+  roughBase: number,
+  repeat: [number, number],
+): SurfaceTextureSet {
+  const grain = fbm(size, seed, [12, 31, 73]);
+  const blotch = fbm(size, seed + 311, [3, 8]);
   const height = new Float32Array(size * size);
   const rough = new Float32Array(size * size);
   for (let i = 0; i < size * size; i += 1) {
-    const n = rand();
-    const streak = Math.sin((i % size) * 0.5 + Math.floor(i / size) * 0.13) * 0.08;
-    grain[i] = n;
-    height[i] = n * 0.22;
-    rough[i] = 0.4 + n * 0.16 + streak;
+    const stipple = grain[i] > 0.55 ? 0.6 : grain[i] < 0.42 ? 0.12 : 0.34;
+    height[i] = stipple * 0.8 + grain[i] * 0.25;
+    rough[i] = roughBase + (grain[i] - 0.5) * 0.22 + (blotch[i] - 0.5) * 0.12;
   }
   const map = colorCanvas(size, (x, y) => {
-    const base = 64 + grain[y * size + x] * 18;
-    return { r: base * 0.94, g: base * 0.98, b: base * 1.06 };
+    const i = y * size + x;
+    const n = grain[i];
+    const wear = Math.max(0, blotch[i] - 0.55) * 2.2;
+    const shade = 0.86 + n * 0.24;
+    return {
+      r: (baseColor.r * shade) * (1 - wear * 0.6) + wearColor.r * wear * 0.6,
+      g: (baseColor.g * shade) * (1 - wear * 0.6) + wearColor.g * wear * 0.6,
+      b: (baseColor.b * shade) * (1 - wear * 0.6) + wearColor.b * wear * 0.6,
+    };
+  });
+  return {
+    map: toTexture(map, true, repeat),
+    roughnessMap: toTexture(grayCanvas(rough, size), false, repeat),
+    normalMap: toTexture(heightToNormalCanvas(height, size, 3.6), false, repeat),
+  };
+}
+
+function buildWeave(
+  size: number,
+  seed: number,
+  palette: Rgb[],
+  camo: boolean,
+  repeat: [number, number],
+): SurfaceTextureSet {
+  const low = fbm(size, seed, [3, 6]);
+  const mid = fbm(size, seed + 71, [5, 11]);
+  const fine = fbm(size, seed + 173, [18, 37, 79]);
+  const height = new Float32Array(size * size);
+  const rough = new Float32Array(size * size);
+  const weaveFreq = 30;
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const i = y * size + x;
+      const weaveX = Math.sin((x / size) * Math.PI * 2 * weaveFreq);
+      const weaveY = Math.sin((y / size) * Math.PI * 2 * (weaveFreq + 6));
+      const weave = (weaveX * weaveY + 1) * 0.5;
+      height[i] = weave * 0.42 + fine[i] * 0.34;
+      rough[i] = 0.84 + (fine[i] - 0.5) * 0.12;
+    }
+  }
+  const map = colorCanvas(size, (x, y) => {
+    const i = y * size + x;
+    let p: Rgb;
+    if (camo) {
+      const a = low[i];
+      const b = mid[i];
+      const pick =
+        a > 0.6 ? (b > 0.52 ? 0 : 1) : a > 0.47 ? (b > 0.55 ? 2 : 1) : b > 0.58 ? 3 : 2;
+      p = palette[pick % palette.length];
+    } else {
+      const pick = low[i] > 0.58 ? 0 : mid[i] > 0.5 ? 1 : 2;
+      p = palette[pick % palette.length];
+    }
+    const weave = Math.sin((x / size) * Math.PI * 2 * weaveFreq) * Math.sin((y / size) * Math.PI * 2 * (weaveFreq + 6));
+    const shade = 0.84 + (weave * 0.5 + 0.5) * 0.16 + (fine[i] - 0.5) * 0.12;
+    return { r: p.r * shade, g: p.g * shade, b: p.b * shade };
+  });
+  return {
+    map: toTexture(map, true, repeat),
+    roughnessMap: toTexture(grayCanvas(rough, size), false, repeat),
+    normalMap: toTexture(heightToNormalCanvas(height, size, 2.2), false, repeat),
+  };
+}
+
+function buildLeather(size: number): SurfaceTextureSet {
+  const grain = fbm(size, 8021, [6, 15, 37, 83]);
+  const blotch = fbm(size, 9311, [3, 7]);
+  const height = new Float32Array(size * size);
+  const rough = new Float32Array(size * size);
+  for (let i = 0; i < size * size; i += 1) {
+    height[i] = grain[i] * 0.7;
+    rough[i] = 0.56 + grain[i] * 0.2 + blotch[i] * 0.1;
+  }
+  const map = colorCanvas(size, (x, y) => {
+    const i = y * size + x;
+    const base = 34 + grain[i] * 16 + blotch[i] * 10;
+    return { r: base * 1.08, g: base * 0.98, b: base * 0.82 };
   });
   return {
     map: toTexture(map, true, [2, 2]),
     roughnessMap: toTexture(grayCanvas(rough, size), false, [2, 2]),
-    normalMap: toTexture(heightToNormalCanvas(height, size), false, [2, 2]),
+    normalMap: toTexture(heightToNormalCanvas(height, size, 2.8), false, [2, 2]),
   };
 }
 
-function buildPolymer(size: number): SurfaceTextureSet {
-  const rand = mulberry32(4242);
-  const grain = new Float32Array(size * size);
-  const height = new Float32Array(size * size);
-  for (let i = 0; i < size * size; i += 1) {
-    const n = rand();
-    const stipple = n > 0.82 ? 1 : n < 0.18 ? 0 : 0.45;
-    grain[i] = n;
-    height[i] = stipple * 0.5 + rand() * 0.2;
-  }
-  const map = colorCanvas(size, (x, y) => {
-    const n = grain[y * size + x];
-    const base = 27 + n * 12;
-    return { r: base, g: base * 1.02, b: base * 1.05 };
-  });
-  const rough = new Float32Array(size * size);
-  for (let i = 0; i < size * size; i += 1) {
-    rough[i] = 0.72 + grain[i] * 0.2 + (height[i] > 0.5 ? -0.12 : 0);
-  }
-  return {
-    map: toTexture(map, true, [3, 3]),
-    roughnessMap: toTexture(grayCanvas(rough, size), false, [3, 3]),
-    normalMap: toTexture(heightToNormalCanvas(height, size), false, [3, 3]),
-  };
-}
-
-function buildWeave(size: number, seed: number, palette: Rgb[]): SurfaceTextureSet {
-  const rand = mulberry32(seed);
-  const grain = new Float32Array(size * size);
-  const height = new Float32Array(size * size);
-  const blotches: { x: number; y: number; r: number; tone: number }[] = [];
-  for (let i = 0; i < 14; i += 1) {
-    blotches.push({
-      x: rand() * size,
-      y: rand() * size,
-      r: size * (0.08 + rand() * 0.14),
-      tone: Math.floor(rand() * palette.length),
-    });
-  }
-  for (let y = 0; y < size; y += 1) {
-    for (let x = 0; x < size; x += 1) {
-      const i = y * size + x;
-      const weaveX = Math.sin((x / size) * Math.PI * 2 * 28);
-      const weaveY = Math.sin((y / size) * Math.PI * 2 * 34);
-      const weave = (weaveX * weaveY + 1) / 2;
-      grain[i] = rand();
-      height[i] = weave * 0.45 + rand() * 0.25;
-    }
-  }
-  const toneAt = (x: number, y: number): number => {
-    let best = palette.length - 1;
-    let bestD = Infinity;
-    for (const b of blotches) {
-      const dx = Math.min(Math.abs(x - b.x), size - Math.abs(x - b.x));
-      const dy = Math.min(Math.abs(y - b.y), size - Math.abs(y - b.y));
-      const d = Math.hypot(dx, dy) - b.r;
-      if (d < bestD) {
-        bestD = d;
-        best = b.tone;
-      }
-    }
-    return best;
-  };
-  const map = colorCanvas(size, (x, y) => {
-    const i = y * size + x;
-    const weave = height[i];
-    const p = palette[toneAt(x, y)];
-    const shade = 0.86 + weave * 0.18 + (grain[i] - 0.5) * 0.06;
-    return { r: p.r * shade, g: p.g * shade, b: p.b * shade };
-  });
-  const rough = new Float32Array(size * size);
-  for (let i = 0; i < size * size; i += 1) {
-    rough[i] = 0.84 + (grain[i] - 0.5) * 0.1;
-  }
-  return {
-    map: toTexture(map, true, [3, 3]),
-    roughnessMap: toTexture(grayCanvas(rough, size), false, [3, 3]),
-    normalMap: toTexture(heightToNormalCanvas(height, size), false, [3, 3]),
-  };
-}
-
-/** Build deterministic runtime PBR texture sets for the V2 weapon rig. */
+/** Build deterministic runtime PBR texture sets for the V3 weapon rig. */
 export function createWeaponTextureSets(): Record<SurfaceStyle, SurfaceTextureSet> {
-  const size = 128;
+  const size = 256;
   return {
     metal: buildMetal(size),
-    polymer: buildPolymer(size),
-    glove: buildWeave(size, 777, [
-      { r: 62, g: 64, b: 54 },
-      { r: 52, g: 54, b: 46 },
-      { r: 72, g: 70, b: 58 },
-    ]),
-    sleeve: buildWeave(size, 2025, [
-      { r: 66, g: 74, b: 56 },
-      { r: 52, g: 59, b: 45 },
-      { r: 78, g: 82, b: 66 },
-      { r: 44, g: 50, b: 39 },
-    ]),
+    polymer: buildStipplePolymer(
+      size,
+      4242,
+      { r: 30, g: 32, b: 35 },
+      { r: 70, g: 72, b: 76 },
+      0.72,
+      [3, 3],
+    ),
+    fde: buildStipplePolymer(
+      size,
+      7331,
+      { r: 122, g: 108, b: 82 },
+      { r: 84, g: 74, b: 56 },
+      0.64,
+      [2, 2],
+    ),
+    glove: buildWeave(
+      size,
+      777,
+      [
+        { r: 58, g: 61, b: 50 },
+        { r: 47, g: 50, b: 42 },
+        { r: 68, g: 66, b: 54 },
+      ],
+      false,
+      [3, 3],
+    ),
+    leather: buildLeather(size),
+    sleeve: buildWeave(
+      size,
+      2025,
+      [
+        { r: 78, g: 88, b: 62 },
+        { r: 51, g: 60, b: 43 },
+        { r: 96, g: 86, b: 62 },
+        { r: 112, g: 106, b: 80 },
+      ],
+      true,
+      [2, 2],
+    ),
   };
 }
 
@@ -268,27 +395,45 @@ export function disposeTextureSets(sets: Record<SurfaceStyle, SurfaceTextureSet>
 
 /** Additive star-burst muzzle flash texture (RGBA, transparent background). */
 export function createMuzzleFlashTexture(): THREE.CanvasTexture | null {
-  const out = makeCanvas(128);
+  const out = makeCanvas(256);
   if (!out) return null;
   const { canvas, ctx } = out;
-  ctx.clearRect(0, 0, 128, 128);
-  const cx = 64;
-  const cy = 64;
-  const gradient = ctx.createRadialGradient(cx, cy, 0, cx, cy, 62);
-  gradient.addColorStop(0, 'rgba(255,255,235,1)');
-  gradient.addColorStop(0.2, 'rgba(255,224,140,0.95)');
-  gradient.addColorStop(0.5, 'rgba(255,150,50,0.55)');
-  gradient.addColorStop(1, 'rgba(255,90,20,0)');
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, 128, 128);
-  ctx.fillStyle = 'rgba(255,235,180,0.85)';
-  for (let i = 0; i < 4; i += 1) {
+  ctx.clearRect(0, 0, 256, 256);
+  const cx = 128;
+  const cy = 128;
+  const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, 124);
+  glow.addColorStop(0, 'rgba(255,255,240,1)');
+  glow.addColorStop(0.16, 'rgba(255,232,160,0.95)');
+  glow.addColorStop(0.42, 'rgba(255,160,60,0.5)');
+  glow.addColorStop(1, 'rgba(255,90,20,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 256, 256);
+  // Irregular flame tongues radiating from the hot core.
+  const rand = mulberry32(6161);
+  for (let i = 0; i < 9; i += 1) {
+    const angle = (i / 9) * Math.PI * 2 + (rand() - 0.5) * 0.25;
+    const len = 74 + rand() * 40;
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate((i / 4) * Math.PI);
-    ctx.fillRect(-52, -2, 104, 4);
+    ctx.rotate(angle);
+    const grad = ctx.createLinearGradient(0, 0, len, 0);
+    grad.addColorStop(0, 'rgba(255,246,210,0.95)');
+    grad.addColorStop(0.45, 'rgba(255,190,90,0.62)');
+    grad.addColorStop(1, 'rgba(255,110,30,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, -6 - rand() * 4);
+    ctx.quadraticCurveTo(len * 0.55, -10, len, 0);
+    ctx.quadraticCurveTo(len * 0.55, 10, 0, 6 + rand() * 4);
+    ctx.closePath();
+    ctx.fill();
     ctx.restore();
   }
+  const hot = ctx.createRadialGradient(cx, cy, 0, cx, cy, 34);
+  hot.addColorStop(0, 'rgba(255,255,250,1)');
+  hot.addColorStop(1, 'rgba(255,240,190,0)');
+  ctx.fillStyle = hot;
+  ctx.fillRect(0, 0, 256, 256);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.needsUpdate = true;
@@ -302,9 +447,9 @@ export function createRedDotTexture(): THREE.CanvasTexture | null {
   const { canvas, ctx } = out;
   ctx.clearRect(0, 0, 64, 64);
   const gradient = ctx.createRadialGradient(32, 32, 0, 32, 32, 30);
-  gradient.addColorStop(0, 'rgba(255,120,90,1)');
-  gradient.addColorStop(0.18, 'rgba(255,40,30,0.95)');
-  gradient.addColorStop(0.45, 'rgba(255,20,10,0.35)');
+  gradient.addColorStop(0, 'rgba(255,140,110,1)');
+  gradient.addColorStop(0.16, 'rgba(255,50,36,0.96)');
+  gradient.addColorStop(0.42, 'rgba(255,24,14,0.34)');
   gradient.addColorStop(1, 'rgba(255,0,0,0)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, 64, 64);
