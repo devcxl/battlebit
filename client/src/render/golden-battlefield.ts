@@ -230,7 +230,7 @@ function addCylinder(
   if (counter) counter.boxes += 1;
 }
 
-/** Low-poly octahedron blob (bush crowns, rubble-ish foliage clumps). */
+/** Low-poly rounded crown blob (5-sided, flattened, darker underside). */
 function addBlob(
   acc: Acc,
   cx: number,
@@ -246,19 +246,33 @@ function addBlob(
   const c = Math.cos(ryaw);
   const s = Math.sin(ryaw);
   const tx = (x: number, z: number): [number, number] => [cx + x * c + z * s, cz + x * s - z * c];
-  const top: [number, number, number] = [cx, cy + ry, cz];
-  const bottom: [number, number, number] = [cx, cy - ry * 0.55, cz];
+  const sides = 5;
   const ring: Array<[number, number]> = [];
-  for (let i = 0; i < 4; i += 1) {
-    const a = (i / 4) * Math.PI * 2 + 0.4;
-    const p = tx(Math.cos(a) * rx, Math.sin(a) * rz);
-    ring.push(p);
+  const topRing: Array<[number, number]> = [];
+  for (let i = 0; i < sides; i += 1) {
+    const a = (i / sides) * Math.PI * 2 + 0.35 + (i % 2) * 0.12;
+    ring.push(tx(Math.cos(a) * rx, Math.sin(a) * rz));
+    topRing.push(tx(Math.cos(a) * rx * 0.55, Math.sin(a) * rz * 0.55));
   }
-  for (let i = 0; i < 4; i += 1) {
-    const a = ring[i];
-    const b = ring[(i + 1) % 4];
-    pushTri(acc, [a[0], cy, a[1]], [b[0], cy, b[1]], bottom, scaleRgb(color, 0.72));
-    pushTri(acc, [b[0], cy, b[1]], [a[0], cy, a[1]], top, color);
+  const top: [number, number, number] = [cx, cy + ry, cz];
+  const bottom: [number, number, number] = [cx, cy - ry * 0.45, cz];
+  const shade = scaleRgb(color, 0.7);
+  for (let i = 0; i < sides; i += 1) {
+    const j = (i + 1) % sides;
+    const a0 = ring[i];
+    const a1 = ring[j];
+    const t0 = topRing[i];
+    const t1 = topRing[j];
+    pushTri(acc, [a0[0], cy, a0[1]], [a1[0], cy, a1[1]], bottom, shade);
+    pushQuad(
+      acc,
+      [a0[0], cy, a0[1]],
+      [a1[0], cy, a1[1]],
+      [t1[0], cy + ry * 0.82, t1[1]],
+      [t0[0], cy + ry * 0.82, t0[1]],
+      color,
+    );
+    pushTri(acc, [t0[0], cy + ry * 0.82, t0[1]], [t1[0], cy + ry * 0.82, t1[1]], top, scaleRgb(color, 1.08));
   }
   if (counter) counter.boxes += 1;
 }
@@ -507,10 +521,166 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
   }
 
   // -------------------------------------------------------------------------
+  // 1b. Town street structure: sidewalks/curbs, street lamps, street furniture,
+  //     yard walls, dumpsters, tire stacks, cone clusters and market stalls.
+  //     Visually anchors the main lane as a real town street (non-colliding).
+  // -------------------------------------------------------------------------
+  {
+    const slabTones = [rgb(0x928f85), rgb(0x88867d), rgb(0x9c988d), rgb(0x7e7f78)];
+    const curbTone = rgb(0x6d6d67);
+    const ironTone = rgb(0x3c4143);
+    const steelTone = rgb(0x5a6266);
+    const timber = [rgb(0x6f5a41), rgb(0x7c6649), rgb(0x62503a)];
+    const sidewalkSpans: Array<[number, number]> = [[-78, -51], [-35, -15], [15, 35], [51, 78]];
+    for (const [x0, x1] of sidewalkSpans) {
+      for (const side of [-1, 1]) {
+        for (let x = x0; x < x1; x += 4.5) {
+          const len = Math.min(4.5, x1 - x);
+          const cx = x + len / 2;
+          const gy = ground(cx, side * 6.3);
+          addBox(matte, cx, gy + 0.09, side * 6.3, len - 0.06, 0.18, 2.2, slabTones[(Math.round(x) + (side > 0 ? 1 : 0)) & 3], 0, 0, 0, counter);
+          addBox(matte, cx, gy + 0.13, side * 5.02, len - 0.06, 0.26, 0.22, curbTone, 0, 0, 0, counter);
+        }
+        for (let x = x0 + 3; x < x1; x += 15) {
+          const gy = ground(x, side * 5.3);
+          addBox(metal, x, gy + 0.2, side * 5.3, 0.66, 0.06, 0.36, ironTone, 0, 0, 0, counter);
+        }
+      }
+    }
+    // Street lamps along both sidewalks (muted metal, warm-grey lens).
+    for (const lx of [-74, -60, -34, -20, 20, 34, 60, 74]) {
+      for (const side of [-1, 1]) {
+        const z = side * 7.55;
+        if (inPrefab(lx, z, 0.5)) continue;
+        const gy = ground(lx, z);
+        addCylinder(metal, lx, gy, z, 0.09, 5.1, 6, steelTone, counter, steelTone);
+        addBox(metal, lx, gy + 5.05, z - side * 0.55, 0.08, 0.08, 1.15, steelTone, 0, 0, 0, counter);
+        addBox(matte, lx, gy + 4.95, z - side * 1.05, 0.34, 0.16, 0.52, rgb(0x33383a), 0, 0, 0, counter);
+        addBox(emissive, lx, gy + 4.86, z - side * 1.05, 0.24, 0.06, 0.38, [0.82, 0.76, 0.6], 0, 0, 0, counter);
+        addBox(matte, lx, gy + 0.16, z, 0.34, 0.32, 0.34, rgb(0x8a8a80), 0, 0, 0, counter);
+      }
+    }
+    // Bus stop shelter on the south verge near blue spawn.
+    {
+      const bx = -58.5;
+      const bz = 8.9;
+      const gy = ground(bx, bz);
+      for (const dx of [-1.9, 1.9]) {
+        addBox(matte, bx + dx, gy + 1.25, bz, 0.12, 2.5, 0.12, steelTone, 0, 0, 0, counter);
+        addBox(matte, bx + dx, gy + 1.25, bz + 1.15, 0.1, 2.5, 0.1, steelTone, 0, 0, 0, counter);
+      }
+      addBox(metal, bx, gy + 2.56, bz + 0.45, 4.5, 0.12, 2.1, rgb(0x4f575b), 0, 0, 0, counter);
+      addBox(matte, bx, gy + 1.55, bz + 1.2, 4.1, 1.9, 0.08, rgb(0x7f8790), 0, 0, 0, counter);
+      addBox(matte, bx, gy + 0.52, bz + 0.7, 3.4, 0.12, 0.52, timber[0], 0, 0, 0, counter);
+      for (const dx of [-1.4, 1.4]) addBox(matte, bx + dx, gy + 0.25, bz + 0.7, 0.12, 0.5, 0.42, steelTone, 0, 0, 0, counter);
+      addBox(matte, bx + 2.4, gy + 1.7, bz - 0.6, 0.1, 2.6, 0.1, steelTone, 0, 0, 0, counter);
+      addBox(matte, bx + 2.4, gy + 2.75, bz - 0.6, 0.72, 0.72, 0.08, rgb(0x2f4d63), 0, 0, 0, counter);
+    }
+    // Road/route signs, power boxes and hydrants at key corners.
+    const addRoadSign = (x: number, z: number, kind: number): void => {
+      const gy = ground(x, z);
+      addBox(metal, x, gy + 1.45, z, 0.08, 2.9, 0.08, steelTone, 0, 0, 0, counter);
+      if (kind === 0) {
+        addBox(matte, x, gy + 2.75, z + 0.06, 0.72, 0.72, 0.06, rgb(0x3f4b55), 0, 0.785, 0, counter);
+        addBox(matte, x, gy + 2.75, z + 0.1, 0.5, 0.5, 0.04, rgb(0xb5a66a), 0, 0.785, 0, counter);
+      } else {
+        addBox(matte, x, gy + 2.72, z + 0.06, 1.15, 0.34, 0.06, rgb(0x344a3c), 0, 0, 0, counter);
+        addBox(matte, x + 0.25, gy + 2.08, z + 0.06, 0.5, 0.62, 0.06, rgb(0x3f4b55), 0, 0, 0, counter);
+      }
+    };
+    addRoadSign(-36.5, 7.9, 0);
+    addRoadSign(-36.5, -7.9, 1);
+    addRoadSign(36.5, 7.9, 1);
+    addRoadSign(36.5, -7.9, 0);
+    addRoadSign(-51.8, -7.9, 1);
+    addRoadSign(51.8, 7.9, 1);
+    for (const [px, pz] of [[-55.5, 8.0], [55.5, -8.0], [-16.5, -7.8], [16.5, 7.8]] as const) {
+      const gy = ground(px, pz);
+      addBox(metal, px, gy + 0.72, pz, 0.85, 1.2, 0.45, rgb(0x6e7578), 0, 0, 0, counter);
+      addBox(matte, px, gy + 0.95, pz, 0.62, 0.7, 0.05, rgb(0x3f4648), 0, 0, 0, counter);
+    }
+    // Traffic cones + barrels around the crossing approach.
+    const coneSpots: Array<[number, number]> = [
+      [-12, 5.6], [-10.5, 5.9], [-9, 6.2], [9, -6.2], [10.5, -5.9], [12, -5.6],
+      [13.5, 5.8], [15, 6.0], [-13.5, -5.8], [-15, -6.0], [25, 8.0], [-25, -8.0],
+    ];
+    for (const [x, z] of coneSpots) {
+      const gy = ground(x, z);
+      addBox(matte, x, gy + 0.04, z, 0.36, 0.08, 0.36, rgb(0x4c4b45), 0, 0, 0, counter);
+      addBox(matte, x, gy + 0.3, z, 0.22, 0.46, 0.22, rgb(0x9a5b34), 0, 0, 0, counter);
+      addBox(matte, x, gy + 0.42, z, 0.24, 0.1, 0.24, rgb(0xd2cdbd), 0, 0, 0, counter);
+    }
+    // Yard perimeter walls / timber fences flanking the town street.
+    const wallTones = [rgb(0x9a9588), rgb(0x8d897d), rgb(0xa39d8e)];
+    for (const side of [-1, 1]) {
+      for (const [x0, x1] of [[-80, -54], [54, 80]] as const) {
+        for (let x = x0; x < x1; x += 3.4) {
+          const cx = x + 1.7;
+          const z = side * 30.5;
+          if (inPrefab(cx, z, 1.2)) continue;
+          const gy = ground(cx, z);
+          if ((Math.round((x + 80) / 3.4) % 3) === 2) {
+            // timber gate panel with posts
+            addBox(matte, cx, gy + 0.85, z, 3.3, 1.5, 0.12, timber[Math.abs(Math.round(cx)) % 3], 0, 0, 0, counter);
+            for (const dx of [-1.6, 1.6]) addBox(matte, cx + dx, gy + 0.95, z, 0.16, 1.9, 0.16, timber[1], 0, 0, 0, counter);
+          } else {
+            addBox(matte, cx, gy + 0.58, z, 3.36, 1.12, 0.26, wallTones[Math.abs(Math.round(cx)) % 3], 0, 0, 0, counter);
+          }
+        }
+      }
+    }
+    // Dumpsters, tire stacks, crate piles and market stalls beside buildings.
+    const addDumpster = (cx: number, cz: number, yaw: number): void => {
+      const gy = ground(cx, cz);
+      addBox(metal, cx, gy + 0.6, cz, 2.0, 1.05, 1.15, rgb(0x4f6a55), yaw, 0, 0, counter);
+      addBox(metal, cx, gy + 1.14, cz, 2.08, 0.1, 1.22, rgb(0x3c4a40), yaw, 0, 0, counter);
+      addBox(matte, cx, gy + 0.98, cz, 1.6, 0.08, 0.9, rgb(0x2f3a33), yaw, 0, 0, counter);
+      for (const sx of [-0.8, 0.8]) addBox(matte, cx + sx * Math.cos(yaw), gy + 0.12, cz - sx * Math.sin(yaw), 0.22, 0.12, 0.26, ironTone, yaw, 0, 0, counter);
+    };
+    const addTireStack = (cx: number, cz: number, count: number): void => {
+      const gy = ground(cx, cz);
+      for (let i = 0; i < count; i += 1) {
+        addCylinder(metal, cx + (i % 2) * 0.06, gy + i * 0.24, cz, 0.42, 0.24, 8, rgb(0x232525), counter, rgb(0x2c2e2e));
+      }
+    };
+    let townIdx = 0;
+    for (const inst of instances) {
+      if (inst.prefabId !== 'house-12x5x10' && inst.prefabId !== 'warehouse-24x8x16') continue;
+      if (Math.abs(inst.x) > 130 || Math.abs(inst.z) > 100) continue;
+      const halfX = inst.prefabId.startsWith('warehouse') ? 12 : 6;
+      const halfZ = inst.prefabId.startsWith('warehouse') ? 8 : 5;
+      const [dx, dz] = localToWorld(inst.x, inst.z, halfX - 1.2, halfZ + 1.35, inst.yaw);
+      if (!inPrefab(dx, dz, 0.25) && !inSpawn(dx, dz, 3)) addDumpster(dx, dz, inst.yaw);
+      const [tx, tz] = localToWorld(inst.x, inst.z, -halfX - 0.9, halfZ - 1.4, inst.yaw);
+      if (!inPrefab(tx, tz, 0.1) && !inSpawn(tx, tz, 3)) addTireStack(tx, tz, 2 + (townIdx % 2));
+      // stacked scrap timber/planks leaning on the wall
+      const [px, pz] = localToWorld(inst.x, inst.z, halfX + 0.55, -halfZ + 1.7, inst.yaw);
+      if (!inPrefab(px, pz, 0.2) && !inSpawn(px, pz, 3)) {
+        addBox(matte, px, ground(px, pz) + 0.32, pz, 0.5, 0.42, 1.7, timber[townIdx % 3], inst.yaw, 0, 0, counter);
+        addBox(matte, px + 0.12, ground(px, pz) + 0.62, pz, 0.36, 0.3, 1.4, timber[(townIdx + 1) % 3], inst.yaw + 0.15, 0, 0, counter);
+      }
+      townIdx += 1;
+    }
+    // Small canvas market stalls / covered stands along the approach.
+    for (const [mx, mz, myaw] of [[-19.5, 9.6, 0.1], [19.5, -9.6, -0.1], [-63, -10.5, 0.25]] as const) {
+      const gy = ground(mx, mz);
+      for (const dx of [-1.25, 1.25]) {
+        for (const dz of [-1.0, 1.0]) {
+          addBox(matte, mx + dx, gy + 1.05, mz + dz, 0.1, 2.1, 0.1, timber[0], myaw, 0, 0, counter);
+        }
+      }
+      addBox(matte, mx, gy + 2.16, mz, 2.9, 0.1, 2.35, myaw % 0.2 > 0.05 ? rgb(0x5f6a52) : rgb(0x7a5f43), myaw, 0.08, 0, counter);
+      addBox(matte, mx, gy + 0.86, mz, 2.25, 0.14, 1.25, timber[2], myaw, 0, 0, counter);
+      addBox(matte, mx, gy + 0.45, mz, 2.05, 0.78, 1.05, timber[1], myaw, 0, 0, counter);
+      addBox(matte, mx + 0.4, gy + 1.05, mz - 0.1, 0.5, 0.34, 0.45, rgb(0x7c7350), myaw, 0, 0, counter);
+    }
+  }
+
+  // -------------------------------------------------------------------------
   // 2. Procedural pines, bushes and scrub (inside flanks + outer ring)
   // -------------------------------------------------------------------------
-  const trunkColor = rgb(0x5a4636);
-  const pinePalette = [rgb(0x34502f), rgb(0x3d5c35), rgb(0x456638), rgb(0x2f472c), rgb(0x4e693c)];
+  const trunkColor = rgb(0x4e4135);
+  const pinePalette = [rgb(0x223429), rgb(0x293f2f), rgb(0x2e4632), rgb(0x1d2e23), rgb(0x314831), rgb(0x263a2c)];
   const addProceduralPine = (
     x: number,
     z: number,
@@ -522,14 +692,14 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
     const gy = ground(x, z);
     const trunkH = height * 0.32;
     addBox(matte, x, gy + trunkH / 2, z, 0.32, trunkH, 0.32, scaleRgb(trunkColor, 0.85 + rand() * 0.3), rand() * 6.28, 0, 0, counter);
-    const layers = detail ? 4 : 3;
+    const layers = detail ? 5 : 4;
     const baseColor = pinePalette[Math.floor(rand() * pinePalette.length)];
     for (let l = 0; l < layers; l += 1) {
       const t = l / layers;
       const y0 = gy + trunkH * 0.65 + t * height * 0.72;
-      const radius = height * (0.3 - t * 0.2) * (0.9 + rand() * 0.2);
+      const radius = height * (0.26 - t * 0.17) * (0.86 + rand() * 0.28);
       const layerH = height * (0.42 - t * 0.08);
-      const sides = detail ? 7 : 5;
+      const sides = detail ? 6 : 5;
       const ring: Array<[number, number]> = [];
       for (let i = 0; i < sides; i += 1) {
         const a = (i / sides) * Math.PI * 2;
@@ -545,10 +715,11 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
     }
     stats.trees += 1;
   };
+  const bushPalette = [rgb(0x1e2d24), rgb(0x243629), rgb(0x1a2820), rgb(0x283a2a), rgb(0x2d3f2c)];
   const addOrnamentalBush = (x: number, z: number, r: number, seed: number): void => {
     const rand = mulberry32(seed);
     const gy = ground(x, z);
-    const col = scaleRgb(pinePalette[Math.floor(rand() * pinePalette.length)], 0.8 + rand() * 0.35);
+    const col = scaleRgb(bushPalette[Math.floor(rand() * bushPalette.length)], 0.85 + rand() * 0.25);
     addBlob(foliage, x, gy + r * 0.45, z, r, r * 0.75, r * 0.9, col, rand() * 6.28, counter);
     if (rand() > 0.45) {
       addBlob(foliage, x + (rand() - 0.5) * r, gy + r * 0.3, z + (rand() - 0.5) * r, r * 0.65, r * 0.5, r * 0.6, scaleRgb(col, 0.88), rand() * 6.28, counter);
@@ -556,12 +727,21 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
     stats.bushes += 1;
   };
 
+  // Replace the prefab tree-pine box canopy with a layered procedural crown at
+  // every tree instance (the box canopy is skipped in chunk-builder for golden).
+  for (const inst of instances) {
+    if (inst.prefabId !== 'tree-pine') continue;
+    const seed = 0x7ee + Math.round(inst.x * 13) * 7 + Math.round(inst.z * 17) * 3;
+    const rand = mulberry32(seed >>> 0);
+    const h = 6.2 + rand() * 2.6;
+    addProceduralPine(inst.x, inst.z, h, seed >>> 0, true);
+  }
   // Trees around lanes/building clusters/perimeter (deterministic scatter).
   {
     const rand = mulberry32(0x51a7e);
     let placed = 0;
     let attempts = 0;
-    while (placed < 46 && attempts < 1600) {
+    while (placed < 46 && attempts < 2000) {
       attempts += 1;
       const angle = rand() * Math.PI * 2;
       const radius = 78 + rand() * 118; // 78..196: around compounds / inner perimeter
@@ -581,7 +761,7 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
     const rand = mulberry32(0xb0a7e);
     let placed = 0;
     let attempts = 0;
-    while (placed < 190 && attempts < 2200) {
+    while (placed < 155 && attempts < 2400) {
       attempts += 1;
       const angle = rand() * Math.PI * 2;
       const radius = 205 + rand() * 245; // 205..450
@@ -593,7 +773,7 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
       if (Math.abs(x) > 480 || Math.abs(z) > 480) continue;
       const h = 6.5 + rand() * 8;
       addProceduralPine(x, z, h, Math.floor(rand() * 1e9), false);
-      if (rand() < 0.35) addOrnamentalBush(x + (rand() - 0.5) * 6, z + (rand() - 0.5) * 6, 1.1 + rand() * 0.8, Math.floor(rand() * 1e9));
+      if (rand() < 0.22) addOrnamentalBush(x + (rand() - 0.5) * 6, z + (rand() - 0.5) * 6, 1.1 + rand() * 0.8, Math.floor(rand() * 1e9));
       placed += 1;
     }
   }
@@ -602,7 +782,7 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
     const rand = mulberry32(0x5c2b);
     let placed = 0;
     let attempts = 0;
-    while (placed < 210 && attempts < 2400) {
+    while (placed < 120 && attempts < 2000) {
       attempts += 1;
       let x: number;
       let z: number;
@@ -659,7 +839,7 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
       pushQuad(decal, p0, p1, q1, q0, craterRim[(i + seed) % craterRim.length]);
     }
     // Some dirt clods / stones thrown out around the rim.
-    for (let i = 0; i < 5; i += 1) {
+    for (let i = 0; i < 3; i += 1) {
       const a = rand() * Math.PI * 2;
       const d = r + 0.5 + rand() * 1.2;
       const bx = x + Math.cos(a) * d;
@@ -702,7 +882,7 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
       const oz = inst.prefabId.startsWith('warehouse') ? 7.6 : 4.7;
       for (const [lx, lz] of [[-ox, oz], [ox, -oz]] as const) {
         const [wx, wz] = localToWorld(inst.x, inst.z, lx, lz, inst.yaw);
-        addRubble(wx, wz, 1.8, 5, 0x777 + i * 131 + Math.round(lx));
+        addRubble(wx, wz, 1.8, 3, 0x777 + i * 131 + Math.round(lx));
       }
     }
   }
@@ -900,6 +1080,10 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
   addWreck(-118, 40, 2.8, 0x305, false);
   addWreck(58, 94, 1.8, 0x306, false);
   addWreck(-64, -98, 0.9, 0x307, false);
+  addWreck(66, 26, 2.1, 0x30a, false);
+  addWreck(-66, -26, 0.4, 0x30b, false);
+  addWreck(-26, 44, 1.6, 0x30c, false);
+  addWreck(30, -42, 0.9, 0x30d, false);
   addWreck(230, -150, 0.4, 0x308, true);
   addWreck(-238, 148, 2.1, 0x309, true);
 
@@ -949,6 +1133,63 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
   // -------------------------------------------------------------------------
   {
     const rand = mulberry32(0xdecaf);
+    // Ground patches: gravel/dirt yards around town buildings, a worn concrete
+    // plaza around the Crossing and packed-earth tracks to B/C break up the
+    // flat grass into readable lots, alleys and town blocks.
+    const addGroundPatch = (
+      cx: number,
+      cz: number,
+      w: number,
+      d: number,
+      color: Rgb,
+      cells = 2,
+    ): void => {
+      for (let iz = 0; iz < cells; iz += 1) {
+        for (let ix = 0; ix < cells; ix += 1) {
+          const x0 = cx - w / 2 + (w * ix) / cells;
+          const x1 = cx - w / 2 + (w * (ix + 1)) / cells;
+          const z0 = cz - d / 2 + (d * iz) / cells;
+          const z1 = cz - d / 2 + (d * (iz + 1)) / cells;
+          const p = (x: number, z: number): [number, number, number] => [x, ground(x, z) + 0.05, z];
+          pushQuad(decal, p(x0, z0), p(x1, z0), p(x1, z1), p(x0, z1), color);
+        }
+      }
+    };
+    const patchTones = [rgb(0x625b4b), rgb(0x6d6554), rgb(0x585144), rgb(0x736b59)];
+    let patchIdx = 0;
+    for (const inst of instances) {
+      if (inst.prefabId !== 'house-12x5x10' && inst.prefabId !== 'warehouse-24x8x16') continue;
+      if (Math.abs(inst.x) > 140 || Math.abs(inst.z) > 140) continue;
+      const halfX = inst.prefabId.startsWith('warehouse') ? 12 : 6;
+      const halfZ = inst.prefabId.startsWith('warehouse') ? 8 : 5;
+      const yaw = inst.yaw;
+      // Yard rectangle aligned to the building (axis-aligned instances in practice).
+      const cw = Math.abs(Math.cos(yaw)) * (halfX * 2 + 3.6) + Math.abs(Math.sin(yaw)) * (halfZ * 2 + 3.6);
+      const cd = Math.abs(Math.sin(yaw)) * (halfX * 2 + 3.6) + Math.abs(Math.cos(yaw)) * (halfZ * 2 + 3.6);
+      addGroundPatch(inst.x, inst.z, cw, cd, patchTones[patchIdx % patchTones.length], 3);
+      patchIdx += 1;
+    }
+    // Dirt/gravel shoulders and verge pads along the spawn street.
+    for (let x = -74; x <= 74; x += 13) {
+      if (Math.abs(x) < 14) continue;
+      for (const side of [-1, 1]) {
+        const z = side * (8.9 + (Math.abs(Math.round(x)) % 3) * 1.1);
+        addGroundPatch(x, z, 3.6, 2.4, patchTones[(Math.abs(Math.round(x)) + (side > 0 ? 1 : 0)) % patchTones.length], 1);
+      }
+    }
+    // Worn concrete/asphalt plaza around the central Crossing.
+    addGroundPatch(0, 0, 34, 30, rgb(0x5c5952), 4);
+    addGroundPatch(0, 0, 22, 20, rgb(0x66645c), 3);
+    // Packed-earth tracks from A toward B and C.
+    for (const [tx, tz] of [[-95, -55], [95, 55]] as const) {
+      const steps = 8;
+      for (let i = 1; i < steps; i += 1) {
+        const t = i / steps;
+        const x = tx * t;
+        const z = tz * t;
+        addGroundPatch(x, z, 7.5, 7.5, patchTones[(i + (tx < 0 ? 1 : 0)) % patchTones.length], 2);
+      }
+    }
     // Unpaved/dirt shoulder blend patches along main road.
     for (let i = 0; i < 26; i += 1) {
       const x = -64 + rand() * 128;
@@ -1046,14 +1287,14 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
   // -------------------------------------------------------------------------
   {
     const rand = mulberry32(0xfa4b);
-    const wallPalette = [rgb(0x9c8f79), rgb(0x8a7c66), rgb(0x7f7d74), rgb(0x8f6f5b), rgb(0x6f7a74), rgb(0xa29480), rgb(0x6b5f52)];
-    const roofPalette = [rgb(0x7a4f3b), rgb(0x5d5952), rgb(0x6a4a3c), rgb(0x4f585a), rgb(0x75604a)];
+    const wallPalette = [rgb(0x958d7c), rgb(0x827b6b), rgb(0x777872), rgb(0x84695a), rgb(0x69716c), rgb(0x9a9382), rgb(0x655e53), rgb(0x7a7366)];
+    const roofPalette = [rgb(0x5c4034), rgb(0x474e4f), rgb(0x514037), rgb(0x3c4447), rgb(0x584d40), rgb(0x434645)];
     const windowDark = rgb(0x21282c);
     let placed = 0;
     let attempts = 0;
-    while (placed < 56 && attempts < 500) {
+    while (placed < 64 && attempts < 650) {
       attempts += 1;
-      const angle = (placed / 56) * Math.PI * 2 + (rand() - 0.5) * 0.22;
+      const angle = (placed / 64) * Math.PI * 2 + (rand() - 0.5) * 0.22;
       const radius = 228 + rand() * 190; // 228..418
       const x = Math.cos(angle) * radius;
       const z = Math.sin(angle) * radius;
@@ -1095,7 +1336,7 @@ export function buildGoldenBattlefield(pkg: RenderPackage): GoldenBattlefield {
       stats.farBuildings += 1;
     }
     // Distant industrial silos cluster.
-    for (const [bx, bz, count] of [[-286, 132, 3], [274, -146, 2], [90, 312, 2]] as const) {
+    for (const [bx, bz, count] of [[-286, 132, 3], [274, -146, 2], [90, 312, 2], [-120, -300, 3], [310, 120, 2]] as const) {
       for (let i = 0; i < count; i += 1) {
         const x = bx + (i - count / 2) * 6.5;
         const z = bz + (i % 2) * 2;

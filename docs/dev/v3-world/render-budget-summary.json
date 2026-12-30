@@ -1,0 +1,887 @@
+{
+  "generatedAt": "2026-12-30T19:56:12.426Z",
+  "source": "/data/Projects/battlebit-worktrees/t-v3-world/docs/dev/v3-world/render-benchmark.json",
+  "thresholds": {
+    "maxDrawCalls": 400,
+    "maxTriangles": 600000,
+    "postProcessP95Ms": 2,
+    "minEntities": 256,
+    "minFrames": 5
+  },
+  "ok": true,
+  "summary": {
+    "reports": 6,
+    "maps": [
+      "golden-frontline"
+    ],
+    "qualities": [
+      "high",
+      "medium",
+      "low"
+    ],
+    "hardwareVerified": 0,
+    "environmentSkipped": 6,
+    "countsWithinBudget": 6,
+    "hardwareFrameRateVerified": 0,
+    "hardwarePostProcessVerified": 0,
+    "softwarePostProcessSkipped": 6,
+    "softwareFrameRateSkipped": 6,
+    "maxDrawCalls": 206,
+    "maxTriangles": 585090
+  },
+  "checks": [
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "pageErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "modelErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "modelFallback === false",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "entities >= 256",
+      "status": "pass",
+      "actual": 256,
+      "budget": 256,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "drawCalls.max < 400",
+      "status": "pass",
+      "actual": 157,
+      "budget": 400,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "triangles.max < 600000",
+      "status": "pass",
+      "actual": 510954,
+      "budget": 600000,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "measurement stability (frames/finite/no fallback)",
+      "status": "pass",
+      "actual": {
+        "frames": 11,
+        "p50Ms": 820.3999999761581,
+        "p95Ms": 1632,
+        "fps": 1.207583625162882,
+        "postFallback": false
+      },
+      "budget": {
+        "minFrames": 5
+      },
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "debris pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "debris.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "debris.capacity/reuse bounded",
+      "status": "pass",
+      "actual": {
+        "active": 256,
+        "capacity": 256
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "particle pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "particles.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "particles.active > 0 under stress",
+      "status": "pass",
+      "actual": 512,
+      "budget": "> 0",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "particles.active <= capacity",
+      "status": "pass",
+      "actual": {
+        "active": 512,
+        "capacity": 512
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "postProcess.p95 <= 2ms",
+      "status": "environment-skipped",
+      "actual": 15.299999952316284,
+      "budget": 2,
+      "note": "software renderer: measured p95=15.299999952316284ms is not representative of hardware"
+    },
+    {
+      "label": "golden-frontline/high/center#0",
+      "name": "frameTime.fps >= targetFps",
+      "status": "environment-skipped",
+      "actual": 1.207583625162882,
+      "budget": 60,
+      "note": "software renderer: measured fps=1.207583625162882 is not representative of hardware"
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "pageErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "modelErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "modelFallback === false",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "entities >= 256",
+      "status": "pass",
+      "actual": 256,
+      "budget": 256,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "drawCalls.max < 400",
+      "status": "pass",
+      "actual": 206,
+      "budget": 400,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "triangles.max < 600000",
+      "status": "pass",
+      "actual": 585090,
+      "budget": 600000,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "measurement stability (frames/finite/no fallback)",
+      "status": "pass",
+      "actual": {
+        "frames": 13,
+        "p50Ms": 636.1999999880791,
+        "p95Ms": 1016.3999999761581,
+        "fps": 1.5007734755625466,
+        "postFallback": false
+      },
+      "budget": {
+        "minFrames": 5
+      },
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "debris pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "debris.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "debris.capacity/reuse bounded",
+      "status": "pass",
+      "actual": {
+        "active": 256,
+        "capacity": 256
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "particle pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "particles.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "particles.active > 0 under stress",
+      "status": "pass",
+      "actual": 512,
+      "budget": "> 0",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "particles.active <= capacity",
+      "status": "pass",
+      "actual": {
+        "active": 512,
+        "capacity": 512
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "postProcess.p95 <= 2ms",
+      "status": "environment-skipped",
+      "actual": 15.5,
+      "budget": 2,
+      "note": "software renderer: measured p95=15.5ms is not representative of hardware"
+    },
+    {
+      "label": "golden-frontline/high/overview#1",
+      "name": "frameTime.fps >= targetFps",
+      "status": "environment-skipped",
+      "actual": 1.5007734755625466,
+      "budget": 60,
+      "note": "software renderer: measured fps=1.5007734755625466 is not representative of hardware"
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "pageErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "modelErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "modelFallback === false",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "entities >= 256",
+      "status": "pass",
+      "actual": 256,
+      "budget": 256,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "drawCalls.max < 400",
+      "status": "pass",
+      "actual": 157,
+      "budget": 400,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "triangles.max < 600000",
+      "status": "pass",
+      "actual": 510954,
+      "budget": 600000,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "measurement stability (frames/finite/no fallback)",
+      "status": "pass",
+      "actual": {
+        "frames": 11,
+        "p50Ms": 794.8999999761581,
+        "p95Ms": 1753.5,
+        "fps": 1.1849234647146893,
+        "postFallback": false
+      },
+      "budget": {
+        "minFrames": 5
+      },
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "debris pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "debris.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "debris.capacity/reuse bounded",
+      "status": "pass",
+      "actual": {
+        "active": 256,
+        "capacity": 256
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "particle pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "particles.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "particles.active > 0 under stress",
+      "status": "pass",
+      "actual": 512,
+      "budget": "> 0",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "particles.active <= capacity",
+      "status": "pass",
+      "actual": {
+        "active": 512,
+        "capacity": 512
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "postProcess.p95 <= 2ms",
+      "status": "environment-skipped",
+      "actual": 17,
+      "budget": 2,
+      "note": "software renderer: measured p95=17ms is not representative of hardware"
+    },
+    {
+      "label": "golden-frontline/medium/center#2",
+      "name": "frameTime.fps >= targetFps",
+      "status": "environment-skipped",
+      "actual": 1.1849234647146893,
+      "budget": 60,
+      "note": "software renderer: measured fps=1.1849234647146893 is not representative of hardware"
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "pageErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "modelErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "modelFallback === false",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "entities >= 256",
+      "status": "pass",
+      "actual": 256,
+      "budget": 256,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "drawCalls.max < 400",
+      "status": "pass",
+      "actual": 206,
+      "budget": 400,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "triangles.max < 600000",
+      "status": "pass",
+      "actual": 585090,
+      "budget": 600000,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "measurement stability (frames/finite/no fallback)",
+      "status": "pass",
+      "actual": {
+        "frames": 14,
+        "p50Ms": 653.3999999761581,
+        "p95Ms": 1396.2000000476837,
+        "fps": 1.4650634686369264,
+        "postFallback": false
+      },
+      "budget": {
+        "minFrames": 5
+      },
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "debris pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "debris.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "debris.capacity/reuse bounded",
+      "status": "pass",
+      "actual": {
+        "active": 256,
+        "capacity": 256
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "particle pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "particles.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "particles.active > 0 under stress",
+      "status": "pass",
+      "actual": 512,
+      "budget": "> 0",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "particles.active <= capacity",
+      "status": "pass",
+      "actual": {
+        "active": 512,
+        "capacity": 512
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "postProcess.p95 <= 2ms",
+      "status": "environment-skipped",
+      "actual": 14.900000035762787,
+      "budget": 2,
+      "note": "software renderer: measured p95=14.900000035762787ms is not representative of hardware"
+    },
+    {
+      "label": "golden-frontline/medium/overview#3",
+      "name": "frameTime.fps >= targetFps",
+      "status": "environment-skipped",
+      "actual": 1.4650634686369264,
+      "budget": 60,
+      "note": "software renderer: measured fps=1.4650634686369264 is not representative of hardware"
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "pageErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "modelErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "modelFallback === false",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "entities >= 256",
+      "status": "pass",
+      "actual": 256,
+      "budget": 256,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "drawCalls.max < 400",
+      "status": "pass",
+      "actual": 154,
+      "budget": 400,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "triangles.max < 600000",
+      "status": "pass",
+      "actual": 502682,
+      "budget": 600000,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "measurement stability (frames/finite/no fallback)",
+      "status": "pass",
+      "actual": {
+        "frames": 14,
+        "p50Ms": 605,
+        "p95Ms": 669.4000000357628,
+        "fps": 1.656491078607661,
+        "postFallback": false
+      },
+      "budget": {
+        "minFrames": 5
+      },
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "debris pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "debris.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "debris.capacity/reuse bounded",
+      "status": "pass",
+      "actual": {
+        "active": 256,
+        "capacity": 256
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "particle pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "particles.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "particles.active > 0 under stress",
+      "status": "pass",
+      "actual": 512,
+      "budget": "> 0",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "particles.active <= capacity",
+      "status": "pass",
+      "actual": {
+        "active": 512,
+        "capacity": 512
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "postProcess.p95 <= 2ms",
+      "status": "environment-skipped",
+      "actual": 0,
+      "budget": 2,
+      "note": "software renderer: measured p95=0ms is not representative of hardware"
+    },
+    {
+      "label": "golden-frontline/low/center#4",
+      "name": "frameTime.fps >= targetFps",
+      "status": "environment-skipped",
+      "actual": 1.656491078607661,
+      "budget": 30,
+      "note": "software renderer: measured fps=1.656491078607661 is not representative of hardware"
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "pageErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "modelErrors === 0",
+      "status": "pass",
+      "actual": [],
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "modelFallback === false",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "entities >= 256",
+      "status": "pass",
+      "actual": 256,
+      "budget": 256,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "drawCalls.max < 400",
+      "status": "pass",
+      "actual": 203,
+      "budget": 400,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "triangles.max < 600000",
+      "status": "pass",
+      "actual": 576818,
+      "budget": 600000,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "measurement stability (frames/finite/no fallback)",
+      "status": "pass",
+      "actual": {
+        "frames": 14,
+        "p50Ms": 639,
+        "p95Ms": 727.1999999880791,
+        "fps": 1.6556878791844245,
+        "postFallback": false
+      },
+      "budget": {
+        "minFrames": 5
+      },
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "debris pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "debris.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "debris.capacity/reuse bounded",
+      "status": "pass",
+      "actual": {
+        "active": 256,
+        "capacity": 256
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "particle pool present",
+      "status": "pass",
+      "actual": true,
+      "budget": true,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "particles.runtimeObjectAllocations === 0",
+      "status": "pass",
+      "actual": 0,
+      "budget": 0,
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "particles.active > 0 under stress",
+      "status": "pass",
+      "actual": 512,
+      "budget": "> 0",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "particles.active <= capacity",
+      "status": "pass",
+      "actual": {
+        "active": 512,
+        "capacity": 512
+      },
+      "budget": "active <= capacity",
+      "note": ""
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "postProcess.p95 <= 2ms",
+      "status": "environment-skipped",
+      "actual": 0,
+      "budget": 2,
+      "note": "software renderer: measured p95=0ms is not representative of hardware"
+    },
+    {
+      "label": "golden-frontline/low/overview#5",
+      "name": "frameTime.fps >= targetFps",
+      "status": "environment-skipped",
+      "actual": 1.6556878791844245,
+      "budget": 30,
+      "note": "software renderer: measured fps=1.6556878791844245 is not representative of hardware"
+    }
+  ],
+  "failures": []
+}

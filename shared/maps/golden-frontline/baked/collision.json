@@ -1,8 +1,8 @@
 {
   "formatVersion": 1,
   "mapId": "golden-frontline",
-  "sourceHash": "52e6eac6afc431ab5e09706d9317297c22c8d6100c2a41f1ee83d4e7329cd79c",
-  "contentHash": "05686f9c44c884eb9622f4643d7cd7c7ee859b6435e8228a82f49b0ae926fe62",
+  "sourceHash": "bc485c43eb79835cb4b82452f6f9d9b306a9f591262b2bab359d575fc4300ab7",
+  "contentHash": "cc605acee994752356e3596d9039ec4f6fc52f92cdb0a8909d1752bd5e05a2f6",
   "terrain": {
     "size": 1024,
     "resolution": 2,
@@ -265174,6 +265174,2150 @@
       "damageMultiplier": 1
     },
     {
+      "id": "town-house-n-74w/wall-north",
+      "instanceId": "town-house-n-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        -80,
+        3.589,
+        -32
+      ],
+      "max": [
+        -68,
+        8.589,
+        -31.6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-house-n-74w/wall-south-left",
+      "instanceId": "town-house-n-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        -80,
+        3.589,
+        -22.4
+      ],
+      "max": [
+        -75.5,
+        8.589,
+        -22
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-74w/wall-south-right",
+      "instanceId": "town-house-n-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        -72.5,
+        3.589,
+        -22.4
+      ],
+      "max": [
+        -68,
+        8.589,
+        -22
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-74w/wall-east",
+      "instanceId": "town-house-n-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        -68.4,
+        3.589,
+        -31.6
+      ],
+      "max": [
+        -68,
+        8.589,
+        -22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-74w/wall-west",
+      "instanceId": "town-house-n-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        -80,
+        3.589,
+        -31.6
+      ],
+      "max": [
+        -79.6,
+        8.589,
+        -22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-74w/roof",
+      "instanceId": "town-house-n-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        -80.4,
+        8.589,
+        -32.4
+      ],
+      "max": [
+        -67.6,
+        8.989,
+        -21.6
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-58e/wall-north",
+      "instanceId": "town-house-n-58e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        52,
+        4.559,
+        -32
+      ],
+      "max": [
+        64,
+        9.559000000000001,
+        -31.6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-house-n-58e/wall-south-left",
+      "instanceId": "town-house-n-58e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        52,
+        4.559,
+        -22.4
+      ],
+      "max": [
+        56.5,
+        9.559000000000001,
+        -22
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-58e/wall-south-right",
+      "instanceId": "town-house-n-58e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        59.5,
+        4.559,
+        -22.4
+      ],
+      "max": [
+        64,
+        9.559000000000001,
+        -22
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-58e/wall-east",
+      "instanceId": "town-house-n-58e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        63.6,
+        4.559,
+        -31.6
+      ],
+      "max": [
+        64,
+        9.559000000000001,
+        -22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-58e/wall-west",
+      "instanceId": "town-house-n-58e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        52,
+        4.559,
+        -31.6
+      ],
+      "max": [
+        52.4,
+        9.559000000000001,
+        -22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-58e/roof",
+      "instanceId": "town-house-n-58e",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        51.6,
+        9.559000000000001,
+        -32.4
+      ],
+      "max": [
+        64.4,
+        9.959,
+        -21.6
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-74e/wall-north",
+      "instanceId": "town-house-n-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        68,
+        4.692,
+        -32
+      ],
+      "max": [
+        80,
+        9.692,
+        -31.6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-house-n-74e/wall-south-left",
+      "instanceId": "town-house-n-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        68,
+        4.692,
+        -22.4
+      ],
+      "max": [
+        72.5,
+        9.692,
+        -22
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-74e/wall-south-right",
+      "instanceId": "town-house-n-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        75.5,
+        4.692,
+        -22.4
+      ],
+      "max": [
+        80,
+        9.692,
+        -22
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-74e/wall-east",
+      "instanceId": "town-house-n-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        79.6,
+        4.692,
+        -31.6
+      ],
+      "max": [
+        80,
+        9.692,
+        -22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-74e/wall-west",
+      "instanceId": "town-house-n-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        68,
+        4.692,
+        -31.6
+      ],
+      "max": [
+        68.4,
+        9.692,
+        -22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-n-74e/roof",
+      "instanceId": "town-house-n-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        67.6,
+        9.692,
+        -32.4
+      ],
+      "max": [
+        80.4,
+        10.092,
+        -21.6
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-74w/wall-north",
+      "instanceId": "town-house-s-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        -80,
+        3.509,
+        31.599999999999998
+      ],
+      "max": [
+        -68,
+        8.509,
+        32
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-house-s-74w/wall-south-left",
+      "instanceId": "town-house-s-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        -72.5,
+        3.509,
+        22
+      ],
+      "max": [
+        -68,
+        8.509,
+        22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-74w/wall-south-right",
+      "instanceId": "town-house-s-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        -80,
+        3.509,
+        22
+      ],
+      "max": [
+        -75.5,
+        8.509,
+        22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-74w/wall-east",
+      "instanceId": "town-house-s-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        -80,
+        3.509,
+        22.4
+      ],
+      "max": [
+        -79.6,
+        8.509,
+        31.599999999999998
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-74w/wall-west",
+      "instanceId": "town-house-s-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        -68.39999999999999,
+        3.509,
+        22.4
+      ],
+      "max": [
+        -68,
+        8.509,
+        31.599999999999998
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-74w/roof",
+      "instanceId": "town-house-s-74w",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        -80.39999999999999,
+        8.509,
+        21.599999999999998
+      ],
+      "max": [
+        -67.6,
+        8.908999999999999,
+        32.4
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-58w/wall-north",
+      "instanceId": "town-house-s-58w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        -64,
+        3.9349999999999996,
+        31.599999999999998
+      ],
+      "max": [
+        -52,
+        8.934999999999999,
+        32
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-house-s-58w/wall-south-left",
+      "instanceId": "town-house-s-58w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        -56.5,
+        3.9349999999999996,
+        22
+      ],
+      "max": [
+        -52,
+        8.934999999999999,
+        22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-58w/wall-south-right",
+      "instanceId": "town-house-s-58w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        -64,
+        3.9349999999999996,
+        22
+      ],
+      "max": [
+        -59.5,
+        8.934999999999999,
+        22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-58w/wall-east",
+      "instanceId": "town-house-s-58w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        -64,
+        3.9349999999999996,
+        22.4
+      ],
+      "max": [
+        -63.599999999999994,
+        8.934999999999999,
+        31.599999999999998
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-58w/wall-west",
+      "instanceId": "town-house-s-58w",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        -52.4,
+        3.9349999999999996,
+        22.4
+      ],
+      "max": [
+        -52,
+        8.934999999999999,
+        31.599999999999998
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-58w/roof",
+      "instanceId": "town-house-s-58w",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        -64.39999999999999,
+        8.934999999999999,
+        21.599999999999998
+      ],
+      "max": [
+        -51.599999999999994,
+        9.334999999999999,
+        32.4
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-74e/wall-north",
+      "instanceId": "town-house-s-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        68,
+        5.646,
+        31.599999999999998
+      ],
+      "max": [
+        80,
+        10.645999999999999,
+        32
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-house-s-74e/wall-south-left",
+      "instanceId": "town-house-s-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        75.5,
+        5.646,
+        22
+      ],
+      "max": [
+        80,
+        10.645999999999999,
+        22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-74e/wall-south-right",
+      "instanceId": "town-house-s-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        68,
+        5.646,
+        22
+      ],
+      "max": [
+        72.5,
+        10.645999999999999,
+        22.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-74e/wall-east",
+      "instanceId": "town-house-s-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        68,
+        5.646,
+        22.4
+      ],
+      "max": [
+        68.39999999999999,
+        10.645999999999999,
+        31.599999999999998
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-74e/wall-west",
+      "instanceId": "town-house-s-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        79.6,
+        5.646,
+        22.4
+      ],
+      "max": [
+        80,
+        10.645999999999999,
+        31.599999999999998
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-house-s-74e/roof",
+      "instanceId": "town-house-s-74e",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        67.6,
+        10.645999999999999,
+        21.599999999999998
+      ],
+      "max": [
+        80.39999999999999,
+        11.046,
+        32.4
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-w-n/wall-north",
+      "instanceId": "town-end-w-n",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        -75.39999999999999,
+        4.254,
+        -18
+      ],
+      "max": [
+        -75,
+        9.254,
+        -6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-end-w-n/wall-south-left",
+      "instanceId": "town-end-w-n",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        -85,
+        4.254,
+        -18
+      ],
+      "max": [
+        -84.6,
+        9.254,
+        -13.5
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-w-n/wall-south-right",
+      "instanceId": "town-end-w-n",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        -85,
+        4.254,
+        -10.5
+      ],
+      "max": [
+        -84.6,
+        9.254,
+        -6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-w-n/wall-east",
+      "instanceId": "town-end-w-n",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        -84.6,
+        4.254,
+        -6.3999999999999995
+      ],
+      "max": [
+        -75.39999999999999,
+        9.254,
+        -6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-w-n/wall-west",
+      "instanceId": "town-end-w-n",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        -84.6,
+        4.254,
+        -18
+      ],
+      "max": [
+        -75.39999999999999,
+        9.254,
+        -17.599999999999998
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-w-n/roof",
+      "instanceId": "town-end-w-n",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        -85.39999999999999,
+        9.254,
+        -18.4
+      ],
+      "max": [
+        -74.6,
+        9.654,
+        -5.6
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-w-s/wall-north",
+      "instanceId": "town-end-w-s",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        -75.39999999999999,
+        4.1209999999999996,
+        6
+      ],
+      "max": [
+        -75,
+        9.121,
+        18
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-end-w-s/wall-south-left",
+      "instanceId": "town-end-w-s",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        -85,
+        4.1209999999999996,
+        6
+      ],
+      "max": [
+        -84.6,
+        9.121,
+        10.5
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-w-s/wall-south-right",
+      "instanceId": "town-end-w-s",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        -85,
+        4.1209999999999996,
+        13.5
+      ],
+      "max": [
+        -84.6,
+        9.121,
+        18
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-w-s/wall-east",
+      "instanceId": "town-end-w-s",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        -84.6,
+        4.1209999999999996,
+        17.599999999999998
+      ],
+      "max": [
+        -75.39999999999999,
+        9.121,
+        18
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-w-s/wall-west",
+      "instanceId": "town-end-w-s",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        -84.6,
+        4.1209999999999996,
+        6
+      ],
+      "max": [
+        -75.39999999999999,
+        9.121,
+        6.3999999999999995
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-w-s/roof",
+      "instanceId": "town-end-w-s",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        -85.39999999999999,
+        9.121,
+        5.6
+      ],
+      "max": [
+        -74.6,
+        9.520999999999999,
+        18.4
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-e-n/wall-north",
+      "instanceId": "town-end-e-n",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        75,
+        4.8309999999999995,
+        -18
+      ],
+      "max": [
+        75.39999999999999,
+        9.831,
+        -6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-end-e-n/wall-south-left",
+      "instanceId": "town-end-e-n",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        84.6,
+        4.8309999999999995,
+        -10.5
+      ],
+      "max": [
+        85,
+        9.831,
+        -6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-e-n/wall-south-right",
+      "instanceId": "town-end-e-n",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        84.6,
+        4.8309999999999995,
+        -18
+      ],
+      "max": [
+        85,
+        9.831,
+        -13.5
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-e-n/wall-east",
+      "instanceId": "town-end-e-n",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        75.39999999999999,
+        4.8309999999999995,
+        -18
+      ],
+      "max": [
+        84.6,
+        9.831,
+        -17.599999999999998
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-e-n/wall-west",
+      "instanceId": "town-end-e-n",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        75.39999999999999,
+        4.8309999999999995,
+        -6.3999999999999995
+      ],
+      "max": [
+        84.6,
+        9.831,
+        -6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-e-n/roof",
+      "instanceId": "town-end-e-n",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        74.6,
+        9.831,
+        -18.4
+      ],
+      "max": [
+        85.39999999999999,
+        10.231,
+        -5.6
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-e-s/wall-north",
+      "instanceId": "town-end-e-s",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        75,
+        5.205,
+        6
+      ],
+      "max": [
+        75.39999999999999,
+        10.205,
+        18
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-end-e-s/wall-south-left",
+      "instanceId": "town-end-e-s",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        84.6,
+        5.205,
+        13.5
+      ],
+      "max": [
+        85,
+        10.205,
+        18
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-e-s/wall-south-right",
+      "instanceId": "town-end-e-s",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        84.6,
+        5.205,
+        6
+      ],
+      "max": [
+        85,
+        10.205,
+        10.5
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-e-s/wall-east",
+      "instanceId": "town-end-e-s",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        75.39999999999999,
+        5.205,
+        6
+      ],
+      "max": [
+        84.6,
+        10.205,
+        6.3999999999999995
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-e-s/wall-west",
+      "instanceId": "town-end-e-s",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        75.39999999999999,
+        5.205,
+        17.599999999999998
+      ],
+      "max": [
+        84.6,
+        10.205,
+        18
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-end-e-s/roof",
+      "instanceId": "town-end-e-s",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        74.6,
+        10.205,
+        5.6
+      ],
+      "max": [
+        85.39999999999999,
+        10.604999999999999,
+        18.4
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-nw/wall-north",
+      "instanceId": "town-infill-nw",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        -48,
+        2.274,
+        -63
+      ],
+      "max": [
+        -36,
+        7.274,
+        -62.6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-infill-nw/wall-south-left",
+      "instanceId": "town-infill-nw",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        -48,
+        2.274,
+        -53.4
+      ],
+      "max": [
+        -43.5,
+        7.274,
+        -53
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-nw/wall-south-right",
+      "instanceId": "town-infill-nw",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        -40.5,
+        2.274,
+        -53.4
+      ],
+      "max": [
+        -36,
+        7.274,
+        -53
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-nw/wall-east",
+      "instanceId": "town-infill-nw",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        -36.4,
+        2.274,
+        -62.6
+      ],
+      "max": [
+        -36,
+        7.274,
+        -53.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-nw/wall-west",
+      "instanceId": "town-infill-nw",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        -48,
+        2.274,
+        -62.6
+      ],
+      "max": [
+        -47.6,
+        7.274,
+        -53.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-nw/roof",
+      "instanceId": "town-infill-nw",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        -48.4,
+        7.274,
+        -63.4
+      ],
+      "max": [
+        -35.6,
+        7.674,
+        -52.6
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-se/wall-north",
+      "instanceId": "town-infill-se",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        36,
+        3.928,
+        62.599999999999994
+      ],
+      "max": [
+        48,
+        8.927999999999999,
+        63
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-infill-se/wall-south-left",
+      "instanceId": "town-infill-se",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        43.5,
+        3.928,
+        53
+      ],
+      "max": [
+        48,
+        8.927999999999999,
+        53.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-se/wall-south-right",
+      "instanceId": "town-infill-se",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        36,
+        3.928,
+        53
+      ],
+      "max": [
+        40.5,
+        8.927999999999999,
+        53.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-se/wall-east",
+      "instanceId": "town-infill-se",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        36,
+        3.928,
+        53.4
+      ],
+      "max": [
+        36.4,
+        8.927999999999999,
+        62.599999999999994
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-se/wall-west",
+      "instanceId": "town-infill-se",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        47.599999999999994,
+        3.928,
+        53.4
+      ],
+      "max": [
+        48,
+        8.927999999999999,
+        62.599999999999994
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-se/roof",
+      "instanceId": "town-infill-se",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        35.6,
+        8.927999999999999,
+        52.599999999999994
+      ],
+      "max": [
+        48.4,
+        9.328,
+        63.4
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-ne/wall-north",
+      "instanceId": "town-infill-ne",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        40,
+        3.17,
+        -67
+      ],
+      "max": [
+        52,
+        8.17,
+        -66.6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-infill-ne/wall-south-left",
+      "instanceId": "town-infill-ne",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        40,
+        3.17,
+        -57.4
+      ],
+      "max": [
+        44.5,
+        8.17,
+        -57
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-ne/wall-south-right",
+      "instanceId": "town-infill-ne",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        47.5,
+        3.17,
+        -57.4
+      ],
+      "max": [
+        52,
+        8.17,
+        -57
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-ne/wall-east",
+      "instanceId": "town-infill-ne",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        51.6,
+        3.17,
+        -66.6
+      ],
+      "max": [
+        52,
+        8.17,
+        -57.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-ne/wall-west",
+      "instanceId": "town-infill-ne",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        40,
+        3.17,
+        -66.6
+      ],
+      "max": [
+        40.4,
+        8.17,
+        -57.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-ne/roof",
+      "instanceId": "town-infill-ne",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        39.6,
+        8.17,
+        -67.4
+      ],
+      "max": [
+        52.4,
+        8.57,
+        -56.6
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-sw/wall-north",
+      "instanceId": "town-infill-sw",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        -52,
+        4.056,
+        66.6
+      ],
+      "max": [
+        -40,
+        9.056,
+        67
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-infill-sw/wall-south-left",
+      "instanceId": "town-infill-sw",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        -44.5,
+        4.056,
+        57
+      ],
+      "max": [
+        -40,
+        9.056,
+        57.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-sw/wall-south-right",
+      "instanceId": "town-infill-sw",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        -52,
+        4.056,
+        57
+      ],
+      "max": [
+        -47.5,
+        9.056,
+        57.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-sw/wall-east",
+      "instanceId": "town-infill-sw",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        -52,
+        4.056,
+        57.4
+      ],
+      "max": [
+        -51.599999999999994,
+        9.056,
+        66.6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-sw/wall-west",
+      "instanceId": "town-infill-sw",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        -40.4,
+        4.056,
+        57.4
+      ],
+      "max": [
+        -40,
+        9.056,
+        66.6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-sw/roof",
+      "instanceId": "town-infill-sw",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        -52.4,
+        9.056,
+        56.599999999999994
+      ],
+      "max": [
+        -39.6,
+        9.456,
+        67.39999999999999
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-n2/wall-north",
+      "instanceId": "town-infill-n2",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        -6,
+        3.242,
+        -69
+      ],
+      "max": [
+        6,
+        8.242,
+        -68.6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-infill-n2/wall-south-left",
+      "instanceId": "town-infill-n2",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        -6,
+        3.242,
+        -59.4
+      ],
+      "max": [
+        -1.5,
+        8.242,
+        -59
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-n2/wall-south-right",
+      "instanceId": "town-infill-n2",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        1.5,
+        3.242,
+        -59.4
+      ],
+      "max": [
+        6,
+        8.242,
+        -59
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-n2/wall-east",
+      "instanceId": "town-infill-n2",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        5.6,
+        3.242,
+        -68.6
+      ],
+      "max": [
+        6,
+        8.242,
+        -59.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-n2/wall-west",
+      "instanceId": "town-infill-n2",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        -6,
+        3.242,
+        -68.6
+      ],
+      "max": [
+        -5.6,
+        8.242,
+        -59.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-n2/roof",
+      "instanceId": "town-infill-n2",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        -6.4,
+        8.242,
+        -69.4
+      ],
+      "max": [
+        6.4,
+        8.642,
+        -58.6
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-s2/wall-north",
+      "instanceId": "town-infill-s2",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-north",
+      "min": [
+        -6,
+        2.976,
+        68.6
+      ],
+      "max": [
+        6,
+        7.976,
+        69
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1,
+      "debrisShape": "box",
+      "debrisCount": 3
+    },
+    {
+      "id": "town-infill-s2/wall-south-left",
+      "instanceId": "town-infill-s2",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-left",
+      "min": [
+        1.5,
+        2.976,
+        59
+      ],
+      "max": [
+        6,
+        7.976,
+        59.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-s2/wall-south-right",
+      "instanceId": "town-infill-s2",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-south-right",
+      "min": [
+        -6,
+        2.976,
+        59
+      ],
+      "max": [
+        -1.5,
+        7.976,
+        59.4
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-s2/wall-east",
+      "instanceId": "town-infill-s2",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-east",
+      "min": [
+        -6,
+        2.976,
+        59.4
+      ],
+      "max": [
+        -5.6,
+        7.976,
+        68.6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-s2/wall-west",
+      "instanceId": "town-infill-s2",
+      "prefabId": "house-12x5x10",
+      "partId": "wall-west",
+      "min": [
+        5.6,
+        2.976,
+        59.4
+      ],
+      "max": [
+        6,
+        7.976,
+        68.6
+      ],
+      "destructible": true,
+      "hp": 500,
+      "material": "concrete",
+      "partType": "wall",
+      "critical": true,
+      "weight": 1,
+      "damageMultiplier": 1
+    },
+    {
+      "id": "town-infill-s2/roof",
+      "instanceId": "town-infill-s2",
+      "prefabId": "house-12x5x10",
+      "partId": "roof",
+      "min": [
+        -6.3999999999999995,
+        7.976,
+        58.599999999999994
+      ],
+      "max": [
+        6.3999999999999995,
+        8.376,
+        69.39999999999999
+      ],
+      "destructible": false,
+      "material": "wood",
+      "partType": "roof",
+      "weight": 0.5,
+      "damageMultiplier": 1
+    },
+    {
       "id": "a-tree-3/trunk",
       "instanceId": "a-tree-3",
       "prefabId": "tree-pine",
@@ -265283,54 +267427,6 @@
         -61.525575999999994,
         7.643999999999999,
         -25.525575999999997
-      ],
-      "destructible": true,
-      "hp": 120,
-      "material": "wood",
-      "partType": "trunk",
-      "weight": 2,
-      "damageMultiplier": 1,
-      "debrisShape": "box",
-      "debrisCount": 2
-    },
-    {
-      "id": "lane-tree-60-24/trunk",
-      "instanceId": "lane-tree-60-24",
-      "prefabId": "tree-pine",
-      "partId": "trunk",
-      "min": [
-        -60.463381999999996,
-        3.905,
-        23.536618
-      ],
-      "max": [
-        -59.536618,
-        7.904999999999999,
-        24.463382
-      ],
-      "destructible": true,
-      "hp": 120,
-      "material": "wood",
-      "partType": "trunk",
-      "weight": 2,
-      "damageMultiplier": 1,
-      "debrisShape": "box",
-      "debrisCount": 2
-    },
-    {
-      "id": "lane-tree-60--24/trunk",
-      "instanceId": "lane-tree-60--24",
-      "prefabId": "tree-pine",
-      "partId": "trunk",
-      "min": [
-        59.536618,
-        4.548,
-        -24.463382
-      ],
-      "max": [
-        60.463381999999996,
-        8.548,
-        -23.536618
       ],
       "destructible": true,
       "hp": 120,

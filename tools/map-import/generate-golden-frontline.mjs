@@ -121,7 +121,7 @@ function add(id, prefab, x, z, yawDeg = 0) {
     position: [round3(x), heightAt(x, z), round3(z)],
     yawDeg: yaw,
   });
-  footprints.push({ id, bounds });
+  footprints.push({ id, bounds, prefab });
 }
 
 // Mirror an instance layout across the Y axis (x -> -x, yaw -> -yaw).
@@ -183,6 +183,46 @@ add('a-tower-nw', 'watchtower-4x9x4', -25, -41, 0);
 add('a-tower-se', 'watchtower-4x9x4', 25, 41, 0);
 add('a-pillar-1', 'pillar-2x3x2', -22, -8, 0);
 add('a-pillar-2', 'pillar-2x3x2', 22, 8, 0);
+// V3 town street walls: two rows of 2-storey houses flank the main lane and
+// enclose the A compound / street corridor (keeps the centre lane |z|<18 and
+// spawn strips clear for the golden sprint path). Decorative pines that would
+// intersect a new house are dropped.
+function addTown(id, prefab, x, z, yawDeg = 0) {
+  const yaw = ((yawDeg % 360) + 360) % 360;
+  const bounds = prefabBoundsXZ(prefab, x, z, yaw);
+  if (footprints.some((f) => f.prefab !== 'tree-pine' && overlaps(bounds, f.bounds, 1.0))) return false;
+  for (let i = instances.length - 1; i >= 0; i -= 1) {
+    const inst = instances[i];
+    if (inst.prefab !== 'tree-pine') continue;
+    const ib = prefabBoundsXZ(inst.prefab, inst.position[0], inst.position[2], inst.yawDeg);
+    if (overlaps(bounds, ib, 0.8)) {
+      instances.splice(i, 1);
+      const fi = footprints.findIndex((f) => f.id === inst.id);
+      if (fi >= 0) footprints.splice(fi, 1);
+    }
+  }
+  add(id, prefab, x, z, yaw);
+  return true;
+}
+for (const [side, yaw] of [['n', 0], ['s', 180]]) {
+  const sz = side === 'n' ? -1 : 1;
+  for (const tx of [-74, -58, -44, 26, 42, 58, 74]) {
+    addTown(`town-house-${side}-${Math.abs(tx)}${tx < 0 ? 'w' : 'e'}`, 'house-12x5x10', tx, sz * 27, yaw);
+  }
+}
+for (const sx of [-1, 1]) {
+  for (const sz of [-1, 1]) {
+    addTown(`town-end-${sx < 0 ? 'w' : 'e'}-${sz < 0 ? 'n' : 's'}`, 'house-12x5x10', sx * 80, sz * 12, sx < 0 ? 90 : 270);
+  }
+}
+// Town infill houses behind the warehouses thicken the skyline.
+addTown('town-infill-nw', 'house-12x5x10', -42, -58, 0);
+addTown('town-infill-se', 'house-12x5x10', 42, 58, 180);
+addTown('town-infill-ne', 'house-12x5x10', 46, -62, 0);
+addTown('town-infill-sw', 'house-12x5x10', -46, 62, 180);
+addTown('town-infill-n2', 'house-12x5x10', 0, -64, 0);
+addTown('town-infill-s2', 'house-12x5x10', 0, 64, 180);
+
 // Trees ringing the compound.
 for (let i = 0; i < 10; i += 1) {
   const angle = (i * Math.PI * 2) / 10 + 0.25;

@@ -61,16 +61,16 @@ describe('Golden Frontline CC0 scene layout', () => {
   it('places instanced props aligned to prefab bounds and keeps scatter off spawn/corridor', async () => {
     const pkg = await loadWorldPackageById('golden-frontline');
     const layout = computeGoldenSceneLayout(pkg);
-    expect(layout.counts.barrier).toBe(34);
-    expect(layout.counts.crate).toBe(60);
-    expect(layout.counts.ammo_box).toBe(15);
+    expect(layout.counts.barrier).toBe(30);
+    expect(layout.counts.crate).toBe(15);
+    expect(layout.counts.ammo_box).toBe(4);
     expect(layout.counts.fort_wall).toBe(4);
-    expect(layout.counts.shrub).toBe(24);
-    expect(layout.counts.rock).toBe(18);
+    expect(layout.counts.shrub).toBe(4);
+    expect(layout.counts.rock).toBe(8);
     expect(layout.flags).toHaveLength(3);
     expect(layout.smoke).toHaveLength(5);
     expect(layout.flags.map((f) => f.id)).toEqual(['flag:A', 'flag:B', 'flag:C']);
-    expect(layout.flags[0].color).toBe(0x6fe0cf);
+    expect(layout.flags[0].color).toBe(0xa9b0a6);
 
     // Deterministic across calls.
     const again = computeGoldenSceneLayout(pkg);
@@ -81,14 +81,12 @@ describe('Golden Frontline CC0 scene layout', () => {
     expect(barrier.position[0]).toBeCloseTo(-47, 3);
     expect(barrier.position[2]).toBeCloseTo(7, 3);
     const crateInstances = pkg.chunks.flatMap((c) => c.instances).filter((i) => i.prefabId === 'crate-3x1.5x3');
-    for (const inst of crateInstances) {
-      const pair = layout.props.filter((p) => p.id.startsWith(`prop:crate:${inst.id}:`));
-      expect(pair).toHaveLength(2);
-      for (const p of pair) {
-        expect(Math.abs(p.position[0] - inst.position[0])).toBeLessThanOrEqual(1.6);
-        expect(Math.abs(p.position[2] - inst.position[2])).toBeLessThanOrEqual(1.6);
-        expect(Math.abs(p.position[1] - sampleHeight(pkg.terrain, p.position[0], p.position[2]))).toBeLessThan(0.75);
-      }
+    const crateProps = layout.props.filter((p) => p.kind === 'crate');
+    expect(crateProps.length).toBe(15);
+    for (const p of crateProps) {
+      const nearest = Math.min(...crateInstances.map((i) => Math.hypot(p.position[0] - i.position[0], p.position[2] - i.position[2])));
+      expect(nearest).toBeLessThanOrEqual(1.6);
+      expect(Math.abs(p.position[1] - sampleHeight(pkg.terrain, p.position[0], p.position[2]))).toBeLessThan(0.75);
     }
     for (const fort of layout.props.filter((p) => p.kind === 'fort_wall')) {
       expect(Math.abs(fort.position[0])).toBeGreaterThan(22);
@@ -184,8 +182,8 @@ describe('Golden Frontline CC0 scene layout', () => {
       expect(info.errors).toEqual([]);
       expect(info.environmentIbl).toBe(true);
       expect(scene.environment).not.toBeNull();
-      expect(scene.background).toBeInstanceOf(THREE.Texture);
-      expect(sky.visible).toBe(false);
+      expect(scene.background).toBeInstanceOf(THREE.Color);
+      expect(sky.visible).toBe(true);
       expect(hemi.intensity).toBeGreaterThan(0.5);
       expect(hemi.intensity).toBeLessThanOrEqual(1.5);
       expect(terrainMat.map).not.toBeNull();
@@ -213,8 +211,8 @@ describe('Golden Frontline CC0 scene layout', () => {
       // 6 prop kinds, each one instanced mesh (fake GLB has one material).
       expect(instanced).toHaveLength(6);
       const byName = new Map(instanced.map((m) => [m.name, m]));
-      expect(byName.get('golden:barrier:fake-mesh')!.count).toBe(34);
-      expect(byName.get('golden:crate:fake-mesh')!.count).toBe(60);
+      expect(byName.get('golden:barrier:fake-mesh')!.count).toBe(30);
+      expect(byName.get('golden:crate:fake-mesh')!.count).toBe(15);
       expect(byName.get('golden:fort_wall:fake-mesh')!.count).toBe(4);
       expect(overlay.group.getObjectByName('flag-cloth:flag:A')).toBeDefined();
       expect(overlay.group.getObjectByName('golden:smoke:0:0')).toBeDefined();
@@ -304,7 +302,7 @@ describe('Golden Frontline CC0 scene layout', () => {
       expect(scene.environment).toBeNull();
       expect(scene.background).toBeNull();
       expect(sky.visible).toBe(true);
-      expect(hemi.intensity).toBeLessThan(1.25);
+      expect(hemi.intensity).toBeLessThan(1.5);
       expect(hemi.intensity).toBeGreaterThan(0.5);
       expect(terrainMat.map).not.toBeNull();
       expect(terrainMat.normalMap).toBeNull();
@@ -368,7 +366,7 @@ describe('Golden Frontline CC0 scene layout', () => {
       expect(field.stats.poles).toBeGreaterThanOrEqual(10);
       expect(field.stats.farBuildings).toBeGreaterThanOrEqual(40);
       expect(field.stats.sandbagClusters).toBeGreaterThan(10);
-      expect(field.stats.bushes).toBeGreaterThan(150);
+      expect(field.stats.bushes).toBeGreaterThan(100);
       expect(field.stats.triangles).toBeGreaterThan(20000);
       expect(field.stats.triangles).toBeLessThan(80000);
       // Deterministic across calls.
@@ -405,13 +403,13 @@ describe('Golden Frontline CC0 scene layout', () => {
     });
     try {
       await overlay.load();
-      expect(overlay.getSunOffset()).toEqual([142, 46, -96]);
-      expect(sun.color.getHex()).toBe(0xffa860);
+      expect(overlay.getSunOffset()).toEqual([104, 148, 78]);
+      expect(sun.color.getHex()).toBe(0xfff4e2);
       expect(sun.intensity).toBeGreaterThan(4);
       expect(sun.shadow.camera.right).toBeGreaterThanOrEqual(80);
-      expect(hemi.intensity).toBeLessThan(1);
+      expect(hemi.intensity).toBeLessThan(1.2);
       expect(renderer.toneMappingExposure).toBeGreaterThan(1);
-      expect(scene.fog.near).toBe(140);
+      expect(scene.fog.near).toBe(150);
     } finally {
       overlay.dispose();
     }

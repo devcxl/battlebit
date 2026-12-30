@@ -14,29 +14,29 @@ import type { MaterialCache } from './material-batching';
 export const GOLDEN_SCENE_MAP_ID = 'golden-frontline';
 
 /**
- * Late-afternoon golden-hour lighting for golden-frontline: low warm sun
- * (long shadows), cool sky fill, warm dusty aerial haze and a slightly
- * brighter exposure. The HDRI sun is rotated to sit on the same side as the
- * directional key light.
+ * V3 daylight lighting for golden-frontline: clean, bright afternoon sun
+ * (warm-white key, high enough for crisp shadows), cool sky fill, soft blue-grey
+ * aerial haze, and a bright procedural sky that stays consistent across every
+ * quality tier (including low/software). The HDRI is used as PMREM IBL only.
  */
 export const GOLDEN_LIGHTING = {
-  sunColor: 0xffa860,
+  sunColor: 0xfff4e2,
   sunIntensity: 4.15,
-  sunOffset: [142, 46, -96] as [number, number, number],
-  hemiSky: 0x6f95cf,
-  hemiGround: 0x483624,
-  hemiIntensity: 0.54,
-  fogColor: 0xc2a38a,
-  fogNear: 140,
-  fogFar: 1700,
-  exposure: 1.1,
-  environmentIntensity: 0.74,
-  backgroundIntensity: 0.85,
-  backgroundRotationY: -0.9,
-  shadowExtent: 88,
-  shadowFar: 360,
-  shadowBias: -0.0007,
-  shadowNormalBias: 0.035,
+  sunOffset: [104, 148, 78] as [number, number, number],
+  hemiSky: 0xbcd6f2,
+  hemiGround: 0x6f6a5b,
+  hemiIntensity: 1.08,
+  fogColor: 0xc9d8e4,
+  fogNear: 150,
+  fogFar: 1250,
+  exposure: 1.16,
+  environmentIntensity: 0.42,
+  backgroundIntensity: 1.0,
+  backgroundRotationY: 0,
+  shadowExtent: 92,
+  shadowFar: 420,
+  shadowBias: -0.0006,
+  shadowNormalBias: 0.03,
 } as const;
 
 export type GoldenPropKind = 'barrier' | 'crate' | 'rock' | 'shrub' | 'ammo_box' | 'fort_wall';
@@ -141,6 +141,7 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
     const yaw = inst.yawDeg ?? 0;
     const [x, y, z] = inst.position;
     if (inst.prefabId === 'barrier-4x1.2x1') {
+      if (Math.abs(x) > 120 || Math.abs(z) > 110) continue;
       add({
         id: `prop:barrier:${inst.id}`,
         kind: 'barrier',
@@ -151,25 +152,20 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
       continue;
     }
     if (inst.prefabId === 'crate-3x1.5x3') {
-      // Two wooden crates per 3x1.5x3 collision crate, kept inside its footprint.
-      const offA = rotateLocal(-0.74, -0.25, yaw);
-      const offB = rotateLocal(0.74, 0.35, yaw);
-      add({
-        id: `prop:crate:${inst.id}:a`,
-        kind: 'crate',
-        position: [x + offA[0], y, z + offA[1]],
-        yawDeg: yaw + 6,
-        scale: 1,
-      });
-      add({
-        id: `prop:crate:${inst.id}:b`,
-        kind: 'crate',
-        position: [x + offB[0], y, z + offB[1]],
-        yawDeg: yaw - 10,
-        scale: 1,
-      });
-      // Ammo box tucked at the edge of every other crate footprint (decorative).
+      // Detailed CC0 wooden crate on every second collision crate (triangle
+      // budget); ammo box tucked at the edge of every fourth footprint.
       if (ammoIndex % 2 === 0) {
+        const offA = rotateLocal(-0.45, -0.15, yaw);
+        add({
+          id: `prop:crate:${inst.id}:a`,
+          kind: 'crate',
+          position: [x + offA[0], y, z + offA[1]],
+          yawDeg: yaw + 6,
+          scale: 1,
+        });
+      }
+      // Ammo box tucked at the edge of every fourth crate footprint (decorative).
+      if (ammoIndex % 8 === 0) {
         const offAmmo = rotateLocal(1.12, 1.08, yaw);
         add({
           id: `prop:ammo:${inst.id}`,
@@ -281,8 +277,8 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
       placed += 1;
     }
   };
-  scatter('shrub', 24, 0x9e3779b1);
-  scatter('rock', 18, 0x85ebca6b);
+  scatter('shrub', 4, 0x9e3779b1);
+  scatter('rock', 8, 0x85ebca6b);
 
   const flags: GoldenFlagPlacement[] = pkg.controlPoints.map((cp, index) => ({
     id: `flag:${cp.id}`,
@@ -291,7 +287,7 @@ export function computeGoldenSceneLayout(pkg: RenderPackage): GoldenSceneLayout 
       sampleHeight(pkg.terrain, cp.position[0], cp.position[2]),
       cp.position[2],
     ],
-    color: cp.initialOwner === 'blue' ? 0x4d9ee8 : cp.initialOwner === 'red' ? 0xe0504d : 0x6fe0cf,
+    color: cp.initialOwner === 'blue' ? 0x3f7fb8 : cp.initialOwner === 'red' ? 0xb54843 : 0xa9b0a6,
     yawDeg: index * 37 - 20,
   }));
 
@@ -382,6 +378,68 @@ interface BuiltPropMesh {
   geometries: THREE.BufferGeometry[];
   materials: THREE.Material[];
   textures: THREE.Texture[];
+}
+
+/**
+ * Self-made low-contrast concrete/plaster wall tile (sRGB DataTexture, 256px).
+ * Replaces the high-contrast CC0 concrete photo which read as marbled stone
+ * up close; neutral gray so prefab vertex tints drive the facade colour.
+ */
+function makeGoldenWallTexture(): THREE.DataTexture {
+  const size = 256;
+  const data = new Uint8Array(size * size * 4);
+  const hash = (x: number, y: number): number => {
+    let h = Math.imul(x + 31, 374761393) + Math.imul(y + 17, 668265263);
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    return ((h ^ (h >>> 16)) >>> 0) / 4294967295;
+  };
+  const vnoise = (x: number, y: number, period: number): number => {
+    const ix = Math.floor(x);
+    const iy = Math.floor(y);
+    const fx = x - ix;
+    const fy = y - iy;
+    const sx = fx * fx * (3 - 2 * fx);
+    const sy = fy * fy * (3 - 2 * fy);
+    const w = (v: number) => ((v % period) + period) % period;
+    const a = hash(w(ix), w(iy));
+    const b = hash(w(ix + 1), w(iy));
+    const c = hash(w(ix), w(iy + 1));
+    const d = hash(w(ix + 1), w(iy + 1));
+    return (a + (b - a) * sx) * (1 - sy) + (c + (d - c) * sx) * sy;
+  };
+  for (let y = 0; y < size; y += 1) {
+    for (let x = 0; x < size; x += 1) {
+      const u = x / size;
+      const v = y / size;
+      const blotch = vnoise(u * 6, v * 6, 6) * 0.5 + vnoise(u * 14, v * 14, 14) * 0.3 + vnoise(u * 40, v * 40, 40) * 0.2;
+      const grit = hash(x, y);
+      let tone = 0.87 + (blotch - 0.5) * 0.06 + (grit - 0.5) * 0.03;
+      // Formwork panel seams (subtle) and rain streaks.
+      if (x % 128 === 0 || x % 128 === 1) tone *= 0.9;
+      if (y % 64 === 0 || y % 64 === 1) tone *= 0.93;
+      const streak = vnoise(u * 24, v * 1.2, 24);
+      if (streak > 0.78) tone *= 0.94 + (1 - v) * 0.02;
+      // Occasional chipped/darker patch.
+      const patch = vnoise(u * 4 + 9.3, v * 4 - 2.1, 4);
+      if (patch > 0.84) tone *= 0.95;
+      const c = Math.max(0, Math.min(255, Math.round(tone * 255)));
+      const idx = (y * size + x) * 4;
+      data[idx] = c;
+      data[idx + 1] = Math.round(c * 0.992);
+      data[idx + 2] = Math.round(c * 0.975);
+      data[idx + 3] = 255;
+    }
+  }
+  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  texture.name = 'golden:wall-tile';
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
 }
 
 function makeSmokeTexture(): THREE.DataTexture {
@@ -511,6 +569,7 @@ export class GoldenSceneOverlay {
   private elapsed = 0;
   private readonly info: GoldenSceneInfo;
   private terrainMaterial?: THREE.MeshStandardMaterial;
+  private wallTexture?: THREE.DataTexture;
   private prevTerrainOnBeforeCompile?: THREE.Material['onBeforeCompile'];
   private prevExposure: number | null = null;
   private prevFog: { near: number; far: number; color: number; isFog: boolean } | null = null;
@@ -781,7 +840,7 @@ export class GoldenSceneOverlay {
       hemi.groundColor.setHex(GOLDEN_LIGHTING.hemiGround);
       // Low tier has no HDRI environment IBL, so lift the hemisphere fill a
       // little to keep shadowed facades readable under the warm key light.
-      hemi.intensity = this.isLowTier() ? 0.82 : GOLDEN_LIGHTING.hemiIntensity;
+      hemi.intensity = this.isLowTier() ? 1.38 : GOLDEN_LIGHTING.hemiIntensity;
     }
     const fog = scene?.fog;
     if (fog instanceof THREE.Fog && !this.prevFog) {
@@ -808,13 +867,20 @@ export class GoldenSceneOverlay {
         uCloudColor: (u.uCloudColor?.value as THREE.Color | undefined)?.getHex() ?? null,
         sunDir: (u.uSunDir?.value as THREE.Vector3 | undefined)?.clone() ?? null,
       };
-      (u.uZenith?.value as THREE.Color | undefined)?.setHex(0x31547f);
-      (u.uHorizon?.value as THREE.Color | undefined)?.setHex(0xe9b47c);
-      (u.uGround?.value as THREE.Color | undefined)?.setHex(0x5b4a3b);
-      (u.uSunColor?.value as THREE.Color | undefined)?.setHex(0xffe1b0);
-      (u.uCloudColor?.value as THREE.Color | undefined)?.setHex(0xf4c79c);
+      (u.uZenith?.value as THREE.Color | undefined)?.setHex(0x2f72c8);
+      (u.uHorizon?.value as THREE.Color | undefined)?.setHex(0xbcd6ee);
+      (u.uGround?.value as THREE.Color | undefined)?.setHex(0x8c8f86);
+      (u.uSunColor?.value as THREE.Color | undefined)?.setHex(0xfff4de);
+      (u.uCloudColor?.value as THREE.Color | undefined)?.setHex(0xf7f9fb);
       const sunDir = u.uSunDir?.value as THREE.Vector3 | undefined;
       if (sunDir) sunDir.set(...GOLDEN_LIGHTING.sunOffset).normalize();
+    }
+    // The procedural sky shader draws soft cloud bands; hide the chunky
+    // low-poly cloud blobs on golden-frontline on every tier.
+    const cloudMesh = this.options.environment?.group.getObjectByName('environment:clouds');
+    if (cloudMesh && this.prevCloudsVisible === null) {
+      this.prevCloudsVisible = cloudMesh.visible;
+      cloudMesh.visible = false;
     }
     if (scene && this.prevBackgroundRotation === null) {
       const r = scene.backgroundRotation;
@@ -831,7 +897,7 @@ export class GoldenSceneOverlay {
         envMapIntensity: outerPlain.material.envMapIntensity,
         roughness: outerPlain.material.roughness,
       };
-      outerPlain.material.color.setHex(0x5b4c3d);
+      outerPlain.material.color.setHex(0x6b6650);
       outerPlain.material.roughness = 0.95;
       outerPlain.material.envMapIntensity = 0.18;
       outerPlain.material.needsUpdate = true;
@@ -892,6 +958,14 @@ export class GoldenSceneOverlay {
     this.applyTerrainMaterial(sets.grass, sets.mud);
     this.applyRoadMaterial(sets.asphalt);
     this.applyConcreteMaterial(sets.concrete);
+    const metal = this.options.worldMaterials?.get('metal');
+    if (metal) {
+      metal.color.setRGB(0.96, 0.92, 0.86);
+      metal.metalness = 0.1;
+      metal.roughness = 0.74;
+      metal.envMapIntensity = 0.16;
+      metal.needsUpdate = true;
+    }
   }
 
   private applyTerrainMaterial(grass: LoadedTextureSet, mud: LoadedTextureSet): void {
@@ -943,14 +1017,14 @@ export class GoldenSceneOverlay {
             [
               'vec4 goldenGrass = texture2D( map, vMapUv );',
               'vec4 goldenMud = texture2D( uMudMap, vMapUv );',
-              'goldenGrass.rgb *= vec3( 0.5, 0.66, 0.36 );',
-              'goldenMud.rgb *= vec3( 0.72, 0.6, 0.46 );',
+              'goldenGrass.rgb *= vec3( 0.58, 0.62, 0.45 );',
+              'goldenMud.rgb *= vec3( 0.62, 0.58, 0.5 );',
               // Large-scale battlefield patchwork (olive/dry/earth patches) + fine variation.
               'float gMacro = sin( vGoldenXZ.x * 0.085 + sin( vGoldenXZ.y * 0.06 ) * 1.7 ) * 0.5 + 0.5;',
               'float gPatch = smoothstep( 0.42, 0.85, gMacro );',
-              'goldenGrass.rgb = mix( goldenGrass.rgb * vec3( 0.82, 0.86, 0.78 ), goldenGrass.rgb * vec3( 1.08, 0.98, 0.82 ), gPatch );',
+              'goldenGrass.rgb = mix( goldenGrass.rgb * vec3( 0.86, 0.9, 0.82 ), goldenGrass.rgb * vec3( 1.04, 1.0, 0.88 ), gPatch );',
               'float gWear = smoothstep( 0.45, 0.95, vSurf ) * ( 0.75 + 0.25 * sin( vGoldenXZ.x * 0.31 + vGoldenXZ.y * 0.27 ) );',
-              'float goldenSurfMix = clamp( smoothstep( 0.18, 0.72, vSurf ) + gWear * 0.35, 0.0, 1.0 );',
+              'float goldenSurfMix = clamp( smoothstep( 0.2, 0.85, vSurf ) * 0.62 + gWear * 0.16, 0.0, 1.0 );',
               'vec4 sampledDiffuseColor = mix( goldenGrass, goldenMud, goldenSurfMix );',
               'diffuseColor *= sampledDiffuseColor;',
             ].join('\n'),
@@ -969,7 +1043,7 @@ export class GoldenSceneOverlay {
     const material = roads.material as THREE.MeshStandardMaterial;
     if (!material || !asphalt.diffuse) return;
     material.vertexColors = false;
-    material.color.setRGB(0.72, 0.72, 0.74);
+    material.color.setRGB(0.6, 0.61, 0.63);
     material.roughness = 0.94;
     material.metalness = 0;
     material.map = asphalt.diffuse;
@@ -983,14 +1057,20 @@ export class GoldenSceneOverlay {
 
   private applyConcreteMaterial(concrete: LoadedTextureSet): void {
     const material = this.options.worldMaterials?.get('concrete');
-    if (!material || !concrete.diffuse) return;
-    material.color.setRGB(1.18, 1.12, 1.02);
+    if (!material) return;
+    material.color.setRGB(0.94, 0.91, 0.86);
     material.roughness = 1;
     material.metalness = 0;
-    material.map = concrete.diffuse;
+    // Self-made neutral plaster/concrete tile keeps facades clean at close range.
+    const wallTex = this.wallTexture ?? makeGoldenWallTexture();
+    if (!this.wallTexture) {
+      this.wallTexture = wallTex;
+      this.ownedTextures.push(wallTex);
+    }
+    material.map = wallTex;
     if (concrete.normal && !this.isLowTier()) {
       material.normalMap = concrete.normal;
-      material.normalScale.set(0.75, 0.75);
+      material.normalScale.set(0.28, 0.28);
     }
     if (concrete.arm && !this.isLowTier()) material.roughnessMap = concrete.arm;
     material.needsUpdate = true;
@@ -1045,20 +1125,15 @@ export class GoldenSceneOverlay {
       scene.environment = pmrem.texture;
       if (this.prevEnvironmentIntensity === null) this.prevEnvironmentIntensity = scene.environmentIntensity;
       scene.environmentIntensity = GOLDEN_LIGHTING.environmentIntensity;
-      scene.background = hdr;
+      // V3: the procedural daylight sky dome + cloud layer stays visible on
+      // every tier so high/medium/low share one bright, readable sky palette;
+      // the HDRI drives PMREM reflections only.
       if (this.prevBackgroundIntensity === null) this.prevBackgroundIntensity = scene.backgroundIntensity;
       scene.backgroundIntensity = GOLDEN_LIGHTING.backgroundIntensity;
-      scene.backgroundRotation.set(0, GOLDEN_LIGHTING.backgroundRotationY, 0);
-      // HDRI already carries the sunset cloud deck; hide the procedural cloud blobs.
-      const cloudMesh = this.options.environment?.group.getObjectByName('environment:clouds');
-      if (cloudMesh) {
-        this.prevCloudsVisible = cloudMesh.visible;
-        cloudMesh.visible = false;
-      }
       this.skyDome =
         this.options.environment?.group.getObjectByName('sky:dome') ??
         scene.getObjectByName('sky:dome');
-      if (this.skyDome) this.skyDome.visible = false;
+      if (this.skyDome) this.skyDome.visible = true;
       // Keep the far mountain ring readable as blue-grey ridges instead of
       // clipping to white under the HDRI IBL + sun.
       const mountains = this.options.environment?.group.getObjectByName('environment:mountains') as
@@ -1070,7 +1145,7 @@ export class GoldenSceneOverlay {
           envMapIntensity: mountains.material.envMapIntensity,
         };
         // Warm-blue backlit ridges sitting in the sunset haze.
-        mountains.material.color.setRGB(0.26, 0.3, 0.42);
+        mountains.material.color.setRGB(0.46, 0.5, 0.56);
         mountains.material.envMapIntensity = 0.08;
         mountains.material.needsUpdate = true;
       }
@@ -1163,6 +1238,21 @@ export class GoldenSceneOverlay {
     const seenTextures = new WeakSet<THREE.Texture>();
     for (const mesh of meshes) {
       const material = mesh.material as THREE.Material;
+      if (kind === 'fort_wall' && (material as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+        // Swap the high-contrast CC0 concrete photo for the clean self-made wall tile.
+        const std = material as THREE.MeshStandardMaterial;
+        const wallTex = this.wallTexture ?? makeGoldenWallTexture();
+        if (!this.wallTexture) {
+          this.wallTexture = wallTex;
+          this.ownedTextures.push(wallTex);
+        }
+        std.map = wallTex;
+        std.normalMap = null;
+        std.color.setRGB(0.72, 0.69, 0.62);
+        std.roughness = 0.95;
+        std.metalness = 0;
+        std.needsUpdate = true;
+      }
       const im = new THREE.InstancedMesh(mesh.geometry, material, placements.length);
       im.name = `golden:${kind}:${mesh.name || 'mesh'}`;
       im.castShadow = kind === 'barrier' || kind === 'crate' || kind === 'fort_wall';

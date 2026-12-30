@@ -918,7 +918,7 @@ export function buildSceneEnvironment(pkg: RenderPackage): SceneEnvironment {
     seedBase * 31 + 7,
     {
       palette: golden
-        ? [0x586b36, 0x687638, 0x7b7d3e, 0x48582b, 0x84784a, 0x5f6d3a]
+        ? [0x4d5f32, 0x586a36, 0x656c36, 0x3f4d2b, 0x6e6840, 0x525f33]
         : [0x5c7a3e, 0x6f8a45, 0x7f924c, 0x4d6937],
       heightRange: golden ? [0.55, 1.5] : [0.6, 1.35],
       widthRange: golden ? [0.9, 1.75] : [0.8, 1.5],
