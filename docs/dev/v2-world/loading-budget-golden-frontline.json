@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T10:52:01.928Z",
+  "generatedAt": "2026-12-30T12:05:55.403Z",
   "base": "https://localhost:18414",
   "mapId": "golden-frontline",
   "budget": {
@@ -17,20 +17,20 @@
       "run": 0,
       "base": "https://localhost:18414",
       "mapId": "golden-frontline",
-      "wallMs": 5361,
-      "domContentLoadedMs": 146.5,
-      "interactiveMs": 1021.6000000238419,
-      "worldReadyMs": 3665.600000023842,
-      "resourceCount": 43,
-      "coreTransferBytes": 1089720,
-      "coreDecodedBytes": 2540426,
+      "wallMs": 5412,
+      "domContentLoadedMs": 148.79999995231628,
+      "interactiveMs": 1089.3999999761581,
+      "worldReadyMs": 3814.199999988079,
+      "resourceCount": 35,
+      "coreTransferBytes": 847364,
+      "coreDecodedBytes": 2300475,
       "mapModelTransferBytes": 474808,
       "mapModelDecodedBytes": 525993,
       "audioRequestCount": 0,
       "audioTransferBytes": 0,
       "resources": [
         {
-          "name": "https://localhost:18414/assets/index-BfnqVWbk.js",
+          "name": "https://localhost:18414/assets/index-yioC2PZ_.js",
           "transferSize": 345
         },
         {
@@ -46,20 +46,20 @@
           "transferSize": 143573
         },
         {
-          "name": "https://localhost:18414/assets/models-CSWmKQjJ.js",
-          "transferSize": 3829
-        },
-        {
           "name": "https://localhost:18414/assets/map-data-CMZQ4Vea.js",
           "transferSize": 5256
         },
         {
-          "name": "https://localhost:18414/assets/ui-DdIwKf4x.js",
+          "name": "https://localhost:18414/assets/models-CSWmKQjJ.js",
+          "transferSize": 3829
+        },
+        {
+          "name": "https://localhost:18414/assets/ui-bR8SPBjy.js",
           "transferSize": 37928
         },
         {
-          "name": "https://localhost:18414/assets/client-BBdNfwAS.js",
-          "transferSize": 170589
+          "name": "https://localhost:18414/assets/client-BOW4-IPv.js",
+          "transferSize": 170629
         },
         {
           "name": "https://localhost:18414/assets/ui-DwddM0bm.css",
@@ -94,24 +94,8 @@
           "transferSize": 59102
         },
         {
-          "name": "https://localhost:18414/assets/normal-Bh1STqPm.webp",
-          "transferSize": 28554
-        },
-        {
-          "name": "https://localhost:18414/assets/arm-D2Wuyq6h.webp",
-          "transferSize": 36894
-        },
-        {
           "name": "https://localhost:18414/assets/diffuse-DYeECqin.webp",
           "transferSize": 18786
-        },
-        {
-          "name": "https://localhost:18414/assets/arm-C6ciFb8A.webp",
-          "transferSize": 8860
-        },
-        {
-          "name": "https://localhost:18414/assets/normal-CZ64uq_1.webp",
-          "transferSize": 37788
         },
         {
           "name": "https://localhost:18414/assets/barrier-Auoi6sGE.glb",
@@ -134,24 +118,16 @@
           "transferSize": 40182
         },
         {
-          "name": "https://localhost:18414/assets/normal-9GuEmleB.webp",
-          "transferSize": 69756
+          "name": "https://localhost:18414/assets/old_military_crate_diff_1k-BJemD-s6.webp",
+          "transferSize": 19638
         },
         {
-          "name": "https://localhost:18414/assets/arm-BC3KctL9.webp",
-          "transferSize": 37378
+          "name": "https://localhost:18414/assets/old_military_crate_arm_1k-B8EKenWc.webp",
+          "transferSize": 19036
         },
         {
-          "name": "https://localhost:18414/assets/diffuse-CFwsj4mQ.webp",
-          "transferSize": 3626
-        },
-        {
-          "name": "https://localhost:18414/assets/normal-XlTe0sie.webp",
-          "transferSize": 13882
-        },
-        {
-          "name": "https://localhost:18414/assets/arm-FR0WINK_.webp",
-          "transferSize": 9284
+          "name": "https://localhost:18414/assets/old_military_crate_nor_gl_1k-DWhFD4be.webp",
+          "transferSize": 14332
         },
         {
           "name": "https://localhost:18414/assets/concrete_road_barrier_diff_1k-DEvU_vph.webp",
@@ -164,6 +140,10 @@
         {
           "name": "https://localhost:18414/assets/concrete_road_barrier_nor_gl_1k-C5oBQ46s.webp",
           "transferSize": 25162
+        },
+        {
+          "name": "https://localhost:18414/assets/diffuse-CFwsj4mQ.webp",
+          "transferSize": 3626
         },
         {
           "name": "https://localhost:18414/assets/modular_fort_01_wall_diff_1k-D0oretpN.webp",
@@ -188,18 +168,6 @@
         {
           "name": "https://localhost:18414/assets/modular_fort_01_trim_nor_gl_1k-CD2gWWJa.webp",
           "transferSize": 8650
-        },
-        {
-          "name": "https://localhost:18414/assets/old_military_crate_diff_1k-BJemD-s6.webp",
-          "transferSize": 19638
-        },
-        {
-          "name": "https://localhost:18414/assets/old_military_crate_arm_1k-B8EKenWc.webp",
-          "transferSize": 19036
-        },
-        {
-          "name": "https://localhost:18414/assets/old_military_crate_nor_gl_1k-DWhFD4be.webp",
-          "transferSize": 14332
         }
       ],
       "worldDebug": {
@@ -291,17 +259,12 @@
           "type": "stylesheet"
         },
         {
-          "url": "https://localhost:18414/assets/rolldown-runtime-BX80bFGj.js",
-          "status": 206,
-          "type": "script"
-        },
-        {
-          "url": "https://localhost:18414/assets/index-BfnqVWbk.js",
+          "url": "https://localhost:18414/assets/index-yioC2PZ_.js",
           "status": 200,
           "type": "script"
         },
         {
-          "url": "https://localhost:18414/assets/models-CSWmKQjJ.js",
+          "url": "https://localhost:18414/assets/rolldown-runtime-BX80bFGj.js",
           "status": 206,
           "type": "script"
         },
@@ -311,12 +274,17 @@
           "type": "script"
         },
         {
-          "url": "https://localhost:18414/assets/ui-vendor-Dr5roAax.js",
+          "url": "https://localhost:18414/assets/models-CSWmKQjJ.js",
           "status": 206,
           "type": "script"
         },
         {
-          "url": "https://localhost:18414/assets/ui-DdIwKf4x.js",
+          "url": "https://localhost:18414/assets/ui-bR8SPBjy.js",
+          "status": 206,
+          "type": "script"
+        },
+        {
+          "url": "https://localhost:18414/assets/ui-vendor-Dr5roAax.js",
           "status": 206,
           "type": "script"
         },
@@ -326,7 +294,7 @@
           "type": "script"
         },
         {
-          "url": "https://localhost:18414/assets/client-BBdNfwAS.js",
+          "url": "https://localhost:18414/assets/client-BOW4-IPv.js",
           "status": 206,
           "type": "script"
         },
@@ -356,17 +324,7 @@
           "type": "fetch"
         },
         {
-          "url": "https://localhost:18414/assets/normal-Bh1STqPm.webp",
-          "status": 200,
-          "type": "image"
-        },
-        {
           "url": "https://localhost:18414/assets/diffuse-D3V3N0cv.webp",
-          "status": 200,
-          "type": "image"
-        },
-        {
-          "url": "https://localhost:18414/assets/arm-D2Wuyq6h.webp",
           "status": 200,
           "type": "image"
         },
@@ -376,27 +334,12 @@
           "type": "image"
         },
         {
-          "url": "https://localhost:18414/assets/arm-C6ciFb8A.webp",
+          "url": "https://localhost:18414/assets/crate-D62lB-BF.glb",
           "status": 200,
-          "type": "image"
-        },
-        {
-          "url": "https://localhost:18414/assets/normal-CZ64uq_1.webp",
-          "status": 200,
-          "type": "image"
+          "type": "fetch"
         },
         {
           "url": "https://localhost:18414/assets/barrier-Auoi6sGE.glb",
-          "status": 200,
-          "type": "fetch"
-        },
-        {
-          "url": "https://localhost:18414/assets/fort_wall-sQ6PKhd3.glb",
-          "status": 200,
-          "type": "fetch"
-        },
-        {
-          "url": "https://localhost:18414/assets/crate-D62lB-BF.glb",
           "status": 200,
           "type": "fetch"
         },
@@ -406,34 +349,19 @@
           "type": "fetch"
         },
         {
+          "url": "https://localhost:18414/assets/fort_wall-sQ6PKhd3.glb",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
           "url": "https://localhost:18414/assets/diffuse-CGYYclCr.webp",
           "status": 200,
           "type": "image"
         },
         {
-          "url": "https://localhost:18414/assets/arm-BC3KctL9.webp",
+          "url": "https://localhost:18414/assets/old_military_crate_diff_1k-BJemD-s6.webp",
           "status": 200,
-          "type": "image"
-        },
-        {
-          "url": "https://localhost:18414/assets/normal-9GuEmleB.webp",
-          "status": 200,
-          "type": "image"
-        },
-        {
-          "url": "https://localhost:18414/assets/normal-XlTe0sie.webp",
-          "status": 200,
-          "type": "image"
-        },
-        {
-          "url": "https://localhost:18414/assets/arm-FR0WINK_.webp",
-          "status": 200,
-          "type": "image"
-        },
-        {
-          "url": "https://localhost:18414/assets/diffuse-CFwsj4mQ.webp",
-          "status": 200,
-          "type": "image"
+          "type": "fetch"
         },
         {
           "url": "https://localhost:18414/assets/concrete_road_barrier_arm_1k-Oxi6R3Ga.webp",
@@ -441,7 +369,7 @@
           "type": "fetch"
         },
         {
-          "url": "https://localhost:18414/assets/concrete_road_barrier_nor_gl_1k-C5oBQ46s.webp",
+          "url": "https://localhost:18414/assets/old_military_crate_nor_gl_1k-DWhFD4be.webp",
           "status": 200,
           "type": "fetch"
         },
@@ -451,7 +379,27 @@
           "type": "fetch"
         },
         {
-          "url": "https://localhost:18414/assets/modular_fort_01_trim_diff_1k-DUOn1Qe6.webp",
+          "url": "https://localhost:18414/assets/diffuse-CFwsj4mQ.webp",
+          "status": 200,
+          "type": "image"
+        },
+        {
+          "url": "https://localhost:18414/assets/concrete_road_barrier_nor_gl_1k-C5oBQ46s.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18414/assets/old_military_crate_arm_1k-B8EKenWc.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18414/assets/modular_fort_01_wall_nor_gl_1k-IyhPo5_W.webp",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
+          "url": "https://localhost:18414/assets/modular_fort_01_trim_arm_1k-rx_WBymd.webp",
           "status": 200,
           "type": "fetch"
         },
@@ -466,32 +414,12 @@
           "type": "fetch"
         },
         {
-          "url": "https://localhost:18414/assets/modular_fort_01_trim_arm_1k-rx_WBymd.webp",
+          "url": "https://localhost:18414/assets/modular_fort_01_trim_diff_1k-DUOn1Qe6.webp",
           "status": 200,
           "type": "fetch"
         },
         {
           "url": "https://localhost:18414/assets/modular_fort_01_trim_nor_gl_1k-CD2gWWJa.webp",
-          "status": 200,
-          "type": "fetch"
-        },
-        {
-          "url": "https://localhost:18414/assets/old_military_crate_diff_1k-BJemD-s6.webp",
-          "status": 200,
-          "type": "fetch"
-        },
-        {
-          "url": "https://localhost:18414/assets/old_military_crate_arm_1k-B8EKenWc.webp",
-          "status": 200,
-          "type": "fetch"
-        },
-        {
-          "url": "https://localhost:18414/assets/old_military_crate_nor_gl_1k-DWhFD4be.webp",
-          "status": 200,
-          "type": "fetch"
-        },
-        {
-          "url": "https://localhost:18414/assets/modular_fort_01_wall_nor_gl_1k-IyhPo5_W.webp",
           "status": 200,
           "type": "fetch"
         }

@@ -1,14 +1,14 @@
 {
   "baseURL": "https://localhost:18414",
-  "username": "v2world_a29qmx981",
+  "username": "v2world_a2zn0q353",
   "viewport": {
     "width": 1440,
     "height": 900
   },
   "qualities": {
     "high": {
-      "worldReadyMs": 12432,
-      "assetsReadyMs": 14509,
+      "worldReadyMs": 9349,
+      "assetsReadyMs": 11761,
       "joinInfo": {
         "mapId": "golden-frontline",
         "firstPerson": true,
@@ -71,9 +71,9 @@
         },
         "warmup": {
           "compiled": true,
-          "durationMs": 99.80000001192093,
+          "durationMs": 120.19999998807907,
           "error": null,
-          "programs": 67,
+          "programs": 63,
           "targets": [
             "world",
             "weapon",
@@ -81,8 +81,8 @@
           ]
         },
         "stats": {
-          "drawCalls": 119,
-          "triangles": 250077,
+          "drawCalls": 116,
+          "triangles": 249399,
           "totalTriangles": 136256,
           "chunks": {
             "total": 64,
@@ -117,11 +117,11 @@
             "characters": 15,
             "vehicles": 0,
             "instancedMeshes": 5,
-            "drawCalls": 17,
-            "triangles": 14199
+            "drawCalls": 13,
+            "triangles": 13449
           },
           "postProcess": {
-            "ms": 6.300000011920929,
+            "ms": 3.5,
             "budgetMs": 2,
             "withinBudget": false
           },
@@ -133,13 +133,13 @@
             "degradationLevel": 0
           },
           "gpu": {
-            "calls": 210,
-            "triangles": 422104
+            "calls": 129,
+            "triangles": 264923
           },
           "destruction": {
-            "drawCalls": 0,
-            "triangles": 0,
-            "debrisActive": 0,
+            "drawCalls": 1,
+            "triangles": 48,
+            "debrisActive": 4,
             "debrisCapacity": 256,
             "rubbleBoxes": 0
           },
@@ -156,8 +156,8 @@
           }
         },
         "renderer": {
-          "calls": 210,
-          "triangles": 422104,
+          "calls": 129,
+          "triangles": 264923,
           "geometries": 142
         },
         "pos": {
@@ -171,13 +171,13 @@
       "views": {
         "after-high-approach": {
           "renderer": {
-            "calls": 187,
-            "triangles": 419466,
+            "calls": 122,
+            "triangles": 263421,
             "geometries": 145
           },
           "stats": {
-            "drawCalls": 108,
-            "triangles": 247548,
+            "drawCalls": 113,
+            "triangles": 248467,
             "totalTriangles": 136256,
             "chunks": {
               "total": 64,
@@ -212,11 +212,11 @@
               "characters": 16,
               "vehicles": 0,
               "instancedMeshes": 5,
-              "drawCalls": 15,
-              "triangles": 14546
+              "drawCalls": 20,
+              "triangles": 15465
             },
             "postProcess": {
-              "ms": 4.799999952316284,
+              "ms": 3.300000011920929,
               "budgetMs": 2,
               "withinBudget": false
             },
@@ -228,8 +228,8 @@
               "degradationLevel": 0
             },
             "gpu": {
-              "calls": 187,
-              "triangles": 419466
+              "calls": 122,
+              "triangles": 263421
             },
             "destruction": {
               "drawCalls": 0,
@@ -272,13 +272,13 @@
         },
         "after-high-a-point": {
           "renderer": {
-            "calls": 173,
-            "triangles": 415630,
+            "calls": 108,
+            "triangles": 260685,
             "geometries": 145
           },
           "stats": {
-            "drawCalls": 98,
-            "triangles": 244344,
+            "drawCalls": 106,
+            "triangles": 245807,
             "totalTriangles": 136256,
             "chunks": {
               "total": 64,
@@ -313,11 +313,11 @@
               "characters": 16,
               "vehicles": 0,
               "instancedMeshes": 5,
-              "drawCalls": 12,
-              "triangles": 14002
+              "drawCalls": 20,
+              "triangles": 15465
             },
             "postProcess": {
-              "ms": 5.900000035762787,
+              "ms": 3.599999964237213,
               "budgetMs": 2,
               "withinBudget": false
             },
@@ -329,8 +329,8 @@
               "degradationLevel": 0
             },
             "gpu": {
-              "calls": 173,
-              "triangles": 415630
+              "calls": 108,
+              "triangles": 260685
             },
             "destruction": {
               "drawCalls": 0,
@@ -373,13 +373,13 @@
         },
         "after-high-a-inside": {
           "renderer": {
-            "calls": 181,
-            "triangles": 414404,
+            "calls": 182,
+            "triangles": 418240,
             "geometries": 165
           },
           "stats": {
-            "drawCalls": 108,
-            "triangles": 244285,
+            "drawCalls": 109,
+            "triangles": 246187,
             "totalTriangles": 136256,
             "chunks": {
               "total": 64,
@@ -411,14 +411,14 @@
               "withinBudget": false
             },
             "entities": {
-              "characters": 14,
+              "characters": 16,
               "vehicles": 0,
               "instancedMeshes": 5,
-              "drawCalls": 15,
-              "triangles": 13019
+              "drawCalls": 17,
+              "triangles": 14921
             },
             "postProcess": {
-              "ms": 20,
+              "ms": 3.800000011920929,
               "budgetMs": 2,
               "withinBudget": false
             },
@@ -430,13 +430,13 @@
               "degradationLevel": 0
             },
             "gpu": {
-              "calls": 181,
-              "triangles": 414404
+              "calls": 182,
+              "triangles": 418240
             },
             "destruction": {
-              "drawCalls": 1,
-              "triangles": 36,
-              "debrisActive": 3,
+              "drawCalls": 0,
+              "triangles": 0,
+              "debrisActive": 0,
               "debrisCapacity": 256,
               "rubbleBoxes": 0
             },
@@ -474,13 +474,13 @@
         },
         "after-high-warehouse": {
           "renderer": {
-            "calls": 86,
-            "triangles": 242782,
+            "calls": 73,
+            "triangles": 241671,
             "geometries": 184
           },
           "stats": {
-            "drawCalls": 86,
-            "triangles": 227930,
+            "drawCalls": 80,
+            "triangles": 226833,
             "totalTriangles": 136256,
             "chunks": {
               "total": 64,
@@ -515,24 +515,24 @@
               "characters": 16,
               "vehicles": 0,
               "instancedMeshes": 5,
-              "drawCalls": 19,
-              "triangles": 15268
+              "drawCalls": 13,
+              "triangles": 14171
             },
             "postProcess": {
-              "ms": 3.5,
+              "ms": 3,
               "budgetMs": 2,
               "withinBudget": false
             },
             "quality": {
               "tier": "high",
               "preference": "high",
-              "resolutionScale": 1,
-              "pixelRatio": 1,
-              "degradationLevel": 0
+              "resolutionScale": 0.95,
+              "pixelRatio": 0.95,
+              "degradationLevel": 1
             },
             "gpu": {
-              "calls": 86,
-              "triangles": 242782
+              "calls": 73,
+              "triangles": 241671
             },
             "destruction": {
               "drawCalls": 0,
@@ -575,13 +575,13 @@
         },
         "after-high-house": {
           "renderer": {
-            "calls": 85,
-            "triangles": 251338,
+            "calls": 150,
+            "triangles": 404794,
             "geometries": 185
           },
           "stats": {
-            "drawCalls": 92,
-            "triangles": 236662,
+            "drawCalls": 85,
+            "triangles": 234595,
             "totalTriangles": 136256,
             "chunks": {
               "total": 64,
@@ -613,27 +613,27 @@
               "withinBudget": false
             },
             "entities": {
-              "characters": 16,
+              "characters": 15,
               "vehicles": 0,
               "instancedMeshes": 5,
-              "drawCalls": 19,
-              "triangles": 15268
+              "drawCalls": 12,
+              "triangles": 13189
             },
             "postProcess": {
-              "ms": 4.300000011920929,
+              "ms": 4.099999964237213,
               "budgetMs": 2,
               "withinBudget": false
             },
             "quality": {
               "tier": "high",
               "preference": "high",
-              "resolutionScale": 1,
-              "pixelRatio": 1,
-              "degradationLevel": 0
+              "resolutionScale": 0.95,
+              "pixelRatio": 0.95,
+              "degradationLevel": 1
             },
             "gpu": {
-              "calls": 85,
-              "triangles": 251338
+              "calls": 150,
+              "triangles": 404794
             },
             "destruction": {
               "drawCalls": 0,
@@ -676,13 +676,13 @@
         },
         "after-high-bunker": {
           "renderer": {
-            "calls": 164,
-            "triangles": 410292,
+            "calls": 87,
+            "triangles": 250431,
             "geometries": 186
           },
           "stats": {
-            "drawCalls": 94,
-            "triangles": 238427,
+            "drawCalls": 93,
+            "triangles": 235753,
             "totalTriangles": 136256,
             "chunks": {
               "total": 64,
@@ -714,32 +714,32 @@
               "withinBudget": false
             },
             "entities": {
-              "characters": 16,
+              "characters": 13,
               "vehicles": 0,
               "instancedMeshes": 5,
-              "drawCalls": 17,
-              "triangles": 14913
+              "drawCalls": 15,
+              "triangles": 12191
             },
             "postProcess": {
-              "ms": 2.600000023841858,
+              "ms": 4,
               "budgetMs": 2,
               "withinBudget": false
             },
             "quality": {
               "tier": "high",
               "preference": "high",
-              "resolutionScale": 1,
-              "pixelRatio": 1,
-              "degradationLevel": 0
+              "resolutionScale": 0.95,
+              "pixelRatio": 0.95,
+              "degradationLevel": 1
             },
             "gpu": {
-              "calls": 164,
-              "triangles": 410292
+              "calls": 87,
+              "triangles": 250431
             },
             "destruction": {
-              "drawCalls": 0,
-              "triangles": 0,
-              "debrisActive": 0,
+              "drawCalls": 1,
+              "triangles": 36,
+              "debrisActive": 3,
               "debrisCapacity": 256,
               "rubbleBoxes": 0
             },
@@ -777,13 +777,13 @@
         },
         "after-high-aerial": {
           "renderer": {
-            "calls": 157,
-            "triangles": 282961,
+            "calls": 241,
+            "triangles": 440870,
             "geometries": 186
           },
           "stats": {
-            "drawCalls": 141,
-            "triangles": 267753,
+            "drawCalls": 144,
+            "triangles": 268165,
             "totalTriangles": 136256,
             "chunks": {
               "total": 64,
@@ -818,29 +818,29 @@
               "characters": 16,
               "vehicles": 0,
               "instancedMeshes": 5,
-              "drawCalls": 16,
-              "triangles": 14735
+              "drawCalls": 18,
+              "triangles": 15099
             },
             "postProcess": {
-              "ms": 7.699999988079071,
+              "ms": 4.599999964237213,
               "budgetMs": 2,
               "withinBudget": false
             },
             "quality": {
               "tier": "high",
               "preference": "high",
-              "resolutionScale": 1,
-              "pixelRatio": 1,
-              "degradationLevel": 0
+              "resolutionScale": 0.95,
+              "pixelRatio": 0.95,
+              "degradationLevel": 1
             },
             "gpu": {
-              "calls": 157,
-              "triangles": 282961
+              "calls": 241,
+              "triangles": 440870
             },
             "destruction": {
-              "drawCalls": 0,
-              "triangles": 0,
-              "debrisActive": 0,
+              "drawCalls": 1,
+              "triangles": 36,
+              "debrisActive": 3,
               "debrisCapacity": 256,
               "rubbleBoxes": 0
             },
@@ -878,13 +878,13 @@
         },
         "after-high-aerial-reverse": {
           "renderer": {
-            "calls": 217,
-            "triangles": 426264,
+            "calls": 149,
+            "triangles": 274866,
             "geometries": 191
           },
           "stats": {
-            "drawCalls": 128,
-            "triangles": 256690,
+            "drawCalls": 132,
+            "triangles": 259818,
             "totalTriangles": 136256,
             "chunks": {
               "total": 64,
@@ -916,14 +916,14 @@
               "withinBudget": false
             },
             "entities": {
-              "characters": 13,
+              "characters": 16,
               "vehicles": 0,
               "instancedMeshes": 5,
-              "drawCalls": 15,
-              "triangles": 12152
+              "drawCalls": 19,
+              "triangles": 15268
             },
             "postProcess": {
-              "ms": 8.5,
+              "ms": 2.800000011920929,
               "budgetMs": 2,
               "withinBudget": false
             },
@@ -935,8 +935,8 @@
               "degradationLevel": 1
             },
             "gpu": {
-              "calls": 217,
-              "triangles": 426264
+              "calls": 149,
+              "triangles": 274866
             },
             "destruction": {
               "drawCalls": 0,

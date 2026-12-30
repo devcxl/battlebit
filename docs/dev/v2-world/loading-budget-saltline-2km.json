@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T10:50:33.276Z",
+  "generatedAt": "2026-12-30T12:05:48.915Z",
   "base": "https://localhost:18414",
   "mapId": "saltline-2km",
   "budget": {
@@ -17,20 +17,20 @@
       "run": 0,
       "base": "https://localhost:18414",
       "mapId": "saltline-2km",
-      "wallMs": 2941,
-      "domContentLoadedMs": 154.60000002384186,
-      "interactiveMs": 883.6000000238419,
-      "worldReadyMs": 2343.400000035763,
+      "wallMs": 2967,
+      "domContentLoadedMs": 151,
+      "interactiveMs": 818.4000000357628,
+      "worldReadyMs": 2441.5,
       "resourceCount": 16,
-      "coreTransferBytes": 488546,
-      "coreDecodedBytes": 1947352,
+      "coreTransferBytes": 488586,
+      "coreDecodedBytes": 1947397,
       "mapModelTransferBytes": 481092,
       "mapModelDecodedBytes": 537025,
       "audioRequestCount": 0,
       "audioTransferBytes": 0,
       "resources": [
         {
-          "name": "https://localhost:18414/assets/index-BfnqVWbk.js",
+          "name": "https://localhost:18414/assets/index-yioC2PZ_.js",
           "transferSize": 345
         },
         {
@@ -42,24 +42,24 @@
           "transferSize": 54967
         },
         {
-          "name": "https://localhost:18414/assets/map-data-CMZQ4Vea.js",
-          "transferSize": 5256
-        },
-        {
           "name": "https://localhost:18414/assets/three-xyuJQzgk.js",
           "transferSize": 143573
+        },
+        {
+          "name": "https://localhost:18414/assets/map-data-CMZQ4Vea.js",
+          "transferSize": 5256
         },
         {
           "name": "https://localhost:18414/assets/models-CSWmKQjJ.js",
           "transferSize": 3829
         },
         {
-          "name": "https://localhost:18414/assets/ui-DdIwKf4x.js",
+          "name": "https://localhost:18414/assets/ui-bR8SPBjy.js",
           "transferSize": 37928
         },
         {
-          "name": "https://localhost:18414/assets/client-BBdNfwAS.js",
-          "transferSize": 170589
+          "name": "https://localhost:18414/assets/client-BOW4-IPv.js",
+          "transferSize": 170629
         },
         {
           "name": "https://localhost:18414/assets/ui-DwddM0bm.css",
@@ -174,14 +174,14 @@
           "type": "document"
         },
         {
-          "url": "https://localhost:18414/assets/index-BfnqVWbk.js",
-          "status": 200,
-          "type": "script"
-        },
-        {
           "url": "https://localhost:18414/assets/ui-DwddM0bm.css",
           "status": 206,
           "type": "stylesheet"
+        },
+        {
+          "url": "https://localhost:18414/assets/index-yioC2PZ_.js",
+          "status": 200,
+          "type": "script"
         },
         {
           "url": "https://localhost:18414/assets/rolldown-runtime-BX80bFGj.js",
@@ -199,7 +199,7 @@
           "type": "script"
         },
         {
-          "url": "https://localhost:18414/assets/ui-DdIwKf4x.js",
+          "url": "https://localhost:18414/assets/ui-bR8SPBjy.js",
           "status": 206,
           "type": "script"
         },
@@ -214,7 +214,7 @@
           "type": "script"
         },
         {
-          "url": "https://localhost:18414/assets/client-BBdNfwAS.js",
+          "url": "https://localhost:18414/assets/client-BOW4-IPv.js",
           "status": 206,
           "type": "script"
         },
@@ -224,17 +224,17 @@
           "type": "fetch"
         },
         {
+          "url": "https://localhost:18414/maps/saltline-2km/terrain.bin.gz",
+          "status": 200,
+          "type": "fetch"
+        },
+        {
           "url": "https://localhost:18414/maps/saltline-2km/source.order.json",
           "status": 206,
           "type": "fetch"
         },
         {
           "url": "https://localhost:18414/models/models.baked.json.gz",
-          "status": 200,
-          "type": "fetch"
-        },
-        {
-          "url": "https://localhost:18414/maps/saltline-2km/terrain.bin.gz",
           "status": 200,
           "type": "fetch"
         },

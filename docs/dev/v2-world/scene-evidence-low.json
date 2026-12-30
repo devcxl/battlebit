@@ -1,14 +1,14 @@
 {
   "baseURL": "https://localhost:18414",
-  "username": "v2world_a2cgsf423",
+  "username": "v2world_a31qsx922",
   "viewport": {
     "width": 1440,
     "height": 900
   },
   "qualities": {
     "low": {
-      "worldReadyMs": 5678,
-      "assetsReadyMs": 5702,
+      "worldReadyMs": 5685,
+      "assetsReadyMs": 5716,
       "joinInfo": {
         "mapId": "golden-frontline",
         "firstPerson": true,
@@ -71,7 +71,7 @@
         },
         "warmup": {
           "compiled": true,
-          "durationMs": 36.30000001192093,
+          "durationMs": 42.700000047683716,
           "error": null,
           "programs": 25,
           "targets": [
@@ -263,13 +263,13 @@
         },
         "after-low-aerial": {
           "renderer": {
-            "calls": 153,
-            "triangles": 250532,
+            "calls": 152,
+            "triangles": 250465,
             "geometries": 159
           },
           "stats": {
             "drawCalls": 138,
-            "triangles": 234380,
+            "triangles": 234315,
             "totalTriangles": 136256,
             "chunks": {
               "total": 64,
@@ -304,8 +304,8 @@
               "characters": 16,
               "vehicles": 0,
               "instancedMeshes": 5,
-              "drawCalls": 16,
-              "triangles": 14758
+              "drawCalls": 15,
+              "triangles": 14561
             },
             "postProcess": null,
             "quality": {
@@ -316,13 +316,13 @@
               "degradationLevel": 1
             },
             "gpu": {
-              "calls": 153,
-              "triangles": 250532
+              "calls": 152,
+              "triangles": 250465
             },
             "destruction": {
-              "drawCalls": 0,
-              "triangles": 0,
-              "debrisActive": 0,
+              "drawCalls": 1,
+              "triangles": 132,
+              "debrisActive": 11,
               "debrisCapacity": 256,
               "rubbleBoxes": 0
             },
