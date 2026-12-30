@@ -12,6 +12,8 @@ import {
   type PreparedRifleHands,
   type RifleHandsSource,
 } from './first-person-gltf';
+import { createHiDetailRifleRig, type PreparedV2Rifle, type V2RiflePose } from './first-person-rifle-v2';
+import { createMuzzleFlashTexture } from './first-person-textures';
 import {
   WeaponAnimator,
   createDefaultWeaponAnimationConfig,
@@ -171,6 +173,7 @@ export interface WeaponLayerAnimationDebug extends WeaponAnimationDebug {
     meshCount: number;
     vertexCount: number;
     triangleCount: number;
+    assetKind: 'v2' | 'glb' | 'none';
   };
 }
 
@@ -190,6 +193,12 @@ export interface WeaponLayerOptions {
   enableGltf?: boolean;
   /** Test hook / custom source for the rifle GLB (defaults to bundled asset). */
   gltfSource?: () => Promise<RifleHandsSource>;
+  /**
+   * First-person rifle asset selection: 'v2' (default high-detail procedural
+   * M4 + gloves), 'glb' (legacy CC0 GLB, or custom gltfSource). V2 falls back
+   * to the legacy GLB if building fails.
+   */
+  rifleAssetMode?: 'v2' | 'glb';
 }
 
 /**
@@ -219,23 +228,35 @@ export class WeaponLayer {
   private readonly catalogErrors: string[];
   private readonly explicitModel: BakedModel | null | undefined;
   private readonly hasInventoryWeapons: boolean;
+  private readonly defaultHipPosition = new THREE.Vector3(0.235, -0.15, -0.48);
+  private readonly defaultHipRotation = new THREE.Euler(0.02, 0.09, -0.02, 'XYZ');
+  private readonly defaultAdsRotation = new THREE.Euler(0, 0, 0, 'XYZ');
   private readonly hipPosition = new THREE.Vector3(0.235, -0.15, -0.48);
   private readonly hipRotation = new THREE.Euler(0.02, 0.09, -0.02, 'XYZ');
   private readonly adsPosition = new THREE.Vector3(0, -0.16, -0.34);
   private readonly adsRotation = new THREE.Euler(0, 0, 0, 'XYZ');
   private hands: FirstPersonHands | null = null;
   private muzzleFlash: THREE.Mesh;
-  private readonly muzzleGeometry: THREE.ConeGeometry;
+  private readonly muzzleGeometry: THREE.PlaneGeometry;
   private readonly muzzleMaterial: THREE.MeshBasicMaterial;
+  private readonly muzzleTexture: THREE.Texture | null;
+  private muzzleBaseX = 0;
   private muzzleBaseZ = -0.6;
   private muzzleBaseY = 0.02;
   private readonly enableGltf: boolean;
   private readonly gltfSource?: () => Promise<RifleHandsSource>;
-  private rifleAsset: PreparedRifleHands | null = null;
+  private readonly rifleAssetMode: 'v2' | 'glb';
+  private rifleAsset: (PreparedRifleHands & { kind?: string; setPose?: (pose: V2RiflePose) => void; notifyFire?: () => void }) | null = null;
   private rifleLoadPromise: Promise<boolean> | null = null;
   private rifleActive = false;
+  private assetKind: 'v2' | 'glb' | 'none' = 'none';
   private gltfError: string | null = null;
   private readonly emptyGeometry = new THREE.BufferGeometry();
+  private idleTime = 0;
+  private envApplied = false;
+  private envTarget: THREE.WebGLRenderTarget | null = null;
+  private shellIndex = 0;
+  private readonly shells: { mesh: THREE.Mesh; velocity: THREE.Vector3; spin: THREE.Vector3; life: number }[] = [];
   private disposed = false;
 
   constructor(options: WeaponLayerOptions = {}) {
@@ -251,6 +272,7 @@ export class WeaponLayer {
     this.explicitModel = options.model;
     this.enableGltf = options.enableGltf === true;
     this.gltfSource = options.gltfSource;
+    this.rifleAssetMode = options.rifleAssetMode ?? (options.gltfSource ? 'glb' : 'v2');
     this.hasInventoryWeapons = catalog.keys().some((key) => key.startsWith('weapon:'));
     const initialId = options.weaponId ?? null;
     this.weaponId = initialId;
@@ -276,20 +298,52 @@ export class WeaponLayer {
     this.animator = new WeaponAnimator(animationConfig);
     this.lastPose = this.animator.getPose();
 
-    this.muzzleGeometry = new THREE.ConeGeometry(0.042, 0.13, 5);
-    this.muzzleGeometry.rotateX(-Math.PI / 2);
+    this.muzzleTexture = createMuzzleFlashTexture();
+    this.muzzleGeometry = new THREE.PlaneGeometry(0.2, 0.2);
     this.muzzleMaterial = new THREE.MeshBasicMaterial({
-      color: 0xffd166,
+      map: this.muzzleTexture ?? undefined,
+      color: this.muzzleTexture ? 0xffffff : 0xffd166,
       transparent: true,
-      opacity: 0.9,
+      opacity: 1,
+      blending: THREE.AdditiveBlending,
       depthWrite: false,
+      toneMapped: false,
+      side: THREE.DoubleSide,
     });
     this.muzzleFlash = new THREE.Mesh(this.muzzleGeometry, this.muzzleMaterial);
     this.muzzleFlash.name = 'first-person:muzzle-flash';
     this.muzzleFlash.visible = false;
     this.muzzleFlash.frustumCulled = false;
     this.muzzleFlash.renderOrder = 12;
+    // Crossed quads give the flash volume from any weapon angle.
+    const sideFlash = new THREE.Mesh(this.muzzleGeometry, this.muzzleMaterial);
+    sideFlash.rotation.y = Math.PI / 2;
+    sideFlash.position.z = 0;
+    this.muzzleFlash.add(sideFlash);
+    const forwardFlash = new THREE.Mesh(this.muzzleGeometry, this.muzzleMaterial);
+    forwardFlash.rotation.x = Math.PI / 2;
+    forwardFlash.position.z = -0.08;
+    forwardFlash.scale.setScalar(0.8);
+    this.muzzleFlash.add(forwardFlash);
     this.mesh.add(this.muzzleFlash);
+
+    // Ejected brass casings (camera-space ballistic pool).
+    const shellGeometry = new THREE.CylinderGeometry(0.0038, 0.0042, 0.02, 8);
+    shellGeometry.rotateZ(Math.PI / 2);
+    const shellMaterial = new THREE.MeshStandardMaterial({
+      color: 0xc9a14a,
+      metalness: 0.9,
+      roughness: 0.32,
+    });
+    for (let i = 0; i < 4; i += 1) {
+      const mesh = new THREE.Mesh(shellGeometry, shellMaterial);
+      mesh.name = `first-person:shell-${i}`;
+      mesh.visible = false;
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 11;
+      this.scene.add(mesh);
+      this.shells.push({ mesh, velocity: new THREE.Vector3(), spin: new THREE.Vector3(), life: 0 });
+    }
 
     this.rebuildHands();
     this.applyPose(this.lastPose);
@@ -302,7 +356,7 @@ export class WeaponLayer {
     ).normalize();
     const key = new THREE.DirectionalLight(
       WORLD_LIGHTING.sunColor,
-      WORLD_LIGHTING.sunIntensity * 0.9,
+      WORLD_LIGHTING.sunIntensity * 1.1,
     );
     key.position.copy(sunOffset);
     key.name = 'weapon:key';
@@ -310,10 +364,14 @@ export class WeaponLayer {
     const fill = new THREE.HemisphereLight(
       WORLD_LIGHTING.hemiSky,
       WORLD_LIGHTING.hemiGround,
-      WORLD_LIGHTING.hemiIntensity * 0.95,
+      WORLD_LIGHTING.hemiIntensity * 1.05,
     );
     fill.name = 'weapon:fill';
     this.scene.add(fill);
+    const rim = new THREE.DirectionalLight(0xa8c8ff, 0.75);
+    rim.position.set(-0.6, 0.35, -1).normalize();
+    rim.name = 'weapon:rim';
+    this.scene.add(rim);
   }
 
   private resolveWeaponModel(weaponId: string | null): BakedModel | null {
@@ -404,15 +462,17 @@ export class WeaponLayer {
       // ADS: align weapon horizontally, place the top of the model just below
       // the view centre so the receiver/optic never covers the screen centre.
       this.adsPosition.set(0, -box.max.y - 0.008, -0.34);
+      this.muzzleBaseX = 0;
       this.muzzleBaseZ = box.min.z - 0.07;
       this.muzzleBaseY = (box.max.y + box.min.y) * 0.35;
     } else {
       this.adsPosition.set(0, -0.16, -0.34);
+      this.muzzleBaseX = 0;
       this.muzzleBaseZ = -0.66;
       this.muzzleBaseY = 0.02;
     }
     if (this.muzzleFlash) {
-      this.muzzleFlash.position.set(0, this.muzzleBaseY, this.muzzleBaseZ);
+      this.muzzleFlash.position.set(this.muzzleBaseX, this.muzzleBaseY, this.muzzleBaseZ);
     }
   }
 
@@ -426,6 +486,23 @@ export class WeaponLayer {
     if (this.rifleLoadPromise) return this.rifleLoadPromise;
     const source = this.gltfSource ?? (() => loadRifleHandsSource());
     this.rifleLoadPromise = (async () => {
+      if (this.rifleAssetMode === 'v2') {
+        try {
+          const rig = createHiDetailRifleRig();
+          if (this.disposed) {
+            rig.dispose();
+            return false;
+          }
+          this.rifleAsset = rig;
+          this.assetKind = 'v2';
+          this.gltfError = null;
+          this.syncRifleMount();
+          this.applyPose(this.lastPose);
+          return true;
+        } catch {
+          // Fall back to the legacy CC0 GLB below.
+        }
+      }
       try {
         const loaded = await source();
         if (this.disposed) return false;
@@ -435,6 +512,7 @@ export class WeaponLayer {
           return false;
         }
         this.rifleAsset = prepared;
+        this.assetKind = 'glb';
         this.gltfError = null;
         this.syncRifleMount();
         this.applyPose(this.lastPose);
@@ -468,14 +546,32 @@ export class WeaponLayer {
       if (this.mesh && this.mesh.geometry !== this.emptyGeometry) {
         this.mesh.geometry = this.emptyGeometry;
       }
-      // Keep the top of the GLB below the view centre in ADS.
-      const box = this.geometry.boundingBox;
-      const top = Math.max(box?.max.y ?? 0, asset.bounds.max[1]);
-      this.adsPosition.set(0, -top - 0.02, -0.34);
-      this.muzzleBaseZ = asset.bounds.min[2] - 0.07;
-      this.muzzleBaseY = (asset.bounds.max[1] + asset.bounds.min[1]) * 0.25;
+      const v2 = asset.kind === 'procedural-v2' ? (asset as PreparedV2Rifle) : null;
+      if (v2) {
+        // V2 rig carries its own hip/ADS layout: ADS puts the red-dot optic
+        // axis at the exact screen centre with the receiver below it.
+        const l = v2.layout;
+        this.hipPosition.set(l.hipPosition[0], l.hipPosition[1], l.hipPosition[2]);
+        this.hipRotation.set(l.hipRotation[0], l.hipRotation[1], l.hipRotation[2], 'XYZ');
+        this.adsPosition.set(l.adsPosition[0], l.adsPosition[1], l.adsPosition[2]);
+        this.adsRotation.set(l.adsRotation[0], l.adsRotation[1], l.adsRotation[2], 'XYZ');
+        this.muzzleBaseX = l.muzzle[0];
+        this.muzzleBaseY = l.muzzle[1];
+        this.muzzleBaseZ = l.muzzle[2];
+      } else {
+        this.hipPosition.copy(this.defaultHipPosition);
+        this.hipRotation.copy(this.defaultHipRotation);
+        this.adsRotation.copy(this.defaultAdsRotation);
+        // Keep the top of the GLB below the view centre in ADS.
+        const box = this.geometry.boundingBox;
+        const top = Math.max(box?.max.y ?? 0, asset.bounds.max[1]);
+        this.adsPosition.set(0, -top - 0.02, -0.34);
+        this.muzzleBaseX = 0;
+        this.muzzleBaseZ = asset.bounds.min[2] - 0.07;
+        this.muzzleBaseY = (asset.bounds.max[1] + asset.bounds.min[1]) * 0.25;
+      }
       if (this.muzzleFlash) {
-        this.muzzleFlash.position.set(0, this.muzzleBaseY, this.muzzleBaseZ);
+        this.muzzleFlash.position.set(this.muzzleBaseX, this.muzzleBaseY, this.muzzleBaseZ);
       }
     } else {
       if (asset) asset.root.visible = false;
@@ -483,6 +579,9 @@ export class WeaponLayer {
       if (this.mesh && this.mesh.geometry !== this.geometry) {
         this.mesh.geometry = this.geometry;
       }
+      this.hipPosition.copy(this.defaultHipPosition);
+      this.hipRotation.copy(this.defaultHipRotation);
+      this.adsRotation.copy(this.defaultAdsRotation);
       this.updateWeaponLayout();
     }
   }
@@ -521,6 +620,13 @@ export class WeaponLayer {
     const rx = this.hipRotation.x + (this.adsRotation.x - this.hipRotation.x) * blend;
     const ry = this.hipRotation.y + (this.adsRotation.y - this.hipRotation.y) * blend;
     const rz = this.hipRotation.z + (this.adsRotation.z - this.hipRotation.z) * blend;
+    const config = this.animator.animationConfig;
+    const motionScale = config.enabled
+      ? (config.reducedMotion ? config.reducedMotionScale : 1) * (1 - 0.6 * blend)
+      : 0;
+    const breathX = Math.sin(this.idleTime * 1.45) * 0.0038 * motionScale;
+    const breathY = Math.sin(this.idleTime * 0.9) * 0.0024 * motionScale;
+    const breathZ = Math.sin(this.idleTime * 1.25) * 0.002 * motionScale;
     if (this.mesh) {
       this.mesh.position.set(
         baseX + pose.position.x,
@@ -528,11 +634,20 @@ export class WeaponLayer {
         baseZ + pose.position.z,
       );
       this.mesh.rotation.set(
-        rx + pose.rotation.x,
-        ry + pose.rotation.y,
-        rz + pose.rotation.z,
+        rx + pose.rotation.x + breathX,
+        ry + pose.rotation.y + breathY,
+        rz + pose.rotation.z + breathZ,
         'XYZ',
       );
+    }
+    if (this.rifleAsset?.setPose) {
+      this.rifleAsset.setPose({
+        adsBlend: blend,
+        reloadProgress: pose.reloadProgress,
+        reloadBlend: pose.reloadBlend,
+        switchBlend: pose.switchBlend,
+        sprintBlend: pose.sprintBlend,
+      });
     }
     const fov = this.baseFov * pose.fovScale;
     if (Math.abs(this.camera.fov - fov) > 1e-4) {
@@ -570,6 +685,7 @@ export class WeaponLayer {
   /** 每帧推进程序化动画（速度/鼠标增量/服务器换弹切枪状态），仅本地表现。 */
   update(dt: number, input: Omit<WeaponLayerAnimationInput, 'dt'> & { dt?: number } = {}): WeaponAnimationPose {
     const step = input.dt ?? dt;
+    this.idleTime += Math.min(0.25, Math.max(0, step));
     const pose = this.animator.update({
       ...input,
       dt: step,
@@ -578,6 +694,7 @@ export class WeaponLayer {
       this.rifleAsset.setTimeScale(this.animator.animationConfig.enabled ? 1 : 0);
       this.rifleAsset.update(step);
     }
+    this.updateShells(step);
     this.applyPose(pose);
     return pose;
   }
@@ -589,14 +706,99 @@ export class WeaponLayer {
   /** 本地开火视觉后坐 kick + 枪口闪光（只在本地表现，不涉及弹道/伤害）。 */
   notifyFire(strength = 1): void {
     this.animator.triggerFire(strength);
-    if (
-      this.rifleActive &&
-      this.animator.animationConfig.enabled &&
-      this.rifleAsset?.triggerFire()
-    ) {
-      // GLB `fire` clip (0.29s bone kick) plays alongside the procedural recoil.
+    if (this.rifleActive && this.animator.animationConfig.enabled) {
+      if (this.rifleAsset?.notifyFire) this.rifleAsset.notifyFire();
+      else this.rifleAsset?.triggerFire();
+      this.spawnShell();
     }
     this.applyPose(this.animator.getPose());
+  }
+
+  /** Spawn an ejected casing from the weapon's ejection port (camera space). */
+  private spawnShell(): void {
+    if (this.shells.length === 0) return;
+    this.mesh.updateMatrixWorld(true);
+    const port = new THREE.Vector3(0.03, 0.028, -0.02).applyMatrix4(this.mesh.matrixWorld);
+    const shell = this.shells[this.shellIndex % this.shells.length];
+    this.shellIndex += 1;
+    shell.mesh.position.copy(port);
+    shell.mesh.rotation.set(0.4, 0.3, Math.random() * Math.PI);
+    const wobble = (this.shellIndex % 3) * 0.12;
+    shell.velocity.set(0.85 + wobble, 0.95 + (this.shellIndex % 2) * 0.15, 0.22);
+    shell.spin.set(9 + wobble * 8, 5, 4);
+    shell.life = 0.75;
+    shell.mesh.visible = true;
+  }
+
+  private updateShells(dt: number): void {
+    if (this.shells.length === 0) return;
+    const step = Math.min(0.1, Math.max(0, dt));
+    for (const shell of this.shells) {
+      if (!shell.mesh.visible) continue;
+      shell.life -= step;
+      if (shell.life <= 0) {
+        shell.mesh.visible = false;
+        continue;
+      }
+      shell.velocity.y -= 7.5 * step;
+      shell.mesh.position.addScaledVector(shell.velocity, step);
+      shell.mesh.rotation.x += shell.spin.x * step;
+      shell.mesh.rotation.y += shell.spin.y * step;
+      shell.mesh.rotation.z += shell.spin.z * step;
+      if (shell.mesh.position.z > 0.02 || shell.mesh.position.y < -0.45) {
+        shell.mesh.visible = false;
+      }
+    }
+  }
+
+  /** Lazily build a PMREM sky environment so PBR metal/gloves match the scene. */
+  private ensureEnvironment(renderer: THREE.WebGLRenderer): void {
+    if (this.envApplied) return;
+    this.envApplied = true;
+    try {
+      if (!renderer || !(renderer as { capabilities?: unknown }).capabilities) return;
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      const sky = new THREE.SphereGeometry(20, 16, 12);
+      const colors = new Float32Array(sky.getAttribute('position').count * 3);
+      const pos = sky.getAttribute('position');
+      const top = new THREE.Color(0x4b7fbd);
+      const horizon = new THREE.Color(0xd3e0ea);
+      const ground = new THREE.Color(0x5b5343);
+      const tmp = new THREE.Color();
+      for (let i = 0; i < pos.count; i += 1) {
+        const y = pos.getY(i) / 20;
+        if (y >= 0) tmp.copy(horizon).lerp(top, Math.pow(y, 0.6));
+        else tmp.copy(horizon).lerp(ground, Math.min(1, -y * 2.2));
+        colors[i * 3] = tmp.r;
+        colors[i * 3 + 1] = tmp.g;
+        colors[i * 3 + 2] = tmp.b;
+      }
+      sky.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const skyMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide });
+      envScene.add(new THREE.Mesh(sky, skyMat));
+      const sunDir = new THREE.Vector3(
+        WORLD_LIGHTING.sunOffset[0],
+        WORLD_LIGHTING.sunOffset[1],
+        WORLD_LIGHTING.sunOffset[2],
+      ).normalize();
+      const sunGeo = new THREE.SphereGeometry(1.6, 12, 8);
+      const sunMat = new THREE.MeshBasicMaterial({ color: 0xfff4dd });
+      const sun = new THREE.Mesh(sunGeo, sunMat);
+      sun.position.copy(sunDir.multiplyScalar(14));
+      envScene.add(sun);
+      const target = pmrem.fromScene(envScene, 0.04);
+      this.envTarget = target;
+      this.scene.environment = target.texture;
+      this.scene.environmentIntensity = 1.15;
+      sky.dispose();
+      skyMat.dispose();
+      sunGeo.dispose();
+      sunMat.dispose();
+      pmrem.dispose();
+    } catch {
+      // Environment is a visual enhancement; keep directional/hemi lighting.
+    }
   }
 
   /** 服务器权威切枪/本地切换时启动 lower/raise 曲线。 */
@@ -704,6 +906,7 @@ export class WeaponLayer {
         meshCount: this.rifleAsset?.meshCount ?? 0,
         vertexCount: this.rifleAsset?.vertexCount ?? 0,
         triangleCount: this.rifleAsset?.triangleCount ?? 0,
+        assetKind: this.rifleAsset ? this.assetKind : 'none',
       },
     };
   }
@@ -724,6 +927,7 @@ export class WeaponLayer {
       this.camera.fov = fov;
       this.camera.updateProjectionMatrix();
     }
+    if (this.rifleActive) this.ensureEnvironment(renderer);
     const prevAutoClear = renderer.autoClear;
     renderer.autoClear = false;
     if (this.clearDepthBeforeRender) renderer.clearDepth();
@@ -747,6 +951,12 @@ export class WeaponLayer {
     this.hands?.dispose();
     this.muzzleGeometry.dispose();
     this.muzzleMaterial.dispose();
+    this.muzzleTexture?.dispose();
+    this.envTarget?.dispose();
+    for (const shell of this.shells) {
+      shell.mesh.geometry.dispose();
+      (shell.mesh.material as THREE.Material).dispose();
+    }
     this.emptyGeometry.dispose();
     this.scene.removeFromParent();
   }

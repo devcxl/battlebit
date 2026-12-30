@@ -675,6 +675,9 @@ export class WorldRenderer {
       this.urlReducedMotion = /(?:^|[?&])reducedMotion=1(?:&|$)/.test(reducedSearch);
       const gltfSearch = options.urlSearch ?? (typeof window !== 'undefined' ? window.location.search : '');
       const urlGltfEnabled = !/(?:^|[?&])fpGltf=0(?:&|$)/.test(gltfSearch);
+      // V2 high-detail procedural rifle is the default; ?fpAsset=glb keeps the
+      // legacy CC0 GLB available as a visual fallback/comparison path.
+      const urlLegacyGlb = /(?:^|[?&])fpAsset=glb(?:&|$)/.test(gltfSearch);
       this.weaponLayer = new WeaponLayer({
         fov: this.camera.fov,
         aspect: width / height,
@@ -682,6 +685,7 @@ export class WorldRenderer {
         reducedMotion: this.urlReducedMotion || this.gameSettings.reducedMotion,
         catalog: options.modelCatalog,
         enableGltf: urlGltfEnabled,
+        rifleAssetMode: urlLegacyGlb ? 'glb' : 'v2',
       });
       if (urlGltfEnabled) {
         // Lazy: load the CC0 rifle/hands GLB after startup so it never blocks
