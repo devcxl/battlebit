@@ -111,10 +111,10 @@ export function createDefaultWeaponAnimationConfig(): WeaponAnimationConfig {
     },
     reload: {
       duration: 2.4,
-      dip: 0.12,
-      back: 0.045,
-      roll: 0.45,
-      pitch: 0.22,
+      dip: 0.06,
+      back: 0.01,
+      roll: 0.55,
+      pitch: 0.12,
     },
     switch: {
       duration: 0.35,
