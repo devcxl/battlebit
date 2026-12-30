@@ -1,19 +1,28 @@
 # Audio Asset License
 
-Most audio files committed directly in this directory (37 of 53 slots) were generated
-deterministically by the project's own procedural DSP synthesizer
-(`server/internal/audioimport`, invoked via `server/cmd/audio-import synthesize`)
-and contain no third-party or extracted game samples.
+This directory contains 54 audio slots:
 
-16 slots (#199) are converted from OpenGameArt CC0-1.0 samples (Tabasco, kurt,
-SpringySpringo, qubodup, GreyFrogGames, thebardofblasphemy, Fantozzi/qubodup,
-TinyWorlds, EZduzziteh, rubberduck); per-slot author, source URL, SHA-256 and
-processing steps are recorded in `manifest.json`. CC0-1.0 dedicates those works to
-the public domain without attribution requirements.
+- **8 slots** (`ui_countdown`, `ui_announce`, `ui_capture`, `ui_score`,
+  `ui_match_end`, `ui_ticket_warning`, `ui_victory`, `ui_defeat`) were generated
+  deterministically by the project's own procedural DSP synthesizer
+  (`server/internal/audioimport`, invoked via `server/cmd/audio-import synthesize`)
+  and contain no third-party or extracted game samples.
+- **46 slots** (#199 + #217) are converted or composited from OpenGameArt
+  CC0-1.0 recordings (The Free Firearm Sound Library by Ben Jaszczak, Brian
+  Nelson, Kevin Heras and Matthew Nanney; StarNinjas; BMacZero; HaelDB;
+  hazmat-harry; qubodup; Robin Lamb; rubberduck; Thimras; NenadSimic;
+  EZduzziteh; Musheran; GGBotNet; WuxiaScrub; Bashar3A; thebardofblasphemy;
+  Tabasco; kurt; SpringySpringo) plus project-generated CC0-1.0 synthetic
+  layers (low thump, marker ping, whoosh, soft-clip dynamics). Per-slot author,
+  source URL, license, SHA-256 and processing steps are recorded in
+  `manifest.json`; full source/license/raw-hash provenance is in `NOTICE.md`.
+  CC0-1.0 dedicates those works to the public domain without attribution
+  requirements.
 
 To the extent possible under law, the battlebit project has waived all
-copyright and related or neighboring rights to these project-generated audio
-files under the Creative Commons CC0 1.0 Universal Public Domain Dedication:
+copyright and related or neighboring rights to its project-generated audio
+files and synthetic layers under the Creative Commons CC0 1.0 Universal Public
+Domain Dedication:
 
 - License: CC0-1.0
 - URL: https://creativecommons.org/publicdomain/zero/1.0/
@@ -21,7 +30,8 @@ files under the Creative Commons CC0 1.0 Universal Public Domain Dedication:
   (a local copy is provided in `CC0-1.0.txt`)
 
 Per-slot provenance, SHA-256 hashes and processing steps are recorded in
-`manifest.json`.
+`manifest.json`. Raw downloaded archives/originals are never committed to this
+directory (see `NOTICE.md` for offline raw hashes).
 
 ## Future third-party or converted assets
 

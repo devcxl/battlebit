@@ -83,7 +83,7 @@ export function AudioControls() {
         if (engine.getDebugState().unlocked) router.trigger('ui_click');
       },
     });
-    // Audio assets (53 WAVs) are intentionally NOT fetched on page load.
+    // Audio assets (54 WAVs) are intentionally NOT fetched on page load.
     // `engine.unlock()` starts loading key slots from the first user gesture;
     // remaining slots follow asynchronously. Individual plays also lazy-load
     // their slot and fall back to procedural synthesis if fetching fails.

@@ -445,7 +445,7 @@ describe('lazy loading contract for #168 slots and fallback', () => {
       expect(slot?.spatial).toBe(false);
       expect(defaultAudioAssetUrls[id]).toBeTruthy();
     }
-    expect(defaultAudioManifest.slots).toHaveLength(53);
+    expect(defaultAudioManifest.slots).toHaveLength(54);
 
     const ctx = new FakeAudioContext();
     const requested: string[] = [];
@@ -461,7 +461,7 @@ describe('lazy loading contract for #168 slots and fallback', () => {
     // Before any start/unlock, no asset is fetched.
     expect(requested).toHaveLength(0);
     await engine.whenAllReady();
-    expect(requested.length).toBeGreaterThanOrEqual(53);
+    expect(requested.length).toBeGreaterThanOrEqual(54);
     const newSlots = engine.getDebugState().slots.filter((s) =>
       ['ui_ticket_warning', 'ui_victory', 'ui_defeat'].includes(s.id),
     );

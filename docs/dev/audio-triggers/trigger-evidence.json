@@ -64,15 +64,15 @@
       "slotId": "vehicle_horn",
       "played": true,
       "voiceId": 12,
-      "gain": 0.7812184624423345,
+      "gain": 0.7914710139991725,
       "attenuation": 1,
       "distance": 2,
       "fallback": false,
       "priority": 6,
       "bus": "sfx",
       "pan": 0.75,
-      "pitchSemitones": -0.13536324617071602,
-      "volumeDb": 0.3542246994972288
+      "pitchSemitones": 0.0441435926587043,
+      "volumeDb": 0.46747501908428957
     },
     "byKey": {
       "rubble_debris": {

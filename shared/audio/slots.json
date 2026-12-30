@@ -260,6 +260,21 @@
       "synth": "ambience_wind"
     },
     {
+      "id": "ambience_battlefield",
+      "category": "ambient",
+      "key": false,
+      "loop": true,
+      "spatial": false,
+      "maxConcurrent": 1,
+      "priority": 2,
+      "refDistance": 5,
+      "maxDistance": 100,
+      "rolloff": 1,
+      "volume": 0.28,
+      "description": "Non-spatial looping distant battlefield ambience bed (distant gunfire and explosions under wind).",
+      "synth": "ambience_battlefield"
+    },
+    {
       "id": "weapon_fire_carbine",
       "category": "weapon",
       "key": false,

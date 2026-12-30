@@ -95,6 +95,7 @@ const entries: SoundEventMapping[] = [
   mapping('ui_victory', 'Victory result sting', ['ui_victory'], 500, { spatial: false }),
   mapping('ui_defeat', 'Defeat result sting', ['ui_defeat'], 500, { spatial: false }),
   mapping('ambience_wind', 'Ambient wind loop', ['ambience_wind'], 2000, { spatial: false }),
+  mapping('ambience_battlefield', 'Distant battlefield ambience loop', ['ambience_battlefield'], 2000, { spatial: false }),
   // Future gameplay systems (T20/T23/T24/T25/T26/T30-T32) reserved hooks.
   mapping('future_medical_downed', 'T20 downed event reserved hook', ['player_downed'], 200, { reserved: true }),
   mapping('future_medical_kit_tick', 'T20 medic kit tick reserved hook', ['medical_kit_place'], 400, { reserved: true }),
